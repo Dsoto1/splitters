@@ -56,7 +56,11 @@ export class HostageMode implements ModeLogic {
   /** The hostage each guarding bot stays by this round. */
   private readonly posts = new GuardPosts();
 
+  /** Rescue zones: made once, a match's map stays as it is. */
+  private readonly zones: readonly RescueEntity[];
+
   constructor(private readonly host: ModeHost) {
+    this.zones = host.map.entities.filter((e): e is RescueEntity => e.kind === 'rescue');
     this.reset();
   }
 
@@ -78,10 +82,6 @@ export class HostageMode implements ModeLogic {
     if (this.attackIndex === 0) return team;
     const [a, b] = this.host.teams;
     return team === a?.id ? (b?.id ?? team) : team === b?.id ? (a?.id ?? team) : team;
-  }
-
-  private zones(): RescueEntity[] {
-    return this.host.map.entities.filter((e): e is RescueEntity => e.kind === 'rescue');
   }
 
   reset(): void {
@@ -172,7 +172,7 @@ export class HostageMode implements ModeLogic {
       return;
     }
     // Rescued once inside a zone (the leader brought it there).
-    for (const z of this.zones()) {
+    for (const z of this.zones) {
       if (hypot(h.pos.x - z.position[0], h.pos.z - z.position[2]) <= z.radius && Math.abs(h.pos.y - z.position[1]) < 3) {
         h.state = HOSTAGE_RESCUED;
         h.leader = null;
@@ -302,7 +302,7 @@ export class HostageMode implements ModeLogic {
    */
   botTrips(): readonly BotTripSpec[] {
     const out: BotTripSpec[] = [];
-    const zones = this.zones().map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] }));
+    const zones = this.zones.map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] }));
     for (const team of [this.rescuers, this.guards]) {
       const home = teamHome(this.host.spawnPoints, this.spawnTeam(team));
       if (!home) continue;
@@ -322,7 +322,7 @@ export class HostageMode implements ModeLogic {
    * whoever is leading one away.
    */
   botGoal(c: Combatant): BotGoal | null {
-    const zones = this.zones();
+    const zones = this.zones;
     const waiting = this.hostages.filter((h) => h.state === HOSTAGE_WAITING);
     const nearest = <T extends { pos: Vec3 }>(list: T[]) => list.reduce<T | null>((b, h) => (!b || horizontalDistance(h.pos, c.move.pos) < horizontalDistance(b.pos, c.move.pos) ? h : b), null);
     if (c.faction === this.rescuers) {

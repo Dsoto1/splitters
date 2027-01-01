@@ -26,7 +26,6 @@
   "view": {
     "model": "guns/lumen.glb",
     "held": { "medium": "guns/lumen.medium.glb", "high": "guns/lumen.high.glb" },
-    "fallback": "weapons/railgun.glb",
     "viewOffset": [0.21, -0.21, 0.55],
     "tracer": "#c9a6ff",
     "hold": { "style": "long", "grip": [0, -0.05, -0.19], "support": [0, -0.02, 0.22], "shoulder": [0, 0.03, -0.45] },

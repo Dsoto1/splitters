@@ -1,0 +1,134 @@
+[
+ {
+  "from": "prop.coat_rack",
+  "model": "kit.home.coat_rack",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.coat_rack",
+  "model": "kit.home.coat_rack",
+  "variant": 1,
+  "scale": 1
+ },
+ {
+  "from": "prop.candles",
+  "model": "kit.home.candles",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.rn_candles",
+  "model": "kit.tomb.candles",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_fireplace",
+  "model": "kit.home.fireplace",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_fireplace",
+  "model": "kit.home.fireplace",
+  "variant": 1,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_fireplace",
+  "model": "kit.home.fireplace",
+  "variant": 2,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_potted_palm",
+  "model": "kit.home.palm",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.crate_bottles",
+  "model": "kit.home.bottle_crate",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.crate_bottles",
+  "model": "kit.home.bottle_crate",
+  "variant": 1,
+  "scale": 1
+ },
+ {
+  "from": "prop.crate_bottles",
+  "model": "kit.home.bottle_crate",
+  "variant": 2,
+  "scale": 1
+ },
+ {
+  "from": "prop.speaker",
+  "model": "kit.home.speaker",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.speaker",
+  "model": "kit.home.speaker",
+  "variant": 1,
+  "scale": 1
+ },
+ {
+  "from": "prop.speaker",
+  "model": "kit.home.speaker",
+  "variant": 2,
+  "scale": 1
+ },
+ {
+  "from": "prop.dg_table_long",
+  "model": "kit.home.table_long",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.dg_table_long",
+  "model": "kit.home.table_long",
+  "variant": 1,
+  "scale": 1
+ },
+ {
+  "from": "prop.cardboard_open",
+  "model": "kit.home.carton_open",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.cardboard_open",
+  "model": "kit.home.carton_open",
+  "variant": 1,
+  "scale": 1
+ },
+ {
+  "from": "prop.cardboard_open",
+  "model": "kit.home.carton_open",
+  "variant": 2,
+  "scale": 1
+ },
+ {
+  "from": "prop.rug_round",
+  "model": "kit.home.rug_round",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_rug_round",
+  "model": "kit.home.rug_round_large",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.sv_medkit_case",
+  "model": "kit.home.first_aid",
+  "variant": 0,
+  "scale": 1
+ }
+]

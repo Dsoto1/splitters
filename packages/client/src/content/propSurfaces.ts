@@ -11,8 +11,8 @@ import { applyKitWear, type WearExtras } from './kitWear.ts';
  * Real surfaces on man-made kit props (tools/content/surfaces.mjs). The build gives each part of a Kenney prop a
  * surface: its roughness and metalness (already in the model), box-projected coordinates in metres (the second UV
  * set) and material extras naming the surface, its tile size and how strongly its detail shows. Here those extras
- * become a Babylon detail map from the shared picture of that surface (public/surfaces/<id>.webp, one texture per
- * scene for every prop that uses it): grain and grime on top of the part's own colour, relief in its normals,
+ * become a Babylon detail map from the shared picture of that surface (public/surfaces/<id>.webp, one picture on the
+ * graphics card for every prop that uses it): grain and grime on top of the part's own colour, relief in its normals,
  * variation in its roughness. Same draws as before; on low graphics the detail is left off. A weathered kit family's
  * material (extras `wear`) also takes the kit's shared weathering (kitWear.ts), on medium and high.
  */
@@ -30,10 +30,12 @@ interface SurfaceExtras {
 
 const textures = new WeakMap<Scene, Map<string, Texture>>();
 
+/** The surface's picture, `repeat` times a unit of the coordinates: a texture for each scale (the engine shares the picture). */
 function surfaceTexture(scene: Scene, id: string, repeat: number): Texture {
-  let byId = textures.get(scene);
-  if (!byId) textures.set(scene, (byId = new Map()));
-  let tex = byId.get(id);
+  let byScale = textures.get(scene);
+  if (!byScale) textures.set(scene, (byScale = new Map()));
+  const key = `${id} ${repeat}`;
+  let tex = byScale.get(key);
   if (!tex) {
     tex = new Texture(versioned(`${import.meta.env.BASE_URL}surfaces/${id}.webp`), scene, false, false);
     // Data, not colour: read as stored.
@@ -41,13 +43,22 @@ function surfaceTexture(scene: Scene, id: string, repeat: number): Texture {
     tex.coordinatesIndex = 1;
     tex.uScale = tex.vScale = repeat;
     tex.anisotropicFilteringLevel = 4;
-    byId.set(id, tex);
+    byScale.set(key, tex);
   }
   return tex;
 }
 
+/** A surface's grain on this material as `applyPropSurfaces` put it on (and nothing else in its place), or null. */
+export function grainOf(mat: PBRMaterial): { picture: Texture; repeat: number; albedo: number; roughness: number; bump: number } | null {
+  const d = mat.detailMap;
+  const picture = d.isEnabled ? (d.texture as Texture | null) : null;
+  if (!picture || ![...(textures.get(mat.getScene())?.values() ?? [])].includes(picture)) return null;
+  return { picture, repeat: picture.uScale, albedo: d.diffuseBlendLevel, roughness: d.roughnessBlendLevel, bump: d.bumpLevel };
+}
+
 const whites = new WeakMap<Scene, RawTexture>();
-function white(scene: Scene): RawTexture {
+/** The shared 1x1 white colour map that makes a flat-colour material ask for the grain's coordinates (applyPropSurfaces). */
+export function white(scene: Scene): RawTexture {
   let tex = whites.get(scene);
   if (!tex) {
     tex = RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, scene, false, false);
@@ -67,7 +78,7 @@ export function applyPropSurfaces(container: AssetContainer, scene: Scene): void
     low ??= loadGraphicsQuality() === 'low';
     if (low) return;
     const [albedo, roughness, bump] = extras.detail;
-    // Repeats per coordinate unit: the same for every prop with this surface, so one texture serves them all.
+    // Repeats per coordinate unit: the old props' coordinates are whole centimetres, the kit's whole millimetres.
     mat.detailMap.texture = surfaceTexture(scene, extras.surface, (extras.uv ?? 1) / extras.tile);
     mat.detailMap.diffuseBlendLevel = albedo;
     mat.detailMap.roughnessBlendLevel = roughness;

@@ -17,6 +17,9 @@ import { CORE_LOOKS, PICKABLE_LOOKS, PLAYER, armsLookFor, getWeapon, offhandShie
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
+import { attachPieces } from '../game/gunPieces.ts';
+import { attachAttachments, holdWith } from '../game/attachments.ts';
+import { ATTACHMENT_KINDS } from '@tiletrigger/shared/attachments';
 import { gripInside } from './gripInside.ts';
 import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
 import { SHIELD_ARM_3P, scaleWeaponModel, setMeleeWrist } from '../game/shieldArm3p.ts';
@@ -164,6 +167,21 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
     await settle(4);
   };
 
+  /**
+   * `__grips.fit('foregrip')`: the guns posed from here on carry that underbarrel attachment, the support hand where it
+   * takes it (null: bare again).
+   */
+  let under: string | null = null;
+  const fitted = async (node: TransformNode, id: string, hold: WeaponHold, own: boolean): Promise<WeaponHold> => {
+    const kind = under ? ATTACHMENT_KINDS[under] : undefined;
+    if (!under || !kind) return hold;
+    const def = getWeapon(id);
+    const carried = { underbarrel: { ...kind, id: under } };
+    const root = attachAttachments(node, def, own, carried, (path) => models.instantiate(path, 'grip_attachment'), false);
+    while (root && (root.metadata as { pending: number }).pending > 0) await new Promise((r) => setTimeout(r, 10));
+    return holdWith(def, hold, undefined, carried);
+  };
+
   /** Show `look` holding `weapon` from `view`; resolves once the pose has settled and is on screen. */
   async function pose(look: string, weapon: string, view: GripView): Promise<void> {
     held = null;
@@ -198,7 +216,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       held = node;
       for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
       const anim = new CharacterAnimator(scene, ch);
-      anim.gripExternal(node, hold);
+      anim.gripExternal(node, await fitted(node, def.id, hold, true));
       const r = new FirstPersonBodyRig(scene, ch, anim, holder);
       rig = r;
       current = {
@@ -233,8 +251,16 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       const w = own ? getWeapon(own[own.length - 1]!) : def;
       const shield = own ? offhandShield(w, own.map((id) => getWeapon(id))) : null;
       const node = await models.instantiate(w.view.model, 'grip_weapon');
+      if (window.__pieces) models.attachHeldLod(w.view.model, node);
       if (own) scaleWeaponModel(node, w);
-      anim.hold(node, w.view.hold);
+      // Gun pieces (game/gunPieces.ts): `window.__pieces`.
+      await attachPieces(node, w.id, false, window.__pieces ?? {}, async (path) => {
+        const piece = await models.instantiate(path, 'grip_piece');
+        models.attachLods(path, 'grip_piece', piece);
+        return piece;
+      });
+      const hold = await fitted(node, w.id, w.view.hold, false);
+      anim.hold(node, hold);
       if (shield) {
         const sn = await models.instantiate(shield.view.model, 'grip_shield');
         scaleWeaponModel(sn, shield);
@@ -243,7 +269,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       held = node;
       current = { anim, dispose: () => anim.dispose() };
       joints = ch.joints;
-      posed = { ch, weapon: node, hold: w.view.hold };
+      posed = { ch, weapon: node, hold };
       scene.activeCamera = orbit;
       await settle(40);
       // Framed on the hands, from the front and to the character's right (the gun hand's side).
@@ -275,7 +301,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       const hold = placeView(viewRoot, weapon, bounds.max.z, bounds.min.z, edgeAlongY(bounds.max.subtract(bounds.min)));
       node.parent = viewRoot;
       const anim = new CharacterAnimator(scene, ch);
-      anim.gripExternal(node, hold);
+      anim.gripExternal(node, await fitted(node, def.id, hold, true));
       current = {
         anim,
         dispose: () => {
@@ -377,6 +403,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
     creatureAnim: () => creature?.anim ?? null,
     looks: () => CORE_LOOKS.map((l) => ({ id: l.id, name: l.name, parts: l.parts, pickable: PICKABLE_LOOKS.includes(l) })),
     pose,
+    fit: (id: string | null) => ((under = id), undefined),
     head,
     /** First person: how far (model m) each palm is from its point on the gun (0: on it). */
     miss: () => current?.anim.gripMiss ?? null,

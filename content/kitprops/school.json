@@ -61,9 +61,10 @@
       "id": "kit.school.cabinet",
       "displayName": "School Cabinet",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's, 2026-12): 2 m wide, 1.35 m high, 0.6 m deep, its back on -z, solid as its box: four oak filing cabinets with boxes of papers on them, jars and minerals behind three doors, seven wooden drill rifles locked in a stand, four stacks of chairs, or an upright piano with its cabinet of scores (its stool stands before it, not solid)."
+        "1": "First version (St. Jasper's, 2026-12): 2 m wide, 1.35 m high, 0.6 m deep, its back on -z, solid as its box: four oak filing cabinets with boxes of papers on them, jars and minerals behind three doors, seven wooden drill rifles locked in a stand, four stacks of chairs, or an upright piano with its cabinet of scores (its stool stands before it, not solid).",
+        "2": "The campus refresh (2026-12-30): the loose blocks on the filing cabinets are archive boxes with lids and labels. Same size and box."
       },
       "size": [
         2.1,
@@ -150,9 +151,10 @@
       "id": "kit.school.wall",
       "displayName": "School Wall Pieces",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's, 2026-12): what hangs on a classroom's or an office's wall, its back on -z, not solid: a map 2.4 m wide of islands nobody will find, a board of keys, two painted portraits of nobody in gilt frames; and our flag furled on a stand. Canvas and cloth to a shot, so a plastered wall stops as much with them as without."
+        "1": "First version (St. Jasper's, 2026-12): what hangs on a classroom's or an office's wall, its back on -z, not solid: a map 2.4 m wide of islands nobody will find, a board of keys, two painted portraits of nobody in gilt frames; and our flag furled on a stand. Canvas and cloth to a shot, so a plastered wall stops as much with them as without.",
+        "2": "The campus refresh (2026-12-30): the map has coasts, shoals, hills, rivers, a compass rose and names of places nobody will find, on a cord; the portraits are painted with light and shade (kit/paintwork.mjs) in moulded gilt frames. Same size, nothing solid."
       },
       "size": [
         2.6,
@@ -290,6 +292,40 @@
             "item": "picture_row",
             "pictures": "scenes"
           }
+        },
+        {
+          "index": 2,
+          "name": "classes",
+          "seed": 44033,
+          "look": {
+            "years": [
+              "1949",
+              "1962",
+              "1931"
+            ]
+          },
+          "set": {
+            "item": "picture_row",
+            "pictures": "classes",
+            "first": 0
+          }
+        },
+        {
+          "index": 3,
+          "name": "classes_later",
+          "seed": 44034,
+          "look": {
+            "years": [
+              "1971",
+              "1958",
+              "1926"
+            ]
+          },
+          "set": {
+            "item": "picture_row",
+            "pictures": "classes",
+            "first": 5
+          }
         }
       ]
     },
@@ -380,6 +416,98 @@
           },
           "set": {
             "item": "desk_group",
+            "things": "books"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.school.desk_chair",
+      "displayName": "Officer's Desk with its Chair",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 115, 2026-12): the Officer's Desk with Chairs without its visitors: the pedestal desk 1.7 m long and the swivel armchair behind it, one prop instead of a desk and a chair. The same three variants (orders, charts, books). Its sitter faces +z, the desk in the middle. Solid as the desk and the chair's seat and back."
+      },
+      "size": [
+        1.7,
+        1.2,
+        2.2
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "orders",
+          "seed": 44061,
+          "look": {
+            "wood": "#6b4a30",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#4f6b4a",
+            "inlay": "#2f4a36",
+            "leather": "#4a2f22",
+            "shade": "#2f5a3c",
+            "metal": "#b59a55",
+            "cap": "#2f3a2c"
+          },
+          "set": {
+            "item": "desk_chair",
+            "things": "orders"
+          }
+        },
+        {
+          "index": 1,
+          "name": "charts",
+          "seed": 44062,
+          "look": {
+            "wood": "#a67c4e",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#46607c",
+            "inlay": "#2c3a5a",
+            "leather": "#5a3a28",
+            "shade": "#23262b",
+            "metal": "#b08d4a",
+            "cap": "#2c3350"
+          },
+          "set": {
+            "item": "desk_chair",
+            "things": "charts"
+          }
+        },
+        {
+          "index": 2,
+          "name": "books",
+          "seed": 44063,
+          "look": {
+            "wood": "#4e382a",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#7c2f2b",
+            "inlay": "#5a2420",
+            "leather": "#6e4a34",
+            "shade": "#d8cfae",
+            "metal": "#b59a55"
+          },
+          "set": {
+            "item": "desk_chair",
             "things": "books"
           }
         }

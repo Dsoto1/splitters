@@ -266,6 +266,8 @@ describe('a slot handed straight on: what a guest of a big match is shown', () =
     const r = new Rig(strip(30, 4), 40, view);
     r.run(90);
     place(r, r.viewer, 4);
+    // They only watch: the bots' own fight (their looks, so the character list, decide how it goes) must not end the case.
+    r.viewer.invulnerable = true;
     return r;
   };
 
@@ -290,6 +292,7 @@ describe('a slot handed straight on: what a guest of a big match is shown', () =
         for (let phase = 0; phase < 8; phase++) {
           const r = big();
           const bot = lastBot(r);
+          bot.invulnerable = true; // (as the viewer: the others' fight decides nothing here)
           place(r, bot, oldX, 12);
           r.run(24 + phase);
           // (A bot shot dead meanwhile is the next test's case.)

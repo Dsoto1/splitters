@@ -24,9 +24,9 @@ for (const seed of seeds!.split(',').map(Number)) {
     if (!c.bot) continue;
     const b = c.bot as Any;
     const check = b.checkStuck.bind(b);
-    b.checkStuck = (view: Any, moving: boolean) => {
+    b.checkStuck = (view: Any, moving: boolean, pace: number) => {
       const before = b.stuckCount;
-      const r = check(view, moving);
+      const r = check(view, moving, pace);
       if (b.stuckCount > before) { all++; if (beside(view.self.pos)) { stuck++; const p = view.self.pos; at.push(`${(match.tick/60).toFixed(0)}s #${c.slot} ${b.doing} ${p.x.toFixed(1)},${p.z.toFixed(1)}`); } }
       return r;
     };

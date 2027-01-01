@@ -27,7 +27,7 @@ Measured with a module-size dump of the 0.3.0 build (sizes before minifying):
   build time with the same `loadMap` / `playableModes` the menu used to run on
   every map at startup (`src/mapIndex.ts`). A card's plan draws once its map is
   in; the setup panel shows "Loading …" for the moment a map takes. The home
-  screen's featured map loads alongside the engine.
+  screen's featured map loads alongside the engine; its painting (`public/art/characters/`, about 150 kB) with its page.
 - **Map content** (`client/src/mapContent.ts`, through `mapContentLoader.ts`):
   the tile tables (`map/catalog.ts` and the Style Pack pieces in
   `packTiles*.ts`), the prop table (`content/props.generated.ts`) and what
@@ -90,6 +90,15 @@ most 2 s later), main.ts fetches the match code (with Rapier) and the map Play
 opens on, so Start doesn't wait for them. Pressing Start before that just waits
 for the same downloads with the menu still up (a second press replaces the
 first). `?offline=`, `?join=` and `?autojoin` start the match code loading at once.
+
+Last come the portraits Characters shows (`prefetchPortraits`, 2026-12-27): after the match code and the files the next
+match starts with ("One-tap Play" below), three at a time and at low priority, as long as the menu is up. A painted
+character's isn't among them: its tile there is a square of its painting. A page asks for the ones it shows itself, and
+they go ahead of the rest; one that didn't come here is asked for there. The portrait of the character you choose is
+fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not. In a match with
+fireteams the squad list's (your side's) are asked for as soon as the players are known, before the bodies
+(`portraitsFirst`, game/unlockPicture.ts; 8 kB each). On 3 Mbit/s, from a server that sends files in the order they are
+asked for, all four mates' portraits are there when the match appears; behind the bodies they hadn't come 40 s into play.
 
 ## Numbers
 
@@ -154,13 +163,13 @@ is gone), so the menu's first JS lost only what the menu itself carried for it (
 Customise, Yours and the kept design pictures): 2790.0 to 2786.8 kB raw, 792.2 to 791.2 kB gzip (`index` 1038.8 to
 1035.6 kB raw, 340.8 to 339.8 kB gzip), the same budget.
 
-**The Armory and Controls' key list** (2026-11-28): the Armory (docs/ARSENAL.md, "Armory") is its own chunk, the menu
+**The Armory and Controls' key list** (2026-11-28; since December 2026 the Armory's chunk is `frontend/design/armoryPage.ts` with its sheet, fetched after Characters', which it shares the frame, the list and the turntable with; its list of the tiles' larger pictures, `weaponPictureIndex.ts`, comes with it, each picture as its tile comes near): the Armory (docs/ARSENAL.md, "Armory") is its own chunk, the menu
 carrying only its entry hook (about 0.4 kB gzip); to make room, Options → Controls' key list (`frontend/controlsPage.ts`,
 5.2 kB raw) left the menu for a chunk of its own, fetched half a second after the menu opens (a placeholder fills in
 place until it is there): with limbs and the Armory on main, 798.7 kB gzip / 2791.5 kB raw. The owner raised the budget
 to 810 / 2835 the same day.
 
-**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
+**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there; since December 2026 the chunk is the Rift Atlas, `design/atlas.ts` with its sheet), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
 
 **The weapon table** (2026-12-01, owner's pick to make room for new guns and unlocks): at 2833.0 of 2835 kB the
 weapon table (`content/weapons.generated.ts`, ~53 kB raw minified, and growing with every gun) rode in the menu's
@@ -233,6 +242,20 @@ same budget. The test hooks those modules set (`__perf`, `__net`, `__poseCheckSt
 menu is (they were from the page's first script). `menuFirstLoad.test.ts` checks `main.ts` imports both only as types
 and by `import()`.
 
+**Characters' page** (2026-12-26, `wip/menu-collection`, the menu redesign's second landing): the page is a chunk of its own
+(`frontend/design/collection.ts` and `collection.css`, 11.1 and 6.5 kB gzip), fetched with the fonts half a second after the
+menu is up, and the old page's code left `frontend/frontEnd.ts`: **767.0 to 761.3 kB gzip** (2692.9 to 2675.8 kB raw; `index` 327.3
+to 321.6 kB gzip; the same main without and with it). Its pictures (`public/art/characters/`) come only as they are seen: a
+painted character's square in the grid is at most 20 kB, the painting behind the figure at most 150 kB, only the one
+looked at (and the one whose tile the pointer or the focus rests on).
+
+**The paintings' table** (2026-12-27, `wip/menu-name-table`): with all 226 characters painted, the table of the paintings cost
+9.4 kB gzip in the first download, though Home needs one line of it. It is two tables now, both written by
+`tools/content/character-art.mjs`: Home's (`design/homeArt.generated.ts`: the file's hash and where the face ends) stays, and
+the Characters page's own (`characterArt.generated.ts`: where each painting shows in the grid and behind the figure) comes with
+that page: **784.7 to 779.4 kB gzip** (2744.5 to 2718.7 kB raw). `menuFirstLoad.test.ts` checks that nothing the menu starts
+with reads the second one.
+
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the
 way the hub does and alternates runs between them).
@@ -276,6 +299,14 @@ real bytes on the card):
   (after 1.5 s and 5 s; the first try waits its turn of the download order, a retry goes at once), and one that still
   fails is forgotten, so the next copy
   that needs it tries afresh. `ModelLibrary.loadStats` counts the retries.
+  Each of our tries is up to four requests: with the line down (no answer at all) Babylon repeats a request after 0.5, 1
+  and 2 s by itself; an error the server answers with ends the try at once. A weapon or vehicle whose stand-in is made in
+  code shows it after the first failed try once the loading screen is down (`ModelLibrary.inPlay`), and the right model
+  takes its place when a later try brings it; behind the loading screen all the tries come first.
+  The character in the menu, whose files Characters fetches ahead, is tried from those bytes as often, since what decodes
+  its textures comes apart (docs/CONTENT_PIPELINE.md, "The page fetches the decoder's script itself"), and after that is
+  made again as a match makes one: after 10, 30 and 60 s, while it is still the one picked (`menuScene.ts`, 2026-12-27).
+  Where the weapon table didn't come they stand there with empty hands, and take the weapon once it does.
 - The memory readout (perf overlay, recordings) counts compressed textures at about a byte a texel (it counted four:
   the owner's Mac's "2.84 GB" was partly the characters' KTX2 maps counted as uncompressed).
 
@@ -403,15 +434,121 @@ What still reaches the card during play goes a map a frame, and less of it is le
   `?perfoff=latemaps`). The cap is unchanged: holding the loading screen
   longer would not hold the match.
 
+### Each mesh asked for the shader it is drawn with (2026-12-25, `wip/fix-shaders-late`)
+
+While a match loads, `scene.isReady` asks every mesh whether its shaders are built, and being asked is what builds them. Babylon
+asks each mesh as it stands, which built a fifth to a quarter of all shaders for nothing (docs/perf/2026-12-25-shaders-late):
+
+- `game/askedAsDrawn.ts` (`?perfoff=askdrawn`): one drawn by thin instances is asked as if one were out, also while there is none; a
+  hidden template as its batches are drawn; a shape that only casts a shadow for its shadow's shader alone; a gun as a pickup's batch too.
+- `indexSize.ts`: a material's small and large meshes share one shader on WebGL.
+- `game/newInScene.ts`: a new mesh or material is told as it is added, not a task later as Babylon announces it, and dressed (shadows,
+  the clouds' shade) before the next frame is drawn or the next question asked.
+
+**When you add an effect:** what play draws has to be drawn the same way by the warm-up, or asked the same way. A tint in an instance's
+own buffer, an uneven scale (even by a hundredth) and a texture taken off again each make another shader. **A model that flies or lies
+about is copied with `ModelLibrary.instantiateWhole`,** as hands and pickups have it: `instantiate(…, true)` copies the file's own
+meshes, which catch no shadows and so need shaders nobody warmed. **A mesh drawn by thin instances must be off while it has none:** at
+a count of 0 Babylon draws the mesh itself, at the map's middle.
+
+### Frames behind the loading screen (VEIL-DRAWS, 2026-12-25, `wip/veil-draws`)
+
+Nobody sees the frames drawn behind the loading screen; they are drawn because drawing readies the first ones of play. On a
+slow machine they also held the loading up: a picture is unpacked in a worker and comes back to the page between two frames,
+two to four at a time, and such a frame takes a tenth of a second to half a second. So while the screen is up and files are
+still coming (`scene.getWaitingItemsCount()`), drawing gets a quarter of the time (`game/veilDraws.ts`; at most 1.5 s between
+two). Nothing is put off where a frame takes less than 100 ms, while the warm-up waits for drawn frames, or once the last file
+is in; the first tick after the screen has gone is drawn. `?perfoff=veildraws` draws them all, as before.
+
+Measured in software, in turns, the built game (seconds from the match's page until the screen goes; frames drawn behind it):
+
+| | Before | Now | Frames before | Now |
+|---|---|---|---|---|
+| Breakyard, Low (3 pairs) | 18.3, 15.7, 16.8 | 14.7, 13.1, 14.5 | 33-37 | 10-12 |
+| St. Jasper's, Low (2) | 27.0, 27.6 | 24.5, 22.2 | 52-53 | 13-16 |
+| Market Town, Medium (5) | 27.0, 27.2, 27.1, 27.1, 26.3 | 27.4, 24.6, 26.2, 24.4, 22.7 | 32-33 | 12-15 |
+| Market Town, High (2) | 28.5, 28.4 | 26.7, 25.2 | 28-30 | 7-8 |
+| Arena, a picture of 160 x 90 (4) | 11.2, 12.5, 11.6, 11.3 | 11.7, 9.7, 9.7, 9.7 | 30-34 | 12-19 |
+| Breakyard, nothing drawn by the graphics card (3) | 5.8, 6.5, 6.2 | 5.4, 6.0, 5.3 | 34-45 | 11-23 |
+| Breakyard, one model refused, one picture after 30 s (3) | 25.2, 25.4, 25.3 | 25.1, 25.1, 25.2 | 74-88 | 21-22 |
+| Breakyard, two and four players on one screen (1 each) | 17.1, 22.2 | 13.1, 15.4 | 38, 40 | 12, 15 |
+| The next map after Breakyard: Sandgate (1) | 13.8 | 11.3 | 41 | 15 |
+
+The slowest on Low, St. Jasper's, had its warm-up done 9 to 11 s after play had begun; now it is done before. No machine here draws
+a real map's frame behind the screen in less than 100 ms, so that rule is shown by its unit test alone. Not measured: a real
+phone. A file that never comes ends in the gate's 25 s cap, as it did before.
+
+**What moves on with each drawn frame,** and what the frames left out do to it:
+
+| What | Behind the loading screen |
+|---|---|
+| Characters, one built a frame (`buildTurns.ts`) | would have waited: a moment without a frame lets one go too (`between`) |
+| The warm-up's own waits (`GameView.afterFrames`) | counted (`framesWanted`): meanwhile every frame is drawn |
+| Effects' first pieces drawn for three frames (`meshPool.ts` `warm`), new meshes sorted into the shadow maps and dressed for clouds (`atmosphere.ts`, `cloudShadows.ts`), the mirror's list | done by the next drawn frame; the warm-up waits for more frames than they need, after them |
+| Pictures and characters' maps spread over frames (`charWarmup.ts`, `lateUploads.ts`) | only on in play: they go at once while the screen is up |
+| Effects started a few a frame (`sliced.ts`) | the browser's own ticks, not drawn frames |
+| Whether shaders are ready (`scene.whenReadyAsync`), and with it the ready signal to the host (`prepareMatch`) | asked by a clock |
+| Prop batches, eye adaptation, the sky's reflection, indoor light (`GameView.render` before it draws) | every tick, as before |
+| Static materials frozen 120 frames after their mesh came (`meshSelection.ts`) | later by the frames left out: on a slow machine 20 to 40, in play |
+| Water, wind, grass, clouds, a map's moving scenery | moves on less, or not at all, for that long; nobody sees it |
+
+A host's match runs on its own clock: 58 to 62 ticks a second while its page loads the next map, with and without. Nobody
+plays while a page is behind the screen for the start of a match: the countdown takes it down (`session.ts`).
+
+**When you add something that takes a step per drawn frame while a match loads:** wait with `afterFrames`, or give it a turn
+where `render` puts a frame off.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the
 page until the first screen is ready: `client/src/boot.ts` counts the steps
-`main.ts` gives it (the engine, fonts, the menu scene, your character's
-portrait, the shipped portraits and the first map pictures, each capped) and
-fades out when they're done, after 12 s at the most, or as soon as a match,
-MapMaker takes over (they have their own). The
-/host page, the team tools and test mode (`?test=1`) skip it.
+`main.ts` gives it (the engine, fonts, the painting Home stands on, your
+character's portrait and the first map pictures, each
+capped) and fades out when they're done, after 12 s at the most, or as soon as
+a match or MapMaker takes over (they have their own). The /host page, the team
+tools and test mode (`?test=1`) skip it.
+
+The 3D scene with your character was one of these steps until Home got its
+painting (2026-12-27): no page that opens first shows it any more, so it goes
+on loading behind them, hidden until its bodies are in or 2.5 s have passed
+(`revealWhenReady`, as before). Collection opened before that has its loading
+bar where the character will stand. What Play needs is fetched after the scene,
+as before. All 259 shipped portraits (2.1 MB) were a step too, though Home shows
+only yours: they come after what Play needs now ("Prefetch" above). Checked in
+the e2e flow `firstlaunch`: with every body and the match code held back the
+loading screen goes all the same, one portrait asked for, and Characters opened
+then shows those in view.
+
+Before Home there are the engine, the fonts (1.5 s at most), the featured map
+(5 s) and the files of the 3D scene and of what draws portraits (8 s,
+`SCENERY_MS`). Those files had no limit until 2026-12-27: where they neither
+came nor failed (a connection gone quiet; over HTTP/2 every request is on the
+same one) Home stayed away for as long as that lasted, with nothing but the
+line that it takes longer ("When a screen doesn't load" below). The menu had
+always been open to this, long before its loading screen changed; it showed in
+4 of 28 measured first visits. In those the server had handed every answer over
+and the page never got them; which side lost them is unexplained, so the limit
+is what helps, not a cure. Now Home comes without them; Characters and the
+Armory say "Loading…" until they are there, and the scene fades in when it
+comes, with nothing on the page moving and nothing started twice. A file that
+fails says so at once, as before. Checked in `firstlaunch`, with both files
+held back past the limit and then let through.
+
+Measured on finished builds (2026-12-27; five first visits each, in turns,
+nothing kept in the browser, the line held to a speed; the middle one of five):
+
+| line | the loading screen goes | Quick Match answers a press |
+| --- | --- | --- |
+| 3 Mbit/s, 100 ms | 14.7 s, now 7.6 s | 15.1 s, now 7.8 s |
+| the same, a phone's window | 14.7 s, now 7.6 s | 15.0 s, now 7.7 s |
+| 10 Mbit/s, 40 ms | 10.4 s, now 2.7 s | 10.7 s, now 3.0 s |
+
+Of the slow line's 7 s the scene's step held 3 and the portraits' 4. The match
+code is whole there after 23.6 s (24.7 s while the portraits were a step), on
+the faster line after 7.1 s (8.9 s). Everyone's portrait is in after 59 s and
+24 s (27 s and 7 s). Characters opened before that names everyone on their
+coloured tile, and has the pictures of those in view, all together, within 6 s
+on the slow line (0.5 s if nothing else is loading yet).
 
 ### When the game doesn't start (LD02, 2026-12-15)
 
@@ -456,6 +593,44 @@ or to MapMaker for a Test; the menu itself has no Back. Nothing reloads by
 itself. `init()` forgets a failed start so the next route tries it again. Tests:
 `packages/client/test/routeGuard.test.ts`, e2e `crashreport` (its route
 recovery part).
+
+### When a page of the menu doesn't load (CHUNK-AGAIN, 2026-12-26)
+
+Characters, the Armory, Story, Change Mode and Options' list of keys are files of their own, fetched after the menu is
+up; Profile waits for the weapon table. Where one doesn't come, its place says so in a sentence, with one button, **Try
+again** (`client/src/frontend/menuAgain.ts`; Change Mode's in a small window over Match Setup). It has the focus where
+nothing else has, so Enter and a controller's A press it; an Enter held down since the page was opened doesn't. Out of
+view (the list of keys stands under a page of sliders) it takes no focus. Every one of these places keeps its way back.
+
+Parts of a page are files of their own too, each asked for as it is wanted, and say it in the same words:
+- the Bots window (Name your bots…): a small window over Match Setup, as Change Mode's; in the pause menu a line under
+  the button, which asks again when pressed;
+- Story's sectors in Match Setup's map list: in the list, where a controller reaches the button too;
+- the combat rules: in their fold. That button takes no focus, since the setup is drawn anew with every change, which
+  asks for them again as well;
+- a couch player's list of sights: it asks again each time it is opened;
+- the search on your network: its line says so, Scan asks again.
+
+Over a match (the pause menu's Host tab) nothing loads the game anew: a press only asks for the file again.
+
+- A press asks for the file again. A newer browser fetches it anew (Chromium 159 does), and the page opens in place.
+- A browser that keeps a failed import for as long as the page lives (Chromium 141 does) can't have it that way: the
+  game is loaded anew, and its menu opens the same page (`placeBefore`, read once by `FrontEnd.show`).
+- Nothing loads anew by itself, nor while the site doesn't answer: offline a reload would lose the page, so it stays
+  and says there is no connection yet.
+
+A reload loses only what stands in memory, and what matters of it comes back with the page (`FrontEnd.place`): where
+Back leads, Story's sector, Options' section, Match Setup's tab and its map list's search, list and category, Host
+online, Spectate and Even teams, the Collection's searches and the weapon shown, and the players on this screen. The
+setup, your look and name, loadouts, stars and options are saved as they change, and the sign-in and the party are the
+tab's. Not kept: open folds, how far a list was scrolled, a character looked at but not equipped, the music's place, and
+a setup on a community map when the hub answers only after the menu is up (as on any visit). What would start something
+else from the address (an invite played before) goes from it.
+
+A page's stylesheet that failed is asked for again before the page's next load (`game/styleRetry.ts`, shared with the
+match's own files): Vite asks for each once, so a second try used to bring the page without its look.
+
+Tests: `packages/client/test/menuAgain.test.ts`, `menuLate.test.ts` (the parts), e2e `armorypage` (its last part).
 
 ## Starting a match
 
@@ -515,7 +690,7 @@ A first visit's line is shared by everything asked for at once, and the browser 
 The map asked for every gun as it built (`GameView.buildMap` warms them all) a moment before the roster named the
 bots' looks, so the characters' files (and the code that decodes their textures) waited behind 30 MB of guns: on a
 throttled first visit the bots stayed capsules for half a minute of play, and your own body for more (owner,
-2026-11-27, St. John's). Now:
+2026-11-27, St. Jasper's). Now:
 
 - From the welcome (`GameSession`, before `buildMap`), `view.loadOrder.hold(90 s)`: while character files are on
   their way (`CharacterLibrary`, `CreatureLibrary`: `order.first`), every other model (`ModelLibrary`, the
@@ -548,7 +723,10 @@ The main menu's **Play** starts Quick Play's next match in one tap, and the menu
   when it has it, else built, kept in the worker's navCache and the store); the match takes the worker and finds the
   navmesh ready (`navReused`); a Play during the build waits only for the rest of it;
 - the weapon files the match starts with (and the sharper copies for your hands) and its pickups hold, fetched at low
-  priority into the browser's cache (`game/matchPreload.ts`, in the match chunk).
+  priority into the browser's cache (`game/matchPreload.ts`, in the match chunk). Not for a pickup the match deals (the
+  map's weapon set, a random category, the host's mix-up): only the host says what it holds. In the match such a pickup
+  is drawn from the host's first word on (`dealtPickups`, `GameView.pickupsDealt`; 2026-12-25). Drawn as the map places
+  it until then, it had 4 to 10 MB of guns fetched on 13 maps that nobody could get.
 
 The menu's first JS gains only the button and the pick (inside the 810 kB gzip budget). Measured on one build
 (Sandgate, Team Deathmatch, the menu left 20 s first; SwiftShader on a shared 4-core box, 3 runs each, interleaved):

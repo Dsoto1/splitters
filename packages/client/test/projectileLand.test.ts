@@ -10,7 +10,7 @@ describe('projectile landings', () => {
     const looks = new Set<ProjectileVisual>();
     for (const w of Object.values(CORE_WEAPONS))
       for (const p of [w.projectile, w.alt?.projectile])
-        if (p && p.splashRadius <= 0 && !p.zone && !p.cover && !p.ammoBox && !p.cluster && !p.airstrike && !p.ignites) looks.add(p.visual);
+        if (p && p.splashRadius <= 0 && !p.zone && !p.cover && !p.emp && !p.ammoBox && !p.cluster && !p.airstrike && !p.ignites) looks.add(p.visual);
     expect([...looks].sort()).toEqual(expect.arrayContaining(['arrow', 'blasterBolt', 'disc', 'nail', 'shard', 'stinger']));
     for (const look of looks) expect(landStyle(look, false), look).not.toBeNull();
   });

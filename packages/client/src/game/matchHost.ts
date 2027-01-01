@@ -3,6 +3,7 @@ import {
   BOT_DIFFICULTIES,
   BROWSER_HOST_MAX_GUESTS,
   CHECKPOINT_EVERY_SECONDS,
+  CHECKPOINT_STREAM_READS,
   STANDBY_ANSWER_SECONDS,
   breakthroughToSend,
   handoffKey,
@@ -13,6 +14,7 @@ import {
   PROTOCOL_VERSION,
   REPLACED_REASON,
   mapFormatRefusal,
+  modeRefusal,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -50,7 +52,7 @@ import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
 import type { StartStage } from './startProgress.ts';
-import type { BotDebugFrame, FortsMode, KothMode, ModeLogic, PrebuiltNav } from '@tiletrigger/shared/match';
+import type { BotDebugFrame, FortsMode, KothMode, LastManMode, ModeLogic, PrebuiltNav } from '@tiletrigger/shared/match';
 
 /** How often (ticks) the bot debug view gets a frame while on: four a second. */
 const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
@@ -59,6 +61,8 @@ const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
 const MAX_EARLY_MESSAGES = 64;
 /** Offline, the post-match card waits this long (s) for a choice before the match moves on by itself (P5). */
 const HOLD_BETWEEN_SECONDS = 600;
+/** How long past its pause a match waits for a page that hasn't read its end yet (MatchHost.waitForPage). */
+export const PAGE_ANSWER_SECONDS = 60;
 
 export interface LocalMatchOptions {
   name: string;
@@ -75,7 +79,7 @@ export interface LocalMatchOptions {
   /** Scenario chains: the score and weapons the local player brings from the previous map. */
   carry?: CarryOver;
   /** Split screen: this screen's other players (couchSeats.ts couchOthers), who sit down as the match starts, before any friend is back. */
-  seats?: { i: number; name: string; look?: string }[];
+  seats?: { i: number; name: string; look?: string; side?: number }[];
   /** Browser tests' deterministic mode (testMode.ts): a fixed seed, optionally an invulnerable player. Offline only. */
   test?: { seed: number; god: boolean };
   /** Host handoff: carry on the match this checkpoint describes (the host left; this browser was its successor). */
@@ -140,8 +144,8 @@ export interface HostFacts {
 export interface MatchHostSink {
   /** A message for this browser's player. */
   local(msg: ServerMessage): void;
-  /** Text for one friend's link. */
-  send(id: number, text: string): void;
+  /** Text for one friend's link; `second`: in the link's second compressed stream, where it is compressed (net/peerZip.ts). */
+  send(id: number, text: string, second?: boolean): void;
   /** From now on, compress what goes to this friend's link (one deflate stream, shared/net/peerZip.ts). */
   compress?(id: number): void;
   /** Close a friend's link, after `delayMs` (time for a last message to arrive). */
@@ -393,7 +397,7 @@ export class MatchHost {
     this.onMatch?.(match, me, mod);
 
     this.sink.stage?.('made');
-    this.sink.local({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: me.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1 });
+    this.sink.local({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: me.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1, sh: 1 });
     this.sink.local({ t: 'roster', players: match.roster() });
     this.sink.local({ t: 'host', state: control.state() });
     // A vote carried over from the old host: on screen here at once (closed: the page travels to its winner).
@@ -401,7 +405,7 @@ export class MatchHost {
     this.sendFacts();
     // This screen's other players, before the friends below: beside its first player, and nobody takes their place
     // (after a map change the friends are back long before this page has built the map and asks: seatJoin's `had`).
-    if (!cp) for (const s of this.opts.seats ?? []) this.seatJoin(s.i, s.name, s.look);
+    if (!cp) for (const s of this.opts.seats ?? []) this.seatJoin(s.i, s.name, s.look, undefined, s.side);
     // Friends who connected before the match had loaded (after a map change, they come straight back).
     for (const r of this.remotes.values()) {
       const early = r.early ?? [];
@@ -443,7 +447,9 @@ export class MatchHost {
       const w0 = now;
       for (; now >= next && n < most; n++) {
         const s = performance.now();
+        if (this.unheard) this.waitForPage(match, this.unheard);
         const stepped = match.step();
+        if (this.pageAnswers) for (const ev of stepped) if (ev.e === 'round_end' || ev.e === 'round_start') this.unheard = ev.e === 'round_end' ? { until: match.tick + match.rules.intermissionTicks + PAGE_ANSWER_SECONDS * TICK_RATE, late: false } : null;
         // A match that ends with nowhere else to go ("Next map" logic): everyone sees where the rotation goes next.
         if (this.upNext) for (const ev of stepped) if (ev.e === 'round_end' && !ev.next) ev.up = { ...this.upNext };
         events.push(...stepped);
@@ -605,7 +611,8 @@ export class MatchHost {
     if (this.match && c) this.match.queueInputs(c.slot, inputs);
   }
 
-  ready(): void {
+  ready(answers = false): void {
+    this.pageAnswers = answers;
     if (!this.match || !this.me) return;
     this.pageLoaded = true;
     this.match.ready(this.me.slot);
@@ -621,8 +628,11 @@ export class MatchHost {
   /** The page has loaded the match (its `ready`): a seat that joins later is ready at once. */
   private pageLoaded = false;
 
-  /** One more local player sits down: takes a bot's place, on the page's own player's team where there are teams. */
-  seatJoin(i: number, name: string, look?: string, op?: Record<string, string>): void {
+  /**
+   * One more local player sits down: takes a bot's place, on the page's own player's team where there are teams, or
+   * `side` teams on from it (the setup's choice: couchSeats.ts couchSide).
+   */
+  seatJoin(i: number, name: string, look?: string, op?: Record<string, string>, side = 0): void {
     const { match, me, bots, control } = this;
     if (!match || !me || !bots || !control || this.stopped) return;
     const refuse = (reason: string) => this.sink.local({ t: 'seat', i, slot: null, reason });
@@ -637,10 +647,14 @@ export class MatchHost {
     const people = this.mod!.placesTaken(match);
     const most = Math.max(this.cap, control.fill);
     if (people >= most) return refuse(`The match is full (${this.map.metadata.name} takes ${most} players in this mode)`);
-    // The screen's players start on one team (the owner's answer to question 6), that of the page's own player: friends
+    // The screen's players start on one team unless player 1 split them up in the setup (the owner's answer to question 6),
+    // counted from the page's own player's: friends
     // of the same party may stand on the other one. A party of their own, unless the page's player came with one.
     me.party ??= COUCH_PARTY;
-    const c = bots.join(cleanSeatName(name, i), look, control.fill, me.party, [], me.faction ?? undefined);
+    const teams = match.teams ?? [];
+    const mine = teams.findIndex((t) => t.id === me.faction);
+    const beside = mine < 0 ? (me.faction ?? undefined) : teams[(mine + Math.max(0, Math.round(side) || 0)) % teams.length]!.id;
+    const c = bots.join(cleanSeatName(name, i), look, control.fill, me.party, [], beside);
     if (!c) return refuse('The match is full');
     this.seats.set(i, c);
     // Their sights (the couch card's: optics.ts sightPicks), checked as anyone's.
@@ -772,8 +786,33 @@ export class MatchHost {
   /** Between matches, offline: the intermission waits (up to HOLD_BETWEEN_SECONDS) for the post-match card's choice. */
   holdBetween(): void {
     const { match } = this;
+    this.unheard = null;
     if (!match || this.stopped || match.intermissionEnds === null) return;
     match.holdIntermission(match.tick + HOLD_BETWEEN_SECONDS * TICK_RATE);
+  }
+
+  /** The page says what it wants after each match's end (its `ready` says so): holdBetween, openVote or heardEnd. */
+  private pageAnswers = false;
+  /** A match's end the page hasn't answered yet: the tick the match goes on without it, and whether it is past its pause. */
+  private unheard: { until: number; late: boolean } | null = null;
+
+  /**
+   * Offline, a page far behind its match (a slow machine, a full map) reads the end only after the pause is over: the
+   * next round had begun, and with it the results page was gone before it showed (RESULTS-SLOW). So the pause goes on,
+   * a tick at a time, until the page has answered; a page in step answers at once and nothing changes. Never with
+   * friends in the match, who aren't behind.
+   */
+  private waitForPage(match: MatchT, end: { until: number; late: boolean }): void {
+    if (this.remotes.size || match.intermissionEnds === null || match.tick >= end.until || match.intermissionEnds > match.tick + 1) return;
+    end.late = true;
+    match.holdIntermission(match.tick + 2);
+  }
+
+  /** The page has read the match's end and wants no wait: a pause already over is had again, for its scoreboard. */
+  heardEnd(): void {
+    const { match, unheard } = this;
+    this.unheard = null;
+    if (match && !this.stopped && unheard?.late) match.holdIntermission(match.tick + match.rules.intermissionTicks);
   }
 
   /**
@@ -783,6 +822,7 @@ export class MatchHost {
   openVote(options: VoteOption[]): void {
     const { match, me } = this;
     if (!match || !me || this.stopped || this.vote || match.intermissionEnds === null || options.length < 2) return;
+    this.unheard = null;
     this.vote = new MapVote(options.slice(0, 4), match.tick + VOTE_SECONDS * TICK_RATE, me.slot);
     match.holdIntermission(match.tick + MapVote.ticks() + TICK_RATE);
     this.voteToAll();
@@ -862,7 +902,8 @@ export class MatchHost {
     if (cmd.c === 'kick' || cmd.c === 'ban') {
       const r = [...this.remotes.values()].find((x) => x.slot === cmd.slot);
       if (!r || r.slot === null) return cmd.slot === this.me?.slot ? "You can't remove yourself" : 'Only friends who joined can be removed (bots come and go by themselves)';
-      const name = this.match?.slots[r.slot]?.name ?? 'A player';
+      const c0 = this.match?.slots[r.slot];
+      const name = c0?.away?.name ?? c0?.name ?? 'A player';
       // Host game bans last while this game runs, by the friend's browser key (weak: there is no account to hold on to here).
       if (cmd.c === 'ban' && r.pk) this.banned.add(r.pk);
       const why = cmd.reason ? `: ${cmd.reason}` : '';
@@ -940,7 +981,8 @@ export class MatchHost {
       }
       // A guest that can't read this map (an older build) is told so now, before it takes a place or retires a working
       // tab of the same browser (GPT audit MV01/MV02; the dedicated server's hello does the same).
-      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf);
+      // (Nor one that doesn't know the mode.)
+      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf) ?? modeRefusal(match.rules, msg.hv);
       if (tooNew) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: tooNew } satisfies ServerMessage));
         return this.drop(id);
@@ -981,7 +1023,7 @@ export class MatchHost {
       // Signed in, they may still be in it by their browser's: they were a guest then. (A host's page older than 23
       // December 2026 had itself in it by that one, signed in or not.)
       const keys = [key, r.account && r.pk ? `pk:${r.pk}` : null].flatMap((k) => (k ? [k, handoffKey(k)] : []));
-      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name), null);
+      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name, msg.look), null);
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
       // bots do (a back player's place is theirs).
       const people = this.mod!.placesTaken(match);
@@ -1005,7 +1047,7 @@ export class MatchHost {
       match.setOptics(player.slot, msg.op);
       player.account = !!r.account?.name;
       this.sink.guest(id, player.slot);
-      this.sink.send(id, JSON.stringify({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: player.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules: match.rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1 } satisfies ServerMessage));
+      this.sink.send(id, JSON.stringify({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: player.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules: match.rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1, sh: 1 } satisfies ServerMessage));
       if (back) this.announce({ t: 'notice', text: `${name} is back` });
       this.rosterToAll();
       // Between matches: the vote as it stands.
@@ -1182,7 +1224,7 @@ export class MatchHost {
     if (!cp) return;
     this.checkpointAt = Date.now();
     this.standingSent = this.standing(this.match!);
-    this.sink.send(r.id, JSON.stringify({ t: 'checkpoint', cp } satisfies ServerMessage));
+    this.sink.send(r.id, JSON.stringify({ t: 'checkpoint', cp } satisfies ServerMessage), (r.hv ?? 0) >= CHECKPOINT_STREAM_READS);
   }
 
   /**
@@ -1236,11 +1278,12 @@ export class MatchHost {
     const slots = match.combatants().map((c) => c.slot);
     // A mode's own state, in play (Zombies' and Horde's best wave between matches too).
     const playing = match.phase === 'playing';
-    const mode = playing ? (match.mode as (ModeLogic & Partial<Pick<KothMode, 'khState'> & Pick<FortsMode, 'fwState'>>) | null) : null;
+    const mode = playing ? (match.mode as (ModeLogic & Partial<Pick<KothMode, 'khState'> & Pick<FortsMode, 'fwState'> & Pick<LastManMode, 'lsState'>>) | null) : null;
     const zo = match.zombies?.zoState();
     const kh = mode?.khState?.();
     const fw = mode?.fwState?.();
     const rn = mode?.roundToPlay?.();
+    const ls = mode?.lsState?.((slot) => slots.indexOf(slot));
     // What it counts down itself is the clock in an untimed match, so the checkpoint's age can be told (`c`).
     const own = playing ? (zo?.[3] ?? kh?.[1] ?? fw?.s) : undefined;
     const timeLeft = match.timeLeftSeconds() || own || 0;
@@ -1264,6 +1307,7 @@ export class MatchHost {
       ...(zo ? { zo } : {}),
       ...(kh ? { kh } : {}),
       ...(rn ? { rn } : {}),
+      ...(ls ? { ls } : {}),
       ...(fw ? { fw } : {}),
       ...(lf.length ? { lf } : {}),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
@@ -1376,7 +1420,7 @@ export type ToSimHost =
   /** `seat`: which local player's (split screen; absent: seat 0, the page's own player). */
   | { k: 'input'; inputs: PlayerInput[]; seat?: number }
   /** Split screen: one more local player sits down at seat `i` (1 to 3), or (`off`) leaves it. */
-  | { k: 'seat'; i: number; name: string; look?: string; op?: Record<string, string> }
+  | { k: 'seat'; i: number; name: string; look?: string; op?: Record<string, string>; side?: number }
   | { k: 'seatoff'; i: number }
   | { k: 'ready' }
   /** The page's own player spectates by choice (on) or joins play again. */
@@ -1394,6 +1438,8 @@ export type ToSimHost =
   | { k: 'voteopen'; options: VoteOption[] }
   /** Between matches, offline: hold the intermission while the post-match card waits for the player's choice (P5). */
   | { k: 'hold' }
+  /** The page has read the match's end and asks for neither that nor a vote (MatchHost.heardEnd). */
+  | { k: 'heardend' }
   | { k: 'vote'; i: number }
   | { k: 'drop'; reason: string }
   | { k: 'notice'; text: string; guestsOnly?: boolean }
@@ -1451,6 +1497,8 @@ export type FromSimHost =
  */
 export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void, opts: { snap?: number } = {}): MatchHostSink {
   const zips = new Map<number, Zipper>();
+  /** The second streams, of friends who were successor: made with their first checkpoint, kept as long as the link. */
+  const seconds = new Map<number, Zipper>();
   // This player's snapshots in binary, when the page said it reads the version written here (a worker's page:
   // the buffer is transferred, and the page reads it into objects it reuses). Anything else: objects, as ever.
   let binary = opts.snap === SNAPSHOT_BINARY_VERSION ? new SnapshotBinaryEncoder() : null;
@@ -1471,18 +1519,26 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
     objectsOnly: () => void (binary = null),
     failed: (error) => post({ k: 'failed', error }),
     stage: (stage) => post({ k: 'stage', stage }),
-    send: (id, text) => {
-      const zip = zips.get(id);
+    send: (id, text, second) => {
+      let zip = zips.get(id);
       if (!zip) return post({ k: 'send', id, text });
+      if (second) {
+        zip = seconds.get(id) ?? new Zipper(undefined, true);
+        seconds.set(id, zip);
+      }
       const t0 = performance.now();
       const pieces = zip.pieces(text);
       simWake.zipMs += performance.now() - t0;
       simWake.zipChars += text.length;
       post({ k: 'bytes', id, pieces }, pieces.map((p) => p.buffer as ArrayBuffer));
     },
-    compress: (id) => void zips.set(id, new Zipper()),
+    compress: (id) => {
+      zips.set(id, new Zipper());
+      seconds.delete(id);
+    },
     close: (id, delay) => {
       zips.delete(id);
+      seconds.delete(id);
       post({ k: 'close', id, delay });
     },
     guest: (id, slot) => post({ k: 'guest', id, slot }),
@@ -1525,11 +1581,11 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'input':
       return host.input(m.inputs, m.seat);
     case 'seat':
-      return host.seatJoin(m.i, m.name, m.look, m.op);
+      return host.seatJoin(m.i, m.name, m.look, m.op, m.side);
     case 'seatoff':
       return host.seatLeave(m.i);
     case 'ready':
-      return host.ready();
+      return host.ready(true);
     case 'spectate':
       return host.spectate(m.on, m.seat);
     case 'team':
@@ -1550,6 +1606,8 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
       return host.openVote(m.options);
     case 'hold':
       return host.holdBetween();
+    case 'heardend':
+      return host.heardEnd();
     case 'vote':
       return host.voteLocal(m.i);
     case 'drop':

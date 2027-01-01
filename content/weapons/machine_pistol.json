@@ -22,7 +22,6 @@
   "view": {
     "model": "guns/machine_pistol_mod.glb",
     "held": { "medium": "guns/machine_pistol_mod.medium.glb", "high": "guns/machine_pistol_mod.high.glb" },
-    "fallback": "weapons/machine_pistol.glb",
     "viewOffset": [0.2, -0.2, 0.42],
     "tracer": "#ffe9a8",
     "hold": { "style": "long", "grip": [0, 0.01, -0.115], "support": [0, 0.02, 0.03], "shoulder": [0, 0.06, -0.26] },

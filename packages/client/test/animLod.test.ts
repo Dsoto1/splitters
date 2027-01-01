@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANIM_LOD_FAR, ANIM_LOD_FULL, ANIM_LOD_NEAR, ANIM_SHARE_FAR, ANIM_SHARE_FINE, CROWD_FAR_RANK, CROWD_KEEP, byNumber, crowdStep, rankIn, ANIM_SHARE_FULL, ANIM_SHARE_MID, ANIM_SHARE_NEAR, ANIM_SHARE_TINY, EVERY_FRAME, FrameCap, StepClock, TORSO_MEASURES_PER_FRAME, animStep, animStepByShare, blendAt } from '../src/game/animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_FULL, ANIM_LOD_NEAR, ANIM_SHARE_FAR, ANIM_SHARE_FINE, CROWD_FAR_RANK, CROWD_KEEP, byNumber, crowdStep, hiddenStep, rankIn, ANIM_SHARE_FULL, ANIM_SHARE_MID, ANIM_SHARE_NEAR, ANIM_SHARE_TINY, EVERY_FRAME, FrameCap, StepClock, TORSO_MEASURES_PER_FRAME, animStep, animStepByShare, blendAt } from '../src/game/animLod.ts';
 import { screenShare } from '../src/game/ragdollBudget.ts';
 import { DEFAULT_FOV } from '../src/game/view.ts';
 
@@ -259,5 +259,34 @@ describe('animation in a crowd (Flavius Rule, 2026-11-16)', () => {
     expect(rankIn(d2, 900)).toBe(4);
     expect(rankIn(d2, 1e6)).toBe(5);
     expect(rankIn([], 4)).toBe(0);
+  });
+});
+
+describe('a character that a wall hides in every view', () => {
+  it('is posed ten times a second at most, smoothed (its shadow may show), and never more often than it was', () => {
+    for (const m of [3, 6, 12, 20, 30, 60, 100, 200]) {
+      const band = animStepByShare(1.125 / m);
+      const step = hiddenStep(band);
+      expect(step.ms).toBeGreaterThanOrEqual(Math.max(100, band.ms));
+      expect(step.frames).toBeGreaterThanOrEqual(Math.max(6, band.frames));
+      expect(step.smooth).toBe(true);
+      expect(step.detail).toBe(band.detail);
+    }
+  });
+
+  it('is posed at once when it comes out, however long its next pose was still away', () => {
+    for (let wait = 1; wait < 8; wait++) {
+      const clock = new StepClock();
+      const band = animStepByShare(1.125 / 30);
+      const at = (f: number) => f * (1000 / 60);
+      clock.due(at(0), 0, hiddenStep(band), 37);
+      for (let f = 1; f < wait; f++) clock.due(at(f), f, hiddenStep(band), 37);
+      expect(clock.due(at(wait), wait, EVERY_FRAME, 37, true)).toBe(true);
+      // And after that at its band's own rate.
+      let runs = 0;
+      for (let f = wait + 1; f <= wait + 60; f++) if (clock.due(at(f), f, band, 37, true)) runs++;
+      expect(runs).toBeGreaterThanOrEqual(18);
+      expect(runs).toBeLessThanOrEqual(21);
+    }
   });
 });

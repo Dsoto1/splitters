@@ -1,0 +1,76 @@
+--- a/packages/shared/src/sim/physics.ts
++++ b/packages/shared/src/sim/physics.ts
+@@ -1,7 +1,7 @@
+ import RAPIER from '@dimforge/rapier3d-compat';
+ import { boxQuat, type Rot, type WorldBox } from '../map/geometry.ts';
+ import type { Vec3 } from '../math.ts';
+-import { PLAYER } from './constants.ts';
++import { PLAYER, quantize } from './constants.ts';
+ import { simProfile } from './profile.ts';
+ import { hypot } from '../math.ts';
+ import type { EnvWorldShape } from '../map/environment.ts';
+@@ -181,6 +181,8 @@
+ const START_LIFT = CONTROLLER_OFFSET / 2;
+ /** A move that ends inside the level and this far (m) lower than it began sank through the floor (moveCharacter). */
+ const SUNK = CONTROLLER_OFFSET;
++/** Places are kept to the millimetre: a step along a slope that runs askew may need that much (m) of room (PhysicsWorld.alongside). */
++const ROUNDED = 0.001;
+ 
+ /** A rigid vehicle's state as Rapier steps it (wheelPhysics.ts RigidState's body part): written in, stepped, read back. */
+ export interface ChassisPose {
+@@ -640,12 +642,17 @@
+     collider.setTranslation({ x: feet.x, y: startY + centerY, z: feet.z });
+     this.controller.computeColliderMovement(collider, { x: delta.x, y: delta.y - START_LIFT, z: delta.z }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, query);
+     const m = this.controller.computedMovement();
+-    let next = { x: feet.x + m.x, y: startY + m.y, z: feet.z + m.z };
++    // To the millimetre, as the place is kept (movement.ts), before it is asked whether the body fits there. Rounded only
++    // afterwards, a body that just fitted under a slope or a low edge lay a hair inside it, counted as having started there
++    // from then on, and crept through the block, a centimetre a tick.
++    let next = { x: quantize(feet.x + m.x), y: quantize(startY + m.y), z: quantize(feet.z + m.z) };
+     // The controller can let a capsule creep into a gap a little smaller than it (a standing
+     // player through a window): refuse a move that ends inside the level when it didn't start there.
+     if (!this.headroom(next, height, radius, query) && this.headroom(feet, height, radius, query)) {
++      const along = this.alongside(feet, next, height, radius, query);
+       const upright = { x: feet.x, y: next.y, z: feet.z };
+-      if (this.headroom(upright, height, radius, query)) next = upright;
++      if (along) next = along;
++      else if (this.headroom(upright, height, radius, query)) next = upright;
+       else {
+         // The controller can also miss the floor: snapping down along a box face's corner-to-corner line, its shape cast
+         // finds nothing and puts the capsule 6 to 30 cm into the floor. Back where it was, the same keys gave the same
+@@ -678,6 +685,35 @@
+     return { feet: next, grounded, movedY };
+   }
+ 
++  /**
++   * What is left of a move from `feet` to `next` that ended inside the level: its part along what the body ran into, if the
++   * body fits there, no higher than it was if need be. The controller slides a body along the foot of a sloped ceiling and
++   * a little deeper under it with every step: with the whole step refused, the body stuck to the slope. Null if it ran
++   * into nothing that has a side to it.
++   */
++  private alongside(feet: Vec3, next: Vec3, height: number, radius: number, query: number): Vec3 | null {
++    let nx = 0;
++    let nz = 0;
++    for (let i = this.controller.numComputedCollisions() - 1; i >= 0; i--) {
++      const n = this.controller.computedCollision(i)?.normal1;
++      if (n) {
++        nx += n.x;
++        nz += n.z;
++      }
++    }
++    const l = hypot(nx, nz);
++    if (l < 1e-3) return null;
++    nx /= l;
++    nz /= l;
++    const into = Math.min(0, (next.x - feet.x) * nx + (next.z - feet.z) * nz);
++    for (const y of next.y > feet.y ? [next.y, feet.y] : [next.y])
++      for (const aside of [0, ROUNDED]) {
++        const at = { x: quantize(next.x - nx * (into - aside)), y, z: quantize(next.z - nz * (into - aside)) };
++        if (this.headroom(at, height, radius, query)) return at;
++      }
++    return null;
++  }
++
+   /** Whether a player body `height` tall fits standing at `feet` (room to stand or crouch up). */
+   headroom(feet: Vec3, height: number, radius: number = PLAYER.radius, query = PLAYER_MOVE_QUERY): boolean {
+     const r = radius - 0.03;

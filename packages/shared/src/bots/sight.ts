@@ -2,6 +2,8 @@ import type { Vec3 } from '../math.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { simProfile } from '../sim/profile.ts';
 
+type Hull = Parameters<PhysicsWorld['lineOfSight']>[2];
+
 /** How long (ticks) a sight line between two actors' eyes is reused. */
 export const SIGHT_TTL_TICKS = 6;
 /** ...as long as neither eye has moved further than this (m) since it was cast. */
@@ -40,8 +42,8 @@ export class SightCache {
     this.version = physics.structureVersion;
   }
 
-  /** Can actor `a` (eye `ea`) see actor `b` (eye `eb`) at `tick`? */
-  lineOfSight(tick: number, a: number, ea: Vec3, b: number, eb: Vec3): boolean {
+  /** Can actor `a` (eye `ea`) see actor `b` (eye `eb`) at `tick`? `ha`, `hb`: the open vehicles they ride in (CombatantView.hull). */
+  lineOfSight(tick: number, a: number, ea: Vec3, b: number, eb: Vec3, ha?: Hull, hb?: Hull): boolean {
     if (this.physics.structureVersion !== this.version) {
       // A door opened or closed, something broke or was built: every sight line may have changed.
       this.entries.clear();
@@ -58,7 +60,7 @@ export class SightCache {
       return e.ok;
     }
     this.misses++;
-    const ok = this.physics.lineOfSight(p, q);
+    const ok = this.physics.lineOfSight(p, q, ha, hb);
     if (!e) this.entries.set(key, (e = { tick, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, ok }));
     e.tick = tick;
     e.ax = p.x;

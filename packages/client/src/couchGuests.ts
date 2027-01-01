@@ -11,7 +11,8 @@
 import { PAD } from './inputMode.ts';
 import { currentAccount } from './account.ts';
 import { cachedProfile, saveProfile } from './profile.ts';
-import { updateLineupSeat } from './couchSeats.ts';
+import { updateLineupSeat, type CouchSeat } from './couchSeats.ts';
+import { shoulderPrefs, type ShoulderPrefs } from './game/shoulder.ts';
 
 /** A guest's sight choices (Loadout on their card; shared net/profile.ts GUEST_SIGHTS), in the card's order: none first, each gun's own. */
 export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[] = [
@@ -23,11 +24,11 @@ export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[] 
   { id: 'p1', name: "Player 1's picks" },
 ];
 
-/** A guest's own picks per gun, checked (weapon id → optic kind, at most 64), or null when there are none. */
+/** A guest's own picks per gun, checked (weapon id → optic kind, the newest 64), or null when there are none. */
 export function gunPicks(raw: unknown): Record<string, string> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(-64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
   return Object.keys(out).length ? out : null;
 }
 
@@ -61,6 +62,8 @@ export interface GuestControls {
   assist: string;
   /** Their controller vibrates. */
   rumble: boolean;
+  /** Their third-person camera's shoulder (game/shoulder.ts); absent: the seat's. */
+  shoulder?: ShoulderPrefs;
 }
 
 export const ASSIST_CHOICES = ['auto', 'off', 'low', 'standard', 'high'] as const;
@@ -77,6 +80,7 @@ export function guestControls(raw: unknown, from: GuestControls): GuestControls 
     invert: typeof p.invert === 'boolean' ? p.invert : from.invert,
     assist: typeof p.assist === 'string' && (ASSIST_CHOICES as readonly string[]).includes(p.assist) ? p.assist : from.assist,
     rumble: typeof p.rumble === 'boolean' ? p.rumble : from.rumble,
+    ...(p.shoulder && typeof p.shoulder === 'object' ? { shoulder: shoulderPrefs(p.shoulder) } : from.shoulder ? { shoulder: from.shoulder } : {}),
   };
 }
 
@@ -193,6 +197,17 @@ export function loadGuests(account: string | null): GuestRecord[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Who sits down on controller `pad` in a running match: the guest who sat here last (the newest saved), as their card on
+ * the couch screen has them; nobody saved: a plain Player 2, who isn't kept.
+ */
+export function newcomer(pad: number, saved: readonly GuestRecord[]): CouchSeat {
+  const g = saved[0];
+  if (!g) return { pad };
+  const { id, name, look, cls, controls, sight, picks } = g;
+  return { pad, guest: id, name, ...(look ? { look } : {}), ...(cls ? { cls } : {}), ...(controls ? { controls: { ...controls } } : {}), ...(sight ? { sight } : {}), ...(picks ? { picks: { ...picks } } : {}) };
 }
 
 export function saveGuests(account: string | null, list: readonly GuestRecord[]): void {

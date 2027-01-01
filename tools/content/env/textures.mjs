@@ -47,11 +47,31 @@ export async function barkTextures(seed) {
   const S = 256;
   const H = new Float32Array(W * Hh);
   const col = Buffer.alloc(W * Hh * 3);
-  // Broadleaf (oak): long vertical ridges split by deep furrows, broken across now and then; fine vertical grain.
-  const oakCells = tileWorley2(seed + 1, 9, 3);
-  const oakWarp = tileFbm2(seed + 2, 4, 3, 3);
-  const oakGrain = tileFbm2(seed + 3, 48, 6, 3);
+  // Broadleaf (oak): long plates split by furrows that wander and join, now and then right across; fine cracks and
+  // flakes on the plates, each plate a little lighter or darker than the next. A furrow's width is measured in the
+  // picture's own pixels (the gap to the next plate over its slope), so it is as wide across the trunk as along it.
+  const oakPlates = tileWorley2(seed + 1, 13, 5);
+  const oakCracks = tileWorley2(seed + 31, 26, 30);
+  const oakSide = tileFbm2(seed + 2, 5, 5, 4);
+  const oakUp = tileFbm2(seed + 32, 5, 5, 4);
+  const oakWidth = tileFbm2(seed + 33, 6, 8, 2);
+  const oakGrain = tileFbm2(seed + 3, 40, 10, 3);
+  const oakFlake = tileFbm2(seed + 34, 14, 22, 3);
+  const oakTone = tileFbm2(seed + 35, 7, 5, 2);
   const oakBlot = tileFbm2(seed + 6, 3, 3, 3);
+  const border = (cells) => (u, v) => {
+    const gap = (x, y) => {
+      const [f1, f2] = cells(x + oakSide(x, y) * 0.08, y + oakUp(x, y) * 0.04);
+      return f2 - f1;
+    };
+    const at = gap(u, v);
+    // The steeper side: right on a border the two sides cancel out.
+    const across = Math.max(Math.abs(gap(u + 1 / S, v) - at), Math.abs(at - gap(u - 1 / S, v)));
+    const along = Math.max(Math.abs(gap(u, v + 1 / Hh) - at), Math.abs(at - gap(u, v - 1 / Hh)));
+    return at / Math.max(1e-3, Math.hypot(across, along));
+  };
+  const oakFurrow = border(oakPlates);
+  const oakCrack = border(oakCracks);
   // Conifer (pine): irregular plates in layers, deep fissures, redder in the gaps.
   const pineCells = tileWorley2(seed + 4, 5, 7);
   const pineWarp = tileFbm2(seed + 5, 3, 3, 3);
@@ -97,11 +117,13 @@ export async function barkTextures(seed) {
         // Near-white skin (the vertex colour greens it); the felt pale, the spines dark.
         c = [t * (1 - 0.55 * spine) + felt * 0.25, t * (1 - 0.55 * spine) + felt * 0.22, t * (1 - 0.6 * spine) + felt * 0.12];
       } else if (!pine) {
-        const [f1, f2] = oakCells(u + oakWarp(u, v) * 0.06, v + oakWarp(v, u) * 0.03);
-        const ridge = smoothstep(0.0, 0.3, f2 - f1);
-        const grain = oakGrain(u, v);
-        h = clamp(ridge ** 0.7 * (0.82 + 0.18 * grain) + 0.08 * oakBlot(u, v));
-        const t = 0.22 + 0.78 * h;
+        const d = oakFurrow(u, v);
+        const wide = 4 * (0.35 + 1.1 * clamp(oakWidth(u, v) * 0.8 + 0.5));
+        const furrow = 1 - smoothstep(wide * 0.25, wide, d);
+        const flake = oakFlake(u, v);
+        const crack = (1 - smoothstep(0.3, 1.5, oakCrack(u, v))) * smoothstep(wide, wide * 2, d) * smoothstep(-0.15, 0.25, flake);
+        h = clamp(0.16 + (1 - furrow) * (0.48 + 0.18 * smoothstep(0, 11, d)) - 0.16 * crack + 0.12 * oakGrain(u, v) + 0.1 * flake);
+        const t = clamp(0.33 + 0.63 * h + 0.14 * oakTone(u, v) * (1 - furrow) + 0.06 * oakBlot(u, v));
         c = [t * 0.98, t * 0.95, t * 0.9];
       } else {
         const [f1, f2] = pineCells(u + pineWarp(u, v) * 0.05, v + pineWarp(v, u) * 0.05);

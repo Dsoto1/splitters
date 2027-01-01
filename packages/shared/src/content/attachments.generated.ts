@@ -45,6 +45,8 @@ export interface AttachmentKind {
   turn?: number;
   /** An underbarrel attachment: where the support hand goes, from the middle of its top (m, scale 1). */
   hand?: readonly [number, number, number];
+  /** ...and the handle the hand closes round there (sim/weapons.ts Foregrip): how far its foot stands back (degrees), half its thickness (m: across, along). */
+  foregrip?: { lean: number; half: readonly [number, number] };
   mods: AttachmentMods;
 }
 /** A slot on a gun: the kinds it takes, where (model space: the muzzle point, or the bottom of the handguard over the support hand) and how big. */
@@ -68,9 +70,9 @@ export const ATTACHMENT_KINDS: Readonly<Record<string, AttachmentKind>> = {
   compensator: { slot: 'muzzle', name: "Compensator", model: 'guns/att_compensator.glb', plain: 'guns/att_compensator_plain.glb', half: [0.0105, 0.0103, 0.035], mods: { climb: 0.8 } },
   brake: { slot: 'muzzle', name: "Muzzle Brake", model: 'guns/att_muzzle_brake.glb', plain: 'guns/att_muzzle_brake_plain.glb', half: [0.014, 0.0167, 0.04], mods: { climb: 0.7, sway: 0.7, flash: 1.5, loud: 1.3, heard: 1.2 } },
   flashhider: { slot: 'muzzle', name: "Flash Hider", model: 'guns/att_flash_hider.glb', plain: 'guns/att_flash_hider_plain.glb', half: [0.0079, 0.0082, 0.03], mods: { flash: 0 } },
-  foregrip: { slot: 'underbarrel', name: "Foregrip", model: 'guns/att_foregrip.glb', plain: 'guns/att_foregrip_plain.glb', half: [0.0164, 0.05, 0.0292], hand: [0, -0.05, 0], mods: { sway: 0.8 } },
-  titangrip: { slot: 'underbarrel', name: "Titan Grip", model: 'guns/att_titan_grip.glb', plain: 'guns/att_titan_grip_plain.glb', half: [0.0116, 0.045, 0.0445], hand: [0, -0.05, -0.01], mods: { climb: 0.88, sway: 0.88, ads: 1.05 } },
-  angledgrip: { slot: 'underbarrel', name: "Angled Grip", model: 'guns/att_angled_grip.glb', plain: 'guns/att_angled_grip_plain.glb', half: [0.0075, 0.0305, 0.05], hand: [0, -0.025, -0.02], mods: { ads: 0.85 } },
+  foregrip: { slot: 'underbarrel', name: "Foregrip", model: 'guns/att_foregrip.glb', plain: 'guns/att_foregrip_plain.glb', half: [0.0164, 0.05, 0.0292], hand: [0, -0.05, 0], foregrip: { lean: 0, half: [0.014, 0.018] }, mods: { sway: 0.8 } },
+  titangrip: { slot: 'underbarrel', name: "Titan Grip", model: 'guns/att_titan_grip.glb', plain: 'guns/att_titan_grip_plain.glb', half: [0.0116, 0.045, 0.0445], hand: [0, -0.055, -0.011], foregrip: { lean: 18, half: [0.011, 0.019] }, mods: { climb: 0.88, sway: 0.88, ads: 1.05 } },
+  angledgrip: { slot: 'underbarrel', name: "Angled Grip", model: 'guns/att_angled_grip.glb', plain: 'guns/att_angled_grip_plain.glb', half: [0.0075, 0.0305, 0.05], hand: [0, -0.033, -0.016], foregrip: { lean: 15, half: [0.008, 0.016] }, mods: { ads: 0.85 } },
   raillight: { slot: 'side', name: "Rail Light", model: 'guns/att_rail_light.glb', plain: 'guns/att_rail_light_plain.glb', half: [0.0209, 0.0203, 0.035], beam: 'light', mods: {  } },
   laser: { slot: 'side', name: "Laser Sight", model: 'guns/att_laser.glb', plain: 'guns/att_laser_plain.glb', half: [0.0088, 0.0169, 0.035], beam: 'laser', mods: { hip: 0.8 } },
   bipod: { slot: 'underbarrel', name: "Bipod", model: 'guns/att_bipod_folded.glb', plain: 'guns/att_bipod_folded_plain.glb', half: [0.009, 0.0158, 0.085], deployed: 'guns/att_bipod.glb', deployedHalf: [0.0342, 0.09, 0.0984], mods: { braced: 0.6, ads: 1.1 } },
@@ -87,7 +89,7 @@ export const WEAPON_ATTACHMENTS: Readonly<Record<string, Partial<Record<Attachme
   'core.machine_pistol': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.072, 0.16], scale: 0.85 } },
   'core.marksman': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0.0005, 0.073, 0.525], scale: 1, bore: 0.034 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip', 'bipod'], at: [0, 0.0416, 0.17], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0258, 0.057, 0.2], scale: 1 } },
   'core.pistol': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'flashhider'], at: [0.0005, 0.04, 0.1], scale: 0.75 } },
-  'core.rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.01, 0.072, 0.44], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0504, 0.13], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.031, 0.057, 0.16], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, 0.02, -0.015], scale: 1, stretch: { y: 0.014, from: -0.0535, to: 0.0875, k: 1.469 } } },
+  'core.rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.01, 0.072, 0.44], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.051, 0.15], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0267, 0.057, 0.18], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, 0.02, -0.015], scale: 1, stretch: { y: 0.014, from: -0.0535, to: 0.0875, k: 1.469 } } },
   'core.shotgun': { side: { allowed: ['raillight', 'laser'], at: [-0.0137, 0.061, 0.24], scale: 1 } },
   'core.smg': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.068, 0.185], scale: 1, bore: 0.023 }, side: { allowed: ['raillight', 'laser'], at: [-0.0172, 0.05, 0.105], scale: 1 } },
   'core.sniper': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.0195, 0.0675, 0.565], scale: 1.1, bore: 0.032 }, underbarrel: { allowed: ['bipod'], at: [0, 0.0152, 0.12], scale: 1 } },

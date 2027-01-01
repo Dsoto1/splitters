@@ -976,7 +976,127 @@ function spalledPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   return mix(render, brick, clamp01((f - OPEN) / 0.012));
 }
 
+/**
+ * Painted boards worn by use (the Rappelling Tower's wall): level boards in the base, the paint faded and then rubbed
+ * through to the wood (accent) in three ragged lanes running down, each board worn a little further or less than the
+ * next, the edges of a patch drawn out along the grain. 36 boards and three lanes a repeat.
+ */
+function wornBoardsPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const row = Math.floor(v * 36);
+  const f = fract(v * 36);
+  const own = hash(row, 3, 391);
+  const grain = noise(u, v, 8, 393) * 0.5 + hash(Math.floor(u * 64), Math.floor(v * 512), 395) * 0.5;
+  // The lanes: middles that wander a little, one broad, two narrow; worn harder in some stretches than in others.
+  let lane = 0;
+  for (const [at, half, k] of [[0.2, 0.06, 0], [0.5, 0.075, 1], [0.78, 0.05, 2]] as const) {
+    const mid = at + (noise(at, v, 5, 397 + k) - 0.5) * 0.06;
+    const d = Math.abs(((u - mid + 1.5) % 1) - 0.5) / half;
+    const stretch = 0.3 + noise(at, v, 5, 401 + k) * 0.85;
+    lane = Math.max(lane, stretch * clamp01(1.7 - d * 0.9));
+  }
+  const wear = lane + (own - 0.5) * 0.5 + (noise(u, v, 32, 405) - 0.5) * 0.4 + (noise(u, v, 8, 407) - 0.5) * 0.3 + (grain - 0.5) * 0.22;
+  const paint = mix(shade(b, 0.86 + own * 0.2 + grain * 0.08), shade(mix(b, a, 0.35), 1.02), clamp01((wear - 0.2) / 0.5) * 0.8);
+  const wood = shade(a, 0.8 + own * 0.16 + grain * 0.2);
+  const c = mix(paint, wood, clamp01((wear - 0.72) / 0.12));
+  // The joint under each board, and the light its top edge catches.
+  return f < 0.09 ? shade(c, 0.42) : f > 0.9 ? shade(c, 1.1) : c;
+}
+
+/** A leaf of the damask: its midrib as points, half as wide as `wide` in its middle, pointed at its tip. */
+type DamaskLeaf = { rib: readonly (readonly [number, number])[]; wide: number };
+/** The box round each leaf (left, right, foot, top): outside it nothing is in the leaf. Without it a colour took 4 s to draw, the game standing still. */
+const damaskBox = (l: DamaskLeaf) => {
+  const [xs, ys] = [l.rib.map((p) => p[0]), l.rib.map((p) => p[1])];
+  return [Math.min(...xs) - l.wide, Math.max(...xs) + l.wide, Math.min(...ys) - l.wide, Math.max(...ys) + l.wide] as const;
+};
+/** A curved midrib from `a` by way of `c` to `b`. */
+const damaskRib = (a: readonly [number, number], c: readonly [number, number], b: readonly [number, number]) =>
+  Array.from({ length: 9 }, (_, i) => { const t = i / 8; const s = 1 - t; return [s * s * a[0] + 2 * s * t * c[0] + t * t * b[0], s * s * a[1] + 2 * s * t * c[1] + t * t * b[1]] as const; });
+/** One half of the motif (the other mirrors it), its middle at 0, up positive, in repeats. */
+const DAMASK_LEAVES: readonly DamaskLeaf[] = [
+  // The crown over the fruit.
+  { rib: damaskRib([0, 0.15], [0, 0.24], [0, 0.375]), wide: 0.026 },
+  { rib: damaskRib([0.012, 0.16], [0.035, 0.26], [0.1, 0.31]), wide: 0.023 },
+  { rib: damaskRib([0.03, 0.135], [0.1, 0.19], [0.172, 0.17]), wide: 0.023 },
+  // The big leaves that hold the fruit.
+  { rib: damaskRib([0.012, -0.13], [0.17, -0.09], [0.135, 0.1]), wide: 0.03 },
+  { rib: damaskRib([0.06, -0.135], [0.22, -0.11], [0.25, 0.06]), wide: 0.028 },
+  { rib: damaskRib([0.13, -0.15], [0.33, -0.14], [0.345, 0.0]), wide: 0.026 },
+  { rib: damaskRib([0.235, 0.005], [0.225, 0.1], [0.285, 0.13]), wide: 0.017 },
+  // The scroll and the small leaves at the foot.
+  { rib: damaskRib([0.01, -0.175], [0.12, -0.165], [0.2, -0.225]), wide: 0.024 },
+  { rib: damaskRib([0.008, -0.2], [0.055, -0.25], [0.095, -0.315]), wide: 0.02 },
+  { rib: damaskRib([0, -0.17], [0, -0.27], [0, -0.385]), wide: 0.021 },
+];
+const DAMASK_BOXES = DAMASK_LEAVES.map(damaskBox);
+/** How far inside the leaf (x, y) is (above 0: in it; how far outside isn't told), and how near its midrib. */
+function damaskLeaf(x: number, y: number, l: DamaskLeaf): [inside: number, rib: number] {
+  let [inside, rib] = [-1, 1];
+  const n = l.rib.length - 1;
+  const reach = l.wide * l.wide;
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = l.rib[i]!;
+    const [bx, by] = l.rib[i + 1]!;
+    const [dx, dy] = [bx - ax, by - ay];
+    const t = clamp01(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy));
+    const [ox, oy] = [x - ax - dx * t, y - ay - dy * t];
+    const far = ox * ox + oy * oy;
+    if (far > reach) continue; // (Farther from the midrib than the leaf is wide anywhere.)
+    const d = Math.sqrt(far);
+    const along = (i + t) / n;
+    const w = l.wide * Math.sin(Math.PI * along ** 0.75) ** 0.8;
+    if (w - d > inside) [inside, rib] = [w - d, d];
+  }
+  return [inside, rib];
+}
+/** How much of the figure lies at (u, v): 0 the ground, 1 the figure (v runs up the wall). */
+function damaskFigure(u: number, v: number): number {
+  // Two motifs a repeat, the second half a repeat along and half a repeat up; between them the ogee, one curve for both.
+  const half = (y: number) => 0.25 + 0.285 * Math.cos(2 * Math.PI * y) - 0.035 * Math.cos(6 * Math.PI * y);
+  let [x, y] = [fract(u) - 0.5, fract(v) - 0.5];
+  if (Math.abs(x) > half(y)) [x, y] = [fract(u + 0.5) - 0.5, fract(v + 0.5) - 0.5];
+  x = Math.abs(x);
+  const slope = -0.285 * 2 * Math.PI * Math.sin(2 * Math.PI * y) + 0.035 * 6 * Math.PI * Math.sin(6 * Math.PI * y);
+  const edge = (half(y) - x) / Math.sqrt(1 + slope * slope);
+  // The ogee's ribbon, scalloped inside, a thin line down its middle.
+  const scallop = 0.0045 * Math.abs(Math.sin(y * 22 * Math.PI));
+  if (edge < 0.021 + scallop) return edge < 0.004 ? 0 : 1;
+  // The fruit: a drop with a rim, a net on it.
+  const fy = (y - 0.02) / 0.135;
+  if (Math.abs(fy) < 1) {
+    const w = 0.082 * Math.sqrt(1 - fy * fy) * (1 - 0.28 * fy);
+    if (x < w) {
+      if (x > w - 0.013 || Math.abs(fy) > 0.9) return 1;
+      if (x > w - 0.022) return 0;
+      const [p, q] = [fract((x + y) * 26), fract((x - y) * 26)];
+      return Math.min(p, q) < 0.24 ? 0 : 1;
+    }
+  }
+  let [best, rib] = [-1, 1];
+  for (let k = 0; k < DAMASK_LEAVES.length; k++) {
+    const [left, right, foot, top] = DAMASK_BOXES[k]!;
+    if (x < left || x > right || y < foot || y > top) continue;
+    const [i, r] = damaskLeaf(x, y, DAMASK_LEAVES[k]!);
+    if (i > best) [best, rib] = [i, r];
+  }
+  if (best > 0) return rib < 0.0028 && best > 0.006 ? 0 : 1;
+  // Small buds between the leaves and the ribbon.
+  for (const [bx, by, r] of [[0.045, -0.375, 0.01], [0.05, 0.37, 0.01], [0.2, 0.2, 0.011], [0.265, -0.2, 0.011], [0.405, 0.03, 0.013], [0.39, 0.075, 0.009]] as const) if ((x - bx) * (x - bx) + (y - by) * (y - by) < r * r) return 1;
+  return 0;
+}
+/** Damask: leaves and a fruit in an ogee, the figure (the accent) woven a tone off the ground (the base), its threads lying the other way. */
+function damaskPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  let f = 0;
+  const e = 1 / 1024;
+  for (const [du, dv] of [[-e, -e * 0.4], [e * 0.4, -e], [e, e * 0.4], [-e * 0.4, e]] as const) f += damaskFigure(u + du, v + dv) / 4;
+  const ground = shade(b, 0.965 + 0.07 * (0.5 + 0.5 * Math.sin(v * 128 * Math.PI)));
+  const satin = shade(a, 0.97 + 0.06 * (0.5 + 0.5 * Math.sin((u + v) * 96 * Math.PI)));
+  return mix(ground, satin, f);
+}
+
 const PAINTERS: Record<PatternId, Painter> = {
+  damask: damaskPaint,
+  worn_boards: wornBoardsPaint,
   sandbags: sandbagPaint,
   parking_bays: parkingPaint,
   tactile: tactilePaint,
@@ -1190,9 +1310,9 @@ const PAINTERS: Record<PatternId, Painter> = {
 
 const cache = new Map<string, Uint8Array>();
 
-/** Fine patterns (hieroglyphs, mosaics, cobbles, half-timbering, roof tiles, decking, shingle, ice, prefab panels, sandstone ashlar, dome tiles, zellige, rugs, lattices, temple carvings, inlay, roots, slabs, bay lines, studs, graffiti, fallen plaster) are painted at twice the usual size so their shapes read. */
-const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
-export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) ? 256 : 128);
+/** Fine patterns (hieroglyphs, mosaics, cobbles, half-timbering, roof tiles, decking, shingle, ice, prefab panels, sandstone ashlar, dome tiles, zellige, rugs, lattices, temple carvings, inlay, roots, slabs, bay lines, studs, graffiti, fallen plaster, damask) are painted at twice the usual size so their shapes read. */
+const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster', 'damask']);
+export const patternSize = (def: MaterialDefinition): number => (def.pattern === 'worn_boards' ? 512 : FINE_PATTERNS.has(def.pattern) ? 256 : 128);
 
 /** RGBA pixels for a material's pattern (cached per material). */
 export function materialPixels(def: MaterialDefinition, size = 128): Uint8Array {

@@ -13,13 +13,17 @@ import { mapGroundBores } from './groundBore.ts';
 import { rememberTerrainCuts, type GroundCut } from './terrainCuts.ts';
 import { pathRiver, withPathsLaid } from './paths.ts';
 import { riverUphill } from './rivers.ts';
-import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
+import { groupTree } from './groupTree.ts';
+import { EDGE_STYLE_LABELS, FACADE_LABELS, FACADE_STONES, MODEL_FACADES, SIDE_DIRS, type FacadeStone } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
 import { lakeFlood, lakeLevel } from './lakes.ts';
 import { borderRect, hasBorder } from './border.ts';
 import { botHintIssues } from './botHints.ts';
-import { floatingProps, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
+import { floatingProps, supportBoxes, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
+import { hangingLadders } from './ladderFeet.ts';
+import { railedLadders } from './ladderHeads.ts';
+import { LADDER_FOOT } from '../sim/movement.ts';
 import { carryReleaseOverCategoryPick, carryReleaseOverGroundLayers, migrateMapDocument, MapMigrationError, withOldGroundEncoding } from './migrate.ts';
 import { MapDocument, type MapEntity } from './schema.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from '../sim/spawns.ts';
@@ -31,7 +35,7 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceLibrary } from './setPieces.ts';
+import { SET_PIECE_PLAYED_MAX, MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from './setPieces.ts';
 import { buildingStyles } from '../editor/mapLooks.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
@@ -168,7 +172,7 @@ function playedGroundCuts(raw: unknown): GroundCut[] | null {
 
 /**
  * The trim a map as played carries (`setPieceTrim`, map/setPieces.ts), read from untrusted JSON: at most
- * MAX_PLAYED_TRIM boxes of finite numbers (a turn and a band's texture origin allowed), each drawn as trim in a material named like a content id (an unknown one is
+ * MAX_PLAYED_TRIM boxes of finite numbers (a turn, a band's texture origin and a stain's `lit` allowed), each drawn as trim in a material named like a content id (an unknown one is
  * drawn in the theme's trim) and a #rrggbb tint; anything else and none is read. It only changes what is drawn.
  */
 function playedTrim(raw: unknown): WorldBox[] | null {
@@ -176,7 +180,7 @@ function playedTrim(raw: unknown): WorldBox[] | null {
   if (!Array.isArray(list) || !list.length || list.length > MAX_PLAYED_TRIM) return null;
   const vec = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e5);
   const out: WorldBox[] = [];
-  for (const b of list as { min?: unknown; max?: unknown; yaw?: unknown; texOrigin?: unknown; sourceId?: unknown; surface?: { material?: unknown; tint?: unknown } }[]) {
+  for (const b of list as { min?: unknown; max?: unknown; yaw?: unknown; texOrigin?: unknown; texStretch?: unknown; lit?: unknown; sourceId?: unknown; surface?: { material?: unknown; tint?: unknown } }[]) {
     if (!b || !vec(b.min) || !vec(b.max)) return null;
     const box: WorldBox = { min: [b.min[0], b.min[1], b.min[2]], max: [b.max[0], b.max[1], b.max[2]], kind: 'trim', sourceId: typeof b.sourceId === 'string' && /^sp_[A-Za-z0-9_-]{1,80}$/.test(b.sourceId) ? b.sourceId : '' };
     if (b.yaw !== undefined) {
@@ -187,6 +191,16 @@ function playedTrim(raw: unknown): WorldBox[] | null {
     if (b.texOrigin !== undefined) {
       if (!vec(b.texOrigin)) return null;
       box.texOrigin = [b.texOrigin[0], b.texOrigin[1], b.texOrigin[2]];
+      // (DYERS-TOOLS C) Its whole repeats.
+      if (b.texStretch !== undefined) {
+        if (typeof b.texStretch !== 'number' || !(b.texStretch >= 0.5 && b.texStretch <= 2)) return null;
+        box.texStretch = b.texStretch;
+      }
+    }
+    // (DAMP-FOOT-DOTS) The way a stain's thin edges take their light: a direction.
+    if (b.lit !== undefined) {
+      if (!vec(b.lit) || Math.abs(Math.hypot(...b.lit) - 1) > 1e-3) return null;
+      box.lit = [b.lit[0], b.lit[1], b.lit[2]];
     }
     const m = b.surface;
     if (m !== undefined) {
@@ -196,6 +210,14 @@ function playedTrim(raw: unknown): WorldBox[] | null {
     out.push(box);
   }
   return out;
+}
+
+/** The facade stones a map as played carries (geometry.ts PlayedStones), read from untrusted JSON: known stones by part ids, anything else left out. */
+function playedStones(raw: unknown): Record<string, FacadeStone> | null {
+  const list = (raw as { facadeStones?: unknown } | null)?.facadeStones;
+  if (!list || typeof list !== 'object' || Array.isArray(list)) return null;
+  const out = Object.entries(list).filter((e): e is [string, FacadeStone] => /^sp_[A-Za-z0-9_-]{1,80}$/.test(e[0]) && (FACADE_STONES as readonly unknown[]).includes(e[1])).slice(0, SET_PIECE_PLAYED_MAX.tiles);
+  return out.length ? Object.fromEntries(out) : null;
 }
 
 /**
@@ -221,7 +243,8 @@ export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtIn
 function mapAsSent(doc: MapDocument, raw: unknown): MapDocument {
   const cuts = playedGroundCuts(raw);
   const trim = playedTrim(raw);
-  const map = withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) });
+  const stones = playedStones(raw);
+  const map = withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}), ...(stones ? { facadeStones: stones } : {}) });
   if (map.terrain) rememberTerrainCuts(map.terrain, mapGroundBores(map).cuts);
   return map;
 }
@@ -418,6 +441,10 @@ function groupIssues(map: MapDocument): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const have = new Set([...map.classicStructure.tiles.map((t) => t.id), ...map.entities.map((e) => e.id), ...(map.setPieces ?? []).map((p) => p.id)]);
   const seen = new Map<string, string>();
+  // (Left out by groupTree wherever groups are read; the file keeps them until its groups are changed.)
+  for (const { group, in: up, why } of groupTree(map.groups).broken) {
+    issues.push({ severity: 'warning', code: 'group.link', message: `group ${group.id}${group.name ? ` (“${group.name}”)` : ''} lies in ${why === 'missing' ? `group ${up}, which isn't in the map` : `group ${up}, which lies in it: a circle`}: it counts as a group of its own. Nothing in the map is changed by this`, targetId: group.id });
+  }
   for (const g of map.groups ?? []) {
     for (const m of g.members) {
       if (!have.has(m)) issues.push({ severity: 'warning', code: 'group.member', message: `group ${g.id} lists ${m}, which isn't in the map`, targetId: g.id });
@@ -451,6 +478,10 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
       if (!coreMaterials.get(v.material)) issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): ${role} is ${v.material}, which is not a material (it takes the theme's)` });
       else if (isGroundMaterial(v.material) && role !== 'floor' && role !== 'paving' && role !== 'roof') issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): ${role} is the ground material ${v.material}, which goes on floors, paving and roofs only` });
     }
+    for (const [role, v] of Object.entries(look.building?.upper ?? {}))
+      if (v && !coreMaterials.get(v.material)) issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): its ${role} upstairs is ${v.material}, which is not a material (it takes the theme's)` });
+    for (const [kind, v] of Object.entries(look.building?.trim ?? {}))
+      if (v && 'material' in v && !coreMaterials.get(v.material)) issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): its ${kind} is ${v.material}, which is not a material (it is left out)` });
     if (library.packs.has(look.id)) issues.push({ severity: 'error', code: 'setpiece.look_id', message: `the map's look ${look.id} has the id of a shipped look` });
   }
   // (v69) A building in a style the map hasn't got (maps lost styles of your own until 2026-12-22: editor/mapLooks.ts) shows the theme's.
@@ -464,6 +495,7 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
     const placement = i.targetId ? ex.partOf.get(i.targetId) : undefined;
     issues.push(placement ? { ...i, targetId: placement } : i);
   }
+  issues.push(...idleBreakWallIssues(map, ex, piecesFor(map, library), catalog));
   return issues;
 }
 
@@ -527,14 +559,33 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
   issues.push(...budgetIssues(map));
   for (const x of map.botCast ?? []) if (!isCastId(x)) issues.push({ severity: 'warning', code: 'bots.cast_unknown', message: `bot characters: unknown group or theme "${x}" (left out)` });
   if (map.weaponSet !== undefined && !isWeaponSetId(map.weaponSet)) issues.push({ severity: 'warning', code: 'weapons.set_unknown', message: `weapon set: no set "${map.weaponSet}" (it plays Standard)` });
-  const floating = floatingProps(map);
+  // What things stand on (floors, blocks, props, plants): worked out once, for the props and for the ladders.
+  const stands = map.terrain || map.entities.some((e) => e.kind === 'ladder') ? supportBoxes(map) : [];
+  const floating = floatingProps(map, stands);
   if (floating.length) {
     const worst = floating.reduce((a, b) => (b.gap > a.gap ? b : a));
     issues.push({
       severity: 'warning',
       code: 'prop.floating',
-      message: `${floating.length} prop${floating.length > 1 ? 's float' : ' floats'} above the ground (worst: ${worst.id}, ${worst.gap} m); MapMaker's "Settle on ground" beds them in`,
+      message: `${floating.length} prop${floating.length > 1 ? 's float' : ' floats'} above the ground (worst: ${worst.id}, ${worst.gap} m); MapMaker's "Settle all props on ground" beds them in`,
       targetId: worst.id,
+    });
+  }
+  for (const l of hangingLadders(map, stands)) {
+    issues.push({
+      severity: 'warning',
+      code: 'ladder.foot_high',
+      message: `${l.id.startsWith('sp_') ? 'a ladder of this structure' : l.id}: ${l.gap === null ? 'there is nothing to stand on in front of its foot' : `its foot hangs ${l.gap} m over the floor in front of it, and players walk onto a ladder from at most ${LADDER_FOOT} m under it`}`,
+      targetId: l.id,
+    });
+  }
+  for (const l of railedLadders(map, stands)) {
+    const part = (id: string, words: string): string => (id.startsWith('sp_') ? words : id);
+    issues.push({
+      severity: 'warning',
+      code: 'ladder.head_railed',
+      message: `${part(l.id, 'a ladder of this structure')}: ${part(l.by, 'a part of a structure')} stands between its head and the floor there, so nobody can step onto it from above; leave an opening 1.8 m wide in it at the ladder`,
+      targetId: l.id,
     });
   }
 
@@ -667,16 +718,32 @@ export function tallEdgeIssues(map: MapDocument, catalog: TileCatalog = coreCata
   return out;
 }
 
-/** Breakable walls that won't break (sim/breakWalls.ts): past the map's MAX_BREAK_WALLS, or on a piece with a facade. */
+/** Breakable walls that won't break (sim/breakWalls.ts): past the map's MAX_BREAK_WALLS, or behind a front drawn from models. */
 export function breakWallIssues(map: MapDocument, catalog: TileCatalog = coreCatalog): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   if (!map.classicStructure.tiles.some((t) => t.breakWalls)) return out;
-  const { over } = breakWallEdges(map, buildOccupancy(map, catalog).cells);
+  const { over, held } = breakWallEdges(map, buildOccupancy(map, catalog).cells);
   if (over) out.push({ severity: 'warning', code: 'breakwall.budget', message: `${over} breakable wall${over === 1 ? '' : 's'} past the map's ${MAX_BREAK_WALLS} stay solid: mark fewer walls breakable` });
-  for (const t of map.classicStructure.tiles) {
-    if (t.breakWalls && t.options?.facade && t.options.facade !== 'none') out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${t.id} has breakable walls and a facade: a faced piece's walls stay solid`, targetId: t.id });
+  const solid = [...MODEL_FACADES].map((f) => FACADE_LABELS[f]).join(', ');
+  for (const { sourceId, facade } of held) {
+    out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${sourceId}: its breakable walls with the facade "${FACADE_LABELS[facade]}" stay solid. To have them blown open, choose another facade: these can't break yet: ${solid}`, targetId: sourceId });
   }
   return out;
+}
+
+/** Set pieces and structures marked breakable without a wall that can break: only the sides of tiles do, not walls built of blocks or models. */
+function idleBreakWallIssues(map: MapDocument, ex: SetPieceExpansion, pieces: ReturnType<typeof piecesFor>, catalog: TileCatalog): ValidationIssue[] {
+  const marked = (map.setPieces ?? []).filter((p) => p.breakWalls && ex.footprints.has(p.id));
+  if (!marked.length) return [];
+  const { cells } = buildOccupancy(ex.map, catalog);
+  const { bySide, sections, held, over } = breakWallEdges(ex.map, cells);
+  // (Past the map's most, whose walls were left out isn't known here: breakwall.budget says it.)
+  if (over) return [];
+  const tiles = [...[...bySide.keys()].map((side) => cells.get(side.slice(0, side.lastIndexOf(':')))?.placement.id), ...sections.map((s) => s.sourceId), ...held.map((h) => h.sourceId)];
+  const has = new Set(tiles.map((id) => id && ex.partOf.get(id)));
+  return marked
+    .filter((p) => !has.has(p.id))
+    .map((p) => ({ severity: 'warning', code: 'breakwall.none', message: `${pieces.get(p.piece)?.displayName ?? p.piece} (${p.id}) ${p.breakWalls!.sides ? "has walls chosen as breakable that aren't there any more: choose them again (Breakable walls on its card)" : "is marked breakable, but nothing of it will break: its walls are built of blocks or models, which stay solid. To have a wall that can be blown open, place a room there and make the room's own wall breakable"}`, targetId: p.id }));
 }
 
 /** Glass options that do nothing: glass on a side with no window, glass on a block that isn't plain solid. */

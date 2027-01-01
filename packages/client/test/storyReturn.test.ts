@@ -3,7 +3,7 @@ import { emptyProgress, readCampaign, recordWin, type CampaignProgress } from '@
 import campaignJson from '../../../content/campaign.json';
 import { missionFocus } from '../src/frontend/storyScreen.ts';
 
-// STORY-RETURN: back from a Story match, the sector's page has its next mission's button in focus.
+// STORY-RETURN: back from a Story match, the page has its sector's next mission's button in focus.
 const data = readCampaign(campaignJson);
 const sector = data.sectors.find((s) => s.id === 'lockdown')!;
 const after = (wins: number): CampaignProgress => {
@@ -19,11 +19,11 @@ describe('the button in focus on the way back from a Story match', () => {
     expect(missionFocus(data, after(2), 'lockdown')).toBe(`story-launch-${sector.maps[2]!.map}`);
   });
 
-  it('with every mission won: the way to the other sectors', () => {
-    expect(missionFocus(data, after(sector.maps.length), 'lockdown')).toBe('story-back');
+  it('with every mission won: the row’s first card, the other rows a step away', () => {
+    expect(missionFocus(data, after(sector.maps.length), 'lockdown')).toBe('story-mission-lockdown-1');
   });
 
-  it('a page that is not there: none', () => {
+  it('a row that is not there: none', () => {
     expect(missionFocus(data, after(0), 'nowhere')).toBeNull();
   });
 });

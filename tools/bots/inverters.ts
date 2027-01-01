@@ -28,7 +28,7 @@ for (const seed of seeds) {
   const setup = normalizeSetup({ map: mapId, mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map))!;
   const { rules, fill } = rulesFromSetup(setup, map);
   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
-  const dealer = new ProfileDealer();
+  const dealer = new ProfileDealer(seed);
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const s: Any = { pickups: 0, inverterThrows: 0, floatsEnemy: 0, floatsAlly: 0, floatsSelf: 0, pops: 0, kills: 0, proxThrows: 0, ends: '' };
   const side = (slot: number) => match.combatants().find((c) => c.slot === slot)?.faction;

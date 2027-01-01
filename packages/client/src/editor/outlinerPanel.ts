@@ -1,12 +1,16 @@
 import {
+  copiesThatDiffer,
   designerOutline,
   emptyOutlinerFlags,
+  groupThings,
   levelName,
   outlineEntries,
   outlineRows,
   outlineWindow,
   parseOutlinerFlags,
   pickableSelection,
+  selectionGroup,
+  selectionOf,
   toggleOutlinerFlag,
   withoutHidden,
   type MapDocument,
@@ -16,6 +20,7 @@ import {
   type Selection,
   structureGroups,
 } from '@tiletrigger/shared';
+import { DIFFERS, DIFFERS_SAYS } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 
@@ -60,6 +65,10 @@ export class OutlinerPanel {
   private entriesFor: MapDocument | null = null;
   private entries: OutlineEntry[] = [];
   private rows: OutlineRow[] = [];
+  /** What a group's row stands for: every thing in it. */
+  private groupIds = new Map<string, readonly string[]>();
+  /** The linked copies that have something of their own: a steady dot after the name (copyCard.ts). */
+  private differ: ReadonlySet<string> = new Set();
   private query = '';
   private closed: Set<string>;
   private readonly list: HTMLElement;
@@ -160,6 +169,23 @@ export class OutlinerPanel {
     this.draw(true);
   }
 
+  /** What a row's eye, padlock and click are for: the thing, or everything in the group. */
+  private idsOf(e: OutlineEntry): readonly string[] {
+    if (e.kind !== 'group') return [e.id];
+    let ids = this.groupIds.get(e.id);
+    if (!ids) {
+      const g = this.app.doc.groups?.find((x) => x.id === e.id);
+      this.groupIds.set(e.id, (ids = g ? groupThings(this.app.doc, g) : []));
+    }
+    return ids;
+  }
+
+  /** Hidden or locked: a group when everything in it is. */
+  private flagged(which: 'hidden' | 'locked', e: OutlineEntry): boolean {
+    const ids = this.idsOf(e);
+    return ids.length > 0 && ids.every((id) => this[which].has(id));
+  }
+
   private rebuild(): void {
     const t0 = performance.now();
     this.entriesFor = this.app.doc;
@@ -174,6 +200,8 @@ export class OutlinerPanel {
     };
     const all = outlineEntries(this.app.doc, nameOf, (id) => groups.get(id));
     this.entries = designing ? designerOutline(all) : all;
+    this.groupIds.clear();
+    this.differ = designing ? new Set() : copiesThatDiffer(this.app.doc, this.app.placeLib);
     this.search.placeholder = designing ? 'Search the structure…' : 'Search the map…';
     this.search.setAttribute('aria-label', designing ? 'Search everything in the structure' : 'Search everything in the map');
     this.rebuildRows();
@@ -197,12 +225,14 @@ export class OutlinerPanel {
     if (!this.open) return;
     const sel = this.app.selection;
     const picked = new Set([...sel.tiles, ...sel.entities, ...(sel.setPieces ?? [])]);
-    const itemClass = (id: string) => `ed-ol-item${picked.has(id) ? ' on' : ''}${this.hidden.has(id) ? ' hidden' : ''}${this.locked.has(id) ? ' locked' : ''}`;
+    const group = selectionGroup(this.app.doc, sel);
+    if (group) picked.add(group.id);
+    const itemClass = (e: OutlineEntry) => `ed-ol-item${picked.has(e.id) ? ' on' : ''}${this.flagged('hidden', e) ? ' hidden' : ''}${this.flagged('locked', e) ? ' locked' : ''}`;
     if (force && this.inView && this.drawnRows === this.rows) {
       for (const el of this.list.children) {
         const r = el === this.spacer ? undefined : this.rows[Number((el as HTMLElement).dataset.row)];
         if (r?.type !== 'item') continue;
-        const cls = itemClass(r.entry.id);
+        const cls = itemClass(r.entry);
         if (el.className !== cls) el.className = cls;
       }
       return;
@@ -227,11 +257,12 @@ export class OutlinerPanel {
     const frag = document.createDocumentFragment();
     for (let i = start; i < end; i++) {
       const r = this.rows[i]!;
-      const sig = rowSig(r);
+      const differs = r.type === 'item' && this.differ.has(r.entry.id);
+      const sig = `${rowSig(r)}${differs ? DIFFERS : ''}`;
       const was = kept.get(i);
       if (was && was.dataset.sig === sig) {
         if (r.type === 'item') {
-          const cls = itemClass(r.entry.id);
+          const cls = itemClass(r.entry);
           if (was.className !== cls) was.className = cls;
         }
         keep.add(was);
@@ -243,10 +274,11 @@ export class OutlinerPanel {
       el.dataset.row = String(i);
       if (r.type === 'item') {
         const e = r.entry;
-        el.className = itemClass(e.id);
+        el.className = itemClass(e);
+        if (e.depth) el.style.paddingLeft = `${22 + 14 * Math.min(e.depth, 6)}px`;
         el.dataset.id = e.id;
         el.setAttribute('role', 'treeitem');
-        el.innerHTML = `<span class="nm"></span><span class="lv"></span><button type="button" class="ed-ol-eye" data-act="hide" title="Hide in MapMaker (editor only)" aria-label="Hide"></button><button type="button" class="ed-ol-lock" data-act="lock" title="Lock: can't be picked or selected (editor only)" aria-label="Lock"></button>`;
+        el.innerHTML = `<span class="nm"></span>${differs ? `<span class="ed-differs" title="${DIFFERS_SAYS}">${DIFFERS}</span>` : ''}<span class="lv"></span><button type="button" class="ed-ol-eye" data-act="hide" title="Hide in MapMaker (editor only)" aria-label="Hide"></button><button type="button" class="ed-ol-lock" data-act="lock" title="Lock: can't be picked or selected (editor only)" aria-label="Lock"></button>`;
         el.querySelector('.nm')!.textContent = e.name;
         el.querySelector('.lv')!.textContent = levelName(e.level);
       } else {
@@ -308,26 +340,27 @@ export class OutlinerPanel {
     const entry = id ? this.entries.find((x) => x.id === id) : undefined;
     if (!entry) return;
     const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
-    if (act === 'hide') return this.flag('hidden', [entry.id], !this.hidden.has(entry.id));
-    if (act === 'lock') return this.flag('locked', [entry.id], !this.locked.has(entry.id));
-    if (this.locked.has(entry.id)) {
+    if (act === 'hide') return this.flag('hidden', this.idsOf(entry), !this.flagged('hidden', entry));
+    if (act === 'lock') return this.flag('locked', this.idsOf(entry), !this.flagged('locked', entry));
+    if (this.flagged('locked', entry)) {
       this.app.toast(`${entry.name} is locked: unlock it (the padlock) to select it`, true);
       return;
     }
-    const one: Selection = entry.kind === 'tile' ? { tiles: [entry.id], entities: [] } : entry.kind === 'setpiece' ? { tiles: [], entities: [], setPieces: [entry.id] } : { tiles: [], entities: [entry.id] };
+    const one: Selection = entry.kind === 'group' ? selectionOf(this.app.doc, this.idsOf(entry)) : entry.kind === 'tile' ? { tiles: [entry.id], entities: [] } : entry.kind === 'setpiece' ? { tiles: [], entities: [], setPieces: [entry.id] } : { tiles: [], entities: [entry.id] };
     const sel = e.shiftKey ? mergeSelections(this.app.selection, one) : one;
     this.app.setTool({ kind: 'select' });
     if (entry.level !== this.app.level && !this.app.showAll) this.app.setLevel(entry.level, true);
-    // As a click in the view: a group or a moving build comes whole, Alt picks just this one.
-    this.app.setSelection(sel, e.altKey);
+    // As a click in the view: a group or a moving build comes whole, Alt picks just this one. A group's own row picks
+    // that group, one inside another too.
+    this.app.setSelection(sel, e.altKey || entry.kind === 'group');
     this.app.focusSelection();
     this.draw(true);
   }
 }
 
-/** What a row shows (its place, name, level, or a heading's label, count and fold), but not its marks. */
+/** What a row shows (its place, name, depth, level, or a heading's label, count and fold), but not its marks. */
 function rowSig(r: OutlineRow): string {
-  return r.type === 'item' ? `i|${r.entry.id}|${r.entry.name}|${r.entry.level}` : `h|${r.type}|${r.key}|${r.label}|${r.count}|${r.open ? 1 : 0}`;
+  return r.type === 'item' ? `i|${r.entry.id}|${r.entry.name}|${r.entry.level}|${r.entry.depth ?? 0}` : `h|${r.type}|${r.key}|${r.label}|${r.count}|${r.open ? 1 : 0}`;
 }
 
 /** Shift-click: what was selected and what was clicked (the outliner's and the minimap's). */

@@ -1,0 +1,77 @@
+// BREAK-MERGED, the lead's points 1 and 3: what one break and a blast that breaks ten cost in the frame they happen in, and
+// which frame the piece is gone in against its debris.
+// node cost.mjs <map> <low|medium|high> <old|new> <json> [pieces from this json (the new run's)]   PERF_DIST=<dist>
+import { spawn } from 'node:child_process'; import { readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const [MAP, Q, MODE, OUT, FROM] = process.argv.slice(2); const PORT = String(4700 + Math.floor(Math.random() * 90));
+const dist = process.env.PERF_DIST ? ['--outDir', process.env.PERF_DIST] : [];
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', ...dist], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('tiletrigger.frameCap', '0'); window.__poseCheck = false; }, Q);
+const page = await ctx.newPage(); page.setDefaultTimeout(0); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+const t0 = Date.now();
+await page.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=core.deathmatch&bots=2&test=1&seed=1&god=1${MODE === 'old' ? '&perfoff=breakmerge' : ''}`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 900000, polling: 500 }).catch(() => {});
+await page.evaluate(() => window.__cs.view.propBatches.settled()); await sleep(6000);
+const loaded = Math.round((Date.now() - t0) / 1000);
+const from = FROM ? JSON.parse(readFileSync(FROM)).squares : null;
+const res = await page.evaluate(async ({ from }) => {
+  const v = window.__cs.view, m = window.__match, pb = v.propBatches, gl = v.scene.getEngine()._gl, real = performance.now.bind(performance);
+  let now = 5e6; const d0 = 1.8e12; performance.now = () => now; Date.now = () => Math.round(d0 + now); let queue = []; window.requestAnimationFrame = (f) => (queue.push(f), queue.length); window.cancelAnimationFrame = () => {};
+  await new Promise((r) => setTimeout(r, 400));
+  for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[f] = () => {};
+  const up = { lists: 0, bytes: 0, ms: 0 }; const P = Object.getPrototypeOf(gl);
+  gl.bufferData = function (t, d, ...r) { up.lists += t === 0x8893 ? 1 : 0; up.bytes += typeof d === 'number' ? 0 : (d?.byteLength ?? 0); const t0 = real(); P.bufferData.call(this, t, d, ...r); up.ms += real() - t0; };
+  gl.bufferSubData = function (t, o, d, ...r) { up.bytes += d?.byteLength ?? 0; const t0 = real(); P.bufferSubData.call(this, t, o, d, ...r); up.ms += real() - t0; };
+  const step = (n = 1) => { for (let i = 0; i < n; i++) { now += 1000 / 60; const q = queue; queue = []; for (const f of q) f(now); } };
+  step(30); await new Promise((r) => setTimeout(r, 50)); step(30);
+  const ents = m.map.entities, D = [...m.scenario.destructibles.values()].filter((d) => ents[d.i]?.kind === 'prop' && v.props.get(d.i)?.isEnabled(false)); const pos = (d) => ents[d.i].position;
+  const cells = []; for (const c of pb.cells?.values?.() ?? []) { const mine = D.filter((d) => pb.byRoot.get(v.props.get(d.i))?.copy.cell === c); const all = c.meshes.reduce((n, q) => n + q.indices.length, 0), drawn = c.meshes.reduce((n, q) => n + (q.mesh.isEnabled() ? q.mesh.getTotalIndices() : 0), 0); cells.push({ key: c.key, copies: c.copies.length, breakable: mine.length, meshes: c.meshes.length, kIndices: Math.round(all / 1000), kDrawn: Math.round(drawn / 1000), mine }); }
+  let squares = from;
+  if (!squares) {
+    // The heaviest squares that hold something breakable; in each the piece whose ten nearest stand closest together.
+    squares = cells.filter((c) => c.breakable).sort((a, b) => b.kIndices - a.kIndices).slice(0, 3).map((c) => { let best = null; for (const d of c.mine) { const p = pos(d); const near = c.mine.map((o) => [o.i, Math.hypot(pos(o)[0] - p[0], pos(o)[1] - p[1], pos(o)[2] - p[2])]).sort((a, b) => a[1] - b[1]).slice(0, 10); const r = near.at(-1)[1]; if (!best || near.length > best.ten.length || (near.length === best.ten.length && r < best.reach)) best = { ten: near.map((n) => n[0]), reach: Math.round(r * 10) / 10 }; } return { key: c.key, copies: c.copies, breakable: c.breakable, meshes: c.meshes, kIndices: c.kIndices, kDrawn: c.kDrawn, ...best }; });
+  }
+  const mid = (a) => { const s = [...a].sort((x, y) => x - y); return { median: Math.round(s[s.length >> 1] * 1000) / 1000, p90: Math.round(s[Math.floor(s.length * 0.9)] * 1000) / 1000, max: Math.round(s.at(-1) * 1000) / 1000 }; };
+  const cam = v.scene.activeCamera; const out = [];
+  for (const s of squares) {
+    const row = { ...s };
+    for (const [name, list] of [['one', s.ten.slice(0, 1)], ['ten', s.ten]]) {
+      const away = [], back = [], lists = [], kb = [], script = [], upload = []; const nodes = list.map((i) => v.props.get(i));
+      for (let k = 0; k < 60; k++) {
+        up.lists = up.bytes = up.ms = 0; let t = real(); for (const i of list) v.breakProp(i); pb.update(cam.globalPosition, now); const took = real() - t; away.push(took); upload.push(up.ms); script.push(took - up.ms); lists.push(up.lists); kb.push(up.bytes / 1024);
+        t = real(); for (const n of nodes) v.setPropShown(n, true); pb.update(cam.globalPosition, now); back.push(real() - t);
+        if (k % 10 === 9) await new Promise((r) => setTimeout(r, 0));
+      }
+      row[name] = { breaks: list.length, away: mid(away), script: mid(script), upload: mid(upload), back: mid(back), lists: lists.at(-1), kb: Math.round(kb.at(-1)) };
+      // The whole frame's script, draw calls left out: the frames of a real break against the ones before it.
+      const plain = [], frame = [];
+      for (let k = 0; k < 12; k++) {
+        step(4); let t = real(); step(1); plain.push(real() - t);
+        for (const i of list) { const d = m.scenario.destructibles.get(i) ?? D.find((x) => x.i === i); m.scenario.damageDestructible(d, 1e6, true, null); }
+        // (The match's next tick sends it; the frame that first shows it gone is the one timed.)
+        let gone = null; for (let f = 0; f < 12 && gone === null; f++) { t = real(); step(1); const ms = real() - t; if (!v.props.get(list[0]).isEnabled(false)) gone = ms; await new Promise((r) => setTimeout(r, 0)); }
+        if (gone !== null) frame.push(gone); m.scenario.reset(); for (let f = 0; f < 30 && !nodes.every((n) => n.isEnabled(false)); f++) { step(1); await new Promise((r) => setTimeout(r, 0)); } step(120);
+      }
+      row[name].plainFrame = mid(plain); row[name].breakFrame = frame.length ? mid(frame) : null; row[name].seen = frame.length;
+    }
+    out.push(row);
+  }
+  // Which frame the piece is gone in, and which its debris is first there in: read right after each frame's drawing.
+  const one = squares[0].ten[0], node = v.props.get(one), order = [];
+  for (let k = 0; k < 6; k++) {
+    step(200); const had = new Set(v.debrisBodies.map((d) => d.body)); const d = m.scenario.destructibles.get(one) ?? D.find((x) => x.i === one); m.scenario.damageDestructible(d, 1e6, true, null); let gone = null, debris = null, listed = null;
+    for (let f = 0; f < 20 && (gone === null || debris === null || listed === null); f++) { step(1); if (gone === null && !node.isEnabled(false)) gone = f; if (listed === null && !pb.copyState(node)?.drawnHere) listed = f; if (debris === null && v.debrisBodies.some((b) => !had.has(b.body))) debris = f; await new Promise((r) => setTimeout(r, 0)); }
+    order.push({ switchedOff: gone, outOfWhatIsDrawn: listed, debris }); m.scenario.reset(); for (let f = 0; f < 30 && !node.isEnabled(false); f++) { step(1); await new Promise((r) => setTimeout(r, 0)); }
+  }
+  return { pieces: D.length, cells: cells.map(({ mine, ...c }) => c), squares, out, order };
+}, { from });
+writeFileSync(OUT, JSON.stringify({ map: MAP, q: Q, mode: MODE, loaded, errors, squares: res.squares, ...res }, null, 1));
+console.log(`${MAP} ${Q} ${MODE}: loaded in ${loaded} s, ${res.pieces} pieces, errors ${errors.length} ${errors.slice(0, 2).join(' | ')}`);
+for (const r of res.out) { console.log(`  square ${r.key}: ${r.copies} copies (${r.breakable} can break), ${r.meshes} meshes, ${r.kIndices}k indices, ${r.kDrawn}k drawn; ten within ${r.reach} m`); for (const k of ['one', 'ten']) console.log(`    ${k} (${r[k].breaks}): away ${JSON.stringify(r[k].away)} (script ${JSON.stringify(r[k].script)}, upload ${JSON.stringify(r[k].upload)}) back ${JSON.stringify(r[k].back)}; index lists ${r[k].lists}, ${r[k].kb} KB; frame ${JSON.stringify(r[k].breakFrame)} (${r[k].seen}) against ${JSON.stringify(r[k].plainFrame)}`); }
+console.log(`  order (frame after the break): ${res.order.map((o) => `${o.switchedOff}/${o.outOfWhatIsDrawn}/${o.debris}`).join(' ')}`);
+await browser.close(); process.exit(0);

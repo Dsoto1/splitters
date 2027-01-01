@@ -2,10 +2,12 @@ import type { MapDocument, SpawnEntity } from '../map/schema.ts';
 import { BROWSER_MAX_PLAYERS, MAX_PLAYER_SLOTS, TICK_RATE } from './constants.ts';
 import { ZOMBIES_MAX_PLAYERS } from './zombies.ts';
 import { HORDE_MAX_PLAYERS } from './horde.ts';
+import { TURNED_SECONDS } from './modes/turned.ts';
+import { lastManRounds } from './modes/lastMan.ts';
 import { MAX_TEAMS, mapTeams } from './npc.ts';
 import { COMBAT_RULE_KEYS } from './combatKeys.ts';
 import type { CombatRules } from './combatRules.ts';
-import { AIM_ASSIST_RULES, BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isHiddenMode, isTeamMode, isTwoTeamMode, mapCanRun, type AimAssistRule, type GameMode, type MatchRules } from './rules.ts';
+import { AIM_ASSIST_RULES, BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isTeamMode, isTwoTeamMode, mapCanRun, offeredMode, type AimAssistRule, type GameMode, type MatchRules } from './rules.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from './spawns.ts';
 import { botSetInUse, validateBotSet, type BotSet } from './botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
@@ -110,6 +112,12 @@ export interface MatchSetup extends CombatRules {
    * setup's `scoreLimit` and each sector's minutes its `minutes`, both following the size like any score and time.
    */
   btSwap?: boolean;
+  /**
+   * Zombies: who comes (absent: zombies), and what becomes of whoever falls (absent: back with the next wave; 'turn': they rise
+   * against the living, there are no waves, and `enemies` plays no part). MatchRules has the same two.
+   */
+  enemies?: MatchRules['enemies'];
+  fall?: MatchRules['fall'];
   /** The host's own bots (Bots step → Edit bots…; sim/botSet.ts). Absent: random bots. */
   botSet?: BotSet;
   /**
@@ -397,10 +405,11 @@ export interface PlayerCap {
 }
 
 /** The cap on players for a mode on a map, given what this device runs (`deviceMax`, you and bots). */
-export function playerCap(mode: GameMode, _map: MapDocument, deviceMax: number): PlayerCap {
+export function playerCap(mode: GameMode, _map: MapDocument, deviceMax: number, waves?: Pick<MatchSetup, 'enemies' | 'fall'>): PlayerCap {
   // Zombies takes 16 at the most for now (owner, 2026-11-11: fewer players, a bigger horde).
-  // Horde: a squad of 8 at the most (sim/horde.ts), the waves the crowd.
-  const most = mode === 'core.zombies' ? Math.min(BROWSER_MAX_PLAYERS, ZOMBIES_MAX_PLAYERS) : mode === 'core.horde' ? Math.min(BROWSER_MAX_PLAYERS, HORDE_MAX_PLAYERS) : BROWSER_MAX_PLAYERS;
+  // Horde, and Zombies with soldiers for enemies: a squad of 8 at the most (sim/horde.ts), the waves the crowd.
+  const soldiers = mode === 'core.zombies' && waves?.enemies === 'soldiers' && waves.fall !== 'turn';
+  const most = soldiers ? Math.min(BROWSER_MAX_PLAYERS, HORDE_MAX_PLAYERS) : mode === 'core.zombies' ? Math.min(BROWSER_MAX_PLAYERS, ZOMBIES_MAX_PLAYERS) : mode === 'core.horde' ? Math.min(BROWSER_MAX_PLAYERS, HORDE_MAX_PLAYERS) : BROWSER_MAX_PLAYERS;
   return { max: clampInt(deviceMax, 2, most), by: 'device' };
 }
 
@@ -529,6 +538,8 @@ export interface PresetOptions {
   deviceMax: number;
   /** "this computer", "this phone". */
   device?: string;
+  /** Zombies: the setup's two choices (playerCap). */
+  waves?: Pick<MatchSetup, 'enemies' | 'fall'>;
   /** Free-for-all and squads: the map's own player count (the Arcade's starting bots, plus you). */
   pickPlayers?: number;
 }
@@ -554,7 +565,7 @@ export const squadRoom = (map: MapDocument, cap: number): number => clampInt(map
  */
 export function sizePresets(mode: GameMode, map: MapDocument, o: PresetOptions): SizePreset[] {
   const family = setupFamily(mode);
-  const cap = playerCap(mode, map, o.deviceMax);
+  const cap = playerCap(mode, map, o.deviceMax, o.waves);
   const rec = map.metadata.recommendedPlayers;
   const spawns = spawnsOf(map).length;
   const device = o.device ?? 'this computer';
@@ -589,8 +600,9 @@ export function sizePresets(mode: GameMode, map: MapDocument, o: PresetOptions):
       add('pick', "Map's pick", Math.min(pick, room), `The squad the map is made for (up to ${room}).`);
       add('big', 'Big squad', Math.min(pick * 2, room), "Twice the map's own squad, as far as the map is made for.");
       // (Its own limit, not the device's: a phone that runs 16 or fewer still says so.)
-      const zombiesMost = mode === 'core.zombies' && room === ZOMBIES_MAX_PLAYERS && o.deviceMax > ZOMBIES_MAX_PLAYERS && room < squadRoom(map, BROWSER_MAX_PLAYERS);
-      add('max', 'Max', room, zombiesMost ? `Zombies takes up to ${room} for now.` : room < squadRoom(map, BROWSER_MAX_PLAYERS) ? `The most ${device} runs: ${room}.` : `The most the map is made for: ${most}.`);
+      const own = playerCap(mode, map, BROWSER_MAX_PLAYERS, o.waves).max;
+      const zombiesMost = mode === 'core.zombies' && room === own && o.deviceMax > own && room < squadRoom(map, BROWSER_MAX_PLAYERS);
+      add('max', 'Max', room, zombiesMost ? `${own < ZOMBIES_MAX_PLAYERS ? 'Zombies with soldiers' : 'Zombies'} takes up to ${room} for now.` : room < squadRoom(map, BROWSER_MAX_PLAYERS) ? `The most ${device} runs: ${room}.` : `The most the map is made for: ${most}.`);
     } else {
       add('duel', 'Duel', 2, 'One on one: you against a bot (or a friend who joins).');
       add('small', 'Small', Math.min(Math.max(4, Math.min(rec.min, pick - 2)), pick - 1), `A small match: the fewest this map is made for (${rec.min}).`);
@@ -645,8 +657,8 @@ export interface MatchLimits {
 export const limitsScale = (mode: GameMode): boolean =>
   mode === 'core.tdm' || mode === 'core.deathmatch' || mode === 'core.roulette' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.breakthrough' || mode === 'core.discs' || isRoundMode(mode);
 
-/** The round modes: Elimination, Bomb, Hostage Rescue (the score counts rounds won). */
-export const isRoundMode = (mode: GameMode): boolean => mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
+/** The round modes: Last Man Standing, Elimination, Bomb, Hostage Rescue (the score counts rounds won). */
+export const isRoundMode = (mode: GameMode): boolean => mode === 'core.lastman' || mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
 
 /**
  * Bomb and Hostage Rescue: rounds to win a match as suggested (the modes' own standard stays 7 with 25 minutes). The
@@ -750,6 +762,8 @@ export function suggestedLimits(mode: GameMode, players: number, teams?: readonl
     case 'core.bomb':
     case 'core.hostage':
       return { scoreLimit: OBJECTIVE_ROUNDS_TO_WIN, minutes: teamMinutes(perTeam) };
+    case 'core.lastman':
+      return { scoreLimit: lastManRounds(all), minutes: 10 };
     case 'core.elim':
       return { scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: teamMinutes(perTeam) };
     default:
@@ -819,7 +833,7 @@ export function setupFit(setup: MatchSetup, map: MapDocument, o: { deviceMax: nu
   const rec = map.metadata.recommendedPlayers;
   const recText = rec.min === rec.max ? `${rec.max}` : `${rec.min}–${rec.max}`;
   const device = o.device ?? 'this computer';
-  const cap = playerCap(setup.mode, map, o.deviceMax);
+  const cap = playerCap(setup.mode, map, o.deviceMax, setup);
   // What it plays with here (this device's limit), and what it asks for.
   const players = setupPlayers(setup, map, cap.max);
   const asked = setupPlayers(setup, map);
@@ -857,8 +871,8 @@ export function setupFit(setup: MatchSetup, map: MapDocument, o: { deviceMax: nu
     const where = sided ? ` (${sided} on the teams' sides, ${spawns.length - sided} shared)` : '';
     if (players > spawns.length) {
       const extra = players >= IMPROMPTU_MIN_PLAYERS ? ' The match adds spawn points of its own on open ground.' : '';
-      items.push({ topic: 'spawns', level: 'warn', text: `${players} players, ${spawns.length} spawn points${where}: spawns will be shared, so players may appear close together.${extra}` });
-    } else items.push({ topic: 'spawns', level: 'ok', text: `${spawns.length} spawn points${where} for ${players} players: one each.` });
+      items.push({ topic: 'spawns', level: 'warn', text: `${players} players, ${spawns.length} spawn point${spawns.length === 1 ? '' : 's'}${where}: spawns will be shared, so players may appear close together.${extra}` });
+    } else items.push({ topic: 'spawns', level: 'ok', text: `${spawns.length} spawn point${spawns.length === 1 ? '' : 's'}${where} for ${players} players: one each.` });
   }
   if (family === 'teams') {
     const sides = mapTeams(map, sizes.length);
@@ -938,6 +952,11 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
     rules.fortCycles = s.fortCycles ?? 1;
     rules.fortBudget = s.fortBudget ?? 420;
   }
+  if (s.mode === 'core.zombies') {
+    // (The living win a Turned match only when its time runs out: it always has one.)
+    if (s.fall === 'turn') Object.assign(rules, { fall: 'turn', timeLimitSeconds: TURNED_SECONDS });
+    else if (s.enemies) rules.enemies = s.enemies;
+  }
   if (s.mode === 'core.breakthrough' && limits) {
     // The mode ends the match itself: the setup's score is reinforcements per attacker, its time each sector's.
     rules.breakthroughPool = Math.max(1, Math.min(BREAKTHROUGH_POOL_MAX, Math.round(limits.scoreLimit) || BREAKTHROUGH_POOL));
@@ -966,7 +985,7 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
       return { rules, fill };
     }
   }
-  if (!isTeamMode(s.mode)) return { rules, fill: Math.max(1, Math.min(cap, s.bots + 1)) };
+  if (!isTeamMode(s.mode)) return { rules, fill: Math.max(1, Math.min(rules.enemies === 'soldiers' ? HORDE_MAX_PLAYERS : cap, cap, s.bots + 1)) };
   const sizes = setupTeams(s, map, cap);
   rules.teamSizes = sizes;
   const names = (s.teamNames ?? []).slice(0, sizes.length).map((n) => (typeof n === 'string' ? n.trim().slice(0, 24) : ''));
@@ -995,8 +1014,8 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   if (typeof o.map !== 'string' || !o.map) return null;
-  // A mode put away until it's reworked (HIDDEN_MODES: Horde) comes back as Team Deathmatch.
-  const asked = typeof o.mode === 'string' && isGameMode(o.mode) ? (isHiddenMode(o.mode) ? 'core.tdm' : o.mode) : null;
+  // A mode put away until it's reworked (HIDDEN_MODES: Horde) comes back as the one in its place.
+  const asked = typeof o.mode === 'string' && isGameMode(o.mode) ? offeredMode(o.mode) : null;
   let mode: GameMode = asked ?? (modes?.[0] ?? 'core.deathmatch');
   if (modes?.length && !modes.includes(mode)) mode = modes[0]!;
   const out = { ...(o as unknown as MatchSetup), mode };
@@ -1025,6 +1044,8 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
     if (Array.isArray(out.botCast)) out.botCast = validBotCast(out.botCast);
     else delete out.botCast;
   }
+  if (out.enemies !== undefined && out.enemies !== 'soldiers' && out.enemies !== 'mixed') delete out.enemies;
+  if (out.fall !== undefined && out.fall !== 'turn') delete out.fall;
   if (out.themedNames !== undefined && out.themedNames !== false) delete out.themedNames;
   if (out.aimAssist !== undefined && !AIM_ASSIST_RULES.includes(out.aimAssist)) delete out.aimAssist;
   if (o.botSet !== undefined) {

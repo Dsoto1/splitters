@@ -4,6 +4,7 @@
 // round them stops them. The new kit pieces collide by tile and edge geometry (the arch edge, the vaulted ceiling).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  isPropGroup,
   DOOR,
   PhysicsWorld,
   SIDE_DIRS,
@@ -26,7 +27,7 @@ import {
   stepMovement,
   visibleFaces,
   type MapDocument,
-  type MapEntity,
+  type MapEntity, type OBox,
   type MoveState,
   type Rotation,
   type SetPieceDefinition,
@@ -101,7 +102,7 @@ const OPEN_SIDED = [
   // The clock tower (setPiecesAcademy.test.ts walks in at its door and up to the belfry): its door is in the tile's own
   // stone walls, not a tile's edge.
   'setpiece.clock_tower',
-  // Forward (St. John's step 14): the same tower, its back hall open-sided (walked there too).
+  // Forward (St. Jasper's step 14): the same tower, its back hall open-sided (walked there too).
   'setpiece.clock_tower_forward',
   'setpiece.command_bunker',
   'setpiece.concrete_frame',
@@ -118,7 +119,7 @@ const OPEN_SIDED = [
   'setpiece.dorm_bay_end',
   'setpiece.dorm_corner_bay',
   'setpiece.dorm_entry_bay',
-  // St. John's step 7c (setPiecesAcademy.test.ts walks them): both stand open against a hall's doorway on their north side.
+  // St. Jasper's step 7c (setPiecesAcademy.test.ts walks them): both stand open against a hall's doorway on their north side.
   'setpiece.entrance_porch',
   // The Broad Porch, the same way: open to the paving, a doorway behind it. Bots and players of every size walk it in
   // setPieceCampusFronts.test.ts.
@@ -126,8 +127,12 @@ const OPEN_SIDED = [
   'setpiece.gate_tower_front',
   'setpiece.dorm_office_bay', 'setpiece.gable_wing', 'setpiece.gable_annex',
   'setpiece.hall_centre',
+  // The Honors Wall (setPieceRoofLookout.test.ts walks it): two steps up to a wall, open on three sides.
+  'setpiece.honors_wall',
   'setpiece.landing_craft_beached',
   'setpiece.loading_dock',
+  // The officer's apartment (setPiecesAcademy.test.ts): open to the hall beside it, its arch between blocks.
+  'setpiece.officer_end_bay',
   'setpiece.parking_deck_bay',
   'setpiece.parking_deck_ramp',
   'setpiece.porch',
@@ -137,6 +142,12 @@ const OPEN_SIDED = [
   // The serving bay and the kitchen (setPiecesAcademy.test.ts, "a mess hall's kit"): bays of the same hall.
   'setpiece.refectory_kitchen',
   'setpiece.refectory_servery',
+  // The Roof Lookout (setPieceRoofLookout.test.ts walks it): a platform on a flat roof, open on three sides.
+  'setpiece.roof_lookout',
+  // The Roof Tower Room (setPieceRoofTower.test.ts walks it): two doorways of its own, no walled port.
+  'setpiece.roof_tower',
+  // The Arched Window Heads (setPieceHallFront.test.ts): looks on a hall's walls, hung from its roof; nothing to walk through.
+  'setpiece.window_heads',
   'setpiece.sea_wall',
   'setpiece.sea_wall_breach',
   'setpiece.shop_unit',
@@ -165,6 +176,8 @@ const OPEN_SIDED = [
   'setpiece.tunnel_riser',
   'setpiece.tunnel_shaft',
   'setpiece.tunnel_straight',
+  // The rappelling tower: a tower of blocks, its door in its own block walls (rappelTower.test.ts walks it up and down).
+  'setpiece.rappel_tower',
 ].sort();
 
 const library = builtInSetPieces();
@@ -331,10 +344,11 @@ describe('the carriageway: shots, players and bots pass its arches and doorways;
     expect(doors).toHaveLength(2);
     for (const d of doors) {
       expect(d.style).toBe('oak');
-      // Shut, its leaves fill the 3 m doorway; open, they slide into the wall beside it (the door turns a quarter:
-      // its leaves run along z).
-      for (const leaf of doorLeaves(d, 0)) expect(Math.abs(leaf.center.z - d.position[2]) + leaf.half.x).toBeLessThanOrEqual(DOOR.width / 2 + 1e-6);
-      for (const leaf of doorLeaves(d, 1)) expect(Math.abs(leaf.center.z - d.position[2]) - leaf.half.x).toBeGreaterThanOrEqual(DOOR.width / 2 - 1e-6);
+      // Shut, its leaf fills the 3 m doorway; open, it stands at its post, out of the doorway but for its own thickness
+      // (the door turns a quarter: its leaf runs along z).
+      const reach = (leaf: OBox) => Math.abs(Math.sin(leaf.yaw)) * leaf.half.x + Math.abs(Math.cos(leaf.yaw)) * leaf.half.z;
+      for (const leaf of doorLeaves(d, 0)) expect(Math.abs(leaf.center.z - d.position[2]) + reach(leaf)).toBeLessThanOrEqual(DOOR.width / 2 + 1e-6);
+      for (const leaf of doorLeaves(d, 1)) expect(Math.abs(leaf.center.z - d.position[2]) - reach(leaf)).toBeGreaterThanOrEqual(DOOR.width / 2 - leaf.half.z - 1e-6);
     }
   });
 
@@ -503,7 +517,8 @@ describe('every port of every piece, in every turn and mirror, is a way through'
 
   it('covers every piece with walled ports; the open-sided ones are proved on their own', () => {
     expect(walled.length).toBeGreaterThanOrEqual(14);
-    const own = [...library.pieces.keys()].filter((id) => !walled.some((d) => d.id === id)).sort();
+    // (A prop group is never placed as a set piece: propGroups.test.ts.)
+    const own = [...library.pieces.values()].filter((d) => !isPropGroup(d) && !walled.includes(d)).map((d) => d.id).sort();
     expect(own).toEqual(OPEN_SIDED);
   });
 

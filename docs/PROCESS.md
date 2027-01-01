@@ -200,7 +200,8 @@ So (owner, "recs"):
 2. **The lanes take turns with the lock**: one lane's train, then the other's.
 3. **Merged before the turn.** Before its turn a lane merges `origin/main` into each of its branches and runs
    `pnpm prepush` (and may trial-merge them onto the running train's candidate, which is about to be main), so its train
-   never stops on a conflict.
+   never stops on a conflict. After a version was cut meanwhile, the branch's own changelog lines may have slid into the
+   finished section: the prepush refuses that and names the line (`releasedNotesRefusal`, 2026-12-28).
 4. **The fast lane.** A branch whose green check commit already holds the latest main lands in minutes: the train's code
    equals the green commit, so CI skips it (lane B's split-screen fix landed this way in 9 minutes). Use it when one
    branch is ready alone; batch the rest into one train.
@@ -238,7 +239,8 @@ node tools/ci/cutVersion.mjs --dry-run
 - main's newest commit has no green CI run (the run fails, so it is seen: run it again once main is green);
 - Unreleased is empty;
 - docs/QUEUE.md has a line starting `Release: hold` (the owner's switch to skip a week; take the line out to release again);
-- `wip/release-X.Y.Z` or `check/release-X.Y.Z` is already there, waiting to land (so a second week's cut never replaces the first).
+- `wip/release-X.Y.Z` or `check/release-X.Y.Z` is already there, waiting to land (so a second week's cut never replaces the first);
+- the timer started it and a minor version was cut within the last five days. GitHub starts timers late (22:06 instead of 14:17 on 2026-12-21): a session may cut at the set time by Run workflow, and the timer then finds the week's version made.
 
 **Token.** It pushes the two branches with the `AUTOLAND_TOKEN` secret (below, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the check branch. Without the secret it stops before pushing and says so.
 
@@ -297,9 +299,11 @@ A check run goes red on one flow, the fix is a line in a test, and the next push
 
 Measured on the 232 check runs of 2026-12-03 to 12-11 (59 were a push after a red or cancelled run): 16 of the 59 would have run 1 to 15 flows instead of 81 to 89, about 240 of their 350 runner-minutes each, 3,800 in all. Those are the runs someone waits on with a one-line fix: a few shards instead of 16, in a queue where jobs waited up to 40 minutes for a free runner. The other 43 changed game code under a FULL rule, or merged main, and run as before.
 
-## CI-SCHED-a: 20 shards for full suites, seven days (owner, 2026-12-21)
+## CI-SCHED-a: up to 20 shards for full suites (owner, 2026-12-29)
 
-A trial, not a standing rule. While `docs/ci/shard-trial.json`'s window is open (`from` up to, not including, `until`; UTC, at most seven days, written out, never worked out), a **full** plan (the whole suite, nothing carried over) packs into up to 20 e2e shards instead of 16, and a shard holding a flow estimated at 400 s or more keeps room for that flow's retry: its planned time plus that estimate stays within 2,300 s (the 42-minute `E2E_JOB_DEADLINE` less the longest runner set-up seen), wherever a shard can. Partial plans are unchanged. Deadlines, job timeouts, assertions, `E2E_RETRIES=1`, the four-check ceiling and landing turns are unchanged. The plan prints which mode it used (`Shard plan: …`) and when the trial ends; once `until` passes, plans are the standard planner's again (16 shards, no reserve) with no change to the code. The lead opens the window right before the trial lands (`node tools/ci/shardTrial.mjs --start`: from now, until +7 days; the file is under docs/, so writing it re-runs nothing); renewing it is the owner's call and writes a new window. Planner: `e2e/shards.mjs` (lane A writes it for the trial; the timing-table fill on `wip/ci-sched-review` is separate). Evidence, baseline and how the week is measured: docs/ci/2026-12-21-shard-trial.md.
+A standing rule, after a trial of seven days (21 to 28 December; docs/ci/2026-12-21-shard-trial.md). A **full** plan (the whole suite, nothing carried over) packs into up to 20 e2e shards. A shard holding a flow estimated at 400 s or more keeps room for that flow's retry: its planned time plus that estimate stays within 2,300 s (the 42-minute `E2E_JOB_DEADLINE` less the longest runner set-up seen), wherever a shard can. The planner takes fewer shards when more wouldn't finish sooner. **Partial** plans are unchanged: up to 16 shards, no reserve. Deadlines, job timeouts, assertions, `E2E_RETRIES=1`, the four-check ceiling and landing turns are unchanged.
+
+The numbers are `FULL_MAX_SHARDS`, `RETRY_RESERVE_FROM_S` and `RETRY_BUDGET_S` in `e2e/shards.mjs`; changing them is the owner's call. The plan prints which kind it used (`Shard plan: …`). A missing timing table counts every flow as 60 s, and still plans each one. Lane B tracks queue waits, missed deadlines and retries that never started, each on its own. Tested in tools/ci/test/shardFull.test.mjs.
 
 ## CI01 pilot: the plan against the newest green main (log only)
 
@@ -318,6 +322,15 @@ Tested in tools/ci/test/altBase.test.mjs (both parent orders of a merge of main,
 ## The plan job's checkout
 
 Every job waits for the plan job, and its checkout took about 50 s of its 65: the whole tree with 1.2 GB of models, and every commit. It now takes the whole history without file contents (`filter: blob:none`) and leaves the models and raw assets out of the tree, like the e2e jobs: 12 s on the runner (run 48944687151; the plan job 30 s instead of 65). The plan reads tools/ci, e2e and the list of maps; git fetches a file it turns out to need (the earlier `e2e/run.mjs`) by itself. `select.mjs` compares paths with `--no-renames`, so a renamed file counts as its old path and its new one and git needs no file contents to tell.
+
+## A stalled download (CHECKOUT-HANGS, 2026-12-25)
+
+GitHub's download of the code stalls now and then. In the week to 25 December 8 of 9,460 checkouts took 5 to 22 minutes (the middle one takes 15 s, 99 of 100 less than 77 s, the slowest healthy one 164 s), and a ninth 26 minutes that evening; two hung until their job's own time limit and cost a landing a re-run each. (Found and proposed by lane B's lead.) So every workflow that checks the code out has two safeguards, and `tools/ci/test/stalledDownload.test.mjs` holds every workflow to both, a new one too:
+
+1. **git gives up on a transfer where nothing comes**: `GIT_HTTP_LOW_SPEED_LIMIT` (1,000 bytes a second) and `GIT_HTTP_LOW_SPEED_TIME` (120 s). The checkout step then fetches again by itself, three times in all, 10 to 20 s apart.
+2. **The code in two steps.** The first has a time limit of 4 minutes (2 where a few files are enough) and may fail; the second runs only if it did, with the same settings, and begins anew in an emptied folder. This is for what the first safeguard doesn't end: files that trickle in, connections that take 5 minutes to fail (four of the nine), and the light checkouts (`filter: blob:none`), whose files git fetches while it writes them out, which the checkout step tries only once (two of the nine, 22 and 26 minutes). A first try given up on stands as an error note on the run, and the job goes on.
+
+In ci.yml the pair is written down once for the whole tree (`&code`, `&code-again`) and once for the light one (`&light`, `&light-again`); a job repeats it as `- *code` and `- *code-again`. The light one, for the jobs that build nothing (plan, bots, e2e, perf), leaves out the client's models, the raw assets and, since 25 December, the docs' pictures: 133 MB of files where it was 527.
 
 ## The built site on every CI machine (CI-DOWNLOAD, owner, 2026-12-22)
 

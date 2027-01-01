@@ -6,9 +6,10 @@
       "id": "kit.machine.heavy",
       "displayName": "Heavy Machine",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a heavy press, two housings joined by a bridge and a top plate over an open working gap, a guard hanging each side of it, the size of the Kenney fortified machine (1.955 × 2.2 × 2.606 m); collides as thirteen boxes for its twenty-two, the gap open from side to side as it was; explodes as it did; plays as metal, as that did."
+        "1": "First version: a heavy press, two housings joined by a bridge and a top plate over an open working gap, a guard hanging each side of it, the size of the Kenney fortified machine (1.955 × 2.2 × 2.606 m); collides as thirteen boxes for its twenty-two, the gap open from side to side as it was; explodes as it did; plays as metal, as that did.",
+        "2": "Drawn again (look only): cast housings with cut edges, a round hood, a motor drum and a louvred grille at the back, dials or buttons on the control box, bent pipes. Size, solid, looks and breaking as before."
       },
       "size": [
         1.955,
@@ -52,7 +53,7 @@
           "look": {
             "paint": "#7a8088",
             "base": "#2a2d31",
-            "accent": "#c9a227",
+            "accent": "#bd9a34",
             "grime": 0.25
           }
         },
@@ -67,7 +68,7 @@
           "look": {
             "paint": "#4f6b52",
             "base": "#26292b",
-            "accent": "#c9a227",
+            "accent": "#bd9a34",
             "grime": 0.3
           }
         },
@@ -81,7 +82,7 @@
             "stripes": "bed"
           },
           "look": {
-            "paint": "#2f5f8a",
+            "paint": "#3c5f7e",
             "base": "#2a2d31",
             "accent": "#d8d4c8",
             "grime": 0.25
@@ -113,7 +114,7 @@
             "panel": "buttons"
           },
           "look": {
-            "paint": "#c9a227",
+            "paint": "#bd9a34",
             "base": "#26282b",
             "accent": "#e8e6de",
             "grime": 0.3
@@ -125,9 +126,10 @@
       "id": "kit.machine.window",
       "displayName": "Machine (Window)",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a chamber machine on four posts, a block and a framed port at each end, a roof with a cap, a guard hanging each side over the open chamber, the size of the Kenney window machine (1.861 × 2 × 2.326 m); collides as fourteen boxes for its twenty-two, the chamber open from side to side under the guards as it was; explodes as it did; plays as metal (that piece was glass, by the word \"window\")."
+        "1": "First version: a chamber machine on four posts, a block and a framed port at each end, a roof with a cap, a guard hanging each side over the open chamber, the size of the Kenney window machine (1.861 × 2 × 2.326 m); collides as fourteen boxes for its twenty-two, the chamber open from side to side under the guards as it was; explodes as it did; plays as metal (that piece was glass, by the word \"window\").",
+        "2": "Drawn again (look only): a hood with sloped shoulders and a flue, a turned porthole, louvres or a hinged hatch in a cast frame at each end. Size, solid, looks and breaking as before."
       },
       "size": [
         1.861,
@@ -169,7 +171,7 @@
           "look": {
             "paint": "#7a8088",
             "base": "#2a2d31",
-            "accent": "#c9a227",
+            "accent": "#bd9a34",
             "glass": "#16242c",
             "grime": 0.25
           }
@@ -185,7 +187,7 @@
           "look": {
             "paint": "#3f6f6a",
             "base": "#26292b",
-            "accent": "#c9a227",
+            "accent": "#bd9a34",
             "grime": 0.3
           }
         },
@@ -198,7 +200,7 @@
             "guard": "plain"
           },
           "look": {
-            "paint": "#b5651d",
+            "paint": "#a8672f",
             "base": "#2a2d31",
             "accent": "#d8d4c8",
             "grime": 0.3
@@ -225,9 +227,10 @@
       "id": "kit.machine.piston",
       "displayName": "Piston",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a hydraulic piston standing on end, a flanged cylinder, a bright rod, a head as wide as the flanges, the size of the Kenney round piston (2.2 × 2.2 × 2.2 m); collides as five boxes for its thirteen; plays as concrete, as that did."
+        "1": "First version: a hydraulic piston standing on end, a flanged cylinder, a bright rod, a head as wide as the flanges, the size of the Kenney round piston (2.2 × 2.2 × 2.2 m); collides as five boxes for its thirteen; plays as concrete, as that did.",
+        "2": "Drawn again (look only): a barrel held by tie rods or rolled hoops between its flanges, a gland, ports with their hose. Size, solid, looks and breaking as before."
       },
       "size": [
         2.2,
@@ -262,7 +265,7 @@
             "paint": "#7a8088",
             "flange": "#6a7078",
             "head": "#8b9197",
-            "band": "#c9a227",
+            "band": "#bd9a34",
             "grime": 0.25
           }
         },
@@ -274,10 +277,10 @@
             "head": "cap"
           },
           "look": {
-            "paint": "#8a2f28",
+            "paint": "#7f3731",
             "flange": "#3a3d42",
             "head": "#3a3d42",
-            "band": "#8a2f28",
+            "band": "#7f3731",
             "grime": 0.3
           }
         },
@@ -290,9 +293,9 @@
             "rod": 0.5
           },
           "look": {
-            "paint": "#2f5f8a",
+            "paint": "#3c5f7e",
             "flange": "#8b9094",
-            "head": "#2f5f8a",
+            "head": "#3c5f7e",
             "band": "#d8d4c8",
             "grime": 0.25
           }
@@ -321,9 +324,10 @@
       "id": "kit.machine.scanner",
       "displayName": "Scanner Gate",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a scanner gate, a cabinet foot each end, a post on each, a lintel across and a scanner head hanging each side of the way through, the size of the Kenney high scanner (1.143 × 3 × 4.191 m); collides as seven boxes, as that did, the way through open; its lenses and strips are paint, nothing lit; plays as concrete, as that did."
+        "1": "First version: a scanner gate, a cabinet foot each end, a post on each, a lintel across and a scanner head hanging each side of the way through, the size of the Kenney high scanner (1.143 × 3 × 4.191 m); collides as seven boxes, as that did, the way through open; its lenses and strips are paint, nothing lit; plays as concrete, as that did.",
+        "2": "Drawn again (look only): shouldered feet, tapered posts, a beam with sloped ends, hulls for the scanner heads. Size, solid, looks and breaking as before."
       },
       "size": [
         1.143,
@@ -357,7 +361,7 @@
             "paint": "#8b9197",
             "foot": "#6a7078",
             "head": "#2a2d31",
-            "accent": "#c9a227",
+            "accent": "#bd9a34",
             "ink": "#5a8a9a",
             "grime": 0.25
           }
@@ -373,8 +377,8 @@
           "look": {
             "paint": "#d8d4c8",
             "foot": "#b9b6ac",
-            "head": "#2f5f8a",
-            "accent": "#2f5f8a",
+            "head": "#3c5f7e",
+            "accent": "#3c5f7e",
             "ink": "#b9bdc0",
             "grime": 0.2
           }
@@ -391,7 +395,7 @@
             "paint": "#3a3d42",
             "foot": "#2a2d31",
             "head": "#1e2124",
-            "accent": "#8a2f28",
+            "accent": "#7f3731",
             "ink": "#9a4a3a",
             "grime": 0.3
           }
@@ -404,7 +408,7 @@
             "strip": "bars"
           },
           "look": {
-            "paint": "#c9a227",
+            "paint": "#bd9a34",
             "foot": "#3a3d42",
             "head": "#26282b",
             "accent": "#e8e6de",
@@ -418,9 +422,10 @@
       "id": "kit.machine.lever",
       "displayName": "Lever Panel",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a two-lever floor panel, a floor plate, a pedestal, a quadrant housing and a lever each side, the size of the Kenney double lever (1.728 × 1.2 × 1.728 m); collides as four boxes for its five; plays as thin metal (that piece was concrete by the guess)."
+        "1": "First version: a two-lever floor panel, a floor plate, a pedestal, a quadrant housing and a lever each side, the size of the Kenney double lever (1.728 × 1.2 × 1.728 m); collides as four boxes for its five; plays as thin metal (that piece was concrete by the guess).",
+        "2": "Drawn again (look only): a cast base with a tread plate, two round quadrants with their scales, turned grips. Size, solid, looks and breaking as before."
       },
       "size": [
         1.728,
@@ -459,9 +464,9 @@
             "plate": "#3a3d42",
             "paint": "#7a8088",
             "housing": "#6a7078",
-            "grip_a": "#a8261e",
+            "grip_a": "#8e3129",
             "grip_b": "#1e2124",
-            "accent": "#c9a227",
+            "accent": "#bd9a34",
             "grime": 0.25
           }
         },
@@ -494,11 +499,11 @@
           },
           "look": {
             "plate": "#2a2d31",
-            "paint": "#8a2f28",
+            "paint": "#7f3731",
             "housing": "#3a3d42",
-            "grip_a": "#c9a227",
-            "grip_b": "#c9a227",
-            "accent": "#c9a227",
+            "grip_a": "#bd9a34",
+            "grip_b": "#bd9a34",
+            "accent": "#bd9a34",
             "grime": 0.25
           }
         },
@@ -528,9 +533,10 @@
       "id": "kit.machine.cog",
       "displayName": "Giant Cog",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a giant cog lying flat, eight broad teeth round a rim, a sunk web, a hub round an open bore, the size of the Kenney cog (8.889 × 2 × 8.889 m); collides as twelve boxes for its thirty-seven, flat on top, the bore open from top to bottom as it was; plays as concrete, as that did."
+        "1": "First version: a giant cog lying flat, eight broad teeth round a rim, a sunk web, a hub round an open bore, the size of the Kenney cog (8.889 × 2 × 8.889 m); collides as twelve boxes for its thirty-seven, flat on top, the bore open from top to bottom as it was; plays as concrete, as that did.",
+        "2": "Drawn again (look only): curved teeth with cut edges, ribs across the web, six-sided nuts round the hub. Size, solid, looks and breaking as before."
       },
       "size": [
         8.889,

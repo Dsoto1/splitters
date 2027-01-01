@@ -28,7 +28,6 @@
   },
   "view": {
     "model": "guns/biohazard_goo_gun.glb",
-    "fallback": "weapons/bubble_blaster.glb",
     "muzzleAt": [0, 0.04, 0.42],
     "held": { "medium": "guns/biohazard_goo_gun.medium.glb", "high": "guns/biohazard_goo_gun.high.glb" },
     "viewOffset": [0.21, -0.21, 0.52],

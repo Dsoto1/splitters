@@ -1,0 +1,26 @@
+import json,sys,re,collections
+SRC=[('marks',r'^(land|rehearse)$'),('fires',r'^(makeCards|fires\.start|start|flames|smoke|embers|cores|glow)$'),('blast effects',r'^(blastFx|play|playVfx|spawnFx|oneShot)$'),('debris, puffs, sparks',r'^(debris|debrisChunk|puff|takePuff|impact|impacts|spark|casing|shell)$'),('lights',r'^(light|flashLights|glowLights)$'),('zones',r'^(updateZones)$'),('other event visuals',r'^(drain|runJob)$'),('other effects a frame',r'^(updateEffects)$'),('characters',r'^(updateAvatars|afterAnimations|animate|instantiateModelsToScene|startRagdoll|stepWorld)$'),('messages',r'^(onMessage|worker\.onmessage|receive|flush)$'),('hud',r'^(updateHud|hud.*)$'),('drawing',r'^(render|_renderFrame)$')]
+def src(names):
+    s=set(names)
+    for k,r in SRC:
+        if any(re.match(r,n) for n in s): return k
+    return 'rest'
+for f in sys.argv[1:]:
+    d=json.load(open(f)); T=d['secs']; g=collections.Counter(); leaf=collections.defaultdict(collections.Counter)
+    def walk(n,ch):
+        nm=n['callFrame']['functionName'] or '(anon)'; c=ch+[nm]; v=n['selfSize']
+        if v:
+            k=src(c); g[k]+=v; leaf[k][' < '.join(c[::-1][:5])]+=v
+        for x in n['children']: walk(x,c)
+    sys.setrecursionlimit(100000); walk(d['profile']['head'],[])
+    b=collections.Counter(); bl=collections.defaultdict(collections.Counter)
+    for st,v in d['by']:
+        names=[re.sub(r'^(new |async )*','',x.split(' (')[0]).split(' ')[0].split('.')[-1] for x in st.split(' < ')]
+        k=src(names); b[k]+=v; bl[k][' < '.join(names[:6])]+=v
+    H=d['H']; drops=[(round((H[i][0]-H[0][0])/1000,1),round((H[i-1][1]-H[i][1])/1e6)) for i in range(1,len(H)) if H[i-1][1]-H[i][1]>60e6]
+    print('==',f.split('/')[-1],'%.0f s'%T,d['pictures'],'pictures',d['marks'],'marks; heap %.2f MB/s, buffers %.2f MB/s'%(sum(g.values())/T/1e6,sum(b.values())/T/1e6),'drops over 60 MB',drops)
+    for k in sorted(set(g)|set(b),key=lambda k:-(g[k]+b[k])):
+        print('  %-24s heap %.2f  buffers %.2f MB/s'%(k,g[k]/T/1e6,b[k]/T/1e6))
+        if k in('marks','fires','blast effects','debris, puffs, sparks','lights','zones','other event visuals','other effects a frame'):
+            for n,v in leaf[k].most_common(7): print('       h %.3f %s'%(v/T/1e6,n))
+            for n,v in bl[k].most_common(4): print('       b %.3f %s'%(v/T/1e6,n))

@@ -17,7 +17,11 @@ import {
   expandSetPieces,
   explodeSetPieceCommand,
   invertCommand,
+  mirrorCommand,
+  mirrorPoint,
+  mirrorSetPiece,
   mirrorSetPieceCommand,
+  placePoint,
   moveCommand,
   moveSetPieceCommand,
   placeSetPieceCommand,
@@ -35,7 +39,9 @@ import {
   type EdgeStyle,
   type EditCommand,
   type MapDocument,
+  setPieceParts,
   type MapEntity,
+  type SetPieceDefinition,
   type SetPiecePlacement,
 } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
@@ -132,6 +138,84 @@ describe('set pieces: commands and undo', () => {
     expect(gone.classicStructure.tiles.some((t) => t.id === tile.id)).toBe(false);
   });
 
+  it('a structure half a cell off the grid turns as one with what is picked beside it (TURN-TOGETHER)', () => {
+    // Where the anchors stand on the map, in metres: a turn keeps every distance.
+    const at = (p: SetPiecePlacement): [number, number] => [p.x * 8 + (p.bay?.[0] ?? 0) * 4, p.y * 8 + (p.bay?.[1] ?? 0) * 4];
+    const far = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+    for (const bay of [[1, 0], [0, 1], [1, 1], [0, 0]] as [number, number][]) {
+      const doc = base();
+      const p = (id: string, x: number, y: number, b?: [number, number]): SetPiecePlacement => ({ id, piece: 'setpiece.bus_shelter', x, y, z: 0, rotation: 0, mirror: false, ...(b ? { bay: b } : {}) });
+      doc.setPieces = [p('hut_1', 0, 0, bay), p('hut_2', 3, 1, [1, 0])];
+      doc.entities.push({ id: 'crate_1', kind: 'prop', model: 'kit.crate.wood', position: [9.5, 0, 2], yaw: 0, scale: 1 } as MapEntity);
+      const crate = (d: MapDocument) => { const e = d.entities.find((x) => x.id === 'crate_1')!.position; return [e[0], e[2]]; };
+      for (const setPieces of [['hut_1'], ['hut_1', 'hut_2']]) {
+        const sel = { tiles: [], entities: ['crate_1'], setPieces };
+        const spots = (d: MapDocument) => [crate(d), ...setPieces.map((id) => at(d.setPieces!.find((x) => x.id === id)!))];
+        const before = spots(doc);
+        let d = doc;
+        for (let turn = 1; turn <= 4; turn++) {
+          d = applyCommand(d, ok(rotateCommand(d, sel)));
+          const now = spots(d);
+          for (let i = 0; i < now.length; i++) for (let j = 0; j < i; j++) expect(far(now[i]!, now[j]!), `${bay} ${setPieces} turn ${turn}`).toBeCloseTo(far(before[i]!, before[j]!), 2);
+        }
+        // (Two of them turn about the middle between them, to a half cell: the pair may end a cell further on.)
+        if (setPieces.length === 1) expect(d.setPieces).toEqual(doc.setPieces);
+        // Alone, a structure stays where it stands.
+        const alone = applyCommand(doc, ok(rotateCommand(doc, { tiles: [], entities: [], setPieces: ['hut_1'] }))).setPieces![0]!;
+        expect([at(alone), alone.rotation]).toEqual([at(doc.setPieces![0]!), 1]);
+      }
+    }
+  });
+
+  it('a structure half a cell off the grid lands where its mirror image stands, over either line and through a point', () => {
+    const def = library.pieces.get('setpiece.bus_shelter')!;
+    for (const bay of [undefined, [0, 0], [1, 0], [0, 1], [1, 1]] as ([number, number] | undefined)[]) {
+      for (const across of ['eastWest', 'northSouth', 'point'] as const) {
+        for (const rotation of [0, 1, 2, 3] as const) {
+          const p: SetPiecePlacement = { id: 'hut_1', piece: def.id, x: 2, y: -1, z: 0, rotation, mirror: false, ...(bay ? { bay } : {}) };
+          const m = { across, at: [4, 8] as [number, number] };
+          const image = ok(mirrorSetPiece(p, m, 8, library.pieces) as SetPiecePlacement | { error: string });
+          for (const at of [[0, 0, 0], [2.5, 1, -1.25]] as [number, number, number][]) expect(placePoint(image, def, at), `${bay} ${across} ${rotation}`).toEqual(mirrorPoint(placePoint(p, def, at), m));
+        }
+      }
+    }
+  });
+
+  it('a tile, structures on and off the grid and a prop picked together keep their places to each other, turned and mirrored', () => {
+    const sel = { tiles: ['room_1'], entities: ['crate_1'], setPieces: ['hut_1', 'hut_2'] };
+    /** Where each thing stands from the tile's middle (m), east and north. */
+    const from = (d: MapDocument): [number, number][] => {
+      const t = d.classicStructure.tiles.find((x) => x.id === 'room_1')!;
+      const huts = sel.setPieces.map((id) => d.setPieces!.find((x) => x.id === id)!).map((p) => [p.x * 8 + (p.bay?.[0] ?? 0) * 4, p.y * 8 + (p.bay?.[1] ?? 0) * 4]);
+      const crate = d.entities.find((x) => x.id === 'crate_1')!.position;
+      return [...huts, [crate[0], crate[2]]].map(([x, z]) => [Math.round((x! - t.x * 8) * 1000) / 1000 + 0, Math.round((z! - t.y * 8) * 1000) / 1000 + 0]);
+    };
+    const flip = (x: number, z: number): [number, number] => [x + 0, z + 0];
+    for (const bay of [[0, 0], [1, 0], [0, 1], [1, 1]] as [number, number][]) {
+      for (const [x, y] of [[2, 0], [3, 1], [4, -2], [-3, 3]] as const) {
+        const doc = applyCommand(base(), ok(placeTileCommand(base(), 'core.room', 0, 0, 0, 0)).command);
+        doc.classicStructure.tiles.find((t) => t.x === 0 && t.y === 0)!.id = 'room_1';
+        const hut = { piece: 'setpiece.bus_shelter', z: 0, rotation: 0 as const, mirror: false };
+        doc.setPieces = [{ ...hut, id: 'hut_1', x, y, bay }, { ...hut, id: 'hut_2', x: -2, y: -3 }];
+        doc.entities.push({ id: 'crate_1', kind: 'prop', model: 'kit.crate.wood', position: [9.5, 0, 13], yaw: 0, scale: 1 } as MapEntity);
+        const [was, what] = [from(doc), `half cells ${bay} at ${x}, ${y}`];
+        let d = doc;
+        for (let turn = 1; turn <= 4; turn++) {
+          const last = from(d);
+          d = applyCommand(d, ok(rotateCommand(d, sel)));
+          // (A quarter turn takes what lies east of the tile to its south.)
+          expect(from(d), `${what}, turn ${turn}`).toEqual(last.map(([dx, dz]) => flip(dz, -dx)));
+          // What takes whole cells only got no half one.
+          expect(d.setPieces!.find((p) => p.id === 'hut_2')).not.toHaveProperty('bay');
+        }
+        for (const across of ['eastWest', 'northSouth', 'point'] as const) {
+          const m = ok(mirrorCommand(doc, sel, { across, at: [3, 5] }, { copy: false }));
+          expect(from(applyCommand(doc, m.command)), `${what}, mirrored ${across}`).toEqual(was.map(([dx, dz]) => flip(across === 'northSouth' ? dx : -dx, across === 'eastWest' ? dz : -dz)));
+        }
+      }
+    }
+  });
+
   it('explode: the placement becomes its parts, as ordinary pieces with the same ids; one undo puts it back', () => {
     const { doc, placement } = place(base(), 'setpiece.carriageway_2', 4, 4, 0, 3, true);
     const played = expandSetPieces(doc, library).map;
@@ -145,6 +229,25 @@ describe('set pieces: commands and undo', () => {
     const part = exploded.classicStructure.tiles.find((t) => t.id === `sp_${placement.id}_0`)!;
     expect(part).toBeDefined();
     expect(buildMapGeometry(exploded)).toEqual(buildMapGeometry(played));
+  });
+
+  it('save selection as a set piece: a door keeps the kind chosen for it, whatever style the piece is placed in', () => {
+    const kinds = ['blast', 'oak', 'saloon', 'vault', undefined] as const;
+    const at = (style: (typeof kinds)[number], i: number): MapEntity => ({ id: `door_${i}`, kind: 'door', position: [i * 4, 0, 0], yaw: 0, startOpen: false, locked: false, auto: false, ...(style ? { style } : {}) });
+    const doc: MapDocument = { ...base(), entities: kinds.map(at) };
+    const made = setPieceFromSelection(doc, { tiles: [], entities: doc.entities.map((e) => e.id) }, [0, 0, 0]);
+    if ('error' in made) throw new Error(made.error);
+    const placed = (def: SetPieceDefinition, pack?: string) => setPieceParts({ id: 'copy', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(pack ? { pack } : {}) }, def, doc.classicStructure.theme, library).entities.map((e) => (e as { style?: string }).style);
+    for (const pack of [undefined, 'medieval', 'military', 'frontier']) expect(placed(made.definition, pack)).toEqual([...kinds]);
+    // A set piece's own door that is its style's stays its style's; one its copy has another kind of is that kind.
+    const gate = (overrides?: object): SetPieceDefinition => {
+      const r = setPieceFromSelection({ ...doc, entities: [], setPieces: [{ id: 'gate', piece: 'setpiece.courtyard_gate', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'medieval', ...(overrides ? { overrides } : {}) }] }, { tiles: [], entities: [], setPieces: ['gate'] }, [0, 0, 0]);
+      if ('error' in r) throw new Error(r.error);
+      return r.definition;
+    };
+    const styles = (d: SetPieceDefinition) => [...new Set(d.parts.flatMap((q) => (q.kind === 'door' ? [JSON.stringify(q.style)] : [])))];
+    expect(styles(gate())).toEqual(['{"role":"door"}']);
+    expect(styles(gate({ roles: { door: 'blast' } }))).toEqual(['"blast"']);
   });
 
   it('save selection as a set piece: the parts of a placed piece make the same piece again, roles and all', () => {

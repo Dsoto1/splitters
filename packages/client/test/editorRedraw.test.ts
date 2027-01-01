@@ -11,6 +11,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Logger } from '@babylonjs/core/Misc/logger';
 import type { Scene } from '@babylonjs/core/scene';
 import {
   EditHistory,
@@ -21,21 +22,25 @@ import {
   builtInSetPieces,
   deckPartLevels,
   expandSetPieces,
-  handPackedFaces,
   mapAsPlayed,
   newMapDocument,
   newTerrain,
   placeStructureCommand,
   saveStructureCommand,
+  setPathsCommand,
   setThemeCommand,
+  withPathPoint,
   type BuildingData,
   type EditCommand,
   type MapDocument,
   type MapEntity,
+  type MapPath,
   type SetPieceDefinition,
   type SetPiecePlacement,
+  type WorldBox,
 } from '@tiletrigger/shared';
 import type { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
+import { handLevel } from '../src/levelDrawing.ts';
 
 // Names drawn on canvases (the bays' names, the build limit's, the small icons) go to do-nothing canvases under Node.
 const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : k === 'measureText' ? () => ({ width: 100 }) : noop2d()), set: () => true });
@@ -70,6 +75,7 @@ vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => ({
 const { EditorView } = await import('../src/editor/editorView.ts');
 const { STARTER_TERRAIN, starterMap } = await import('../src/editor/newMapSetup.ts');
 const { GameView } = await import('../src/game/view.ts');
+const { MapStyler } = await import('../src/mapMeshes.ts');
 type View = InstanceType<typeof EditorView>;
 
 const engines: NullEngine[] = [];
@@ -121,7 +127,7 @@ async function draw(view: View, doc: MapDocument, show: Show): Promise<void> {
  */
 async function playTest(view: View, doc: MapDocument): Promise<number> {
   const played = mapAsPlayed(doc);
-  handPackedFaces(0, null);
+  handLevel(null);
   const game = new GameView(view.scene.getEngine());
   game.buildMap(played, buildMapGeometry(played));
   await settle();
@@ -176,10 +182,11 @@ function lampShape(l: PointLight): string {
   return `lamp|${l.transformedPosition.asArray().map(r3).join(',')}|${r3(l.range)}|${r3(l.intensity)}|${l.diffuse.toHexString()}`;
 }
 /**
- * Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out), and every
- * lamp in its container, switched off or not: the container never asks, and lights the map with it.
+ * Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out, and the
+ * double that stands in for a new ground until its pictures are in: they never are, here), and every lamp in its
+ * container, switched off or not: the container never asks, and lights the map with it.
  */
-const shown = (view: View): string[] => [...view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0).map(shape), ...lamps(view).map(lampShape)].sort();
+const shown = (view: View): string[] => [...view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0 && !m.name.includes('_terrainwait_')).map(shape), ...lamps(view).map(lampShape)].sort();
 
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
@@ -249,6 +256,13 @@ const save = (doc: MapDocument): EditCommand =>
   ).command;
 const aHouse = (doc: MapDocument): string => doc.setPieces!.find((p) => p.piece === 'local.house')!.id;
 
+const pathOf = (id: string, points: [number, number][], style: MapPath['style'], width: number): MapPath => ({ id, points: points.map(([x, z]) => [x, 0, z]), closed: false, uses: ['road'], width, style, lay: true });
+/** A street and a trail that end on the campus's road, and a path that goes on from its walk. */
+const morePaths = (paths: readonly MapPath[]): MapPath[] => [...paths, pathOf('street', [[60, 40], [62, 80]], 'asphalt', 6), pathOf('trail', [[20, 44], [24, 79]], 'dirt', 3), pathOf('on', [[-90, -60], [-92, -34]], 'cobble', 3)];
+const editPaths = (doc: MapDocument, edit: (paths: readonly MapPath[]) => MapPath[]): EditCommand => ok(setPathsCommand(doc, edit(doc.paths!)));
+/** One of a path's points put elsewhere, as the Paths tool does (`k` -1: its last). */
+const pathPoint = (doc: MapDocument, id: string, k: number, x: number, z: number): EditCommand => editPaths(doc, (l) => l.map((p) => (p.id === id ? withPathPoint(p, k < 0 ? p.points.length - 1 : k, [x, 0, z]) : p)));
+
 /** One view through a run of steps, each compared with a fresh view of the map as it is then. */
 async function run(steps: [string, (h: EditHistory, show: Show) => Show | void][]): Promise<void> {
   const h = new EditHistory(campus());
@@ -287,6 +301,20 @@ describe('the view after edits is what a fresh view draws', () => {
       ['delete it', (h) => h.execute('Delete', { kind: 'removeSetPieces', setPieces: [piece(h.doc, aHouse(h.doc))] })],
       ['undo the delete', (h) => void h.undo()],
     ]), 120_000);
+
+  it('paths put on the road and by one another, an end moved, the road bent under them, one wider, one gone; undone and done again; the road a race track, whose kerbs stop where they come in', () =>
+    run([
+      ['three more', (h) => h.execute('Paths', editPaths(h.doc, morePaths))],
+      ["the trail's end along the road", (h) => h.execute('Move', pathPoint(h.doc, 'trail', -1, 36, 79))],
+      ['undone', (h) => void h.undo()],
+      ["the trail's far end by the street's", (h) => h.execute('Move', pathPoint(h.doc, 'trail', 0, 59, 39))],
+      ['the road bent', (h) => h.execute('Move', pathPoint(h.doc, 'road', 1, 0, 74))],
+      ['the street wider', (h) => h.execute('Width', editPaths(h.doc, (l) => l.map((p) => (p.id === 'street' ? { ...p, width: 9 } : p))))],
+      ['the street gone', (h) => h.execute('Delete', editPaths(h.doc, (l) => l.filter((p) => p.id !== 'street')))],
+      ['back again', (h) => void h.undo()],
+      ['the road a race track', (h) => h.execute('Race', editPaths(h.doc, (l) => l.map((p) => (p.id === 'road' ? { ...p, uses: ['road', 'race'] } : p))))],
+      ["the trail's end along it", (h) => h.execute('Move', pathPoint(h.doc, 'trail', -1, 30, 74))],
+    ]), 180_000);
 
   it('from the level below: a long house over it turned about its middle; the wash on the floor being edited turns with it', () => {
     const building: BuildingData = { roof: 'flat', rev: 1, storeys: [{ z: 0, bays: [0, 1, 2, 3, 4, 5].flatMap((x) => [`${x},0`, `${x},1`]) }] };
@@ -336,6 +364,36 @@ describe('the view after edits is what a fresh view draws', () => {
  * A road through a buried road tunnel ends at its mouths (map/pathTunnels.ts), and those move with the tunnel's tiles:
  * the ground's heights often stay as they are, only what is cut out of it changes.
  */
+describe('what the rooms are painted, as they come, go and are painted over', () => {
+  const room = (doc: MapDocument, id: string) => doc.classicStructure.tiles.find((t) => t.id === id)!;
+  const paint = (walls: string, floor = 'core.concrete') => ({ walls: { material: walls, tint: null }, floor: { material: floor, tint: null } });
+  const painted = (doc: MapDocument, id: string, walls: string): EditCommand => ({ kind: 'updateTiles', before: [room(doc, id)], after: [{ ...room(doc, id), surfaces: paint(walls) }] });
+  const gone = (doc: MapDocument, id: string): EditCommand => ({ kind: 'removeSetPieces', setPieces: [piece(doc, id)] });
+
+  it('a room painted; a set piece with rooms put in, taken out, and in the same step as a room is painted; each undone and done again', () =>
+    run([
+      ['paint', (h) => h.execute('Paint', painted(h.doc, 'room_a', 'core.red_brick'))],
+      ['undo the paint', (h) => void h.undo()],
+      ['redo the paint', (h) => void h.redo()],
+      ['a set piece out', (h) => h.execute('Delete', gone(h.doc, 'dorm_one'))],
+      ['and in again', (h) => void h.undo()],
+      ['and out', (h) => void h.redo()],
+      ['another out, and a room painted over with it', (h) => h.execute('Both', { kind: 'batch', commands: [gone(h.doc, 'dorm_two'), painted(h.doc, 'room_c', 'core.oak_planks')] })],
+      ['both undone', (h) => void h.undo()],
+      ['both done again', (h) => void h.redo()],
+      ['the paint gone', (h) => h.execute('Plain', { kind: 'updateTiles', before: [room(h.doc, 'room_a')], after: [{ ...room(h.doc, 'room_a'), surfaces: undefined }] })],
+    ]), 120_000);
+
+  it('a room in the very place of another, painted otherwise: under a name of its own, and under the same name in two steps', () =>
+    run([
+      ['paint', (h) => h.execute('Paint', painted(h.doc, 'room_c', 'core.red_brick'))],
+      ['swapped for one painted otherwise', (h) => h.execute('Swap', { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: [room(h.doc, 'room_c')] }, { kind: 'addTiles', tiles: [{ ...room(h.doc, 'room_c'), id: 'room_d', surfaces: paint('core.oak_planks', 'core.red_brick') }] }] })],
+      ['undone', (h) => void h.undo()],
+      ['taken away', (h) => h.execute('Delete', { kind: 'removeTiles', tiles: [room(h.doc, 'room_c')] })],
+      ['put back, painted otherwise', (h) => h.execute('Place', { kind: 'addTiles', tiles: [{ ...room(campus(), 'room_c'), surfaces: paint('core.oak_planks') }] })],
+    ]), 120_000);
+});
+
 describe('a road through a tunnel, as the tunnel is edited', () => {
   /** An 8 m hill, a road through it (laid into the ground or not) in a tunnel over cells -3 to 2 (8 m each), and a road up on it. */
   const hill = (lay: boolean): MapDocument => {
@@ -562,6 +620,32 @@ describe('a lamp kept for an undo gives no light', () => {
     expect(told).not.toHaveBeenCalled();
   }, 120_000);
 
+  it('nor does a lamp made anew (some 25 ms each on St. Jasper\'s, 1.6 of the 4.2 s of a change of level): the map\'s meshes hear of the first, whose container lights them, and of none after it', async () => {
+    const h = new EditHistory(campus());
+    const view = newView();
+    await draw(view, h.doc, ground);
+    const map = view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0);
+    const heard = () => map.filter((m) => !m.isDisposed() && m.lightSources.includes((view as unknown as { scenario: ScenarioVisuals }).scenario.lightContainer!)).length;
+    place(h);
+    await draw(view, h.doc, ground);
+    expect(heard(), 'the container lights the map').toBeGreaterThan(10);
+    const box = map.find((m) => m.name === 'backdrop_floor') ?? map[0]!;
+    const told = vi.spyOn(box, '_markSubMeshesAsLightDirty');
+    const [lamps0, lights0] = [lamps(view).length, view.scene.lights.length];
+    for (let i = 1; i <= 3; i++) {
+      h.execute('One more', { kind: 'addEntities', entities: [light({ id: `more_${i}`, position: [4 + i, 3.3, 4] }) as unknown as MapEntity] });
+      change({ intensity: 0.8 - i / 10 })(h);
+      await draw(view, h.doc, ground);
+    }
+    expect(box.isDisposed(), 'the mesh asked stays').toBe(false);
+    expect(told).not.toHaveBeenCalled();
+    // They shine all the same, their fixtures stand in the scene, and nothing is left among the scene's own lights.
+    expect([lamps(view).length, view.scene.lights.length]).toEqual([lamps0 + 3, lights0]);
+    const fresh = newView();
+    await draw(fresh, h.doc, ground);
+    expect(shown(view)).toEqual(shown(fresh));
+  }, 120_000);
+
   it('switched off in the View menu it shines on, as it always has: the menu hides its fixture, not its light', async () => {
     const { h, view } = await lit();
     const shine = async (show: Show) => (await draw(view, h.doc, show), lamps(view).map(lampShape).sort());
@@ -715,8 +799,8 @@ describe('a Test and back', () => {
 describe('only what an edit changed is made again', () => {
   const show: Show = { level: 0, showAll: false };
   /** A view of the campus after `first`, which is undone and done again; what each of the three made, and a fresh view. */
-  const thrice = async (first: (doc: MapDocument) => EditCommand, name: string) => {
-    const h = new EditHistory(campus());
+  const thrice = async (first: (doc: MapDocument) => EditCommand, name: string, start = campus()) => {
+    const h = new EditHistory(start);
     const view = newView();
     await draw(view, h.doc, show);
     h.execute(name, first(h.doc));
@@ -743,6 +827,44 @@ describe('only what an edit changed is made again', () => {
     expect(redone.things ?? 0, 'done again: parts').toBeLessThan(all.things! / 10);
   }, 120_000);
 
+  it('a set piece with rooms, and a room, put in or taken out: only the faces it touches are styled, not the map\'s (MM-EDIT-DRAWN)', async () => {
+    const styled = vi.spyOn(MapStyler.prototype as unknown as { infoOf: (...a: unknown[]) => unknown }, 'infoOf');
+    try {
+      const faces = async (step: () => Promise<void>): Promise<number> => (styled.mockClear(), await step(), styled.mock.calls.length);
+      // (The bays in a role pack's own materials: their rooms come painted, as all of St. Jasper's do.)
+      const start = campus();
+      const h = new EditHistory({ ...start, setPieces: start.setPieces!.map((p) => (p.piece === 'setpiece.dorm_bay' ? { ...p, pack: 'collegiate' } : p)) });
+      expect(expandSetPieces(h.doc, lib).map.classicStructure.tiles.some((t) => t.id.startsWith('sp_dorm_two_') && t.surfaces)).toBe(true);
+      const view = newView();
+      const all = await faces(() => draw(view, h.doc, show));
+      const room = h.doc.classicStructure.tiles.find((t) => t.id === 'room_c')!;
+      for (const [name, edit] of [
+        ['dorm bay', { kind: 'removeSetPieces', setPieces: [piece(h.doc, 'dorm_two')] }],
+        ['room', { kind: 'removeTiles', tiles: [room] }],
+      ] as [string, EditCommand][]) {
+        const own = all - (await faces(() => draw(newView(), applyCommand(h.doc, edit), show)));
+        for (const [way, step] of [['out', () => h.execute('Delete', edit)], ['in', () => h.undo()], ['out again', () => h.redo()], ['and back', () => h.undo()]] as [string, () => void][]) {
+          step();
+          // (Its own, and those of what it touches.)
+          expect(await faces(() => draw(view, h.doc, show)), `${name} ${way}: ${own} faces of its own, of ${all}`).toBeLessThan(own + all / 10);
+        }
+      }
+    } finally {
+      styled.mockRestore();
+    }
+  }, 120_000);
+
+  it("a path's end moved: only that path is drawn again, and what it is joined with", async () => {
+    const campusPaths = (): MapDocument => ({ ...campus(), paths: morePaths(campus().paths!) });
+    const paths = async (edit: (doc: MapDocument) => EditCommand) => {
+      const { once, undone, redone, all } = await thrice(edit, 'Move', campusPaths());
+      return [once, undone, redone, all].map((n) => n.paths);
+    };
+    // (A trail is one ribbon, a road one and three lines of paint; the road's edge line opens for the street, not for the trail.)
+    expect(await paths((doc) => pathPoint(doc, 'trail', -1, 36, 79))).toEqual([1, 1, 1, 11]);
+    expect(await paths((doc) => pathPoint(doc, 'street', 0, 64, 36))).toEqual([8, 8, 8, 11]);
+  }, 180_000);
+
   it('a set piece moved: the ground, the roads and the outlines stay, and the plants away from it', async () => {
     const { once, undone, redone, all } = await thrice((doc) => update(doc, 'locker', { x: -5 }), 'Move');
     for (const [name, n] of Object.entries({ once, undone, redone })) {
@@ -753,6 +875,48 @@ describe('only what an edit changed is made again', () => {
       expect(n.things ?? 0, `${name}: parts`).toBeLessThan(all.things! / 10);
     }
   }, 120_000);
+});
+
+describe('the map put away while a structure is designed (EditorView.park)', () => {
+  it('comes back as a fresh view draws it, its things and most of its faces as they were: untouched, after a Save, after the Save undone', async () => {
+    const show: Show = { level: 0, showAll: false };
+    const start = campus();
+    // (More things than are kept for an undo, as a big map has: without `park` the oldest of them were made again.)
+    const crates = Array.from({ length: 1100 }, (_, i) => ({ id: `crate_${i}`, kind: 'prop', model: 'prop.crate_large', position: [-90 + (i % 40) * 2, 0, 84 - Math.floor(i / 40) * 1.2], yaw: 0, scale: 1, solid: true }) as unknown as MapEntity);
+    const h = new EditHistory({ ...start, entities: [...start.entities, ...crates] });
+    const view = newView();
+    await draw(view, h.doc, show);
+    const all = view.redraws.nodes;
+    expect(all).toBeGreaterThan(1100);
+    const scratch = newMapDocument('A structure on its own ground');
+    // (The same rooms, some 40 m further on, painted alike: they'd stay standing if the map's own walls weren't made anew.)
+    const { tiles, ...rest } = h.doc.classicStructure;
+    const alike = { ...h.doc, entities: [], classicStructure: { ...rest, tiles: tiles.map((t) => ({ ...t, x: t.x + 5 })) } };
+    const paintRoom = (walls: string): void => {
+      const t = h.doc.classicStructure.tiles.find((x) => x.id === 'room_a')!;
+      h.execute('Paint', { kind: 'updateTiles', before: [t], after: [{ ...t, surfaces: { walls: { material: walls, tint: null } } }] });
+    };
+    for (const [name, other, meanwhile, again] of [
+      ['untouched', scratch, () => undefined, 0],
+      ['untouched, from rooms like its own', alike, () => undefined, 0],
+      ['after a Save', scratch, () => h.execute('Save', save(h.doc)), 100],
+      ['after the Save undone', scratch, () => h.undo(), 0],
+      ['a room painted meanwhile', scratch, () => paintRoom('core.red_brick'), 0],
+      ['painted over, from rooms like its own', alike, () => paintRoom('core.oak_planks'), 0],
+    ] as const) {
+      const kept = view.park();
+      await draw(view, other, show);
+      meanwhile();
+      view.unpark(kept);
+      const nodes = view.redraws.nodes;
+      await draw(view, h.doc, show);
+      const fresh = newView();
+      await draw(fresh, h.doc, show);
+      expect(shown(view), name).toEqual(shown(fresh));
+      expect(view.redraws.nodes - nodes, `${name}: things made again`).toBeLessThanOrEqual(again);
+      expect((view as unknown as { faceCache: { full: boolean } }).faceCache.full, `${name}: the whole map's faces worked out again`).toBe(false);
+    }
+  }, 180_000);
 });
 
 describe('what is kept for an undo', () => {
@@ -813,4 +977,24 @@ describe('what is kept for an undo', () => {
     expect(big, 'a map of 300 crates').toBeGreaterThan(300);
     expect(await blank(), 'a blank map after it').toBe(first);
   }, 120_000);
+});
+
+describe("the Build tool's ghost", () => {
+  it('is no mesh where the click would add nothing (over the door just put in): Babylon warned of an empty one each time', () => {
+    const view = newView();
+    const warned = vi.spyOn(Logger, 'Warn');
+    const wall = { min: [0, 0, 0], max: [4, 3, 0.2], kind: 'wall', sourceId: 'sp_house_0' } as unknown as WorldBox;
+    let made = 0;
+    /** The ghosts in the scene once the tool asks for `key`, with what it would add. */
+    const ghosts = (key: string, adds: WorldBox[]): number => {
+      view.setBuildGhost(key, () => (made++, adds), true);
+      return view.scene.meshes.filter((m) => m.name === 'buildGhost' && m.isEnabled()).length;
+    };
+    expect(ghosts('a door in this wall', [wall]), 'before the click').toBe(1);
+    expect([ghosts('it is in', []), ghosts('it is in', []), ghosts('it is in', [])], 'the pointer still there, three frames').toEqual([0, 0, 0]);
+    expect(made, 'worked out once for each').toBe(2);
+    expect(ghosts('a door in the next wall', [wall]), 'over the next wall').toBe(1);
+    expect(warned.mock.calls.flat()).toEqual([]);
+    warned.mockRestore();
+  });
 });

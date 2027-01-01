@@ -3,7 +3,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from '../src/game/meshSelection.ts';
+import { FREEZE_BUDGET_MS, freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from '../src/game/meshSelection.ts';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { parkSource } from '../src/content/parked.ts';
@@ -93,6 +93,57 @@ describe('materials frozen', () => {
     const skinned = mesh('env_flag');
     skinned.skeleton = new Skeleton('s', 's', scene);
     expect(neverChangesMaterial(skinned)).toBe(false);
+    scene.dispose();
+  });
+
+  it('many ready at once freeze a few a frame, each once, and end as they would all together', async () => {
+    const scene = new Scene(new NullEngine());
+    // A clock on which freezing one material takes three quarters of the frame's budget: two a frame.
+    let clock = 0;
+    const count = new Map<string, number>();
+    const mats = Array.from({ length: 90 }, (_, i) => {
+      const mat = new StandardMaterial(`env_${i}`, scene);
+      const freeze = mat.freeze.bind(mat);
+      mat.freeze = () => {
+        clock += FREEZE_BUDGET_MS * 0.75;
+        count.set(mat.name, (count.get(mat.name) ?? 0) + 1);
+        freeze();
+      };
+      new Mesh(`env_tree_${i}`, scene).material = mat;
+      return mat;
+    });
+    const body = new Mesh('meshy_dale', scene);
+    body.material = new StandardMaterial('skin', scene);
+    const stop = freezeStaticMaterials(scene, neverChangesMaterial, () => clock);
+    const frozen = () => mats.filter((m) => m.isFrozen).length;
+    const frame = () => {
+      const before = frozen();
+      (scene as unknown as { _frameId: number })._frameId++;
+      scene.onAfterRenderObservable.notifyObservers(null as never);
+      return frozen() - before;
+    };
+    const told = () => new Promise((r) => setTimeout(r, 20));
+    await told();
+    while (frame() === 0);
+    expect(frozen()).toBe(2);
+    for (let i = 0; i < 9; i++) expect(frame()).toBe(2);
+    // While the line runs: a prop comes in wearing one that waits and one already frozen, and a wall goes with its material.
+    const late = mats[60]!;
+    const early = mats[3]!;
+    const gone = mats[70]!;
+    for (const mat of [late, early]) new Mesh(`env_new_${mat.name}`, scene).material = mat;
+    scene.getMeshByName('env_tree_70')!.dispose(false, true);
+    await told();
+    expect(early.isFrozen).toBe(false);
+    for (let i = 0; i < 80; i++) expect(frame()).toBeLessThanOrEqual(2);
+    // The rest are done; the two that got a new mesh wait until it has settled.
+    expect(mats.filter((m) => !m.isFrozen && m !== gone)).toEqual([early, late]);
+    for (let i = 0; i < 180; i++) frame();
+    expect(mats.filter((m) => !m.isFrozen && m !== gone)).toEqual([]);
+    expect(body.material.isFrozen).toBe(false);
+    for (const m of mats) if (m !== gone) expect(count.get(m.name), m.name).toBe(m === early ? 2 : 1);
+    stop();
+    expect(frozen()).toBe(0);
     scene.dispose();
   });
 

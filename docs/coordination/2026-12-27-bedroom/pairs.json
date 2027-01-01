@@ -1,0 +1,44 @@
+[
+ {
+  "from": "prop.hm_bed_single",
+  "model": "kit.bedroom.bed_single",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_bed_king",
+  "model": "kit.bedroom.bed_king",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_bunk_bed",
+  "model": "kit.bedroom.bunk_bed",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_nightstand",
+  "model": "kit.bedroom.nightstand",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_dresser",
+  "model": "kit.bedroom.dresser",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_chest_drawers",
+  "model": "kit.bedroom.chest_drawers",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.space_bed",
+  "model": "kit.bedroom.crew_bunk",
+  "variant": 0,
+  "scale": 1
+ }
+]

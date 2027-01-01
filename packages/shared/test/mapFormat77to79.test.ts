@@ -48,15 +48,12 @@ const open = (raw: unknown): MapDocument => {
 const passages = (doc: MapDocument) => serializeMap(doc).split('"seats": "passage_left"').length - 1;
 
 describe('map formats v77 (passages), v78 (match defaults), v79 (a river current)', () => {
-  it('the numbers: this build is at v79', () => {
-    expect(MAP_FORMAT_VERSION).toBe(79);
-  });
-
-  it('a v76 map loads at v79 unchanged', () => {
+  it('a v76 map loads at this build’s format unchanged', () => {
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(79);
     const doc = newMapDocument('Old', new Date(0));
     const raw = savedAt(doc, 76);
     const map = open(raw);
-    expect(map.formatVersion).toBe(79);
+    expect(map.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect({ ...map, formatVersion: 76 }).toEqual(raw);
   });
 
@@ -64,16 +61,16 @@ describe('map formats v77 (passages), v78 (match defaults), v79 (a river current
     const doc = withPassage();
     expect(passages(doc)).toBe(1);
     const map = open(savedAt(doc, 77));
-    expect(map.formatVersion).toBe(79);
+    expect(map.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect(passages(map)).toBe(1);
     // Nothing else changed either (key order aside: the schema writes its own order).
-    expect(JSON.parse(serializeMap(map))).toEqual({ ...JSON.parse(serializeMap(doc)), formatVersion: 79 });
+    expect(JSON.parse(serializeMap(map))).toEqual({ ...JSON.parse(serializeMap(doc)), formatVersion: MAP_FORMAT_VERSION });
   });
 
   it('a map saved by the match-defaults build (v78) keeps its match defaults', () => {
     const doc: MapDocument = { ...newMapDocument('Teams', new Date(0)), matchDefaults: MATCH };
     const map = open(savedAt(doc, 78));
-    expect(map.formatVersion).toBe(79);
+    expect(map.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect(map.matchDefaults).toEqual(MATCH);
   });
 
@@ -81,13 +78,13 @@ describe('map formats v77 (passages), v78 (match defaults), v79 (a river current
     const doc: MapDocument = { ...newMapDocument('Falls', new Date(0)), terrain: slope(), paths: [river(1.5)] };
     const raw = savedAt(doc, 77);
     const map = open(raw);
-    expect(map.formatVersion).toBe(79);
+    expect(map.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect(map.paths![0]!.river).toEqual({ depth: 1, current: 1.5 });
     // Nothing dropped: the map as loaded is the file, field for field.
     expect({ ...map, formatVersion: 77 }).toEqual(raw);
   });
 
-  it('all three: load, edit, save, reopen; every field survives at v79', () => {
+  it('all three: load, edit, save, reopen; every field survives', () => {
     const doc: MapDocument = { ...withPassage(), terrain: slope(), paths: [river(1.5)], matchDefaults: MATCH };
     // Opened from a v78 file (the last format before the current): migrated, checked.
     const opened = open(savedAt(doc, 78));
@@ -97,9 +94,9 @@ describe('map formats v77 (passages), v78 (match defaults), v79 (a river current
     const edited = a.doc;
     expect(edited.paths).toHaveLength(2);
     const text = serializeMap(edited);
-    expect(JSON.parse(text).formatVersion).toBe(79);
+    expect(JSON.parse(text).formatVersion).toBe(MAP_FORMAT_VERSION);
     const reopened = open(JSON.parse(text));
-    expect(reopened.formatVersion).toBe(79);
+    expect(reopened.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect(passages(reopened)).toBe(1);
     expect(reopened.matchDefaults).toEqual(MATCH);
     expect(reopened.paths![0]!.river).toEqual({ depth: 1, current: 1.5 });
@@ -108,12 +105,12 @@ describe('map formats v77 (passages), v78 (match defaults), v79 (a river current
     expect(JSON.parse(serializeMap(reopened))).toEqual(JSON.parse(text));
   });
 
-  it('a v80 map is refused as newer than this game, as any too-new map is', () => {
-    const r = loadMap(savedAt(newMapDocument('Future', new Date(0)), 80));
+  it('a map of the next format is refused as newer than this game', () => {
+    const r = loadMap(savedAt(newMapDocument('Future', new Date(0)), MAP_FORMAT_VERSION + 1));
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.issues[0]!.code).toBe('format.version');
-      expect(r.issues[0]!.message).toMatch(/v80 is newer than this game supports \(v79\)/);
+      expect(r.issues[0]!.message).toContain(`v${MAP_FORMAT_VERSION + 1} is newer than this game supports (v${MAP_FORMAT_VERSION})`);
     }
   });
 

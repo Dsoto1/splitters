@@ -94,7 +94,8 @@ describe('a bot at the wheel checks a refreshed route over ticks (S04)', () => {
     // The refreshed routes were taken (the road fits), and it went on along it.
     expect(adopted).toBeGreaterThanOrEqual(3);
     expect(brain.path).not.toBe(firstRoute);
-    expect(Math.hypot(m.pos.x - start.x, m.pos.z - start.z)).toBeGreaterThan(40);
+    // (39 m in this time since St. Jasper's step 114: its way west goes round the end of the gate's wall. 40 before.)
+    expect(Math.hypot(m.pos.x - start.x, m.pos.z - start.z)).toBeGreaterThan(35);
   });
 
   it('a refreshed route that does not fit is not taken: it keeps to the route it has', () => {
@@ -175,23 +176,6 @@ describe('a bot at the wheel checks a refreshed route over ticks (S04)', () => {
   });
 });
 
-
-/** A point `at` m along `route`. */
-function along(route: Vec3[], at: number): Vec3 {
-  let d = 0;
-  for (let i = 1; i < route.length; i++) {
-    const a = route[i - 1]!;
-    const b = route[i]!;
-    const len = Math.hypot(b.x - a.x, b.z - a.z);
-    if (d + len > at) {
-      const k = (at - d) / len;
-      return { x: a.x + (b.x - a.x) * k, y: a.y, z: a.z + (b.z - a.z) * k };
-    }
-    d += len;
-  }
-  throw new Error('route too short');
-}
-
 describe('a bot just in at the wheel checks its first route over ticks, holding still (S04 entry)', () => {
   it('the entry check spends at most the tick allowance a tick, and it drives off once the route fits', () => {
     const { match, brain, m, step, perTick } = drive();
@@ -218,12 +202,12 @@ describe('a bot just in at the wheel checks its first route over ticks, holding 
     expect(Math.hypot(m.pos.x - start.x, m.pos.z - start.z)).toBeGreaterThan(20);
   });
 
-  it('a first route that does not fit is still refused: held through the check, then it gets out', () => {
-    let block: Vec3 | null = null;
-    const { match, c, brain, m, step, perTick } = drive((p) => !!block && Math.hypot(p.x - block.x, p.z - block.z) < 4);
-    const route = (match as Any).nav.findPath(m.pos, brain.roamGoal) as Vec3[];
-    block = along(route, 60);
+  it('a first route that does not fit, nor any way round, is still refused: held through the check, then it gets out', () => {
+    // (Nothing fits from 40 m on, whichever way it turns: round a single narrow place it drives, vehicleRound.test.ts.)
+    let from: Vec3 | null = null;
+    const { match, c, brain, m, step, perTick } = drive((p) => !!from && Math.hypot(p.x - from.x, p.z - from.z) > 40);
     const start = { ...m.pos };
+    from = start;
     let out = false;
     let checking = 0;
     let refusedAt: number | null = null;

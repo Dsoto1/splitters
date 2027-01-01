@@ -19,6 +19,19 @@ export function createViewCamera(name: string, scene: Scene): FreeCamera {
   return camera;
 }
 
+/**
+ * A camera for pictures of a running match, where the game's camera stands and with its near and far planes. The planes
+ * matter on High: Babylon works out the sun's shadow cascades once, as shares of the range between them, and lays them
+ * over whichever camera draws. With a far plane of 2 km in place of the game's 4 every cascade reached half as far as
+ * the shader reads it. (The maps' menu pictures are taken on Medium, which has one shadow map and no cascades.)
+ */
+export function createPictureCamera(name: string, like: FreeCamera, scene: Scene): FreeCamera {
+  const camera = new FreeCamera(name, like.globalPosition.clone(), scene);
+  camera.minZ = like.minZ;
+  camera.maxZ = like.maxZ;
+  return camera;
+}
+
 /** Point the camera (Babylon: rotation.y is yaw, 0 = +Z; positive rotation.x looks down). */
 export function poseCamera(camera: FreeCamera, yaw: number, pitch: number, roll = 0): void {
   camera.rotation.set(-pitch, yaw, roll);

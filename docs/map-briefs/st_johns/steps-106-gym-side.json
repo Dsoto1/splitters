@@ -1,0 +1,19 @@
+{"steps":[
+{"op": "note", "text": "The gym side of the junction (owner, 28 Dec): lawn where the old parking strip was, a stone path straight from the junction across it into the curved gym walk, and low fieldstone welcome walls round both corners, set back from the road: seen toward the halls one soft L on the left, on the right a short leg beside the drive and one along the cross street with the whole path open between them"},
+{"op": "groundpaint", "ground": "base", "points": [[86.25, 3.75], [88.75, 3.75], [86.25, 6.25], [88.75, 6.25], [86.25, 8.75], [88.75, 8.75], [86.25, 11.25], [88.75, 11.25], [86.25, 13.75], [88.75, 13.75], [86.25, 16.25], [88.75, 16.25], [86.25, 18.75], [88.75, 18.75], [86.25, 21.25], [88.75, 21.25], [86.25, 23.75], [88.75, 23.75], [86.25, 26.25], [88.75, 26.25], [86.25, 28.75], [88.75, 28.75], [86.25, 31.25], [88.75, 31.25], [86.25, 33.75], [88.75, 33.75], [86.25, 36.25], [88.75, 36.25], [86.25, 38.75], [88.75, 38.75], [86.25, 41.25], [88.75, 41.25], [86.25, 43.75], [88.75, 43.75], [86.25, 46.25], [88.75, 46.25]], "radius": 0.6, "what": "the old parking strip is lawn again"},
+{"op": "path", "style": "cobble", "width": 3, "points": [[79.2, -4.6], [84.2, 0.9], [90.6, 9], [97, 16.6], [102.9, 22.6]], "what": "the diagonal path, the same stone as the gym walk it runs into"},
+{"op": "place", "pick": "prop:kit.wall.fieldstone", "x": 88.16814834742186, "z": -17.132361909794955, "pos": [88.17, -0.22, -17.13], "facing": 195, "what": "the left corner, seen toward the halls: one soft L of three lengths"},
+{"op": "place", "pick": "prop:kit.wall.fieldstone", "x": 84.77425529042961, "z": -17.854588532208364, "pos": [84.77, -0.25, -17.85], "facing": 143},
+{"op": "place", "pick": "prop:kit.wall.fieldstone", "x": 83.18412132925576, "z": -20.971223544780322, "pos": [83.18, -0.25, -20.97], "facing": 93},
+{"op": "place", "pick": "prop:kit.wall.fieldstone", "x": 91, "z": -4.9, "pos": [91, -0.26, -4.9], "facing": 13, "what": "the right corner: a short leg beside the drive"},
+{"op": "place", "pick": "prop:kit.wall.fieldstone", "x": 82.4, "z": 5.6, "pos": [82.4, -0.28, 5.6], "facing": 270, "what": "and one along the cross street, the path open between the two"},
+{"op": "place", "pick": "prop:env.shrub.broadleaf", "x": 87.6, "z": -18.9, "pos": [87.6, -0.23, -18.9], "facing": 81, "fields": {"Scale": 0.5}, "what": "low bushes behind the walls"},
+{"op": "place", "pick": "prop:env.shrub.laurel", "x": 85.4, "z": -19.9, "pos": [85.4, -0.25, -19.9], "facing": 268, "fields": {"Scale": 0.45}},
+{"op": "place", "pick": "prop:env.shrub.broadleaf", "x": 89.4, "z": -18.9, "pos": [89.4, -0.23, -18.9], "facing": 147, "fields": {"Scale": 0.45}},
+{"op": "place", "pick": "prop:env.shrub.laurel", "x": 84.6, "z": -21.6, "pos": [84.6, -0.23, -21.6], "facing": 84, "fields": {"Scale": 0.5}},
+{"op": "place", "pick": "prop:env.shrub.broadleaf", "x": 84.4, "z": -23.6, "pos": [84.4, -0.19, -23.6], "facing": 255, "fields": {"Scale": 0.42}},
+{"op": "place", "pick": "prop:env.shrub.laurel", "x": 90.1, "z": -3.2, "pos": [90.1, -0.24, -3.2], "facing": 162, "fields": {"Scale": 0.45}},
+{"op": "place", "pick": "prop:env.shrub.broadleaf", "x": 91.9, "z": -3.7, "pos": [91.9, -0.25, -3.7], "facing": 183, "fields": {"Scale": 0.5}},
+{"op": "place", "pick": "prop:env.shrub.laurel", "x": 83.7, "z": 4.7, "pos": [83.7, -0.15, 4.7], "facing": 284, "fields": {"Scale": 0.45}},
+{"op": "place", "pick": "prop:env.shrub.broadleaf", "x": 83.8, "z": 6.6, "pos": [83.8, -0.2, 6.6], "facing": 101, "fields": {"Scale": 0.5}}
+]}

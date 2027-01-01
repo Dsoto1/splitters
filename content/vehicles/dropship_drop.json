@@ -3,7 +3,6 @@
   "displayName": "Dropship",
   "kind": "vehicle",
   "model": "vehicles/hover_carrier.glb",
-  "fallback": "vehicles/dropship.glb",
   "paint": 0.5,
   "health": 1000000,
   "half": [2.35, 0.85, 4.8],

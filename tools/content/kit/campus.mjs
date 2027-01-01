@@ -1,4 +1,4 @@
-// Campus pieces (docs/map-briefs/st_johns, steps 7-10: DeKoven Hall, Memorial Hall, the chapel, the gym and pool):
+// Campus pieces (docs/map-briefs/st_johns, steps 7-10: DeVarne Hall, Lantern Hall, the chapel, the gym and pool):
 // kit-prop families `seat` (pews, bleachers), `window` (stained glass), `table` (the altar), `cabinet` (the organ, a
 // trophy case), `sign` (our own crest, an honours board), `roof` (the gym's vault bay) and `sport` (court lines, a
 // wall hoop, a pool's lanes). All generated here from seeds: nothing downloaded, nothing drawn from a photograph, no
@@ -12,10 +12,15 @@
 // cups as blocks); level 2 is a few boxes or one plate.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
+import { Mesh, bar, bare, box, cyl, hex, lathe, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
+import { clockFaceMesh } from './school.mjs';
+import { castPlate, classPhoto, letters, rollOfNames } from './keepsakes.mjs';
+import { crestInRelief, hangingCord, islandMap, mouldedFrame, officerInOils, plateText } from './paintwork.mjs';
+import { cup, polishedPlate } from './polish.mjs';
+import { face, stencil, stencilWidth } from './wear.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -66,6 +71,31 @@ function inside(pts, x, y) {
     if ((bx - ax) * (y - ay) - (by - ay) * (x - ax) < -1e-9) return false;
   }
   return true;
+}
+
+/**
+ * A polygon seen whole from its first corner ([[x, y], …], either way round) in the plane z, facing `dir`:
+ * wallPoly with its corners shared, so a window full of panes stays within its file's bytes.
+ */
+function wallFan(m, pts, z, dir, colour) {
+  let area = 0;
+  pts.forEach(([x, y], i) => (area += x * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * y));
+  const id = pts.map(([x, y]) => m.vertex([x, y, z], [0, 0, dir], [0, 0], colour));
+  for (let i = 1; i + 1 < id.length; i++) {
+    if (area * dir > 0) m.tri(id[0], id[i], id[i + 1]);
+    else m.tri(id[0], id[i + 1], id[i]);
+  }
+}
+
+/**
+ * A light under a pointed (equilateral) arch: `half` metres either side of cx, from y up to `spring`, the head's two arcs
+ * of `seg` pieces struck from the springings; `off` metres smaller all round. [[x, y], …], counter-clockwise from the
+ * lower left corner.
+ */
+function pointedLight(cx, half, y, spring, seg, off = 0) {
+  const [r, a] = [2 * half - off, half - off];
+  const lift = Math.acos(half / r);
+  return [[cx - a, y + off], [cx + a, y + off], ...arcPts(cx - half, spring, r, 0, lift, seg), ...arcPts(cx + half, spring, r, Math.PI - lift, Math.PI, seg).slice(1)];
 }
 
 // ---------------------------------------------------------------- pews
@@ -158,6 +188,7 @@ export function stainedGlassMesh(seed, size, g, look, level) {
   if (g.shape === 'great') return greatWindowMesh(seed, size, g, look, level);
   if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
   if (g.shape === 'rose_arch') return archedRoseMesh(seed, size, g, look, level);
+  if (g.shape === 'shields') return shieldLightsMesh(seed, size, g, look, level);
   const [w, hs, d] = size;
   // The shape stops a little under the size's top (its surround stands proud of the outline).
   const h = g.shape === 'rose' ? hs : hs - 0.08;
@@ -254,11 +285,11 @@ export function stainedGlassMesh(seed, size, g, look, level) {
 }
 
 /**
- * The Rose Window's deep ring (`ring: "deep"`, St. Jasper's Smythe Hall, the owner's photo 5: a round window set deep
+ * The Rose Window's deep ring (`ring: "deep"`, St. Jasper's Aldergrove Hall, the owner's photo 5: a round window set deep
  * in a thick moulded stone ring, a stone cross through it): a window set proud of its wall's face, not drawn on both
  * faces. Its back (−z) stands against the wall; from there the glass sits a little forward, and the ring steps out in
  * three mouldings (a chamfer, a hollow, a broad roll) to its front (+z), the full depth in front of the glass. A cross of
- * stone bars through the glass and a small round boss where they meet (`tracery: "cross"`). The back is the glass's
+ * stone bars through the glass and a small round boss where they meet (`tracery: "cross"`), or a stone plate with four round lobes cut through it (`"quatrefoil"`). The back is the glass's
  * leading and a flat ring only (the wall hides it). Collides as nothing.
  */
 function deepRoseMesh(seed, size, g, look, level) {
@@ -276,10 +307,12 @@ function deepRoseMesh(seed, size, g, look, level) {
   const zf = d / 2 - 0.01;
   const zg = zb + d * 0.2;
   // The mouldings from the outside in: [inner radius, front z]. The broad roll first, then a hollow, then a chamfer.
+  // (Slimmer round a quatrefoil, so that its four lobes are read from the ground.)
+  const foil = g.tracery === 'quatrefoil';
   const steps = [
-    [R * 0.84, zf],
-    [R * 0.74, zg + (zf - zg) * 0.62],
-    [R * 0.66, zg + (zf - zg) * 0.3],
+    [R * (foil ? 0.88 : 0.84), zf],
+    [R * (foil ? 0.83 : 0.74), zg + (zf - zg) * 0.62],
+    [R * (foil ? 0.78 : 0.66), zg + (zf - zg) * 0.3],
   ];
   const Rg = steps[steps.length - 1][0];
   // The outer face of the ring, wall to front.
@@ -325,6 +358,30 @@ function deepRoseMesh(seed, size, g, look, level) {
     box(m, [-L, cy - t, zg], [-t, cy + t, zt], tone, ['nz']);
     box(m, [t, cy - t, zg], [L, cy + t, zt], tone, ['nz']);
     if (level < 2) cyl(m, 2, 0, cy, zg, zt + 0.04, R * 0.16, Math.max(8, seg / 2), tone, { caps: '1' });
+  }
+  // The quatrefoil: a stone plate with four round lobes cut through it, their cusps between them.
+  if (foil) {
+    const [c, q] = [Rg * 0.54, Rg * 0.42];
+    const zt = zg + (zf - zg) * 0.24;
+    const tone = scale3(stone, 0.95);
+    const n = level === 0 ? 14 : level === 1 ? 8 : 3;
+    const edge = [];
+    for (let i = 0; i < 4 * n; i++) {
+      const at = Math.PI / 4 + (i * Math.PI) / (2 * n);
+      const f = ((i % n) * Math.PI) / (2 * n) - Math.PI / 4;
+      const reach = c * Math.cos(f) + Math.sqrt(Math.max(0, q * q - (c * Math.sin(f)) ** 2));
+      edge.push([Math.cos(at), Math.sin(at), reach]);
+    }
+    const O = Rg - 0.004;
+    edge.forEach(([x0, y0, r0], i) => {
+      const [x1, y1, r1] = edge[(i + 1) % edge.length];
+      const [a, b] = [[x0 * r0, cy + y0 * r0], [x1 * r1, cy + y1 * r1]];
+      quadN(m, [...a, zt], [x0 * O, cy + y0 * O, zt], [x1 * O, cy + y1 * O, zt], [...b, zt], [0, 0, 1], tone);
+      // The cut's side, facing into the lobe.
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const l = Math.hypot(dx, dy);
+      quadN(m, [...a, zg], [...a, zt], [...b, zt], [...b, zg], [-dy / l, dx / l, 0], scale3(tone, 0.8));
+    });
   }
   return m;
 }
@@ -512,14 +569,17 @@ function archedRoseMesh(seed, size, g, look, level) {
  * band of dressed stones round it on both faces, `band` wide, a keystone at the top. The wall itself may then stand in
  * steps round the head: the band covers every step whose corners lie between the opening's edge and the band's.
  *
- * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height).
+ * `figures`: from inside, glass with pictures in it instead of the pieced one (figuredGlass); the outside is that of the
+ * look whose seed is `figures.outside`, piece for piece.
+ *
+ * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height), the frame round it and the mullions.
  */
 function greatWindowMesh(seed, size, g, look, level) {
   const [sw, sh] = size;
   const d = g.depth ?? size[2];
   const [w, h, spring] = g.light ?? [sw, sh, sh - sw / 2];
   const m = new Mesh();
-  const r = rng(seed);
+  const r = rng(g.figures?.outside ?? seed);
   const jewel = (look.glass ?? '#f2b84b,#ffd978,#c8322c,#3f9e58,#2f5fd0,#7b56c4').split(',').map((c) => hex(c.trim()));
   const matrix = hex(look.matrix ?? '#b3a78f');
   const lead = hex(look.lead ?? '#1c1a1b');
@@ -577,20 +637,265 @@ function greatWindowMesh(seed, size, g, look, level) {
     const tone = 0.75 + r.next() * 0.4;
     const piece = (gap) => clipConvex([[x0 + gap, a0 + gap], [x1 - gap, a0 + gap], [x1 - gap, a1 - gap], [x0 + gap, a1 - gap]], inner);
     const [out, within] = [piece(gapOut), piece(gapIn)];
-    if (out.length > 2) wallPoly(m, out, zg + 0.004, 1, mix3(scale3(c, 0.12), hex('#1d2026'), 0.6));
-    if (within.length > 2) wallPoly(m, within, -zg - 0.004, -1, scale3(c, tone));
+    // (Shared corners where the inside needs the file's room: the same triangles.)
+    if (out.length > 2) (g.figures ? wallFan : wallPoly)(m, out, zg + 0.004, 1, mix3(scale3(c, 0.12), hex('#1d2026'), 0.6));
+    if (within.length > 2 && !g.figures) wallPoly(m, within, -zg - 0.004, -1, scale3(c, tone));
   }
   if (g.ring) greatWindowRing(m, r, { ...g.ring, point: pt, spring, frame: X, zf }, stone, level);
-  // The mullions, right through.
+  // The mullions, right through (`figures`: outside only, the inside has its own under pointed tracery).
   for (let k = 1; k < n; k++) {
     const x = -ix + k * (lw + mull) - mull / 2;
     const top = spring + Math.sqrt(Math.max(0, R * R - (Math.abs(x) + pt) * (Math.abs(x) + pt)));
-    box(m, [x - mull / 2, y0, -zg - 0.07], [x + mull / 2, top, zg + 0.07], bar_, ['ny', 'py']);
+    box(m, [x - mull / 2, y0, g.figures ? 0 : -zg - 0.07], [x + mull / 2, top, zg + 0.07], bar_, ['ny', 'py']);
   }
+  if (g.figures) figuredGlass(m, seed, { ...g.figures, inner, n, lw, mull, ix, y0, zg }, look, level);
   const [cw, ch] = g.solid ?? [w, h];
-  if (level === 0) m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02]];
+  if (level === 0) {
+    m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02], [-X, 0, -zf, X, y0, zf]];
+    // The frame, as deep as it is drawn, and the mullions: a shot counts only on what is drawn inside a box.
+    for (const s of [-1, 1]) m.boxes.push([Math.min(s * X, s * ix), y0, -zf, Math.max(s * X, s * ix), spring, zf]);
+    const reach = (half, p, dy) => Math.max(0, Math.sqrt(Math.max(0, (half + p) ** 2 - dy * dy)) - p);
+    const p0 = g.ring ? pt : 0;
+    const crown = Math.sqrt((X + p0) ** 2 - p0 * p0);
+    const steps = 8;
+    for (let k = 0; k < steps; k++) {
+      const [a, b] = [(crown * k) / steps, (crown * (k + 1)) / steps];
+      const [out, within] = [reach(X, p0, a), reach(ix, pt, b)];
+      if (within === 0) m.boxes.push([-out, spring + a, -zf, out, Math.min(ch, spring + b), zf]);
+      else for (const s of [-1, 1]) m.boxes.push([Math.min(s * out, s * within), spring + a, -zf, Math.max(s * out, s * within), spring + b, zf]);
+    }
+    for (let k = 1; k < n; k++) {
+      const x = -ix + k * (lw + mull) - mull / 2;
+      m.boxes.push([x - mull / 2, y0, -zg - 0.07, x + mull / 2, spring, zg + 0.07]);
+    }
+  }
   return m;
 }
+
+/** Hex colours in a list ('#aabbcc,#ddeeff'), linear. */
+const hexes = (list) => list.split(',').map((c) => hex(c.trim()));
+
+/** A five-pointed star of glass centred (cx, cy), outer radius R, in the plane z facing `dir`; its corners shared. */
+function glassStar(m, cx, cy, R, z, dir, colour) {
+  const at = (x, y) => m.vertex([x, y, z], [0, 0, dir], [0, 0], colour);
+  const mid = at(cx, cy);
+  const ring = [];
+  star(cx, cy, R, (_, a) => ring.push(at(a[0], a[1])));
+  ring.forEach((a, i) => (dir > 0 ? m.tri(mid, a, ring[(i + 1) % ring.length]) : m.tri(mid, ring[(i + 1) % ring.length], a)));
+}
+
+/**
+ * A shield in leaded glass, `W` across and `H` high, its middle at (cx, cy), facing `dir`. `Z(k)`: the plane of layer k
+ * (0 the leading round it, up to 4). `kind`: 'crest' (our own: purple with two gold stars over a gold chevron, silver
+ * below with an open book), 'star' (a gold star on blue), 'quarters' (four plain fields of two colours). Plain shapes and
+ * our own crest only: no real school's arms, no writing.
+ */
+function glassShield(m, kind, cx, cy, W, H, Z, dir, look, level) {
+  const [gold, silver, purple, blue, ruby] = [look.gold ?? '#e0ab3c', look.silver ?? '#ece8da', look.purple ?? '#5a34a0', look.blue ?? '#2450b0', look.ruby ?? '#b02a2c'].map(hex);
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const foot = cy - H * 0.53;
+  const k = level === 0 ? 5 : 2;
+  const shape = (s, up) => shieldOutline(W * s, H * s, k).map(([x, y]) => [cx + x, foot + y + H * up]).reverse();
+  const field = shape(0.8, 0.12);
+  if (level === 0) wallFan(m, shape(1, 0), Z(0), dir, lead);
+  wallFan(m, shape(0.93, 0.04), Z(1), dir, gold);
+  const put = (pts, layer, c) => {
+    const cut = clipConvex(pts, field);
+    if (cut.length > 2) wallFan(m, cut, Z(layer), dir, c);
+  };
+  const [X, y0, y1] = [W * 0.4, foot + H * 0.12, foot + H * 0.92];
+  if (kind === 'quarters') {
+    const [g, ym] = [level === 0 ? 0.008 : 0, foot + H * 0.55];
+    wallFan(m, field, Z(2), dir, level === 0 ? lead : ruby);
+    for (const s of [-1, 1]) for (const up of [0, 1]) {
+      const [a, b] = s < 0 ? [cx - X, cx - g] : [cx + g, cx + X];
+      const [lo, hi] = up ? [ym + g, y1] : [y0, ym - g];
+      put([[a, lo], [b, lo], [b, hi], [a, hi]], 3, (s > 0) === !!up ? ruby : silver);
+    }
+    return;
+  }
+  if (kind === 'star') {
+    wallFan(m, field, Z(2), dir, blue);
+    glassStar(m, cx, foot + H * 0.58, W * 0.27, Z(3), dir, gold);
+    return;
+  }
+  // Our crest (crestMesh's own places).
+  wallFan(m, field, Z(2), dir, silver);
+  const [peak, low, cw] = [foot + H * 0.64, foot + H * 0.42, H * 0.08];
+  for (const s of [-1, 1]) {
+    const side = (pts) => (s > 0 ? pts : pts.map(([x, y]) => [2 * cx - x, y]).reverse());
+    put(side([[cx, peak + cw], [cx + X, low + cw], [cx + X, y1], [cx, y1]]), 3, purple);
+    put(side([[cx, peak], [cx + X, low], [cx + X, low + cw], [cx, peak + cw]]), 3, gold);
+    if (level === 0) {
+      glassStar(m, cx + s * X * 0.52, foot + H * 0.79, H * 0.07, Z(4), dir, gold);
+      wallFan(m, side([[cx + 0.004, foot + H * 0.27], [cx + X * 0.42, foot + H * 0.3], [cx + X * 0.42, foot + H * 0.44], [cx + 0.004, foot + H * 0.41]]), Z(3), dir, purple);
+    }
+  }
+}
+
+/** A round picture in leaded glass: a ring of pieces round a ground with a `kind` in it ('star', or 'lantern', our own). `Z(k)`: layer k's plane, 0 to 4. */
+function glassRound(m, kind, cx, cy, R, Z, dir, look, level) {
+  const [gold, ruby, blue, pale] = [look.gold ?? '#e0ab3c', look.ruby ?? '#b02a2c', look.blue ?? '#2450b0', look.silver ?? '#ece8da'].map(hex);
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const n = level === 0 ? 12 : 6;
+  const circle = (r) => arcPts(cx, cy, r, 0, TAU, n).slice(0, n);
+  wallFan(m, circle(R), Z(0), dir, level === 0 ? lead : gold);
+  const r0 = R * 0.74;
+  if (level === 0) for (let i = 0; i < n; i++) {
+    const [a, b] = [((i + 0.06) / n) * TAU, ((i + 0.94) / n) * TAU];
+    const P = (r, t) => [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+    wallFan(m, [P(r0 + 0.012, a), P(R - 0.012, a), P(R - 0.012, b), P(r0 + 0.012, b)], Z(1), dir, i % 2 ? gold : ruby);
+  }
+  wallFan(m, circle(r0 - 0.008), Z(1), dir, kind === 'star' ? blue : scale3(ruby, 0.8));
+  if (kind === 'star') return void glassStar(m, cx, cy, R * 0.55, Z(2), dir, gold);
+  // A lantern: a peaked roof with a ring on it, a pale pane in a gold frame, a foot.
+  const [a, h] = [R * 0.27, R * 0.36];
+  wallFan(m, [[cx - a, cy - h], [cx + a, cy - h], [cx + a * 1.2, cy + h * 0.5], [cx - a * 1.2, cy + h * 0.5]], Z(2), dir, gold);
+  wallFan(m, [[cx - a * 1.5, cy + h * 0.6], [cx + a * 1.5, cy + h * 0.6], [cx, cy + h * 1.35]], Z(2), dir, gold);
+  if (level > 0) return;
+  wallFan(m, [[cx - a * 1.3, cy - h * 1.25], [cx + a * 1.3, cy - h * 1.25], [cx + a * 1.3, cy - h * 1.08], [cx - a * 1.3, cy - h * 1.08]], Z(2), dir, gold);
+  for (const s of [-1, 1]) wallFan(m, (s > 0 ? [[0.1, -0.82], [0.72, -0.82], [0.9, 0.34], [0.1, 0.34]] : [[-0.72, -0.82], [-0.1, -0.82], [-0.1, 0.34], [-0.9, 0.34]]).map(([u, v]) => [cx + a * u, cy + h * v]), Z(3), dir, pale);
+}
+
+/** Diamond panes `w` by `h` over the convex region `by`, each a little smaller than its place (the leading between); those `skip(corners)` says are behind a picture are left out. */
+function diamondPanes(m, by, [w, h], gap, z, dir, colour, skip) {
+  const [xs, ys] = [by.map((p) => p[0]), by.map((p) => p[1])];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const cx = (x0 + x1) / 2;
+  const [a, b] = [w / 2 - gap, h / 2 - (gap * h) / w];
+  const across = Math.ceil((x1 - x0) / w) + 1;
+  for (let j = 0, y = y0; y < y1 + h / 2; j++, y += h / 2) for (let i = -across; i <= across; i++) {
+    const x = cx + (i + (j % 2) / 2) * w;
+    const pane = [[x - a, y], [x, y - b], [x + a, y], [x, y + b]];
+    const c = colour();
+    if (skip?.(pane)) continue;
+    const cut = clipConvex(pane, by);
+    if (cut.length > 2) wallFan(m, cut, z, dir, c);
+  }
+}
+
+/** A flat bar `w` wide along the polyline `pts` ([[x, y], …], counter-clockwise) standing from the plane z0 out to z1 (its face), with the side it turns inwards. */
+function tracery(m, pts, w, z0, z1, colour, level) {
+  const dir = Math.sign(z1 - z0);
+  wallBand(m, pts, w, z1, dir, colour);
+  if (level > 0) return;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [[ax, ay], [bx, by]] = [pts[i], pts[i + 1]];
+    const L = Math.hypot(bx - ax, by - ay) || 1;
+    const [nx, ny] = [-(by - ay) / L, (bx - ax) / L];
+    const [ox, oy] = [(nx * w) / 2, (ny * w) / 2];
+    quadN(m, [ax + ox, ay + oy, z0], [bx + ox, by + oy, z0], [bx + ox, by + oy, z1], [ax + ox, ay + oy, z1], [nx, ny, 0], scale3(colour, 0.8));
+  }
+}
+
+/** Whether a pane (its corners) lies wholly behind a round picture of radius R, or behind a shield (glassShield's places). */
+const behind = (cx, cy, R) => (pane) => pane.every(([x, y]) => Math.hypot(x - cx, y - cy) < R);
+const behindShield = (cx, cy, W, H) => (pane) => pane.every(([x, y]) => Math.abs(x - cx) < W * 0.42 && y > cy - H * 0.2 && y < cy + H * 0.4);
+
+/**
+ * One pointed light of leaded glass (`l`: cx, half, y, spring), facing `dir`: dark leading, a border `b` wide of pieces
+ * in two colours by turns up both sides and round the arch (gold at the lower corners, `foot` pieces along the foot), a
+ * pale line inside it, then pale diamond panes (`cell`), but for those `skip` says lie behind a picture; from afar one
+ * pale field. `Z(k)`: layer k's plane, 0 to 3. `r`: the window's own stream of tones.
+ */
+function leadedLight(m, r, l, { seg, gap, b, line, piece, foot, cell }, Z, dir, { lead, gold, edge, pale }, skip, level) {
+  const { cx, half, y, spring } = l;
+  const light = (off) => pointedLight(cx, half, y, spring, seg, off);
+  const tone = (c) => scale3(c, 0.9 + r.next() * 0.2);
+  wallFan(m, light(0), Z(0), dir, lead);
+  const pieces = Math.max(1, Math.round((spring - y - b) / (level === 0 ? piece : piece * 3)));
+  const step = (spring - y - b) / pieces;
+  const [out, within] = [light(gap), light(b - gap)];
+  for (const s of [-1, 1]) {
+    const [xa, xb] = [cx + s * (half - gap), cx + s * (half - b + gap)];
+    const strip = (ya, yb, c) => wallFan(m, [[xa, ya], [xb, ya], [xb, yb], [xa, yb]], Z(1), dir, c);
+    if (level === 0) strip(y + gap, y + b - gap, gold);
+    for (let i = 0; i < pieces; i++) strip(y + (level > 0 && !i ? 0 : b + i * step) + gap, y + b + (i + 1) * step - gap, tone(edge[i % edge.length]));
+    for (let i = 0; i < seg; i++) {
+      const [p, q] = s > 0 ? [2 + i, 3 + i] : [2 + seg + i, 3 + seg + i];
+      const t = level === 0 ? 0.05 : 0;
+      const mix = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
+      wallFan(m, [mix(out[p], out[q], t), mix(out[p], out[q], 1 - t), mix(within[p], within[q], 1 - t), mix(within[p], within[q], t)], Z(1), dir, tone(edge[(pieces + (s > 0 ? i : seg - 1 - i)) % edge.length]));
+    }
+  }
+  const n = level === 0 ? foot : 1;
+  const w = (2 * (half - b)) / n;
+  for (let i = 0; i < n; i++) wallFan(m, [[cx - half + b + i * w + gap, y + gap], [cx - half + b + (i + 1) * w - gap, y + gap], [cx - half + b + (i + 1) * w - gap, y + b - gap], [cx - half + b + i * w + gap, y + b - gap]], Z(1), dir, tone(edge[(i + 1) % edge.length]));
+  if (level > 0) return wallFan(m, light(b), Z(2), dir, scale3(pale[0], 0.9));
+  wallFan(m, light(b + gap / 2), Z(1), dir, scale3(pale[1 % pale.length], 0.95));
+  wallFan(m, light(b + line), Z(2), dir, lead);
+  diamondPanes(m, light(b + line + gap), cell, gap, Z(3), dir, () => scale3(pale[Math.floor(r.next() * pale.length)], 0.85 + r.next() * 0.25), skip);
+}
+
+/**
+ * Pictures in glass for the inside of the Great Window (`figures`; St. Jasper's chapel, owner 2026-12-26: more detail in
+ * the tall window over the entrance). Each light closes in a pointed arch of its own (`springs`: where each starts) and
+ * holds a border of coloured pieces round pale diamond panes, a round picture and a shield (`rounds`, `shields`, `at`:
+ * the heights of their middles); over the lights an eye with eight petals (`eye`: height and radius) and a smaller round
+ * picture either side of it (`side`: [x, height, radius]), the rest of the head in blue panes; dark tracery bars over it
+ * all. Seen from inside only (−z). Steady colours, lit as the wall is.
+ */
+function figuredGlass(m, seed, { springs, rounds, shields, at, eye, side, pane, inner, n, lw, mull, ix, y0, zg }, look, level) {
+  // (More than 110 m away it is only ever seen from outside.)
+  if (level >= 2) return;
+  const r = rng(seed);
+  const dir = -1;
+  const Z = (k) => -zg - 0.004 - 0.003 * k;
+  const over = (k) => (i) => Z(k + i);
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const dark = hex(look.bar ?? '#33261f');
+  const [pale, edge, sky] = [hexes(look.quarry ?? '#efe3b8,#f5edd0,#e2cf98,#dfe4c6'), hexes(look.border ?? '#b02a2c,#2450b0'), hexes(look.head ?? '#2347a0,#2f62c4,#1c3784,#4a7fd0')];
+  const gold = hex(look.gold ?? '#e0ab3c');
+  const pick = (list) => () => scale3(list[Math.floor(r.next() * list.length)], 0.85 + r.next() * 0.25);
+  const seg = level === 0 ? 5 : 2;
+  const gap = level === 0 ? 0.011 : 0;
+  const lights = Array.from({ length: n }, (_, k) => ({ cx: -ix + k * (lw + mull) + lw / 2, half: lw / 2, spring: springs[k] }));
+  const light = (l, off = 0) => pointedLight(l.cx, l.half, y0, l.spring, seg, off);
+  // The head, over the lights: blue panes, but none that would lie behind a light or a round picture.
+  const eyes = [[0, eye[0], eye[1]], ...[-1, 1].map((s) => [s * side[0], side[1], side[2]])];
+  const head = clipConvex([[-ix, Math.min(...springs)], [ix, Math.min(...springs)], [ix, 99], [-ix, 99]], inner);
+  const cell = pane ?? [0.35, 0.46];
+  if (level > 0) wallFan(m, head, Z(0), dir, sky[0]);
+  else diamondPanes(m, head, cell.map((v) => v * 1.2), gap, Z(0), dir, pick(sky), (pane) => lights.some((l) => pane.every(([x, y]) => inside(light(l), x, y))) || eyes.some((e) => behind(...e)(pane)));
+  lights.forEach((l, k) => {
+    const [pr, ps] = at[k];
+    const [R, W, H] = [0.42, 0.74, 0.9];
+    leadedLight(m, r, { ...l, y: y0 }, { seg, gap, b: 0.13, line: 0.035, piece: 0.36, foot: 4, cell }, over(1), dir, { lead, gold, edge, pale }, (pane) => behind(l.cx, pr, R)(pane) || behindShield(l.cx, ps, W, H)(pane), level);
+    glassRound(m, rounds[k], l.cx, pr, R, over(5), dir, look, level);
+    glassShield(m, shields[k], l.cx, ps, W, H, over(5), dir, look, level);
+  });
+  // The eye: eight petals round a star; the two smaller rounds beside it.
+  {
+    const [, cy, R] = eyes[0];
+    const c = level === 0 ? 20 : 12;
+    const circle = (rr) => arcPts(0, cy, rr, 0, TAU, c).slice(0, c);
+    wallFan(m, circle(R), Z(1), dir, lead);
+    if (level === 0) for (let i = 0; i < 16; i++) {
+      const P = (rr, t) => [rr * Math.cos((t / 16) * TAU), cy + rr * Math.sin((t / 16) * TAU)];
+      wallFan(m, [P(R * 0.86 + gap, i + 0.05), P(R - gap, i + 0.05), P(R - gap, i + 0.95), P(R * 0.86 + gap, i + 0.95)], Z(2), dir, i % 2 ? gold : edge[0]);
+    }
+    for (let i = 0; i < 8; i++) {
+      const t = ((i + 0.5) / 8) * TAU;
+      const P = (rr, dt) => [rr * Math.cos(t + dt), cy + rr * Math.sin(t + dt)];
+      wallFan(m, level === 0 ? [P(R * 0.38, 0), P(R * 0.62, -0.3), P(R * 0.8, -0.24), P(R * 0.84, 0), P(R * 0.8, 0.24), P(R * 0.62, 0.3)] : [P(R * 0.38, 0), P(R * 0.68, -0.3), P(R * 0.84, 0), P(R * 0.68, 0.3)], Z(2), dir, scale3(i % 2 ? sky[1] : edge[0], 0.9 + r.next() * 0.2));
+    }
+    wallFan(m, arcPts(0, cy, R * 0.36, 0, TAU, 10).slice(0, 10), Z(3), dir, sky[2]);
+    glassStar(m, 0, cy, R * 0.3, Z(4), dir, gold);
+  }
+  for (const [x, y, R] of eyes.slice(1)) glassRound(m, 'star', x, y, R, over(1), dir, look, level);
+  // The bars over it all: the mullions up to where the arches spring and to the eye, the arches, the rings.
+  const [zb, zt] = [-zg, -zg - 0.07];
+  for (let k = 1; k < n; k++) {
+    const x = -ix + k * (lw + mull) - mull / 2;
+    box(m, [x - mull / 2, y0, zt], [x + mull / 2, 2 * k === n ? eye[0] - eye[1] : Math.max(springs[k - 1], springs[k]), zb], dark, ['ny', 'py', 'pz']);
+  }
+  for (const l of lights) tracery(m, pointedLight(l.cx, l.half, y0, l.spring, seg, -mull / 2).slice(2), mull * 0.9, zb, zt + 0.006, dark, level);
+  for (const [x, y, R] of eyes) {
+    const c = level === 0 ? (R > 0.7 ? 20 : 14) : 8;
+    tracery(m, arcPts(x, y, R, 0, TAU, c), mull * 0.9, zb, zt + 0.012, dark, level);
+  }
+}
+
 
 /** The Great Window's own stonework (`ring`): the splay from both faces of the wall in to the frame, and a band of dressed stones round the opening on each face. */
 function greatWindowRing(m, r, { open, wall, band, proud, point, spring, frame, zf }, stone, level) {
@@ -666,6 +971,66 @@ function clipConvex(pts, by) {
   return out;
 }
 // <<< great window
+
+// >>> shield lights
+/**
+ * Narrow lights side by side with a shield in each (`shape: "shields"`, St. Jasper's chapel, owner 2026-12-26: six
+ * narrow panels under the gallery, three on each side of the entrance). `shields`: what each holds, left to right from
+ * the front (glassShield). Every light is `half` metres either side of its middle, `pitch` apart, `height` to the tip of
+ * its stone, under a pointed arch, on one sill: a border of coloured pieces, pale diamond panes, the shield in the
+ * middle of them. Like the other windows here it is drawn on both faces of the wall it is set in, the wall solid behind
+ * it; its pieces stand in the same places on both, as a real window's do, so turned round it is its own mirror image.
+ * Steady colours, lit as the wall is. Collides as nothing.
+ */
+function shieldLightsMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const [half, pitch, H] = [g.half ?? 0.265, g.pitch ?? 0.7, g.height ?? 2.3];
+  const n = g.shields.length;
+  const rim = pitch / 2 - half;
+  const y = 0.07 + rim;
+  // The tip of the stone's arch over its springing: its arcs are the light's, `rim` further out.
+  const spring = H - Math.sqrt((2 * half + rim) ** 2 - half * half);
+  const seg = [5, 3, 1][level];
+  const stone = hex(look.stone ?? '#d6d0c2');
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const gold = hex(look.gold ?? '#e0ab3c');
+  const [pale, edge] = [hexes(look.quarry ?? '#efe3b8,#f5edd0,#e2cf98,#dfe4c6'), hexes(look.border ?? '#b02a2c,#2450b0')];
+  const [face, wall] = [size[2] / 2, size[2] / 2 - 0.03];
+  const X = (n * pitch) / 2;
+  for (const dir of [1, -1]) {
+    // The same stream for both faces: the same pieces, seen from the other side.
+    const r = rng(seed);
+    const Z = (k) => dir * (wall + 0.006 + 0.002 * k);
+    for (let i = 0; i < n; i++) {
+      const cx = (i - (n - 1) / 2) * pitch;
+      const inner = pointedLight(cx, half, y, spring, seg);
+      const outer = pointedLight(cx, half, y, spring, seg, -rim);
+      for (let j = 0; j < inner.length; j++) {
+        const k = (j + 1) % inner.length;
+        const [a, b, A, B] = [inner[j], inner[k], outer[j], outer[k]];
+        quadN(m, [...A, dir * face], [...B, dir * face], [...b, dir * face], [...a, dir * face], [0, 0, dir], scale3(stone, 0.94 + 0.12 * ((j * 7 + i * 3) % 5) / 4));
+        if (level > 0) continue;
+        const mid = [cx - (a[0] + b[0]) / 2, y + H * 0.4 - (a[1] + b[1]) / 2];
+        quadN(m, [...a, dir * face], [...b, dir * face], [...b, Z(0)], [...a, Z(0)], [...mid, 0], scale3(stone, 0.78));
+        // The stone's own outer edge, back to the wall (none between two lights).
+        if (j > 1 || (j === 1 && i === n - 1)) if (!(j === inner.length - 1 && i > 0)) quadN(m, [...A, dir * face], [...B, dir * face], [...B, dir * wall], [...A, dir * wall], [-mid[0], -mid[1], 0], scale3(stone, 0.85));
+      }
+      const cy = y + (spring - y) * 0.58;
+      const [W, S] = [half * 1.36, half * 1.7];
+      if (level === 2) {
+        wallFan(m, inner, Z(0), dir, mix3(pale[0], edge[0], 0.35));
+        wallFan(m, shieldOutline(W, S, 2).map(([a, b]) => [cx + a, cy - S / 2 + b]), Z(4), dir, hex(look.purple ?? '#5a34a0'));
+        continue;
+      }
+      leadedLight(m, r, { cx, half, y, spring }, { seg, gap: level === 0 ? 0.006 : 0, b: 0.07, line: 0.018, piece: 0.21, foot: 2, cell: [0.165, 0.225] }, Z, dir, { lead, gold, edge, pale }, behindShield(cx, cy, W, S), level);
+      glassShield(m, g.shields[i], cx, cy, W, S, (k) => Z(4 + k), dir, look, level);
+    }
+    // One sill under them all.
+    box(m, dir > 0 ? [-X, 0, wall] : [-X, 0, -face], dir > 0 ? [X, 0.07, face] : [X, 0.07, -wall], scale3(stone, 0.9), dir > 0 ? ['nz'] : ['pz']);
+  }
+  return m;
+}
+// <<< shield lights
 
 /** A flat ring in the plane z round (cx, cy), radii r0 to r1, facing `dir` along z. */
 function annulus2(m, cx, cy, z, r0, r1, seg, dir, colour) {
@@ -848,6 +1213,12 @@ export function crestMesh(seed, size, g, look, level) {
   const metal = hex(look.metal ?? '#c9a23a');
   const silver = hex(look.silver ?? '#dcdcd4');
   const floor = g.form === 'floor';
+  if (g.form === 'plate') {
+    // A cast plate with raised letters (a hall's name, a dedication), as large as its lines need, its middle where a crest's is.
+    const [pw, ph] = g.plate ?? [1.1, 0.42];
+    castPlate(m, -pw / 2, pw / 2, h / 2 - ph / 2, h / 2 + ph / 2, -d / 2, d / 2 - 0.012, g.lines, look, level);
+    return plainCanvas(m, [0, m.P.length / 3]);
+  }
   // A drawing plane: (u, v) to 3D and the facing.
   let P;
   let want;
@@ -901,11 +1272,21 @@ export function crestMesh(seed, size, g, look, level) {
   const poly = (pts, kk, c) => {
     for (let i = 1; i + 1 < pts.length; i++) triN(m, at(...pts[0], kk), at(...pts[i], kk), at(...pts[i + 1], kk), want, c);
   };
+  // (No wood's grain on the painted shield of a wall board: `bare`.)
+  if (!floor && level === 0 && !g.plain) {
+    bare(m, () => crestInRelief(m, W, H, (a, b) => shieldOutline(a, b, 8), at, { field, metal, silver }));
+    return m;
+  }
+  const from = m.vertexCount;
+  const grainless = () => {
+    if (!floor) (m.bare ??= []).push([from, m.vertexCount]);
+    return m;
+  };
   const outline = shieldOutline(W, H, level === 0 ? 8 : 4);
   poly(outline, k, metal);
   const inner = shieldOutline(W * 0.88, H * 0.9, level === 0 ? 8 : 4).map(([x, y]) => [x, y + H * 0.06]);
   poly(inner, k + 1, silver);
-  if (level >= 2) return m;
+  if (level >= 2) return grainless();
   const X = (W * 0.88) / 2;
   const top = H * 0.96;
   // The chevron: from the lower sides up to a peak in the middle; the chief above it purple.
@@ -940,6 +1321,77 @@ export function crestMesh(seed, size, g, look, level) {
   }
   tri3([-0.012 * W, by - 0.01], [0.012 * W, by - 0.01], [0.012 * W, by + bh + 0.01], k + 5, metal);
   tri3([-0.012 * W, by - 0.01], [0.012 * W, by + bh + 0.01], [-0.012 * W, by + bh + 0.01], k + 5, metal);
+  return grainless();
+}
+
+/** Capital letters of straight strokes with cut corners, as a smith bends them, in a cell 4 wide and 6 high: lists of [x0, y0, x1, y1]. */
+const IRON_LETTERS = {
+  A: [[0, 0, 1.9, 6], [1.9, 6, 3.8, 0], [0.75, 2.1, 3.05, 2.1]],
+  D: [[0, 0, 0, 6], [0, 6, 2.2, 6], [2.2, 6, 3.7, 4.6], [3.7, 4.6, 3.7, 1.4], [3.7, 1.4, 2.2, 0], [2.2, 0, 0, 0]],
+  E: [[0, 0, 0, 6], [0, 6, 3.4, 6], [0, 3.1, 2.7, 3.1], [0, 0, 3.4, 0]],
+  F: [[0, 0, 0, 6], [0, 6, 3.4, 6], [0, 3.1, 2.7, 3.1]],
+  I: [[1.8, 0, 1.8, 6]],
+  L: [[0, 0, 0, 6], [0, 0, 3.2, 0]],
+  P: [[0, 0, 0, 6], [0, 6, 2.6, 6], [2.6, 6, 3.6, 5.2], [3.6, 5.2, 3.6, 3.8], [3.6, 3.8, 2.6, 3], [2.6, 3, 0, 3]],
+  R: [[0, 0, 0, 6], [0, 6, 2.6, 6], [2.6, 6, 3.6, 5.2], [3.6, 5.2, 3.6, 3.9], [3.6, 3.9, 2.6, 3.1], [2.6, 3.1, 0, 3.1], [1.9, 3.1, 3.7, 0]],
+  ' ': [],
+};
+
+/**
+ * A bowed iron sign over a gateway (St. Jasper's parade field, the owner's gate of 2026-12-26): two iron rails on one
+ * bow, to go between two piers of the map's own; between them a dark plate with gilt letters, the same way round on both
+ * faces; our own crest (crestMesh) on its middle, on both faces too. `half`: the bow's reach to either side, `foot`: the
+ * height of its lower ends, `rise`: how much higher its middle is, `deep`: the band between the rails, `crest`: the
+ * shield's width and height. `words`: capital letters IRON_LETTERS has, and spaces. From far off (level 2) only the
+ * plate and a plain shield's place in the crest's colour. Nothing glows. Collides as nothing.
+ */
+export function gatewaySignMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const { half, foot, rise, deep, words } = g;
+  const unknown = [...words].find((ch) => !IRON_LETTERS[ch]);
+  if (unknown) throw new Error(`gatewaysign: no letter ${JSON.stringify(unknown)} (it has ${Object.keys(IRON_LETTERS).join('')})`);
+  const [iron, plate, gilt] = [hex(look.iron), hex(look.plate), hex(look.metal)];
+  // The bow: an arc of radius R through both ends and the middle, its centre at height cy.
+  const R = (half * half + rise * rise) / (2 * rise);
+  const cy = foot + rise - R;
+  const A = Math.asin(half / R);
+  const n = [18, 8, 3][level];
+  const at = (r, t) => [r * Math.sin(t), cy + r * Math.cos(t)];
+  const T = Array.from({ length: n + 1 }, (_, i) => -A + (2 * A * i) / n);
+  if (level < 2) for (const r of [R, R + deep]) for (let i = 0; i < n; i++) bar(m, [...at(r, T[i]), 0], [...at(r, T[i + 1]), 0], r === R ? 0.07 : 0.06, iron);
+  for (const dir of [1, -1]) for (let i = 0; i < n; i++) quadN(m, [...at(R, T[i]), dir * 0.012], [...at(R, T[i + 1]), dir * 0.012], [...at(R + deep, T[i + 1]), dir * 0.012], [...at(R + deep, T[i]), dir * 0.012], [0, 0, dir], plate);
+  const top = foot + rise + deep + 0.02;
+  if (level === 2) {
+    const [x, y] = [g.crest[0] / 2, top + g.crest[1]];
+    for (const dir of [1, -1]) quadN(m, [-x, top, dir * 0.04], [x, top, dir * 0.04], [x, y, dir * 0.04], [-x, y, dir * 0.04], [0, 0, dir], hex(look.field));
+    return m;
+  }
+  // The letters stand along the bow, each upright on it.
+  const pitch = ((R + deep / 2) * 2 * A * 0.9) / words.length;
+  const [w, h, t] = [pitch * 0.66, deep * 0.58, 0.036];
+  for (const dir of [1, -1]) [...words].forEach((ch, k) => {
+    // (Who faces the +z side has +x on their left: there the reading runs to −x.)
+    const a = (-dir * (k - (words.length - 1) / 2) * pitch) / (R + deep / 2);
+    const put = (x, y) => {
+      const u = -dir * ((x * w) / 3.8 - w / 2);
+      const v = R + deep / 2 - h / 2 + (y * h) / 6;
+      return [v * Math.sin(a) + u * Math.cos(a), cy + v * Math.cos(a) - u * Math.sin(a), dir * 0.02];
+    };
+    for (const [x0, y0, x1, y1] of IRON_LETTERS[ch]) {
+      const [p, q] = [put(x0, y0), put(x1, y1)];
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      // (A stroke's ends go half its width further, so that two of them close their corner.)
+      const [ex, ey] = [((q[0] - p[0]) / L) * (t / 2), ((q[1] - p[1]) / L) * (t / 2)];
+      quadN(m, [p[0] - ex - ey, p[1] - ey + ex, p[2]], [q[0] + ex - ey, q[1] + ey + ex, q[2]], [q[0] + ex + ey, q[1] + ey - ex, q[2]], [p[0] - ex + ey, p[1] - ey - ex, p[2]], [0, 0, dir], gilt);
+    }
+  });
+  // The crest, back to back.
+  const c = crestMesh(seed, [...g.crest, 0.06], { form: 'wall', plain: true }, { ...look, board: look.iron }, level);
+  for (const dir of [1, -1]) {
+    const o = m.vertexCount;
+    for (let i = 0; i < c.P.length; i += 3) m.vertex([dir * c.P[i], c.P[i + 1] + top, dir * (c.P[i + 2] + 0.03)], [dir * c.N[i], c.N[i + 1], dir * c.N[i + 2]], [0, 0], [c.C[i], c.C[i + 1], c.C[i + 2]]);
+    for (const k of c.I) m.I.push(k + o);
+  }
   return m;
 }
 
@@ -963,21 +1415,30 @@ export function trophyCaseMesh(seed, size, g, look, level) {
   const Z = d / 2;
   const baseH = g.base ?? 0.8;
   box(m, [-X, 0, -Z], [X, baseH, Z], tone, ['ny']);
-  box(m, [-X, h - 0.12, -Z], [X, h, Z], scale3(wood, 1.1), ['ny']);
+  box(m, [-X, h - 0.12, -Z], [X, h, Z], scale3(wood, 1.1), level >= 2 ? ['ny'] : []); // (its underside too: from below, the wall behind showed through it)
   if (level >= 2) {
     box(m, [-X, baseH, -Z], [X, h - 0.12, Z - 0.05], lining, ['ny']);
     return m;
   }
   // The display: lining at the back and sides, its floor and two shelves.
   quadN(m, [-X + 0.05, baseH, -Z + 0.04], [X - 0.05, baseH, -Z + 0.04], [X - 0.05, h - 0.12, -Z + 0.04], [-X + 0.05, h - 0.12, -Z + 0.04], [0, 0, 1], lining);
-  box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, []);
-  box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, []);
+  box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, ['ny', 'py']);
+  box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, ['ny', 'py']);
   const shelves = [baseH, baseH + (h - baseH - 0.12) * 0.36, baseH + (h - baseH - 0.12) * 0.68];
-  for (const y of shelves.slice(1)) box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []);
+  // (What isn't wood reads no grain of the case's: the glass shelves, and the metal, which is painted as polished: kit/polish.mjs.)
+  const smooth = [];
+  const bright = (draw) => {
+    const from = m.P.length / 3;
+    draw();
+    smooth.push([from, m.P.length / 3]);
+  };
+  for (const y of shelves.slice(1)) bright(() => box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []));
   // The front: a frame and glazing bars.
-  const fz = Z - 0.02;
-  for (const x of [-X + 0.03, 0, X - 0.03]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, []);
-  box(m, [-X, baseH, fz - 0.02], [X, baseH + 0.05, fz + 0.02], tone, []);
+  // (A little inside the sides' own faces: in one plane with them it would flicker.)
+  const [fz, fx] = [Z - 0.024, X - 0.034];
+  // (Nor are their ends drawn inside the sides: moved apart farther off, those would push the case's own sides out.)
+  for (const x of [-fx, 0, fx]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, ['ny', 'py', ...(x < 0 ? ['nx'] : x > 0 ? ['px'] : [])]);
+  box(m, [-X + 0.004, baseH, fz - 0.018], [X - 0.004, baseH + 0.05, fz + 0.018], tone, ['ny', 'nx', 'px']);
   // Cups and shields on each shelf.
   for (const [si, y] of shelves.entries()) {
     const n = level === 0 ? 4 : 2;
@@ -987,56 +1448,75 @@ export function trophyCaseMesh(seed, size, g, look, level) {
       if ((k + si) % 4 === 3) {
         // A shield on a stand: a small plaque leaning on the lining.
         box(m, [x - 0.12, y, -Z + 0.06], [x + 0.12, y + 0.3, -Z + 0.09], tone, []);
-        box(m, [x - 0.08, y + 0.06, -Z + 0.09], [x + 0.08, y + 0.24, -Z + 0.095], col, []);
+        bright(() => polishedPlate(m, x - 0.08, y + 0.06, x + 0.08, y + 0.24, -Z + 0.095, col, { sheen: level === 0 }));
         continue;
       }
+      if (g.season && level === 0 && si === 1 && k < 2) continue;
       const s = 0.7 + r.next() * 0.6;
-      const c = new Mesh();
-      lathe(c, [[0.07 * s, 0], [0.06 * s, 0.04 * s], [0.02 * s, 0.06 * s], [0.018 * s, 0.14 * s], [0.06 * s, 0.17 * s], [0.09 * s, 0.26 * s], [0.085 * s, 0.27 * s]], level === 0 ? 8 : 5, () => col);
-      for (let i = 0; i < c.P.length; i += 3) {
-        c.P[i] += x;
-        c.P[i + 1] += y;
-        c.P[i + 2] += -Z + 0.22;
-      }
-      append(m, c);
+      if (g.season && level === 0) bright(() => polishedPlate(m, x - 0.05, y, x + 0.05, y + 0.035, -Z + 0.318, hex('#a9863f'), { rim: 0.004, sheen: false }));
+      // (One looks down into those on the lower shelves.)
+      bright(() => cup(m, [x, y, -Z + 0.22], s, col, { mouth: level === 0 && si < 2, plain: level > 0 }));
     }
   }
-  return m;
+  if (g.season) {
+    // A season's shelf: the team's photograph in the middle, the pennant they won behind the cups over it, and what the case holds on a plate on its top.
+    const y = shelves[1];
+    const px = -0.48;
+    box(m, [px - 0.24, y, -Z + 0.1], [px + 0.24, y + 0.34, -Z + 0.115], hex('#3a2417'), ['nz']);
+    const from = m.P.length / 3;
+    classPhoto(m, px - 0.225, px + 0.225, y + 0.012, y + 0.328, -Z + 0.117, 11, look.year ?? '1953', level);
+    const [py0, py1, z] = [shelves[2] + 0.17, shelves[2] + 0.35, -Z + 0.045];
+    triN(m, [0.1, py0, z], [0.9, (py0 + py1) / 2, z], [0.1, py1, z], [0, 0, 1], hex(look.pennant ?? '#7a2730'));
+    quadN(m, [0.1, py0, z + 0.001], [0.15, py0 + 0.005, z + 0.001], [0.15, py1 - 0.005, z + 0.001], [0.1, py1, z + 0.001], [0, 0, 1], hex('#e6dcc2'));
+    // (Under the top rail, behind the front's own depth.)
+    const [ny, nz] = [h - 0.195, Z - 0.045];
+    polishedPlate(m, px - 0.32, ny, px + 0.32, ny + 0.075, nz, hex('#a9863f'), { rim: 0.008, sheen: false });
+    if (level === 0) letters(m, 'ACADEMY TROPHIES', px, ny + 0.018, nz + 0.002, 0.04, hex('#2b1d12'), { centre: true });
+    // (Nor paper, felt and brass.)
+    smooth.push([from, m.P.length / 3]);
+  }
+  return plainCanvas(m, ...smooth);
 }
 
 // ---------------------------------------------------------------- the honours board
 
 /**
- * A mesh whose corners `from` to `to` are painted canvas: they all read (nearly) one spot of the family's detail picture, so
+ * A mesh whose corners in `parts` (each from, to) are painted canvas or metal: they all read (nearly) one spot of the family's detail picture, so
  * no wood grain runs over a painted face; every other corner reads it where it lies, as always (kit/glb.mjs).
  */
-function plainCanvas(m, [from, to]) {
+function plainCanvas(m, ...parts) {
   m.detail = [];
   for (let v = 0; v < m.P.length / 3; v++) {
     const [x, y, z] = [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]];
     const uv = detailCoords(x, y, z, [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]);
-    m.detail.push(...(v >= from && v < to ? uv.map((c) => c * 0.02) : uv));
+    m.detail.push(...(parts.some(([from, to]) => v >= from && v < to) ? uv.map((c) => c * 0.02) : uv));
   }
   return m;
 }
 
+/** A gilt frame's steps `f` wide, its lowest at `z` by the canvas, its highest at `front`: a bead outside, a hollow, a raised lip, a slope to the picture. */
+const gildedProfile = (f, z, front) => [[0, z + (front - z) * 0.45], [f * 0.1, front], [f * 0.24, front], [f * 0.36, z + (front - z) * 0.5], [f * 0.56, z + (front - z) * 0.4], [f * 0.68, front - 0.001], [f * 0.8, front - 0.001], [f, z]];
+
 /** A board, four strips of frame before it, and between them an officer's portrait (paintOfficer, brought to this size); gives the canvas's corners in `m`. */
 function framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level) {
   const z = 0.03;
-  box(m, [-pw / 2, py, back], [pw / 2, py + ph, z], gilt, ['nz']);
-  for (const s of [-1, 1]) {
+  const frame = m.vertexCount;
+  if (level === 0) mouldedFrame(m, -pw / 2, py, pw / 2, py + ph, gildedProfile(f, z, front), gilt, back);
+  else box(m, [-pw / 2, py, back], [pw / 2, py + ph, z], gilt, ['nz']);
+  if (level > 0) for (const s of [-1, 1]) {
     box(m, [s > 0 ? pw / 2 - f : -pw / 2, py, z], [s > 0 ? pw / 2 : -pw / 2 + f, py + ph, front], gilt, ['nz']);
     box(m, [-pw / 2 + f, s > 0 ? py + ph - f : py, z], [pw / 2 - f, s > 0 ? py + ph : py + f, front], gilt, ['nz', 'px', 'nx']);
   }
   const c = new Mesh();
-  paintOfficer(c, 0.4, 1, 0.075, z + 0.002, look.sitter, look, level);
+  officerInOils(c, 0.4, 1, 0.075, z + 0.002, look.sitter, look, level > 0);
+  if (level === 1) m.painted = true;
   for (let k = 0; k < c.P.length; k += 3) {
     c.P[k] *= (pw - 2 * f) / 0.65;
     c.P[k + 1] = py + f + ((c.P[k + 1] - 0.075) * (ph - 2 * f)) / 0.85;
   }
-  const from = m.P.length / 3;
   append(m, c);
-  return [from, m.P.length / 3];
+  // (No wood's grain on gilt and paint.)
+  return [frame, m.P.length / 3];
 }
 
 /**
@@ -1049,7 +1529,6 @@ function framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level) {
 export function honoursMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
   const m = new Mesh();
-  const r = rng(seed);
   const gilt = hex(look.gilt ?? '#b08d3e');
   const bronze = hex(look.bronze ?? '#6e4f2a');
   const dark = hex(look.ground ?? '#3a2a1c');
@@ -1062,14 +1541,23 @@ export function honoursMesh(seed, size, g, look, level) {
   const plate = (z, c) => quadN(m, [-pw / 2 + f, py + f, z], [pw / 2 - f, py + f, z], [pw / 2 - f, py + ph - f, z], [-pw / 2 + f, py + ph - f, z], [0, 0, 1], c);
   const plain = look.sitter === undefined;
   // The portrait: frame, canvas, the figure (shoulders and a head as plain shapes) or a painted officer.
-  const canvas = plain || level >= 2 ? null : framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level);
-  if (!canvas) box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
+  let paper = null;
+  if (g.roll) {
+    // A board of names in place of the portrait: a wooden frame, the names in gilt.
+    const wood = hex(look.wood ?? '#4a2c1a');
+    box(m, [-pw / 2, py, back], [pw / 2, py + ph, front - 0.02], wood, ['nz']);
+    if (level < 2) for (const [p, q] of [[[-pw / 2, py], [pw / 2, py + 0.05]], [[-pw / 2, py + ph - 0.05], [pw / 2, py + ph]], [[-pw / 2, py + 0.05], [-pw / 2 + 0.05, py + ph - 0.05]], [[pw / 2 - 0.05, py + 0.05], [pw / 2, py + ph - 0.05]]]) box(m, [p[0], p[1], front - 0.02], [q[0], q[1], front], scale3(wood, 1.2), ['nz']);
+    paper = m.P.length / 3;
+    rollOfNames(m, -pw / 2 + 0.05, pw / 2 - 0.05, py + 0.05, py + ph - 0.05, front - 0.018, look, level);
+  }
+  const canvas = g.roll || plain || level >= 2 ? null : framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level);
+  if (!canvas && !g.roll) box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
   if (level >= 2) {
-    if (!plain) plate(front + 0.002, dark);
+    if (!plain && !g.roll) plate(front + 0.002, dark);
     for (const s of [-1, 1]) box(m, [s * (w / 2) - (s > 0 ? 0.5 : 0), py + 0.15, back], [s * (w / 2) + (s < 0 ? 0.5 : 0), py + ph - 0.15, front - 0.02], bronze, ['nz']);
     return m;
   }
-  if (plain) {
+  if (plain && !g.roll) {
     plate(front + 0.002, dark);
     const zf = front + 0.004;
     const cx = 0;
@@ -1081,24 +1569,25 @@ export function honoursMesh(seed, size, g, look, level) {
   // The plaques either side.
   const qw = g.plaque?.[0] ?? 0.5;
   const qh = g.plaque?.[1] ?? 0.7;
+  const cast = [];
   for (const s of [-1, 1]) {
     const qx = s * (pw / 2 + 0.15 + qw / 2);
     if (Math.abs(qx) + qw / 2 > w / 2 + 1e-6) continue;
     const qy = py + (ph - qh) / 2;
-    box(m, [qx - qw / 2, qy, back], [qx + qw / 2, qy + qh, back + d * 0.6], bronze, ['nz']);
+    const from = m.P.length / 3;
+    box(m, [qx - qw / 2, qy, back], [qx + qw / 2, qy + qh, back + d * 0.6], bronze, ['nz', 'pz']);
+    polishedPlate(m, qx - qw / 2, qy, qx + qw / 2, qy + qh, back + d * 0.6, bronze, { sheen: level === 0 });
     // Raised border and relief lines.
     const bz = back + d * 0.6 + 0.004;
     wallBand(m, [[qx - qw / 2 + 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + 0.03]], 0.02, bz, 1, scale3(bronze, 1.5));
     if (level === 0) {
-      const lines = g.lines ?? 7;
-      for (let k = 0; k < lines; k++) {
-        const y = qy + qh - 0.1 - k * ((qh - 0.18) / lines);
-        const len = (qw - 0.14) * (k === 0 ? 0.7 : 0.5 + r.next() * 0.45);
-        quadN(m, [qx - len / 2, y - 0.012, bz], [qx + len / 2, y - 0.012, bz], [qx + len / 2, y + 0.012, bz], [qx - len / 2, y + 0.012, bz], [0, 0, 1], scale3(bronze, 1.35));
-      }
+      plateText(m, qx - qw / 2, qy, qx + qw / 2, qy + qh, bz, s < 0 ? 'HONOR' : 'SERVICE', bronze, seed + s, g.roll ? 4 : 7);
     }
+    cast.push([from, m.P.length / 3]);
   }
-  return canvas ? plainCanvas(m, canvas) : m;
+  // (No wood grain on the names and the cast plaques.)
+  if (paper !== null) return plainCanvas(m, [paper, m.P.length / 3]);
+  return plainCanvas(m, ...(canvas ? [canvas] : []), ...cast);
 }
 
 // ---------------------------------------------------------------- the gym's vault bay
@@ -1115,6 +1604,7 @@ export function honoursMesh(seed, size, g, look, level) {
  */
 export function vaultBayMesh(seed, size, g, look, level) {
   if (g.shape === 'truss') return trussBayMesh(seed, size, g, look, level);
+  if (g.shape === 'gallery') return galleryFrontMesh(seed, size, g, look, level);
   const [w, h, d] = size;
   const m = new Mesh();
   const boards = hex(look.boards ?? '#c9a77a');
@@ -1124,6 +1614,8 @@ export function vaultBayMesh(seed, size, g, look, level) {
   const gable = hex(look.gable ?? '#8a4a36');
   const X = w / 2;
   const Z = d / 2;
+  const end = -Z + 0.04; // The filled end's middle plane: gable, glass and mullions lie about it, all inside the piece's size.
+  const from = g.ends === 'back' ? end - 0.006 : -Z; // (The boards end at the gable: past it their underside showed as a thin broken line.)
   const s0 = g.spring ?? 0;
   const rise = Math.min(g.rise ?? h - s0 - 0.1, h - s0 - 0.06);
   const R = (X * X + rise * rise) / (2 * rise);
@@ -1143,12 +1635,12 @@ export function vaultBayMesh(seed, size, g, look, level) {
     let [x1, y1] = at((i + 1) / n);
     const c = planks && level === 0 ? scale3(boards, tones[(i * 7 + seed) % tones.length]) : level === 0 && i % 2 ? scale3(boards, 0.9) : boards;
     // The boards, facing down into the room; the sheet roof a little over them, facing up.
-    quadN(m, [x0, y0, -Z], [x1, y1, -Z], [x1, y1, Z], [x0, y0, Z], [-(x0 + x1) / 2, yc - (y0 + y1) / 2, 0], c);
+    quadN(m, [x0, y0, from], [x1, y1, from], [x1, y1, Z], [x0, y0, Z], [-(x0 + x1) / 2, yc - (y0 + y1) / 2, 0], c);
     if (planks && level === 0) {
       // The seam at the plank's edge: a thin darker strip a hair under the boards.
       const [sx0, sy0] = at(i / n, R - 0.004);
       const [sx1, sy1] = at(i / n + 0.06 / (2 * a0 * R), R - 0.004);
-      quadN(m, [sx0, sy0, -Z], [sx1, sy1, -Z], [sx1, sy1, Z], [sx0, sy0, Z], [-(sx0 + sx1) / 2, yc - (sy0 + sy1) / 2, 0], scale3(boards, 0.55));
+      quadN(m, [sx0, sy0, from], [sx1, sy1, from], [sx1, sy1, Z], [sx0, sy0, Z], [-(sx0 + sx1) / 2, yc - (sy0 + sy1) / 2, 0], scale3(boards, 0.55));
     }
     const [u0, v0] = [x0, y0 + 0.06];
     let [u1, v1] = [x1, y1 + 0.06];
@@ -1159,17 +1651,17 @@ export function vaultBayMesh(seed, size, g, look, level) {
     if (step > 1) [x1, y1] = at((i + step) / n), [u1, v1] = [x1, y1 + 0.06];
     if (g.ends === 'back' && g.lunette) {
       // A lunette (the owner's gym photo: a big half-round window in the end under the vault): the segment glazed in
-      // pale glass, both faces, a hair inside the gable's plane, with mullions over it (below).
+      // pale glass, both faces, 15 mm in front of the gable's, with the mullions standing 20 mm before it on both (below).
       // Coloured glazing (`glass2`, the gym's front in the owner's photo 12): strips of two colours in turn.
       const glass = hex(look.glass2 && (i / step) % 2 ? look.glass2 : look.glass ?? '#bcd3dc');
       const [g0, h0] = at(i / n, R - 0.35);
       const [g1, h1] = at((i + step) / n, R - 0.35);
-      for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, -Z + 0.01 + dir * 0.011], [g0, Math.max(s0 + 0.35, h0), -Z + 0.01 + dir * 0.011], [g1, Math.max(s0 + 0.35, h1), -Z + 0.01 + dir * 0.011], [0, 0, dir], glass);
+      for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, end + dir * 0.02], [g0, Math.max(s0 + 0.35, h0), end + dir * 0.02], [g1, Math.max(s0 + 0.35, h1), end + dir * 0.02], [0, 0, dir], glass);
     }
     if (g.ends === 'back') {
       // The gable on −z: the segment between the arc and the springing line, both faces.
-      for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [u0, v0, -Z + 0.01 + dir * 0.005], [u1, v1, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
-      for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [-X, s0, -Z + 0.01 + dir * 0.005], [X, s0, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
+      for (const dir of [-1, 1]) triN(m, [0, s0, end + dir * 0.005], [u0, v0, end + dir * 0.005], [u1, v1, end + dir * 0.005], [0, 0, dir], gable);
+      for (const dir of [-1, 1]) triN(m, [0, s0, end + dir * 0.005], [-X, s0, end + dir * 0.005], [X, s0, end + dir * 0.005], [0, 0, dir], gable);
       if (look.fascia && level < 2) {
         // A dark metal fascia following the curve on the end's outer face (photo 12), 0.36 m deep under the roof's edge.
         const [f0, k0] = at(i / n, R - 0.3);
@@ -1178,15 +1670,18 @@ export function vaultBayMesh(seed, size, g, look, level) {
       }
     }
   }
-  if (g.ends === 'back' && g.lunette && level < 2) {
-    // The lunette's mullions and sill.
+  if (g.ends === 'back' && g.lunette) {
+    // The lunette's mullions and sill (from far away their two faces only: without them the window was one sheet of glass).
     const frame = hex(look.rib ?? '#e6e1d6');
     for (let x = -X + 1.6; x < X - 1.4; x += 1.6) {
       const top = yc + Math.sqrt(Math.max(0, R * R - x * x)) - 0.35;
       if (top - s0 < 0.6) continue;
-      box(m, [x - 0.06, s0 + 0.3, -Z + 0.0], [x + 0.06, top, -Z + 0.04], frame, []);
+      if (level < 2) box(m, [x - 0.06, s0 + 0.3, -Z], [x + 0.06, top, end + 0.04], frame, []);
+      else for (const dir of [-1, 1]) quadN(m, [x - 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, top, end + dir * 0.04], [x - 0.06, top, end + dir * 0.04], [0, 0, dir], frame);
     }
-    box(m, [-X + 0.4, s0 + 0.25, -Z], [X - 0.4, s0 + 0.37, -Z + 0.06], frame, []);
+    // (The sill as wide as the arc is there: its ends stuck out through the roof's edge.)
+    const wide = Math.min(X - 0.4, Math.sqrt(Math.max(0, (R - 0.02) ** 2 - (s0 + 0.37 - yc) ** 2)));
+    if (level < 2) box(m, [-wide, s0 + 0.25, -Z], [wide, s0 + 0.37, end + 0.06], frame, []);
   }
   if (level === 0) {
     // Each slab holds its whole stretch of the boards and of the sheet over them: a shot that strikes a prop's box is tested
@@ -1321,6 +1816,78 @@ function trussBayMesh(seed, size, g, look, level) {
   return m;
 }
 // <<< truss bay
+
+// >>> gallery front
+/**
+ * The front of a gallery across the same nave (`shape: "gallery"`; St. Jasper's chapel, owner 2026-12-26: a dark wooden
+ * rail of pointed arches with a round clock in the middle): a casing round a parapet a metre high. The foot is the
+ * gallery's floor. Towards the nave (+z): a moulding along the foot, a row of `bays` pointed arches cut `deep` metres
+ * into the wood, a broad cap; the two middle bays make room for the clock (the school's own clock face, no numerals or
+ * name). Towards the gallery (−z): plain boards. The parapet it hides stands `deep` + 5 cm behind the front, 0.12 m
+ * thick. The cap's top is at `top`, as near the parapet's as it can be: what looks like cover is cover. Nothing moves.
+ * Collides as nothing (the parapet does).
+ */
+function galleryFrontMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const [wood, hollow, trim, inside_] = [look.wood ?? '#5a3a25', look.hollow ?? '#23160f', look.trim ?? '#6b4630', look.inside ?? '#4a3020'].map(hex);
+  const X = size[0] / 2;
+  const front = size[2] / 2;
+  const deep = g.deep ?? 0.09;
+  const top = g.top ?? 1.1;
+  const cap = top - 0.1;
+  const bays = g.bays ?? 36;
+  const p = (2 * X) / bays;
+  const zf = front - 0.05;
+  const zr = zf - deep;
+  const zi = zr - 0.19;
+  const [foot, sill] = [0.08, 0.16];
+  // The mouldings along the foot and the top (a hair behind the clock's own front).
+  const zm = front - 0.012;
+  box(m, [-X, 0, zr], [X, foot, zm], trim, ['nx', 'px', 'nz']);
+  box(m, [-X, cap, zi - 0.03], [X, top, zm], trim, level === 0 ? ['nx', 'px', 'ny'] : ['nx', 'px', 'ny', 'nz']);
+  quadN(m, [-X, cap, zf], [X, cap, zf], [X, cap, zm], [-X, cap, zm], [0, -1, 0], scale3(trim, 0.7));
+  // The boards towards the gallery.
+  quadN(m, [-X, 0, zi], [X, 0, zi], [X, cap, zi], [-X, cap, zi], [0, 0, -1], inside_);
+  const half = p * 0.415;
+  const spring = cap - 0.07 - half * Math.sqrt(3);
+  const gap = [bays / 2 - 1, bays / 2];
+  if (level === 0) {
+    const r = rng(seed);
+    for (let i = 1; i < bays / 2; i++) quadN(m, [-X + i * 2 * p - 0.03, 0, zi - 0.006], [-X + i * 2 * p + 0.03, 0, zi - 0.006], [-X + i * 2 * p + 0.03, cap, zi - 0.006], [-X + i * 2 * p - 0.03, cap, zi - 0.006], [0, 0, -1], scale3(inside_, 0.8));
+    quadN(m, [-X, foot, zf], [X, foot, zf], [X, sill, zf], [-X, sill, zf], [0, 0, 1], wood);
+    quadN(m, [-X, sill, zr], [X, sill, zr], [X, cap, zr], [-X, cap, zr], [0, 0, 1], hollow);
+    for (let i = 0; i < bays; i++) {
+      const cx = -X + (i + 0.5) * p;
+      const c = scale3(wood, 0.92 + r.next() * 0.16);
+      if (gap.includes(i)) {
+        quadN(m, [cx - p / 2, sill, zf], [cx + p / 2, sill, zf], [cx + p / 2, cap, zf], [cx - p / 2, cap, zf], [0, 0, 1], wood);
+        continue;
+      }
+      const light = pointedLight(cx, half, sill, spring, 3);
+      // The post between two arches, the wood over the arch in two halves, the arch's own edge.
+      for (const s of [-1, 1]) {
+        const [xo, xi] = [cx + (s * p) / 2, cx + s * half];
+        quadN(m, [xo, sill, zf], [xi, sill, zf], [xi, spring, zf], [xo, spring, zf], [0, 0, 1], c);
+        const arc = s > 0 ? light.slice(2, 6) : light.slice(5).reverse();
+        wallFan(m, [[xo, cap], [xo, spring], ...arc, [cx, cap]], zf, 1, c);
+        quadN(m, [xi, sill, zf], [xi, spring, zf], [xi, spring, zr], [xi, sill, zr], [-s, 0, 0], scale3(c, 0.62));
+        for (let k = 0; k < 3; k++) quadN(m, [...arc[k], zf], [...arc[k + 1], zf], [...arc[k + 1], zr], [...arc[k], zr], [cx - arc[k][0], -0.4, 0], scale3(c, 0.55));
+      }
+    }
+  } else {
+    quadN(m, [-X, foot, zf], [X, foot, zf], [X, cap, zf], [-X, cap, zf], [0, 0, 1], wood);
+    if (level === 1) for (let i = 0; i < bays; i++) if (!gap.includes(i)) wallFan(m, pointedLight(-X + (i + 0.5) * p, half, sill, spring, 1), zf + 0.005, 1, hollow);
+    if (level === 2) quadN(m, [-X, sill, zf + 0.005], [X, sill, zf + 0.005], [X, cap - 0.1, zf + 0.005], [-X, cap - 0.1, zf + 0.005], [0, 0, 1], mix3(wood, hollow, 0.6));
+  }
+  // The clock on the rail's middle: the tower's face (its hands are made for 2.6 m) at a smaller scale, no wood grain on it.
+  const R = g.clock ?? 0.53;
+  const k = R / 1.3;
+  const clock = clockFaceMesh(seed, [2.6, 2.6, 0.06 / k], { ring: 0.18, marks: [0.22, 0.07], time: g.time ?? [10, 10] }, { dial: look.dial ?? '#efe8d4', ring: look.ring ?? '#a8823a', marks: look.hands ?? '#1d1e20', hands: look.hands ?? '#1d1e20', grime: 0.1 }, level);
+  clock.P = clock.P.map((v) => v * k);
+  bare(m, () => shift(m, clock, 0, 0.54 - R, front - 0.03));
+  return m;
+}
+// <<< gallery front
 
 // >>> arched leaves
 /**
@@ -1529,8 +2096,35 @@ export function poolLanesMesh(seed, size, g, look, level) {
   const cols = (look.colours ?? '#d33b2c,#f2f0ea,#2a5bd7').split(',').map((c) => hex(c.trim()));
   const endC = hex(look.ends ?? '#d33b2c');
   const ropeY = h - 0.06;
+  // A pool with a shallow end (`g.ends`): its floor rises toward −x, and steps lead out there. The marks follow that floor.
+  const ends = g.ends ?? null;
+  if (ends) {
+    const mark = hex(look.mark ?? '#7a2730');
+    const { from, to, rise, steps } = ends;
+    const lay = (x0, y0, x1, y1, z0, z1, c) => quadN(m, [x0, y0 + 0.006, z0], [x1, y1 + 0.006, z0], [x1, y1 + 0.006, z1], [x0, y0 + 0.006, z1], [y0 > y1 ? 0.13 : 0, 1, 0], c);
+    const top = steps[0][0] + 0.7;
+    for (let i = 0; i < lanes; i++) {
+      const z = -Z + lw * (i + 0.5);
+      lay(from, 0, X - 2, 0, z - 0.12, z + 0.12, stripe);
+      lay(to, rise, from, 0, z - 0.12, z + 0.12, stripe);
+      lay(top, rise, to, rise, z - 0.12, z + 0.12, stripe);
+      if (level >= 2) continue;
+      lay(X - 2.5, 0.001, X - 1.5, 0.001, z - 0.5, z + 0.5, stripe);
+      const fx = X - 0.003;
+      quadN(m, [fx, 0.3, z - 0.12], [fx, 0.3, z + 0.12], [fx, h - 0.3, z + 0.12], [fx, h - 0.3, z - 0.12], [-1, 0, 0], stripe);
+      quadN(m, [fx, h - 0.75, z - 0.5], [fx, h - 0.75, z + 0.5], [fx, h - 0.55, z + 0.5], [fx, h - 0.55, z - 0.5], [-1, 0, 0], stripe);
+    }
+    // Where the floor begins to fall away, a broad band across; where it is level again, a narrow one.
+    lay(to, rise + 0.004, to + 0.3, rise + 0.004, -Z, Z, mark);
+    lay(from, 0.004, from + 0.12, 0.004, -Z, Z, mark);
+    // Every step has an edge: 6 cm of its tread, 10 cm of its rise.
+    for (const [x, y] of steps) {
+      lay(x - 0.06, y, x + 0.004, y, -Z, Z, mark);
+      quadN(m, [x + 0.004, y - 0.1, -Z], [x + 0.004, y - 0.1, Z], [x + 0.004, y + 0.006, Z], [x + 0.004, y + 0.006, -Z], [1, 0, 0], mark);
+    }
+  }
   // Lane lines on the floor: a stripe down the middle of each lane, a T near each end; targets on the end walls.
-  for (let i = 0; i < lanes; i++) {
+  for (let i = 0; i < (ends ? 0 : lanes); i++) {
     const z = -Z + lw * (i + 0.5);
     floorPoly(m, [[-X + 2, z - 0.12], [X - 2, z - 0.12], [X - 2, z + 0.12], [-X + 2, z + 0.12]], 0.005, stripe);
     if (level >= 2) continue;
@@ -1543,13 +2137,16 @@ export function poolLanesMesh(seed, size, g, look, level) {
     }
   }
   // The ropes between lanes: a square section 0.1 m across, banded in colour along x.
-  const band = level === 0 ? 0.5 : 2;
+  const band = level === 0 ? (ends ? 1 : 0.5) : 2;
   for (let i = 1; i < lanes; i++) {
     const z = -Z + lw * i;
-    const n = Math.max(2, Math.round(w / band));
+    // (With a shallow end they stop before its steps.)
+    const foot = ends ? ends.steps[0][0] + 0.1 : -X;
+    const long = X - foot;
+    const n = Math.max(2, Math.round(long / band));
     for (let k = 0; k < n; k++) {
-      const x0 = -X + (w * k) / n;
-      const x1 = -X + (w * (k + 1)) / n;
+      const x0 = foot + (long * k) / n;
+      const x1 = foot + (long * (k + 1)) / n;
       const near = Math.min(Math.abs(x0 + X), Math.abs(X - x1)) < 5;
       const c = near ? endC : cols[k % cols.length];
       const t = 0.05;
@@ -1557,6 +2154,12 @@ export function poolLanesMesh(seed, size, g, look, level) {
       quadN(m, [x0, ropeY - t, z + t], [x1, ropeY - t, z + t], [x1, ropeY + t, z + t], [x0, ropeY + t, z + t], [0, 0, 1], c);
       quadN(m, [x0, ropeY - t, z - t], [x1, ropeY - t, z - t], [x1, ropeY + t, z - t], [x0, ropeY + t, z - t], [0, 0, -1], c);
       if (level === 0) quadN(m, [x0, ropeY - t, z - t], [x1, ropeY - t, z - t], [x1, ropeY - t, z + t], [x0, ropeY - t, z + t], [0, -1, 0], scale3(c, 0.7));
+    }
+    // (Its shallow end closed, and held by a steel post on the floor.)
+    if (ends && level < 2) {
+      const steel = hex('#c9ccd0');
+      quadN(m, [foot, ropeY - 0.05, z - 0.05], [foot, ropeY - 0.05, z + 0.05], [foot, ropeY + 0.05, z + 0.05], [foot, ropeY + 0.05, z - 0.05], [-1, 0, 0], steel);
+      bar(m, [foot - 0.03, ends.rise, z], [foot - 0.03, h - 0.01, z], 0.05, steel);
     }
   }
   void seed;
@@ -1575,7 +2178,7 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * the mezzanine, the locker rooms and the pool's matches): one family of fittings, each variant a different thing
  * (`g.item`), all drawn inside the family's size [w, h, d] standing on y = 0, a wall piece's back on −z. Nothing
  * collides (the set pieces lay a block where a body should stop: a locker bank, a diving board). Our own shapes and
- * colours: no writing, no school's or maker's mark; the banner carries the game's own crest.
+ * colours: no writing but a pool's depth, no school's or maker's mark; the banner carries the game's own crest.
  *
  * Items: `lockers` (a bank of eight lockers 3.6 m long, 1.95 m tall, 0.45 m deep at the back); `dumbbells` (a two-tier
  * rack of dumbbell pairs, a plate tree); `bench_press` (a padded bench along z, uprights at −z with a loaded bar);
@@ -1585,6 +2188,7 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * facing +z); `diving_board` (a springboard along +x on its stand, its foot at −x); `banner` (a hanging banner with our
  * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back); `showers` (two
  * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside);
+ * `depth_mark` (a row of tiles in a pool's deck with its depth, read walking toward +z);
  * `wall_banner` (a cloth banner in folds on a pole at a wall, plain colours: `kit.wall.banner`).
  */
 export function fittingsMesh(seed, size, g, look, level) {
@@ -1747,6 +2351,21 @@ export function fittingsMesh(seed, size, g, look, level) {
     }
     return m;
   }
+  if (item === 'depth_mark') {
+    // A row of glazed tiles let into the deck along the water, a word and the depth on it (`g.text`), to be read by whoever
+    // walks toward the water (+z).
+    const L = Math.min(w, 3.6) / 2;
+    const D = 0.17;
+    quadN(m, [-L, 0.006, -D], [L, 0.006, -D], [L, 0.006, D], [-L, 0.006, D], [0, 1, 0], hex(look.body ?? '#23407a'));
+    if (level === 0) for (const s of [-1, 1]) quadN(m, [-L, 0.008, s * D - 0.012], [L, 0.008, s * D - 0.012], [L, 0.008, s * D + 0.012], [-L, 0.008, s * D + 0.012], [0, 1, 0], hex(look.edge ?? '#f2f4f2'));
+    if (level < 2) {
+      const tall = 0.2;
+      const ink = hex(look.letters ?? '#f2f4f2');
+      const F = face([-stencilWidth(g.text, tall) / 2, 0.008, -tall / 2], [1, 0, 0], [0, 0, 1], [0, 1, 0], stencilWidth(g.text, tall), tall, () => ink);
+      stencil(m, F, g.text, 0, 0, tall, ink, 0, () => 1, 0);
+    }
+    return m;
+  }
   if (item === 'lifeguard_chair') {
     // A tall white chair facing +z: four splayed legs, a seat at 1.9 m with a back and arms, a footrest, rungs in front.
     const white = hex(look.body ?? '#eef0ee');
@@ -1807,7 +2426,7 @@ export function fittingsMesh(seed, size, g, look, level) {
       wallPoly(m, [[-W, top - 0.1], [-W, low], [-W + b, low + 0.03], [-W + b, top - 0.1]], zz, 1, gold);
       wallPoly(m, [[W - b, top - 0.1], [W - b, low + 0.03], [W, low], [W, top - 0.1]], zz, 1, gold);
       wallPoly(m, [[-W, top - 0.1], [-W, top - 0.16], [W, top - 0.16], [W, top - 0.1]], zz, 1, gold);
-      const crest = crestMesh(seed, [0.66, 0.82, 0.02], { form: 'wall' }, { field: look.field ?? '#4b2a84', metal: look.metal ?? '#c9a23a', silver: look.silver ?? '#dcdcd4', board: look.cloth ?? '#7a2730' }, level);
+      const crest = crestMesh(seed, [0.66, 0.82, 0.02], { form: 'wall', plain: true }, { field: look.field ?? '#4b2a84', metal: look.metal ?? '#c9a23a', silver: look.silver ?? '#dcdcd4', board: look.cloth ?? '#7a2730' }, level);
       for (let i = 0; i < crest.P.length; i += 3) {
         crest.P[i + 1] += 1.35;
         crest.P[i + 2] += zz + 0.012;
@@ -1822,14 +2441,16 @@ export function fittingsMesh(seed, size, g, look, level) {
   if (item === 'wall_banner') {
     // A plain cloth banner on a wall: a turned pole on two brackets, the cloth hung over it in folds that deepen
     // toward the foot, a broad stripe down its middle (`look.middle`), a band along the pointed foot and a tassel (`look.metal`).
-    // No crest, no letters. Both faces are drawn; normals follow the folds, so it reads as cloth from near and far.
+    // No crest, no letters. Both faces are drawn, the two thin stripes on both, as woven cloth has them; normals follow the folds, so it reads as cloth from near and far.
+    // All of the cloth is in the back half of the depth, close to its wall: some maps set the middle of the old banner
+    // exactly in a wall's face, its front to the stone, and there the wall cut ours into stripes, a fold each (2026-12-28).
     const cloth = hex(look.cloth ?? '#4b2a84');
     const middle = hex(look.middle ?? look.cloth ?? '#4b2a84');
     const trim = hex(look.metal ?? '#c9a23a');
     const wood = hex(look.wood ?? '#5a3a24');
     const W = 0.63;
     const top = h - 0.075;
-    const zp = -Z + 0.078;
+    const zp = -Z + 0.034;
     const cols = level === 0 ? 30 : level === 1 ? 18 : 6;
     const rows = level === 0 ? 7 : level === 1 ? 3 : 1;
     const FOLDS = 5;
@@ -1841,13 +2462,20 @@ export function fittingsMesh(seed, size, g, look, level) {
       return Math.PI * 2 * k + lean[i] + (lean[i + 1] - lean[i]) * (k - i);
     };
     const foot = (u) => 0.17 + 0.32 * Math.abs(u);
-    const depth = (t) => deep * (0.008 + 0.026 * t);
+    const depth = (t) => deep * (0.007 + 0.021 * t);
     const BAND = 0.075;
     // A point of the cloth: `u` −1..1 across, `t` 0 (pole) to 1 (the band's upper edge), `down` metres below that.
     const at = (u, t, down = 0) => {
       const f = Math.sin(phase(u));
       const y0 = foot(u) + BAND;
-      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.012 * t + depth(t) * f, f];
+      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.029 - 0.023 * t + depth(t) * f, f];
+    };
+    // The same on the cloth as it is drawn, flat between two of its columns.
+    const on = (u, t, down) => {
+      const k = Math.min(cols - 1, Math.floor(((u + 1) / 2) * cols + 1e-6));
+      const f = Math.max(0, ((u + 1) / 2) * cols - k);
+      const [a, b] = [at(-1 + (2 * k) / cols, t, down), at(-1 + (2 * (k + 1)) / cols, t, down)];
+      return f < 1e-6 ? a : a.map((v, i) => v + (b[i] - v) * f);
     };
     const normalAt = (u, t) => {
       const e = 0.004;
@@ -1860,13 +2488,13 @@ export function fittingsMesh(seed, size, g, look, level) {
       return n.map((v) => v / L);
     };
     // One piece of cloth between two edges of the grid, in one colour, its folds lighter on their crests.
-    const sheet = (us, ts, colour, { out = 0, faces = [1, -1] } = {}) => {
-      for (const dir of faces) {
+    const sheet = (us, ts, colour) => {
+      for (const dir of [1, -1]) {
         const ids = ts.map(([t, down]) => us.map((u) => {
-          const [x, y, z, f] = at(u, t, down);
+          const [x, y, z, f] = on(u, t, down);
           const n = normalAt(u, t).map((v) => v * dir);
           const shade = (level === 2 ? 0.95 : 0.93 + 0.11 * f * dir) * (dir > 0 ? 1 : 0.85);
-          return m.vertex([x, y, z + (dir > 0 ? out : -0.004)], n, [0, 0], scale3(colour, shade));
+          return m.vertex([x, y, z + (dir > 0 ? 0 : -0.004)], n, [0, 0], scale3(colour, shade));
         }));
         for (let k = 0; k + 1 < ts.length; k++) for (let i = 0; i + 1 < us.length; i++) {
           const [a, b, c, q] = [ids[k + 1][i], ids[k + 1][i + 1], ids[k][i + 1], ids[k][i]];
@@ -1878,12 +2506,19 @@ export function fittingsMesh(seed, size, g, look, level) {
     const T = Array.from({ length: rows + 1 }, (_, k) => [k / rows, 0]);
     const U = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => -1 + (2 * (from + i)) / cols);
     const third = cols / 3;
-    for (let s = 0; s < 3; s++) sheet(U(s * third, (s + 1) * third), T, s === 1 ? middle : cloth);
+    // Two thin stripes along the middle one's edges: woven in (the cloth is cut there and coloured), nothing laid over it.
+    const edge = level < 2 ? 0.02 : 0;
+    for (let s = 0; s < 3; s++) {
+      const us = U(s * third, (s + 1) * third);
+      if (s > 0) us[0] += edge;
+      if (s < 2) us[us.length - 1] -= edge;
+      sheet(us, T, s === 1 ? middle : cloth);
+    }
+    if (edge) for (const s of [-1, 1]) sheet([s / 3 - edge, s / 3, s / 3 + edge], T, trim);
     sheet(U(0, cols), [[1, 0], [1, BAND]], trim);
-    if (level < 2) for (const s of [-1, 1]) sheet([s / 3 - 0.02, s / 3 + 0.02], T, trim, { out: 0.003, faces: [1] });
     // The cloth's sleeve over the pole, the pole with a knob at either end, its brackets, the tassel at the tip.
-    const round = level === 0 ? 12 : level === 1 ? 8 : 4;
-    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
+    const round = level === 0 ? 12 : level === 1 ? 6 : 4;
+    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, level === 1 ? 0.032 : 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
     cyl(m, 0, top, zp, -X + 0.05, X - 0.05, 0.02, round, wood, { caps: '01' });
     if (level === 2) return m;
     for (const s of [-1, 1]) {
@@ -2336,8 +2971,19 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
         quadN(m, [cx - 0.045, y + 0.205, zf + out + 0.004], [cx + 0.045, y + 0.205, zf + out + 0.004], [cx + 0.045, y + 0.25, zf + out + 0.004], [cx - 0.045, y + 0.25, zf + out + 0.004], [0, 0, 1], hex('#e6e1d0'));
       }
     }
-    // Boxes of papers on top.
-    for (const [x, w2, c] of [[-0.76, 0.3, '#a8875a'], [-0.36, 0.34, '#8d7048'], [0.6, 0.32, '#a8875a']]) box(m, [x - w2 / 2, H, z0 + 0.1], [x + w2 / 2, H + 0.24, z0 + 0.46], hex(c), ['ny']);
+    // Archive boxes on top: a lid over the box, a label, a hole to pull it by.
+    for (const [x, w2, c] of [[-0.76, 0.3, '#a8875a'], [-0.36, 0.34, '#8d7048'], [0.6, 0.32, '#a8875a']]) {
+      const [zb, zc2, card] = [z0 + 0.1, z0 + 0.45, hex(c)];
+      const put = () => {
+        box(m, [x - w2 / 2 + 0.008, H, zb + 0.008], [x + w2 / 2 - 0.008, H + 0.17, zc2], card, ['ny', 'py']);
+        box(m, [x - w2 / 2, H + 0.17, zb], [x + w2 / 2, H + 0.24, zc2 + 0.01], scale3(card, 1.16), ['ny']);
+        if (!fine) return;
+        const face = (u0, v0, u1, v1, c2) => quadN(m, [x + u0, H + v0, zc2 + 0.003], [x + u1, H + v0, zc2 + 0.003], [x + u1, H + v1, zc2 + 0.003], [x + u0, H + v1, zc2 + 0.003], [0, 0, 1], c2);
+        face(-0.07, 0.03, 0.07, 0.095, hex('#e6e1d0'));
+        face(-0.04, 0.12, 0.04, 0.145, scale3(card, 0.25));
+      };
+      bare(m, put);
+    }
     return done();
   }
   if (item === 'specimens') {
@@ -2444,7 +3090,7 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       const tone = scale3(shell, 0.94 + r.range(0, 0.12));
       if (level >= 2) {
         box(m, [x - 0.2, 0.4, z0 + 0.08], [x + 0.2, 0.45 + n * 0.085, z0 + 0.5], tone);
-        box(m, [x - 0.2, 0.5, z0 + 0.05], [x + 0.2, 0.8 + n * 0.085, z0 + 0.12], tone);
+        box(m, [x - 0.17, 0.5, z0 + 0.05], [x + 0.17, 0.8 + n * 0.085, z0 + 0.12], tone);
         continue;
       }
       for (let i = 0; i < n; i++) {
@@ -2535,44 +3181,10 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     const X = 1.2;
     const H = 1.6;
     const z = -Z + 0.03;
-    const paper = hex('#e4d8b8');
-    const sea = hex(look.sea ?? '#9fbcc0');
-    const ink = hex('#54493a');
-    const lands = [hex('#b9b27c'), hex('#c7a76c'), hex('#9caf78')];
     for (const y of [0.03, H - 0.03]) cyl(m, 0, y, z, -X - 0.06, X + 0.06, 0.024, level < 2 ? 8 : 4, wood, { caps: '01' });
-    const plate = (x0, y0, x1, y1, zz, c) => quadN(m, [x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz], [0, 0, 1], c);
-    plate(-X, 0.04, X, H - 0.04, z, paper);
-    plate(-X + 0.07, 0.11, X - 0.07, H - 0.11, z + 0.004, sea);
-    // The islands: overlapping convex pieces of one colour each.
-    const isles = [
-      [0, [[-0.92, 0.78], [-0.6, 0.62], [-0.3, 0.74], [-0.34, 1.12], [-0.66, 1.3], [-0.94, 1.14]]],
-      [0, [[-0.5, 0.7], [-0.12, 0.6], [-0.04, 0.86], [-0.34, 1.02]]],
-      [1, [[0.18, 0.84], [0.5, 0.72], [0.82, 0.86], [0.9, 1.16], [0.6, 1.34], [0.28, 1.22]]],
-      [1, [[0.6, 0.5], [0.8, 0.52], [0.86, 0.9], [0.62, 0.9]]],
-      [2, [[-0.5, 0.24], [-0.2, 0.2], [0.02, 0.32], [-0.1, 0.46], [-0.42, 0.44]]],
-      [2, [[0.24, 0.26], [0.4, 0.22], [0.48, 0.36], [0.32, 0.44]]],
-    ];
-    for (const [k, [c, pts]] of isles.entries()) if (level < 2 || k % 2 === 0) wallPoly(m, pts, z + 0.008 + k * 0.0012, 1, lands[c]);
-    if (level >= 2) return done();
-    // Ridges and forests on them, the lines of the grid, a route, a compass star.
-    const shades = [[-0.78, 0.98, 0.2, 0.1], [-0.44, 1.08, 0.12, 0.08], [0.42, 1.06, 0.18, 0.1], [0.73, 0.96, 0.11, 0.12], [-0.26, 0.34, 0.12, 0.05]];
-    shades.forEach(([x, y, a, b], k) => wallPoly(m, [[x - a, y - b * 0.3], [x, y - b], [x + a, y - b * 0.2], [x + a * 0.5, y + b], [x - a * 0.6, y + b * 0.8]], z + 0.0165, 1, k % 2 ? hex('#7f9a62') : hex('#8f7d56')));
-    if (!fine) return done();
-    for (const x of [-0.75, -0.375, 0, 0.375, 0.75]) wallBand(m, [[x, 0.11], [x, H - 0.11]], 0.005, z + 0.019, 1, scale3(sea, 0.78));
-    for (const y of [0.45, 0.8, 1.15]) wallBand(m, [[-X + 0.07, y], [X - 0.07, y]], 0.005, z + 0.0205, 1, scale3(sea, 0.78));
-    const route = [[-0.62, 0.9], [-0.34, 0.8], [-0.1, 0.62], [0.12, 0.6], [0.34, 0.78], [0.54, 0.98]];
-    for (let i = 0; i + 1 < route.length; i++) {
-      const [[ax, ay], [bx, by]] = [route[i], route[i + 1]];
-      for (const [p, q] of [[0.05, 0.4], [0.55, 0.9]]) wallBand(m, [[ax + (bx - ax) * p, ay + (by - ay) * p], [ax + (bx - ax) * q, ay + (by - ay) * q]], 0.018, z + 0.022, 1, hex('#a8322d'));
-    }
-    const star = [0.86, 0.36];
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      const at = (u, v) => [star[0] + c * u - s * v, star[1] + s * u + c * v];
-      wallPoly(m, [at(0, 0), at(0.022, -0.022), at(0.12, 0), at(0.022, 0.022)], z + 0.022, 1, k % 2 ? ink : hex('#a8322d'));
-    }
-    wallBand(m, [[-X + 0.075, 0.115], [X - 0.075, 0.115], [X - 0.075, H - 0.115], [-X + 0.075, H - 0.115], [-X + 0.075, 0.115]], 0.01, z + 0.024, 1, ink);
+    hangingCord(m, 0.8, H - 0.02, z - 0.01, 0.2, hex('#8a7a5c'));
+    islandMap(m, X, 0.04, H - 0.04, z, look, level);
+    if (level === 1) m.painted = true;
     return done();
   }
   if (item === 'key_board') {
@@ -2599,10 +3211,18 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     const z0 = -Z;
     const gilt = hex(look.frame ?? '#a9863f');
     const f = 0.075;
+    if (fine) {
+      mouldedFrame(m, -X, 0, X, H, gildedProfile(f, z0 + 0.02, z0 + 0.05), gilt, z0);
+      officerInOils(m, X, H, f, z0 + 0.02, g.who, look);
+      return done();
+    }
     box(m, [-X, 0, z0], [X, f, z0 + 0.05], gilt, ['nz']);
     box(m, [-X, H - f, z0], [X, H, z0 + 0.05], gilt, ['nz']);
     for (const s of [-1, 1]) box(m, [s > 0 ? X - f : -X, f, z0], [s > 0 ? X : -X + f, H - f, z0 + 0.05], scale3(gilt, 0.94), ['nz', 'ny', 'py']);
-    paintOfficer(m, X, H, f, z0 + 0.02, g.who, look, level);
+    if (level === 1) {
+      officerInOils(m, X, H, f, z0 + 0.02, g.who, look, true);
+      m.painted = true;
+    } else paintOfficer(m, X, H, f, z0 + 0.02, g.who, look, level);
     return done();
   }
   if (item === 'picture_row') {
@@ -2616,18 +3236,28 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     ROW.forEach(([cx, w, h], i) => {
       const [x0, x1] = [cx - w / 2, cx + w / 2];
       solids.push([x0, 0, z0, x1, h, z0 + 0.05]);
+      if (g.pictures === 'classes') {
+        // A class photograph in a dark wooden frame, proud of the plain one it lies on.
+        const wood = hex(look.frame ?? '#3a2417');
+        const f = 0.028;
+        box(m, [x0, 0, z0], [x1, h, z0 + 0.05], wood, level === 1 ? ['nz', 'pz'] : ['nz']); // (its front lies behind the mount and the frame)
+        if (level < 2) for (const [p, q] of [[[x0, 0], [x1, f]], [[x0, h - f], [x1, h]], [[x0, f], [x0 + f, h - f]], [[x1 - f, f], [x1, h - f]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.064], scale3(wood, 1.25), ['nz']);
+        classPhoto(m, x0 + f, x1 - f, f, h - f, z0 + 0.053, (g.first ?? 0) + i, (look.years ?? ['1949', '1962', '1931'])[i], level);
+        return;
+      }
       box(m, [x0, 0, z0], [x1, h, z0 + 0.05], hex('#cbbf9f'), ['nz', 'pz']);
       if (level < 2) for (const [p, q] of [[[x0, 0], [x1, 0.012]], [[x0, h - 0.012], [x1, h]], [[x0, 0.012], [x0 + 0.012, h - 0.012]], [[x1 - 0.012, 0.012], [x1, h - 0.012]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.068], gilt, ['nz']);
       // The canvas is painted at the single portrait's size and brought to this one's.
       const c = new Mesh();
       if (g.pictures === 'scenes') paintScene(c, 0.4, 1, 0.075, z0 + 0.05, [0, 1, 2][i], level);
-      else paintOfficer(c, 0.4, 1, 0.075, z0 + 0.05, i, { ...look, coat: coats[i], hair: hairs[i], ground: ['#3b3a2c', '#33302a', '#2f3430'][i] }, level);
+      else (level < 2 ? officerInOils : paintOfficer)(c, 0.4, 1, 0.075, z0 + 0.05, i, { ...look, small: true, coat: coats[i], hair: hairs[i], ground: ['#3b3a2c', '#33302a', '#2f3430'][i] }, level < 2 ? level === 1 : level);
       for (let k = 0; k < c.P.length; k += 3) {
         c.P[k] = cx + (c.P[k] * w) / 0.65;
         c.P[k + 1] = ((c.P[k + 1] - 0.075) * h) / 0.85;
       }
       append(m, c);
     });
+    if (g.pictures === 'officers' && level === 1) m.painted = true;
     return done();
   }
   if (item === 'flag_stand') {
@@ -2659,9 +3289,9 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     }
     return done();
   }
-  if (item === 'desk_group' || item === 'table_group') {
+  if (item === 'desk_group' || item === 'desk_chair' || item === 'table_group') {
     // An office's desk with its chairs, a long table with six: kit/office.mjs.
-    (item === 'desk_group' ? deskGroup : tableGroup)(m, seed, g, look, level, solids);
+    (item === 'table_group' ? tableGroup : deskGroup)(m, seed, g, look, level, solids);
     return done();
   }
   throw new Error(`school fittings: no item ${item}`);

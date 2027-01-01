@@ -1,0 +1,55 @@
+--- a/packages/shared/src/map/settle.ts
++++ b/packages/shared/src/map/settle.ts
+@@ -771,9 +771,52 @@
+     heights ??= [...t.heights];
+     heights[i] = to;
+   }
++  if (heights) keepUnder(t, heights, floors);
+   return heights ? { ...t, heights } : null;
+ }
+ 
++/**
++ * What came up to meet one floor's edge (meetFloors) goes back down as far as it would run over a lower floor beside it: a planted bed along a house
++ * wall has the house's floor half a metre on, a stair's upper slab the slab below it. Never lower than the ground was; a floor the ground lay over
++ * before (a cellar's) isn't looked at.
++ */
++function keepUnder(t: TerrainData, heights: number[], floors: readonly WorldBox[]): void {
++  const { cols, rows, baseY, spacing: s } = t;
++  for (const b of floors) {
++    const [fx0, fx1, fz0, fz1] = [(b.min[0] - t.origin[0]) / s, (b.max[0] - t.origin[0]) / s, (b.min[2] - t.origin[1]) / s, (b.max[2] - t.origin[1]) / s];
++    const top = (b.max[1] - baseY) * 100;
++    const [c0, c1] = [Math.max(0, Math.floor(fx0)), Math.min(cols - 2, Math.ceil(fx1) - 1)];
++    const [r0, r1] = [Math.max(0, Math.floor(fz0)), Math.min(rows - 2, Math.ceil(fz1) - 1)];
++    for (let r = r0; r <= r1; r++) {
++      for (let c = c0; c <= c1; c++) {
++        const i = r * cols + c;
++        const ids = [i, i + 1, i + cols, i + cols + 1] as const;
++        if (!ids.some((k) => heights[k]! > t.heights[k]!)) continue;
++        // The floor's part of this square, and the places in it where the ground (two flat triangles) can be highest.
++        const [u0, u1, v0, v1] = [Math.max(0, fx0 - c), Math.min(1, fx1 - c), Math.max(0, fz0 - r), Math.min(1, fz1 - r)];
++        // (Nobody sees the part of it another floor lies on.)
++        const [x0, x1, z0, z1] = [t.origin[0] + (c + u0) * s, t.origin[0] + (c + u1) * s, t.origin[1] + (r + v0) * s, t.origin[1] + (r + v1) * s];
++        if (floors.some((a) => a.max[1] > b.max[1] && a.min[1] <= b.max[1] + STEP_GAP && a.min[0] <= x0 + 0.01 && a.max[0] >= x1 - 0.01 && a.min[2] <= z0 + 0.01 && a.max[2] >= z1 - 0.01)) continue;
++        const places: [number, number][] = [[u0, v0], [u1, v0], [u0, v1], [u1, v1]];
++        const [d0, d1] = [Math.max(u0, v0), Math.min(u1, v1)];
++        if (d0 < d1) places.push([d0, d0], [d1, d1]);
++        for (const [u, v] of places) {
++          const w = u >= v ? [1 - u, u - v, 0, v] : [1 - v, 0, v - u, u];
++          const at = (h: readonly number[]) => ids.reduce((q, k, n) => q + w[n]! * h[k]!, 0);
++          if (at(t.heights) > top) continue;
++          for (let pass = 0; pass < 4; pass++) {
++            const over = at(heights) - (top - STEP_GAP * 100);
++            const up = ids.map((k, n) => (heights[k]! > t.heights[k]! ? w[n]! : 0));
++            const share = up.reduce((q, x) => q + x, 0);
++            if (over <= 1e-6 || share < 1e-6) break;
++            ids.forEach((k, n) => { if (up[n]! > 0) heights[k] = Math.max(t.heights[k]!, Math.floor(heights[k]! - over / share)); });
++          }
++        }
++      }
++    }
++  }
++}
++
+ /** `points` (1 each) and those up to `d` rows and columns from one. */
+ function spread(points: Uint8Array, cols: number, rows: number, d: number): Uint8Array {
+   const out = new Uint8Array(points.length);

@@ -58,7 +58,7 @@ order.** What was built, and where, is in "What's built" at the end; the open qu
 - **Creator identity** comes from the Cognito sign-in. A creator can withdraw their own map.
 
 ## Cost
-- **Map size:** median about 300 KB raw (about 30 KB gzip). The largest, St. John's, is 1.6 MB (96 KB gzip).
+- **Map size:** median about 300 KB raw (about 30 KB gzip). The largest, St. Jasper's, is 1.6 MB (96 KB gzip).
 - **Storage:** 10,000 Community Picks take about 0.3–1 GB gzip on the Lightsail box's disk.
 - **Bandwidth:** about 30 KB per download, inside the box's monthly transfer allowance.
 - No S3 and no new AWS services. CloudFront only if downloads ever grow past the allowance.
@@ -104,7 +104,8 @@ order.** What was built, and where, is in "What's built" at the end; the open qu
    - Thresholds as in the plan, tunable with `COMMUNITY_THRESHOLDS` (JSON with any of `players`, `hosts`, `days`,
      `earlyQuitRate`, `reportsPer100`, `hideReports`, `hidePer100`).
    - A version that clears them is "wanted": the next host report of it gets `wantFile`, and that host sends the file
-     once (gzipped, `PUT /api/v1/community/maps/<hex>/file`). The hub checks it in a worker thread (2 min at most):
+     once (gzipped, `PUT /api/v1/community/maps/<hex>/file`): the file its host opened, or the map
+     as played in one line where that is what was listed (`communityPlays.ts pickFile`). The hub checks it in a worker thread (2 min at most):
      it loads, `validateMap` has no errors (MapMaker's budgets; unknown asset IDs fail), its content hash is the
      version's, no `logic.cycle`, a mode can run, no spawn cut off or inside something solid (the navigation check),
      the word filter. Passed: a **Community Pick**, its file kept in `COMMUNITY_DIR/picks/<hex>.json`. Failed: kept

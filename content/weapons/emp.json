@@ -1,0 +1,48 @@
+{
+  "id": "core.emp",
+  "code": 102,
+  "displayName": "EMP Pulse Disruptor",
+  "category": "special",
+  "kind": "projectile",
+  "slot": 9,
+  "fireIntervalTicks": 40,
+  "range": 0,
+  "magazine": 3,
+  "reserveMax": 0,
+  "pickupAmmo": 3,
+  "reloadTicks": 0,
+  "raiseTicks": 24,
+  "charge": { "maxTicks": 36, "minScale": 1, "reach": 6 },
+  "projectile": {
+    "speed": 25,
+    "gravity": 0,
+    "fuseSeconds": 3,
+    "splashRadius": 0,
+    "splashDamage": 0,
+    "splashEdgeDamage": 0,
+    "selfDamageScale": 1,
+    "visual": "pulse",
+    "emp": { "radius": 3, "vehicle": 4, "turret": 6, "mine": 4, "display": 3, "damage": 5 }
+  },
+  "recharge": { "every": 10 },
+  "handling": { "move": 0.94, "sprintExit": 11 },
+  "botDesirability": 0,
+  "view": {
+    "model": "guns/emp.glb",
+    "held": { "medium": "guns/emp.medium.glb", "high": "guns/emp.high.glb" },
+    "fallback": "procedural/emp",
+    "viewOffset": [0.21, -0.29, 0.62],
+    "tracer": "#4fb4d8",
+    "hold": { "style": "long", "grip": [0, -0.06, -0.185], "support": [0, -0.01, 0.262], "shoulder": [0, 0.01, -0.39] },
+    "muzzleAt": [0, 0.047, 0.4],
+    "sound": "fire.emp",
+    "wind": { "sound": "emp.hum", "loop": true, "rate": [1, 1.5], "gain": 1 },
+    "muzzle": { "effect": "none" }
+  },
+  "notes": {
+    "description": "Hold to charge, let go: a slow orb whose burst switches off vehicles, turrets and mines, everybody's, and jams an enemy's display. Three charges that come back by themselves.",
+    "design": "Group 2 (owner, 2026-12-22 and 12-23; docs/weapons/2026-12-22-group2-choices.md, docs/weapons/2026-12-26-emp-plan.md): charged 0.6 s, the burst 3 m wide at a tap and 6 at full. Vehicles 4 s, turrets 6 s, mines off 4 s and then arming again, an enemy's minimap, hit markers and ammo count 3 s; 5 damage; not through walls. Three charges, one back every 10 s. Map pickup only: no class, no loadout, no random spawn.",
+    "model": "The EMP Pulse Disruptor of the owner's Drive (2026-11-22), recorded as Meshy Community CC0 (the owner's rule for models they haven't said they made). Its muzzle is a closed barrel: the broken ring before it is drawn in code (client game/empFx.ts).",
+    "hold": "Measured on the model: the pistol grip at z -0.19, the rail under the barrel at y -0.01 from z 0.23 to 0.28 (the capacitor box before it ends at 0.225), the butt at -0.4."
+  }
+}

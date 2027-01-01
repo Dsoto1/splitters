@@ -1,0 +1,8 @@
+{
+  "map": "hollowmere_manor",
+  "what": "The two banners that hung in the hall's north doorways, at head height, hang on the wall between each door and the fireplace (KIT-TAKES-OVER, 28 December 2026: docs/coordination/2026-12-28-kit-takes-over.md). Nothing else moves.",
+  "steps": [
+    { "op": "move", "id": "prop_240", "to": [-5, 1.1, 27.42], "what": "the banner in the north-west doorway, onto the wall east of it" },
+    { "op": "move", "id": "prop_241", "to": [5, 1.1, 27.42], "what": "the banner in the north-east doorway, onto the wall west of it" }
+  ]
+}

@@ -1,11 +1,13 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { CreateBox, CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateCylinder, CreateCylinderVertexData } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreateSphere, CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateTorus, CreateTorusVertexData } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
@@ -16,6 +18,8 @@ import { blinkLevel, reduceFlashing } from './reduceFlashing.ts';
 import type { LastingFx } from './lastingFx.ts';
 import { areaPlace } from './areaFx.ts';
 import { cloudReady } from './cloudShadows.ts';
+import { partsMesh, type Part } from './partColors.ts';
+import { perfOn } from './perfSwitches.ts';
 
 const materials = new WeakMap<Scene, Map<string, StandardMaterial>>();
 
@@ -47,18 +51,49 @@ const part = <T extends Mesh>(m: T, parent: TransformNode, material: StandardMat
   return m;
 };
 
-/** The flag itself: a pole with a cloth in the team colour (built from primitives). Origin at the foot of the pole. */
+const POLE = '#c9ccd2';
+const TIP = '#f2c14e';
+const STRIPE = '#f2f2f2';
+const PLATE = '#2a2f3a';
+
+/** A flag's pole with its tip, from its foot; and its stand, the plate and the ring in the team colour. */
+const poleParts = ({ x, y, z } = Vector3.ZeroReadOnly): Part[] => [
+  { shape: CreateCylinderVertexData({ diameter: 0.07, height: 2.6, tessellation: 8 }), at: [x, y + 1.3, z], color: POLE },
+  { shape: CreateSphereVertexData({ diameter: 0.16, segments: 6 }), at: [x, y + 2.65, z], color: TIP, glow: 0.4 },
+];
+const standParts = (color: string): Part[] => [
+  { shape: CreateCylinderVertexData({ diameter: 2.2, height: 0.1, tessellation: 24 }), at: [0, 0.05, 0], color: PLATE },
+  { shape: CreateTorusVertexData({ diameter: 2.0, thickness: 0.09, tessellation: 32 }), at: [0, 0.11, 0], color, glow: 0.9 },
+];
+
+const under = (m: Mesh, parent: TransformNode): Mesh => {
+  m.parent = parent;
+  return m;
+};
+
+/** The flag itself: a pole with a cloth in the team colour (built from primitives). Origin at the foot of the pole. Two draws (partColors.ts; `?perfoff=flagparts`: a draw a part, four). */
 export function createFlagModel(scene: Scene, color: string, name: string): TransformNode {
   const root = new TransformNode(name, scene);
-  part(CreateCylinder(`${name}_pole`, { diameter: 0.07, height: 2.6, tessellation: 8 }, scene), root, mat(scene, '#c9ccd2')).position.y = 1.3;
-  part(CreateSphere(`${name}_tip`, { diameter: 0.16, segments: 6 }, scene), root, mat(scene, '#f2c14e', 0.4)).position.y = 2.65;
+  const one = perfOn('flagparts');
+  if (one) under(partsMesh(scene, `${name}_pole`, poleParts()), root);
+  else {
+    part(CreateCylinder(`${name}_pole`, { diameter: 0.07, height: 2.6, tessellation: 8 }, scene), root, mat(scene, POLE)).position.y = 1.3;
+    part(CreateSphere(`${name}_tip`, { diameter: 0.16, segments: 6 }, scene), root, mat(scene, TIP, 0.4)).position.y = 2.65;
+  }
   // The cloth hangs from a hinge at the pole so it can flutter.
   const hinge = new TransformNode(`${name}_hinge`, scene);
   hinge.parent = root;
   hinge.position.y = 2.2;
+  if (one) {
+    under(partsMesh(scene, `${name}_cloth`, [
+      { shape: CreateBoxVertexData({ width: 1.05, height: 0.68, depth: 0.04 }), at: [0.55, 0, 0], color, glow: 0.35 },
+      { shape: CreateBoxVertexData({ width: 1.06, height: 0.12, depth: 0.05 }), at: [0.55, 0, 0], color: STRIPE, glow: 0.2 },
+    ]), hinge);
+    return root;
+  }
   const cloth = part(CreateBox(`${name}_cloth`, { width: 1.05, height: 0.68, depth: 0.04 }, scene), hinge, mat(scene, color, 0.35));
   cloth.position.x = 0.55;
-  const stripe = part(CreateBox(`${name}_stripe`, { width: 1.06, height: 0.12, depth: 0.05 }, scene), hinge, mat(scene, '#f2f2f2', 0.2));
+  const stripe = part(CreateBox(`${name}_stripe`, { width: 1.06, height: 0.12, depth: 0.05 }, scene), hinge, mat(scene, STRIPE, 0.2));
   stripe.position.x = 0.55;
   return root;
 }
@@ -66,7 +101,11 @@ export function createFlagModel(scene: Scene, color: string, name: string): Tran
 /** A flag base: a plate with a glowing ring in the team colour (the flag stands on it when home). */
 export function createFlagBase(scene: Scene, color: string, name: string): TransformNode {
   const root = new TransformNode(name, scene);
-  part(CreateCylinder(`${name}_plate`, { diameter: 2.2, height: 0.1, tessellation: 24 }, scene), root, mat(scene, '#2a2f3a')).position.y = 0.05;
+  if (perfOn('flagparts')) {
+    under(partsMesh(scene, `${name}_plate`, standParts(color)), root);
+    return root;
+  }
+  part(CreateCylinder(`${name}_plate`, { diameter: 2.2, height: 0.1, tessellation: 24 }, scene), root, mat(scene, PLATE)).position.y = 0.05;
   part(CreateTorus(`${name}_ring`, { diameter: 2.0, thickness: 0.09, tessellation: 32 }, scene), root, mat(scene, color, 0.9)).position.y = 0.11;
   return root;
 }
@@ -114,6 +153,8 @@ function labelPlane(scene: Scene, label: string, name: string, color: string): M
   plane.billboardMode = MeshClass.BILLBOARDMODE_Y;
   plane.position.y = 2.8;
   plane.isPickable = false;
+  // (The letter's picture is this label's own: MapMaker makes the marker anew at every change of the site.)
+  plane.onDisposeObservable.addOnce(() => m.dispose(true, true));
   return plane;
 }
 
@@ -164,7 +205,14 @@ interface FlagVisual {
   base: TransformNode;
   flag: TransformNode;
   hinge: TransformNode;
+  color: string;
+  /** Pole and stand each by itself; and in one mesh, drawn in their place while the flag is home, with the pole at `at` from the stand's middle. */
+  apart: AbstractMesh[];
+  home: { one: Mesh; at: Vector3 } | null;
 }
+
+/** A flag this near (m) its stand is on it: a match says where it is in whole centimetres. */
+const ON_STAND = 0.02;
 
 /**
  * In-match visuals of the objective modes: flag bases and flags (at home, on
@@ -173,6 +221,7 @@ interface FlagVisual {
  */
 export class ModeVisuals {
   private readonly flags: FlagVisual[] = [];
+  private readonly joined = perfOn('flagparts');
   private readonly hills = new Map<number, { node: TransformNode; radius: number; holder: number; color: string }>();
   /** Pack effects that last (the active hill's rim: content/vfx.json map.lasting `area.hill`), set by the mode HUD. */
   lasting: LastingFx | null = null;
@@ -191,9 +240,22 @@ export class ModeVisuals {
         base.position.set(e.position[0], e.position[1], e.position[2]);
         const flag = createFlagModel(scene, t.color, `flag_${t.id}`);
         flag.position.copyFrom(base.position);
-        this.flags.push({ team: t.id, base, flag, hinge: flag.getChildTransformNodes(true).find((n) => n.name.endsWith('_hinge'))! });
+        this.flags.push({ team: t.id, color: t.color, base, flag, hinge: flag.getChildTransformNodes(true).find((n) => n.name.endsWith('_hinge'))!, apart: [...base.getChildMeshes(true), ...flag.getChildMeshes(true)], home: null });
       }
     }
+  }
+
+  /** A flag on its stand (`at`) is drawn with it, in one; taken or lying about (null), each by itself. */
+  private stand(v: FlagVisual, at: Vector3 | null): void {
+    if (!this.joined) return;
+    const from = at?.subtract(v.base.position);
+    const home = !!from && from.length() < ON_STAND;
+    if (home && !(v.home && Vector3.Distance(v.home.at, from) < 1e-5)) {
+      v.home?.one.dispose(false, false);
+      v.home = { one: under(partsMesh(this.scene, `flaghome_${v.team}`, [...standParts(v.color), ...poleParts(from)]), v.base), at: from };
+    }
+    v.home?.one.setEnabled(home);
+    for (const m of v.apart) m.setEnabled(!home);
   }
 
   /** Number of flags drawn (for tests). */
@@ -227,6 +289,7 @@ export class ModeVisuals {
         flag.position.set(x, y + 0.15 + Math.sin(t * 3) * 0.05, z);
         flag.rotation.set(0, t * 0.8, 1.1);
       } else flag.position.set(x, y, z);
+      this.stand(v, state === FLAG_CARRIED || state === FLAG_DROPPED ? null : flag.position);
       v.hinge.rotation.y = Math.sin(t * 4 + i) * 0.25;
       v.hinge.rotation.x = Math.sin(t * 2.7 + i) * 0.05;
     }

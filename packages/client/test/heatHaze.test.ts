@@ -126,7 +126,8 @@ describe('heat haze: on the screen', () => {
     haze = new HeatHaze(scene, 'medium', () => null, () => false);
     const { fires, calls } = fakeFires();
     haze.watchFires(fires);
-    let t = 1000;
+    // (The page's own clock: a fire notes when it caught by that one, and a slow start had it catch after the test's.)
+    let t = performance.now();
     haze.update(t);
     expect(haze.columns).toBe(0);
     expect(haze.stats.attached).toBe(false);

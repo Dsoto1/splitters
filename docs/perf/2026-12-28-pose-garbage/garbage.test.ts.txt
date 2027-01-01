@@ -1,0 +1,56 @@
+import { it, vi, beforeAll, afterAll } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { Session } from 'node:inspector/promises';
+import { fileURLToPath } from 'node:url';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { CORE_WEAPONS } from '@tiletrigger/shared';
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
+  const real = (await orig()) as typeof import('@babylonjs/core/Loading/sceneLoader');
+  return { ...real, LoadAssetContainerAsync: (src: string, scene: Scene, opts: object) => real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + src.replace(/\?.*$/, '').replace(/^\//, ''))), scene, opts) };
+});
+let engine: NullEngine, scene: Scene, lib: any, CharacterAnimator: any;
+beforeAll(async () => {
+  vi.spyOn(BaseTexture.prototype, 'getSize').mockImplementation(function (this: BaseTexture) { return /skin_/.test(this.name) ? { width: 1024, height: 1024 } : /hair_/.test(this.name) ? { width: 512, height: 512 } : { width: 256, height: 256 }; } as any);
+  vi.spyOn(BaseTexture.prototype, 'readPixels').mockImplementation(function (this: BaseTexture) { const { width, height } = this.getSize(); return Promise.resolve(new Uint8Array(width * height * 4)); } as any);
+  const m: any = await import('../src/game/characterAnimator.ts'); CharacterAnimator = m.CharacterAnimator; m.patchAnimatables();
+  const { CharacterLibrary } = await import('../src/content/characters.ts');
+  engine = new NullEngine(); scene = new Scene(engine); scene.useConstantAnimationDeltaTime = true;
+  new FreeCamera('cam', new Vector3(0, 1.5, -20), scene).setTarget(new Vector3(0, 1, 0)); lib = new CharacterLibrary(scene, { atlas: true });
+}, 120000);
+afterAll(() => vi.restoreAllMocks());
+it('garbage', async () => {
+  const out: any = {};
+  for (const [look, weapon] of [['core.dale', 'core.rifle'], ['core.dapper', 'core.pistol'], ['core.dale', 'core.shotgun']] as const) {
+    const ch = await lib.create({ look }, 'g'); const anim = new CharacterAnimator(scene, ch);
+    const gun = new TransformNode('gun', scene); gun.rotationQuaternion = Quaternion.Identity(); anim.hold(gun, (CORE_WEAPONS as any)[weapon].view.hold);
+    let clock = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    const N = 1500; let took = 0;
+    const s = new Session(); s.connect();
+    const run = (from: number, to: number) => { for (let i = from; i < to; i++) {
+      clock += 1000 / 60; ch.root.position.set(Math.sin(i / 30) * 3, 0, i / 40); ch.root.rotation.y = i / 25;
+      const speed = [0, 3, 5.5][Math.floor(i / 40) % 3]!;
+      if (anim.stepAt(clock, { ms: 0, frames: 1, detail: 'full', smooth: false }, i, 0)) anim.update(1 / 60, { speed, moveAngle: Math.sin(i / 17), airborne: i % 90 > 80, alive: true, pitch: Math.sin(i / 20) * 0.8, celebrate: false });
+      if (i % 13 === 0) anim.trigger('shoot');
+      const t = process.hrtime.bigint(); scene.render(); took += Number(process.hrtime.bigint() - t) / 1e6;
+    } };
+    run(0, 300); took = 0; run(300, 300 + N); const ms = took / N;
+    for (const minor of process.env.QUICK ? [] : [true, false]) {
+      await s.post('HeapProfiler.startSampling', { samplingInterval: 2048, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: minor } as any);
+      run(2000, 2000 + N);
+      const { profile } = await s.post('HeapProfiler.stopSampling');
+      const self = new Map<string, number>(), inc = new Map<string, number>(); let all = 0;
+      const walk = (n: any, names: string[]) => { const c = n.callFrame, k = `${c.functionName || '(anon)'} ${c.url.split('/').pop()!.split('?')[0]}:${c.lineNumber + 1}`; const seen = names.includes(k); all += n.selfSize; self.set(k, (self.get(k) ?? 0) + n.selfSize); for (const q of new Set([...names, k])) inc.set(q, (inc.get(q) ?? 0) + n.selfSize); for (const x of n.children) walk(x, seen ? names : [...names, k]); };
+      walk(profile.head, []);
+      const top = (m: Map<string, number>, k: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, k).map(([n, v]) => `${(v / N / 1024).toFixed(2)} kB ${n}`);
+      out[`${weapon} ${minor ? 'all' : 'that outlives the quick clean-ups'}`] = { kBaPicture: all / N / 1024, self: top(self, 30), inc: top(inc, 30) };
+    }
+    out[`${weapon} ms`] = ms; s.disconnect(); now.mockRestore(); anim.dispose(); ch.dispose(); gun.dispose();
+  }
+  writeFileSync(process.env.OUT!, JSON.stringify(out, null, 1));
+}, 600000);

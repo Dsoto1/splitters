@@ -17,7 +17,6 @@
   "chain": { "jumps": 1, "range": 6, "falloff": 0.5 },
   "view": {
     "model": "guns/arc_cannon_turret.glb",
-    "fallback": "turrets/rocket.glb",
     "viewOffset": [0, 0, 0],
     "tracer": "#8f7bff",
     "hold": { "style": "long", "grip": [0, 0, 0] },

@@ -101,6 +101,7 @@ const SCORE_UNITS: Partial<Record<GameMode, string>> = {
   'core.forts': 'captures',
   'core.koth': 'hill seconds',
   'core.elim': 'rounds',
+  'core.lastman': 'rounds',
   'core.bomb': 'rounds',
   'core.hostage': 'rounds',
   'core.breakthrough': 'reinforcements an attacker',

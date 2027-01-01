@@ -1,5 +1,6 @@
 import { OPTIC_KINDS, WEAPON_OPTICS, type OpticKindId } from '../content/optics.generated.ts';
 import { cleanAttachmentPicks } from './attachments.ts';
+import { cleanPiecePicks, takesCompact } from './gunPieces.ts';
 
 /**
  * A player's optic choice per weapon (docs/GUNPLAY_SPEC.md §15, "Optic choice"; the sights and scopes pass, step 4):
@@ -14,11 +15,12 @@ import { cleanAttachmentPicks } from './attachments.ts';
 export type OpticChoices = Readonly<Record<string, string>>;
 
 /*
- * The same list also carries the player's attachment picks (sim/attachments.ts): `<weapon id>-<slot code>` → kind.
+ * The same list also carries the player's attachment picks (sim/attachments.ts): `<weapon id>-<slot code>` → kind,
+ * and the gun pieces (sim/gunPieces.ts: stock, charm, finish). The compact scope is a sight that is the 2x optic in another body.
  */
 
-/** Most entries a choice list may hold (more than there are guns with a choice). */
-export const OPTIC_CHOICES_MAX = 64;
+/** Most entries read of a choice list (sights and attachments: 78 are possible; what comes over the line holds at most 64, net/clientMessages.ts opticShape). */
+export const OPTIC_CHOICES_MAX = 256;
 
 /**
  * A choice list from anywhere (a client's message, this browser's storage), made valid: only guns that have that
@@ -26,12 +28,12 @@ export const OPTIC_CHOICES_MAX = 64;
  */
 export function cleanOpticChoices(raw: unknown): OpticChoices | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
-  const out: Record<string, string> = { ...cleanAttachmentPicks(raw as Record<string, unknown>) };
+  const out: Record<string, string> = { ...cleanAttachmentPicks(raw as Record<string, unknown>), ...cleanPiecePicks(raw as Record<string, unknown>) };
   let n = 0;
   for (const [id, kind] of Object.entries(raw as Record<string, unknown>)) {
     if (++n > OPTIC_CHOICES_MAX) break;
     const w = Object.prototype.hasOwnProperty.call(WEAPON_OPTICS, id) ? WEAPON_OPTICS[id] : undefined;
-    if (!w || typeof kind !== 'string' || kind === w.default || !(w.allowed as readonly string[]).includes(kind)) continue;
+    if (!w || typeof kind !== 'string' || kind === w.default || !(takesCompact(id, kind) || (w.allowed as readonly string[]).includes(kind))) continue;
     out[id] = kind;
   }
   return Object.keys(out).length ? out : undefined;
@@ -42,6 +44,7 @@ export function chosenOptic(weapon: string, choices?: OpticChoices): OpticKindId
   const w = Object.prototype.hasOwnProperty.call(WEAPON_OPTICS, weapon) ? WEAPON_OPTICS[weapon] : undefined;
   if (!w) return null;
   const c = choices?.[weapon];
+  if (c && takesCompact(weapon, c)) return 'x2';
   return c && (w.allowed as readonly string[]).includes(c) ? (c as OpticKindId) : w.default;
 }
 

@@ -1,0 +1,54 @@
+import { appendFileSync, readFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { DEFAULT_DEATHMATCH_RULES, PhysicsWorld, buildMapGeometry, environmentShapes, initPhysics, loadMap, mapLadders, mapLiquids, mapPads, mapTerrainMesh, mapZiplines } from '@tiletrigger/shared';
+import { Match, initNavigation } from '@tiletrigger/shared/match';
+import { LocalPlayer } from '../src/game/prediction.ts';
+import { ScenarioState } from '../src/game/scenarioState.ts';
+const OUT = process.env.OUT!;
+function walk(k: number, late: number, how: string) {
+  const r: any = loadMap(readFileSync('maps/m4_outpost.json', 'utf8'));
+  r.map.entities = r.map.entities.filter((e: any) => e.kind !== 'pickup' && e.kind !== 'encounter');
+  const m: any = new Match(r.map, { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, 5);
+  const me = m.addHuman('me')!;
+  const w = new PhysicsWorld(buildMapGeometry(r.map), mapTerrainMesh(r.map), environmentShapes(r.map));
+  const l: any = new LocalPlayer(w);
+  l.pads = mapPads(r.map.entities, 1); l.ladders = mapLadders(r.map.entities); l.ziplines = mapZiplines(r.map.entities); l.liquids = mapLiquids(r.map.entities, r.map.terrain, r.map.paths);
+  const sc: any = new ScenarioState(r.map, w);
+  if (sc.movers.defs.length) l.platforms = sc;
+  sc.apply(m.scenario.fullState()); m.step();
+  if (how === 'still') m.scenario.barrels.walkInto = () => {};
+  const b = k < 8 ? [19, 0, 3] : [2, 0, -10.5];
+  const a = (k % 8) * Math.PI / 4 + 0.05;
+  me.move = { ...me.move, pos: { x: b[0]! + Math.sin(a) * 3, y: 0.05, z: b[2]! + Math.cos(a) * 3 }, velY: 0 };
+  m.step();
+  const own = () => m.playerSnapshots().find((p: any) => p.s === me.slot)!;
+  l.reconcile(own(), 0, m.privateState(me.slot));
+  const c0 = l.corrections; const h: any[] = [], pg: any[] = []; let worst = 0, sum = 0, n = 0, moved = 0;
+  // yaw so that forward goes to the barrel (a little beside its middle for odd k)
+  const at = { ...me.move.pos };
+  const yaw = Math.PI + Math.atan2(at.x - b[0]!, at.z - b[2]!) + (k % 2 ? 0.08 : 0);
+  for (let t = 0; t < 180; t++) {
+    h.push({ at: t + late, input: l.tick({ forward: 1, right: 0, buttons: 0 }, yaw, 0, 0, 0).input });
+    while (h.length && h[0].at <= t) m.queueInputs(me.slot, [h.shift().input]);
+    m.step();
+    if (t % 2 === 0) { const s = m.snapshot([]); pg.push({ at: t + late, snap: own(), ack: me.lastSeq, priv: m.privateState(me.slot), sc: s.sc, bp: s.bp, tick: s.tick, ex: m.scenario.barrels.list.map((b: any) => ({ i: b.i, pos: { ...b.pos }, rot: { ...b.rot }, moved: b.moved })) }); }
+    while (pg.length && pg[0].at <= t) {
+      const s = pg.shift(); sc.apply(s.sc); if (how !== 'nobp') sc.applyBarrels(s.bp, s.tick); if (how === 'exact') { for (const b of s.ex) if (b.moved) sc.bodies.setPose(b.i, b.pos, b.rot); sc.bodies.commit(); }
+      const c = l.corrections;
+      l.reconcile(s.snap, s.ack, s.priv);
+      if (l.corrections > c) { const d = l.lastCorrection; worst = Math.max(worst, d); sum += d; n++; if (d > 0.2) appendFileSync(OUT, `    k${k} late${late} t${t} ${d.toFixed(2)} page ${JSON.stringify(l.state.pos)} host ${JSON.stringify(me.move.pos)} barrel ${JSON.stringify(m.scenario.barrels.list[k < 8 ? 0 : 1].pos)} tilt ${m.scenario.barrels.list[k < 8 ? 0 : 1].rot.w.toFixed(2)}\n`); }
+    }
+  }
+  const br = m.scenario.barrels.get([...m.scenario.barrels['byIndex']?.keys?.() ?? []][k < 8 ? 0 : 1] ?? -1) ?? m.scenario.barrels.list[k < 8 ? 0 : 1];
+  moved = br ? Math.hypot(br.pos.x - b[0]!, br.pos.z - b[2]!) : -1;
+  const went = Math.hypot(me.move.pos.x - at.x, me.move.pos.z - at.z);
+  const c = l.corrections - c0; m.destroy(); w.free();
+  return { c, worst: +worst.toFixed(3), mean: n ? +(sum / n).toFixed(3) : 0, moved: +moved.toFixed(2), went: +went.toFixed(2) };
+}
+it('x', async () => {
+  await Promise.all([initPhysics(), initNavigation()]);
+  for (const [late, how] of [[4, 'exact'], [0, 'exact']] as const) {
+    const rs = Array.from({ length: 16 }, (_, k) => walk(k, late, how));
+    appendFileSync(OUT, `late ${late} ${how}: total ${rs.reduce((a, r) => a + r.c, 0)} walks ${rs.filter((r) => r.c).length}/16 worst ${Math.max(...rs.map((r) => r.worst))}\n  ` + rs.map((r) => `${r.c}|${r.mean}|${r.moved}|${r.went}`).join('  ') + '\n');
+  }
+}, 600000);

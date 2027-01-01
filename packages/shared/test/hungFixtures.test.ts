@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANG_REACH, buildMapGeometry, ceilingOver, fixtureGap, hungPropLift, newMapDocument, type MapDocument, type MapEntity } from '../src/index.ts';
+import { HANGING_PROPS, HANG_REACH, KIT_ALIASES, buildMapGeometry, ceilingOver, fixtureGap, hungPropLift, newMapDocument, type MapDocument, type MapEntity } from '../src/index.ts';
 
 /** A room's ceiling: one block slab whose underside is at `bottom`, turned a little like a hall stretched onto a real footprint. */
 function underSlab(bottom: number, ...entities: MapEntity[]): MapDocument {
@@ -22,7 +22,7 @@ describe('hung fixtures', () => {
   });
 
   it("a ceiling panel placed under a ceiling is drawn against it; a bulb's cord and a chandelier's chain reach it", () => {
-    // St. John's: every ceiling panel sat 0.55 m under its ceiling (a panel 6.5 cm thick floating half a metre down).
+    // St. Jasper's: every ceiling panel sat 0.55 m under its ceiling (a panel 6.5 cm thick floating half a metre down).
     const doc = underSlab(3.22, light(2.67, 'ceiling'), light(2.8, 'strip'), light(2.2, 'bulb'), light(2.9, 'chandelier'), light(2.67, 'wall'), light(2.67, 'candle'));
     const boxes = buildMapGeometry(doc);
     const gap = (fixture: string) => fixtureGap(boxes, doc.entities.find((e) => e.id === `light_${fixture}`) as Extract<MapEntity, { kind: 'light' }>);
@@ -45,7 +45,7 @@ describe('hung fixtures', () => {
   });
 
   it('a chandelier prop is drawn with its top against the ceiling over it; other props stay put', () => {
-    // St. John's chapel: chandeliers (1 m tall) at 7.15 under a roof slab at 9.15 hung a metre short of it.
+    // St. Jasper's chapel: chandeliers (1 m tall) at 7.15 under a roof slab at 9.15 hung a metre short of it.
     const doc = underSlab(9.15, chandelier(7.15), chandelier(7.15, 1, 9), { id: 'prop_desk', kind: 'prop', model: 'prop.desk', position: [0, 7.15, -1], yaw: 0, scale: 1, solid: false, tint: null } as MapEntity);
     const boxes = buildMapGeometry(doc);
     const lift = (id: string) => hungPropLift(boxes, doc.entities.find((e) => e.id === id) as Extract<MapEntity, { kind: 'prop' }>);
@@ -55,5 +55,12 @@ describe('hung fixtures', () => {
     // Scaled down, its top is lower, so it rises further.
     const small = underSlab(4.04, chandelier(2.5, 0.8));
     expect(hungPropLift(buildMapGeometry(small), small.entities[1] as Extract<MapEntity, { kind: 'prop' }>)).toBeCloseTo(4.04 - 2.5 - 0.8, 3);
+  });
+
+  it('one of ours that takes a hanging piece\'s place hangs too', () => {
+    // (The big swap, 2026-12-29: ours would have hung where the map put the old one, up to a metre and a half under the ceiling.)
+    const taken = KIT_ALIASES.filter((a) => HANGING_PROPS.has(a.from));
+    expect(HANGING_PROPS.has('kit.house.chandelier_glass')).toBe(true);
+    expect(taken.filter((a) => !HANGING_PROPS.has(a.model))).toEqual([]);
   });
 });

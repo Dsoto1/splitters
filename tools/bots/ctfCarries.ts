@@ -63,7 +63,7 @@ async function run(): Promise<void> {
       const setup = normalizeSetup({ map: id, mode: 'core.ctf', bots: 11, scoreAuto: true, timeAuto: true }, playableModes(map))!;
       const { rules, fill } = rulesFromSetup(setup, map);
       const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
-      const dealer = new ProfileDealer();
+      const dealer = new ProfileDealer(seed);
       for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
       const mode = (match as Any).mode;
       const flags = mode.flags as Any[];

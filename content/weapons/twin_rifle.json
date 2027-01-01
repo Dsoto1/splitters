@@ -25,7 +25,6 @@
   "view": {
     "model": "guns/scoped_tactical.glb",
     "held": { "medium": "guns/scoped_tactical.medium.glb", "high": "guns/scoped_tactical.high.glb" },
-    "fallback": "weapons/burst_rifle.glb",
     "viewOffset": [0.2, -0.2, 0.52],
     "tracer": "#ffd36b",
     "hold": { "style": "long", "grip": [0, -0.04, -0.175], "support": [0, 0.02, 0.17], "shoulder": [0, 0.03, -0.38] },

@@ -104,6 +104,9 @@ function buildCanopy(scene: Scene, name: string, kind: number, scheme: number): 
     const hang = new TransformNode(`${name}_rig`, scene);
     hang.parent = root;
     hang.position.set(0, HARNESS.up, -HARNESS.back);
+    // (Its breath, a hundredth wider than high, is no matter for the light, but gave the cloth a shader of its own, built
+    // at the first jump.)
+    hang.ignoreNonUniformScaling = true;
     const shape = parachuteShape();
     const fabric = new Mesh(`${name}_dome`, scene);
     parachuteFabric(scheme).applyToMesh(fabric);

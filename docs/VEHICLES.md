@@ -198,7 +198,7 @@ through the wind-up and a ball of its colour grows over the gun where the arc st
 the warning sound (`trap.warn`) plays as a wind-up starts; each hit is an `arc` event with the mount's index
 (`m`), drawn in its colour and heard as a crackle a few times a second. Bots treat it as the Sentry Gun: a target
 they shoot back at (`hostileSentries`). Unit tests: `packages/shared/test/arcSentry.test.ts`; e2e: the vehicles
-flow's `arcTurretChecks`. Not placed on any official map (the owner decides where).
+flow's `arcTurretChecks` (`vehiclekinds` since 2026-12-26). Not placed on any official map (the owner decides where).
 
 ## In-house cockpits
 
@@ -254,22 +254,38 @@ spring and damper per wheel push on a sprung body above the chassis. The four
 pushes set the body's **height, pitch and roll**: it bounces over bumps, leans
 out of turns, squats under power and dives under the brakes, keeps the spin it
 leaves a ramp with and drops its nose a little in the air (the tumble), and
-lands on its springs with a bounce (hard landings hit the bump stops). Wheels
-off the ground (over a crest, two on a kerb) grip less. The chassis itself
-moves as before (the vehicle probe, its collision box level), so hit boxes,
-seats and shots are unchanged; the sprung body is what everyone sees, sent in
-snapshots as `ms` (MULTIPLAYER_PROTOCOL.md §17).
+lands on its springs with one short rebound. Wheels off the ground (over a
+crest, two on a kerb) grip less. The chassis itself moves as before (the
+vehicle probe), so steering, speed, braking and the slopes it climbs are too.
+The sprung body is what everyone sees, sent in snapshots as `ms`
+(MULTIPLAYER_PROTOCOL.md §17).
+
+**Kerbs and landings (BUGGY-RIDE, 2026-12-31).** The probe goes up a kerb in a
+tick or two and stops dead when it lands; the body doesn't go with it. It has a
+height and a speed of its own in the world, and only its springs move it: what
+the feet rise beyond the ground's steady climb comes off `h` in the same tick.
+The springs are progressive (`rise`: at the bump stop they push 1 + that many
+times as hard as straight ones), a tyre rolls onto an edge over a few ticks
+(TYRE_ROLL), one wheel pushes with at most WHEEL_PUSH, and the way back up is
+damped harder than the way down (REBOUND). For half a second after a kerb the
+body can stand 30 cm or more from where the feet are, so **seats** (nose, lean and
+height) **and hull** (height) go with it in the match, and riders are hit, and
+shoot, from where they are seen. The page eases the body's height as one number
+(`ClientMount.rideY`) and hangs the driver's, riders' and chase cameras on it;
+aim is untouched by nose and lean.
 
 Both are also **loose at speed** (`drift`: the share of tyre grip lost at top
 speed, rising with the square of speed), so a hard turn flat out powerslides,
 and the handbrake (Space) still breaks grip for a proper slide.
 
-| Vehicle | Springs (freq, damping) | Travel / bump stop | Squat · lean (rad per m/s²) | Air tumble | Landing | Drift | Steering lock |
-|---|---|---|---|---|---|---|---|
-| Troop Buggy | 1.5 Hz, 0.32 (soft, bouncy) | 0.20 / 0.16 m | 0.004 · 0.0045 | 1.4 rad/s² | 0.5 | 0.55 | 0.5 rad |
-| Gun Buggy | 1.8 Hz, 0.38 (a pickup: firmer) | 0.16 / 0.13 m | 0.0028 · 0.0038 | 1.2 rad/s² | 0.45 | 0.4 | 0.45 rad |
-| Troop Truck (six wheels) | 1.9 Hz, 0.45 (a truck: stiff) | 0.14 / 0.11 m | 0.002 · 0.0025 | 0.8 rad/s² | 0.4 | 0.15 | 0.4 rad |
-| Armored Rover | 1.9 Hz, 0.45 (the truck's) | 0.14 / 0.11 m | 0.002 · 0.0025 | 0.8 rad/s² | 0.4 | none | 0.4 rad |
+| Vehicle | Springs (freq, damping) | Travel / bump stop | Squat · lean (rad per m/s²) | Air tumble | Drift | Steering lock |
+|---|---|---|---|---|---|---|
+| Gun Buggy | 1.5 Hz, 0.5 | 0.32 / 0.26 m | 0.0028 · 0.0038 | 1.2 rad/s² | 0.4 | 0.45 rad |
+| Supply Buggy | 1.5 Hz, 0.5 | 0.32 / 0.24 m | 0.004 · 0.0045 | 1.4 rad/s² | 0.55 | 0.5 rad |
+| Armored Rover | 1.5 Hz, 0.65 (heavier: calmer) | 0.3 / 0.26 m | 0.002 · 0.0025 | 0.8 rad/s² | none | 0.4 rad |
+| Troop Truck (six wheels) | 1.7 Hz, 0.75 | 0.3 / 0.26 m | 0.002 · 0.0025 | 0.8 rad/s² | 0.15 | 0.4 rad |
+
+All with `rise` 3. The rays go down where the wheels are drawn. The Troop Buggy's own numbers are its real body's.
 
 The armored rover got its springs on 2026-11-12, so its tires steer and ride them; its speeds, turn, grip and mass
 are as before, and on level ground it drives the same tick for tick (`packages/shared/test/suspension.test.ts`).
@@ -277,9 +293,8 @@ The tank stays heavy and planted, and the
 hovercraft and flyers are unchanged: their bodies are drawn settling to the
 ground as before (`View.suspend`, drawing only).
 
-In first person the cockpit eye follows the springs eased (COCKPIT_EYE_FOLLOW
-in vehicleCamera.ts: well under half of a landing's bounce, all of a steady
-lean), on top of the view's already damped tilt, so the bounce shows in the
+In first person the cockpit eye rides at the body's height and follows its nose
+and lean eased (COCKPIT_EYE_FOLLOW in vehicleCamera.ts), on top of the view's already damped tilt, so the bounce shows in the
 dash and the frame, not in your stomach.
 
 **Cost.** Four rays per vehicle per tick, only while it moves: a parked vehicle

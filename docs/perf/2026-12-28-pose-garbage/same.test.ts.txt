@@ -1,0 +1,49 @@
+import { it, vi, beforeAll, afterAll } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { CORE_WEAPONS } from '@tiletrigger/shared';
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
+  const real = (await orig()) as typeof import('@babylonjs/core/Loading/sceneLoader');
+  return { ...real, LoadAssetContainerAsync: (src: string, scene: Scene, opts: object) => real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + src.replace(/\?.*$/, '').replace(/^\//, ''))), scene, opts) };
+});
+let engine: NullEngine, scene: Scene, lib: any, CharacterAnimator: any;
+beforeAll(async () => {
+  vi.spyOn(BaseTexture.prototype, 'getSize').mockImplementation(function (this: BaseTexture) { return /skin_/.test(this.name) ? { width: 1024, height: 1024 } : /hair_/.test(this.name) ? { width: 512, height: 512 } : { width: 256, height: 256 }; } as any);
+  vi.spyOn(BaseTexture.prototype, 'readPixels').mockImplementation(function (this: BaseTexture) { const { width, height } = this.getSize(); return Promise.resolve(new Uint8Array(width * height * 4)); } as any);
+  const m: any = await import('../src/game/characterAnimator.ts'); CharacterAnimator = m.CharacterAnimator; m.patchAnimatables();
+  const { CharacterLibrary } = await import('../src/content/characters.ts');
+  engine = new NullEngine(); scene = new Scene(engine); scene.useConstantAnimationDeltaTime = true;
+  new FreeCamera('cam', new Vector3(0, 1.5, -20), scene).setTarget(new Vector3(0, 1, 0)); lib = new CharacterLibrary(scene, { atlas: true });
+}, 120000);
+afterAll(() => vi.restoreAllMocks());
+it('same', async () => {
+  const styles = new Map<string, string>();
+  for (const [id, w] of Object.entries(CORE_WEAPONS as any) as any) { const h = w.view?.hold; if (h && !styles.has(`${h.style}${h.support ? 's' : ''}${h.pair ? 'p' : ''}`)) styles.set(`${h.style}${h.support ? 's' : ''}${h.pair ? 'p' : ''}`, id); }
+  const parts: Float32Array[] = []; const names: string[] = [];
+  const cases: [string, string, string][] = [];
+  for (const [st, id] of styles) for (const look of ['core.dale', 'core.dapper']) cases.push([look, id, st]);
+  for (const [look, weapon, st] of cases) for (const detail of ['full', 'cached', 'coarse']) {
+    const ch = await lib.create({ look }, 'g'); const anim = new CharacterAnimator(scene, ch);
+    const gun = new TransformNode('gun', scene); gun.rotationQuaternion = Quaternion.Identity(); anim.hold(gun, (CORE_WEAPONS as any)[weapon].view.hold);
+    let clock = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => clock); const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const joints = [...ch.joints.values()] as TransformNode[]; const N = 170; const out = new Float32Array(N * (joints.length + 1) * 16); let k = 0;
+    for (let i = 0; i < N; i++) {
+      clock += 1000 / 60; ch.root.position.set(Math.sin(i / 30) * 3, 0, i / 40); ch.root.rotation.y = i / 25;
+      const speed = [0, 3, 5.5][Math.floor(i / 40) % 3]!; const step = detail === 'full' ? { ms: 0, frames: 1, detail, smooth: false } : { ms: 50, frames: 1, detail, smooth: true };
+      if (anim.stepAt(clock, step, i, 0)) anim.update(1 / 60, { speed, moveAngle: Math.sin(i / 17), airborne: i % 90 > 80, alive: i < 160, pitch: Math.sin(i / 20) * 0.8, celebrate: false });
+      if (i % 13 === 0) anim.trigger('shoot'); if (i === 100) anim.trigger('reload'); if (i === 60) anim.trigger('melee');
+      scene.render(); for (const n of [...joints, gun]) { const m = n.computeWorldMatrix(true).asArray(); for (let q = 0; q < 16; q++) out[k++] = m[q]!; }
+    }
+    parts.push(out); names.push(`${look} ${weapon} ${st} ${detail} ${out.length}`); now.mockRestore(); rnd.mockRestore(); anim.dispose(); ch.dispose(); gun.dispose();
+  }
+  const all = Buffer.concat(parts.map((p) => Buffer.from(p.buffer))); const f = process.env.OUT!;
+  if (process.env.REF) { const ref = readFileSync(process.env.REF); const a = new Float32Array(all.buffer.slice(all.byteOffset, all.byteOffset + all.length)), b = new Float32Array(ref.buffer.slice(ref.byteOffset, ref.byteOffset + ref.length)); let o = 0; const res: string[] = [`${a.length} ${b.length}`]; parts.forEach((p, i) => { let worst = 0, n = 0; for (let j = 0; j < p.length; j++) { const d = Math.abs(a[o + j]! - b[o + j]!); if (d) n++; if (d > worst || Number.isNaN(d)) worst = d; } o += p.length; res.push(`${names[i]} changed ${n} worst ${worst}`); }); writeFileSync(f, res.join('\n') + '\n'); }
+  else { writeFileSync(f, all); writeFileSync(f + '.txt', names.join('\n') + '\n'); }
+}, 600000);

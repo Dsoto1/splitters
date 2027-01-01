@@ -27,6 +27,12 @@ export interface WeaponSetDef {
   weapons?: readonly string[] | 'all';
   /** The set's grenades ("all": every one); absent: as placed, and frags at spawn. */
   throwables?: readonly ThrowableKind[] | 'all';
+  /**
+   * One of `throwables` dealt once in every `every` deals (a life's grenade, a grenade pickup); the others share the rest evenly (dealRare).
+   * `fuseSeconds`: how long one lies in this set, in place of its own fuse; one that lifts (the Gravity Inverter) then takes
+   * a last look at all it would lift, and goes off if an enemy is there (Match.stepProjectiles).
+   */
+  rare?: { kind: ThrowableKind; every: number; fuseSeconds?: number };
 }
 
 /** The set a map or match plays when none is named. */

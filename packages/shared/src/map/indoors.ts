@@ -6,7 +6,7 @@ import type { MapDocument, PropEntity } from './schema.ts';
  * Props indoors: under a ceiling, a roof or the floor above, all over their footprint. The sun never reaches them
  * (the roof's own shadow covers them), so their shadow in the sun's shadow map is a draw for nothing: the client leaves
  * them out of the sun's shadow pass (propVisuals.ts, propBatches.ts). A dorm hall's furniture was 250 casters on St.
- * John's (docs/map-briefs/st_johns/PLAN_2026-11-12.md 4b).
+ * Jasper's (docs/map-briefs/st_johns/PLAN_2026-11-12.md 4b).
  *
  * "Covered" is read from the map's level geometry (tiles' floors, ceilings and roofs, walls, free blocks), not from
  * props: a shelf over a chair doesn't make the chair indoors. A point is covered when a level box's underside lies
@@ -39,7 +39,7 @@ export function indoorProps(doc: Pick<MapDocument, 'entities'>, boxes: readonly 
   const covered = coverIndex(doc, boxes);
   return (e) => {
     const def = getProp(e.model);
-    // Trees and plants (environment species) keep their shadows: a crown can reach through a roof (St. John's red
+    // Trees and plants (environment species) keep their shadows: a crown can reach through a roof (St. Jasper's red
     // church has a spruce standing in it).
     if (!def || e.model.startsWith('env.')) return false;
     const [x, y, z] = e.position;

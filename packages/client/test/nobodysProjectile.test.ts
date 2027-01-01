@@ -30,12 +30,14 @@ describe("a projectile's events with no shooter (s -1)", () => {
   it('control: your own disc knocking someone is your hit sound', () => {
     const { played, sfx } = heard();
     sfx.event({ e: 'knock', s: 0, t: 2 }, () => [], 0);
+    sfx.settle(0);
     expect(hitSounds(played).map((p) => p.id)).toEqual(['ui.hit']);
   });
 
   it('land, bounce, float, knock and explode with s -1 play their sounds, and no hit sound for the one playing here', () => {
     const { played, sfx } = heard();
     for (const ev of events(-1)) expect(() => sfx.event(ev, () => [], 0)).not.toThrow();
+    sfx.settle(0);
     expect(played.length).toBeGreaterThan(0);
     expect(hitSounds(played)).toEqual([]);
     // (Captions name the sound's maker: -1 is nobody on this page, never "yours".)
@@ -46,6 +48,7 @@ describe("a projectile's events with no shooter (s -1)", () => {
     const { played, sfx } = heard();
     sfx.event({ e: 'explode', s: -1, p: [0, 0, 5], r: 4, w: 'core.mine' }, () => [], 0);
     expect(() => sfx.event({ e: 'kill', killer: null, victim: 2, weapon: 'core.mine' } as GameEvent, () => [], 0)).not.toThrow();
+    sfx.settle(0);
     expect(hitSounds(played)).toEqual([]);
   });
 });

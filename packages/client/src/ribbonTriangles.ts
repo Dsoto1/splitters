@@ -33,19 +33,20 @@ export const FOLD_BEND = 0.01;
  */
 const NEAR = 1e-6;
 
-/** A new corner of a ribbon: its number among the corners, and its place in cells. */
+/** A new corner of a ribbon: its number among the corners, its place in cells, and how far (m) it lies over the ribbon's own height. */
 interface Corner {
   id: number;
   x: number;
   z: number;
+  up: number;
 }
 
 export function ribbonTriangles(road: RibbonRows, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null): RibbonTriangles {
-  const { rows, s, along, gaps } = road;
+  const { rows, s, along, gaps, col } = road;
   const cols = (rows[0]?.length ?? 3) / 3 - 1;
   const out: RibbonTriangles = { positions: [], uvs: [], indices: [] };
   const kept = (r: number) => !gaps?.has(r) && (!keep || keep((s[r]! + s[r + 1]!) / 2));
-  const folds = ground && rows.length > 1 ? new Folds(rows, cols, ground, kept) : null;
+  const folds = ground && rows.length > 1 ? new Folds(rows, cols, ground, kept, road.up) : null;
   for (let r = 0; r + 1 < rows.length; r++) {
     if (!kept(r)) continue;
     const base = out.positions.length / 3;
@@ -54,7 +55,7 @@ export function ribbonTriangles(road: RibbonRows, uv?: (col: number, s: number) 
       for (let c = 0; c <= cols; c++) {
         out.positions.push(row[c * 3]!, row[c * 3 + 1]!, row[c * 3 + 2]!);
         const far = along?.[at]![c] ?? s[at]!;
-        const [u, v] = uv ? uv(c, far) : [c / cols, far / 4];
+        const [u, v] = uv ? uv(col?.[at]![c] ?? c, far) : [c / cols, far / 4];
         out.uvs.push(u, v);
       }
     }
@@ -98,6 +99,8 @@ class Folds {
     private readonly cols: number,
     private readonly ground: RibbonGround,
     kept: (r: number) => boolean,
+    /** How far each row lies over the ribbon's own height. */
+    private readonly ups?: readonly number[],
   ) {
     const { terrain, lift } = ground;
     const w = (this.wide = cols + 1);
@@ -113,7 +116,7 @@ class Folds {
       const h = terrainHeightAt(terrain, row[i]!, row[i + 2]!);
       this.x[p] = (row[i]! - terrain.origin[0]) / terrain.spacing;
       this.z[p] = (row[i + 2]! - terrain.origin[1]) / terrain.spacing;
-      this.on[p] = h !== null && Math.abs(h + lift - row[i + 1]!) < 1e-6 ? 1 : 0;
+      this.on[p] = h !== null && Math.abs(h + lift + this.up(p) - row[i + 1]!) < 1e-6 ? 1 : 0;
     }
     const first = rows[0]!;
     this.ring = rows.length > 2 && rows[rows.length - 1]!.every((v, i) => v === first[i]);
@@ -219,6 +222,10 @@ class Folds {
     return at.length;
   }
 
+  private up(p: number): number {
+    return this.ups?.[(p / this.wide) | 0] ?? 0;
+  }
+
   private y(p: number): number {
     return this.rows[(p / this.wide) | 0]![(p % this.wide) * 3 + 1]!;
   }
@@ -236,7 +243,8 @@ class Folds {
     const { x, z } = this;
     const p = (e / 3) | 0;
     const q = this.far(e);
-    const [y0, y1] = [this.y(p), this.y(q)];
+    // (Over the ground, not over its own height there.)
+    const [y0, y1] = [this.y(p) - this.up(p), this.y(q) - this.up(q)];
     for (const t of this.at) if (Math.abs(this.height(x[p]! + (x[q]! - x[p]!) * t, z[p]! + (z[q]! - z[p]!) * t) - y0 - (y1 - y0) * t) > FOLD_BEND) return true;
     return false;
   }
@@ -248,12 +256,12 @@ class Folds {
     const [i0, i1] = [Math.ceil(Math.min(x[p]!, x[q]!, x[o]!)), Math.floor(Math.max(x[p]!, x[q]!, x[o]!))];
     const [j0, j1] = [Math.ceil(Math.min(z[p]!, z[q]!, z[o]!)), Math.floor(Math.max(z[p]!, z[q]!, z[o]!))];
     if (i0 > i1 || j0 > j1 || !this.area(t)) return false;
-    const corners = [p, q, o].map((id): Corner => ({ id, x: x[id]!, z: z[id]! }));
+    const corners = [p, q, o].map((id): Corner => ({ id, x: x[id]!, z: z[id]!, up: this.up(id) }));
     for (let i = i0; i <= i1; i++)
       for (let j = j0; j <= j1; j++) {
         const share = parts(corners, i, j);
         if (share.some((w) => w < 1e-6)) continue;
-        if (Math.abs(this.height(i, j) - share.reduce((y, w, k) => y + w * this.y(corners[k]!.id), 0)) > FOLD_BEND) return true;
+        if (Math.abs(this.height(i, j) - share.reduce((y, w, k) => y + w * (this.y(corners[k]!.id) - corners[k]!.up), 0)) > FOLD_BEND) return true;
       }
     return false;
   }
@@ -279,7 +287,7 @@ class Folds {
     for (const t of [(first + c) * 2, (first + c) * 2 + 1]) {
       const corners = [0, 1, 2].map((k): Corner => {
         const p = this.corner(t, k);
-        return { id: base + p - first, x: this.x[p]!, z: this.z[p]! };
+        return { id: base + p - first, x: this.x[p]!, z: this.z[p]!, up: this.up(p) };
       });
       // The new corners on each edge, as this triangle goes round.
       const on = corners.map((from, k) => {
@@ -312,9 +320,10 @@ class Folds {
   /** A new corner of the ribbon on the ground at a place given in cells, its texture place mixed from others' (`share` of each). */
   private point(out: RibbonTriangles, x: number, z: number, of: readonly Corner[], share: readonly number[]): Corner {
     const { terrain } = this.ground;
-    out.positions.push(terrain.origin[0] + x * terrain.spacing, this.height(x, z), terrain.origin[1] + z * terrain.spacing);
+    const up = of.reduce((sum, c, i) => sum + c.up * share[i]!, 0);
+    out.positions.push(terrain.origin[0] + x * terrain.spacing, this.height(x, z) + up, terrain.origin[1] + z * terrain.spacing);
     for (const d of [0, 1]) out.uvs.push(of.reduce((sum, c, i) => sum + out.uvs[c.id * 2 + d]! * share[i]!, 0));
-    return { id: out.positions.length / 3 - 1, x, z };
+    return { id: out.positions.length / 3 - 1, x, z, up };
   }
 
   /** A triangle cut along every fold that crosses it: its outline (its corners, and the new ones `on` its edges), cut in two by each fold's line. */
@@ -364,7 +373,7 @@ const twice = (a: Corner, b: Corner, c: Corner): number => (b.x - a.x) * (c.z - 
 /** How much of each corner a place in a triangle is made of. */
 function parts(of: readonly Corner[], x: number, z: number): number[] {
   const [a, b, c] = of as [Corner, Corner, Corner];
-  const at = { id: 0, x, z };
+  const at = { id: 0, x, z, up: 0 };
   const all = twice(a, b, c);
   return [twice(at, b, c) / all, twice(a, at, c) / all, twice(a, b, at) / all];
 }

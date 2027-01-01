@@ -2,7 +2,7 @@
  * Doors that fit themselves (owner, 2026-11-18, "1a"; map format v52): a door placed in a wall, or given another look,
  * cuts that wall's opening to match it, whatever the wall is built with, and hangs in the middle of the wall's
  * thickness. On a tile's side, the side's edge style becomes the look's doorway (schema.ts doorwayOf: the Doorway for
- * square looks, the Arched doorway for the Arched door), on both cells' records where both are built; in a wall of free
+ * square looks, the Arched doorway for the Arched door, the Room doorway for a door of `room` size), on both cells' records where both are built; in a wall of free
  * blocks, each block the opening crosses gets the doorway in its `doorways` (map/blockDoorways.ts builds it). The
  * doorway is the wall's: removing the door leaves it, as the empty doorway that matched the door.
  */
@@ -13,8 +13,9 @@ import { WALL_THICKNESS } from '../map/edgeShapes.ts';
 import { buildOccupancy, cellKey, dynamicBlockIds, resolveEdge } from '../map/geometry.ts';
 import { setEdgeCommand } from './operations.ts';
 import { coreCatalog, type Side, type TileCatalog } from '../map/catalog.ts';
-import { doorwayOf, type DoorwayStyle, type MapDocument, type MapEntity } from '../map/schema.ts';
-import { DOOR } from '../sim/scenarioDefs.ts';
+import { doorwayOf, oneSize } from '../map/doorMakes.ts';
+import { type DoorwayStyle, type MapDocument, type MapEntity } from '../map/schema.ts';
+import { doorWidth } from '../sim/scenarioDefs.ts';
 
 type Door = Extract<MapEntity, { kind: 'door' }>;
 type Block = Extract<MapEntity, { kind: 'block' }>;
@@ -31,15 +32,40 @@ export interface DoorFit {
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** The door's width along its own x (the opening it needs either side of its middle). */
-const HALF_OPENING = DOOR.width / 2;
+/** How wide each doorway is, to tell which of a block's a new one takes the place of (two share the wall between them half and half). */
+const WIDTHS: Readonly<Record<string, number>> = { door_room: doorWidth({ size: 'room' }) };
+const widthOf = (style: string): number => WIDTHS[style] ?? doorWidth({});
 /** How far off a wall's plane a door may stand and still be in it. */
 const ON_WALL = 0.35;
 
 /** Fit `door` to the wall it stands in (see the module's note). A door in no wall comes back as it was, with no edits. */
 export function fitDoor(doc: MapDocument, door: Door, catalog: TileCatalog = coreCatalog): DoorFit {
-  const doorway = doorwayOf(door.style);
+  const doorway = doorwayOf(door.style, door.size, door.parts);
   return fitTileSide(doc, door, doorway, catalog) ?? fitBlocks(doc, door, doorway) ?? { door, commands: [], wall: null, doorway };
+}
+
+/**
+ * A door as it is put into a wall (MapMaker's door tool, Hang a door): one put into a Room doorway takes that doorway's
+ * size and, in free blocks, its middle. One with a size of its own, an Arched door, and any other wall: as it was. (Not
+ * where a door is changed: there its card says which size.)
+ */
+export function sizedToWall(doc: MapDocument, door: Door, catalog: TileCatalog = coreCatalog): Door {
+  if (door.size || oneSize(door.style)) return door;
+  const room: Door = { ...door, size: 'room' };
+  const side = fitTileSide(doc, room, 'door_room', catalog);
+  if (side) return side.commands.length ? door : room;
+  const dyn = dynamicBlockIds(doc);
+  for (const e of doc.entities) {
+    if (e.kind !== 'block' || dyn.has(e.id) || !e.doorways?.some((d) => d.style === 'door_room') || !blockTakesDoorways(e)) continue;
+    const at = inBlock(e, room);
+    const y = door.position[1] - e.position[1];
+    const into = at && e.doorways.find((d) => d.style === 'door_room' && Math.abs(d.at - at.u) < doorWidth(room) / 2 && Math.abs((d.y ?? 0) - y) < 0.3);
+    if (!at || !into) continue;
+    const { run } = blockAxes(e);
+    const by = into.at - at.u;
+    return { ...room, position: [round(door.position[0] + by * run[0]), door.position[1], round(door.position[2] + by * run[1])] };
+  }
+  return door;
 }
 
 /** The door on a cell side (a wall along x between north and south cells, or along z between east and west ones). */
@@ -109,7 +135,9 @@ function inBlock(b: Block, door: Door): { u: number; v: number } | null {
   const u = dx * run[0] + dz * run[1];
   const v = dx * across[0] + dz * across[1];
   if (Math.abs(v) > T / 2 + ON_WALL) return null;
-  if (u + HALF_OPENING <= -L / 2 + 1e-6 || u - HALF_OPENING >= L / 2 - 1e-6) return null;
+  // (The opening it needs either side of its middle.)
+  const half = doorWidth(door) / 2;
+  if (u + half <= -L / 2 + 1e-6 || u - half >= L / 2 - 1e-6) return null;
   // The block stands across the door's height (not a kerb under it, nor a beam over its top).
   const y0 = b.position[1];
   const y1 = y0 + b.size[1];
@@ -138,7 +166,7 @@ function fitBlocks(doc: MapDocument, door: Door, doorway: DoorwayStyle): DoorFit
     const at = round(u);
     const y = round(door.position[1] - b.position[1]);
     const want = { style: doorway, at, ...(y ? { y } : {}) };
-    const others = (b.doorways ?? []).filter((d) => Math.abs(d.at - at) >= DOOR.width - 1e-6);
+    const others = (b.doorways ?? []).filter((d) => Math.abs(d.at - at) >= Math.max(widthOf(d.style), widthOf(doorway)) - 1e-6);
     const same = b.doorways?.find((d) => Math.abs(d.at - at) < 1e-6 && d.style === doorway && (d.y ?? 0) === y);
     if (same && others.length === b.doorways!.length - 1) continue;
     before.push(b);
@@ -159,7 +187,7 @@ export function snapDoorToBlockWall(doc: MapDocument, x: number, y: number, z: n
   for (const b of doc.entities) {
     if (b.kind !== 'block' || dyn.has(b.id) || !blockTakesDoorways(b)) continue;
     const { length: L, thickness: T } = blockRun(b);
-    if (T > 2 || L < DOOR.width) continue;
+    if (T > 2 || L < (b.doorways?.some((d) => d.style === 'door_room') ? doorWidth({ size: 'room' }) : doorWidth({}))) continue;
     if (b.position[1] + b.size[1] < y + 1 || b.position[1] > y + 1.5) continue;
     const { run, across } = blockAxes(b);
     const dx = x - b.position[0];

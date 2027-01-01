@@ -24,6 +24,13 @@
     { "id": "fabric", "name": "Fabric (canvas, carpet, tents)", "ballistic": "drywall", "impact": { "decal": "hole", "debris": ["dust"], "sound": "soft" }, "footstep": "soft" },
     { "id": "plastic", "name": "Plastic", "ballistic": "drywall", "impact": { "decal": "hole", "debris": ["dust", "chips"], "sound": "hard" }, "footstep": "hard" },
     { "id": "armor", "name": "Armour plate (vaults, bulletproof glass)", "ballistic": "armor", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
+    { "id": "cast_iron", "name": "Cast iron (posts no round gets through, and none glances off)", "ballistic": "energy", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
+    { "id": "planks_as_sheet", "name": "Planks that stop a round as thin metal does", "ballistic": "thin_metal", "impact": { "decal": "hole", "debris": ["dust", "splinters"], "sound": "wood" }, "footstep": "wood" },
+    { "id": "planks_as_concrete", "name": "Planks that stop a round as concrete does", "ballistic": "concrete", "impact": { "decal": "hole", "debris": ["dust", "splinters"], "sound": "wood" }, "footstep": "wood" },
+    { "id": "metal_as_concrete", "name": "Metal that stops a round as concrete does", "ballistic": "concrete", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
+    { "id": "metal_as_wood", "name": "Metal that stops a round as wood does", "ballistic": "wood", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
+    { "id": "metal_as_thin_wood", "name": "Metal that stops a round as thin wood does", "ballistic": "thin_wood", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
+    { "id": "metal_as_glass", "name": "Metal that stops a round as glass does", "ballistic": "glass", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
     { "id": "energy", "name": "Energy (force fields)", "ballistic": "energy", "impact": { "decal": "none", "debris": ["sparks"], "sound": "none" } }
   ],
   "guess": {

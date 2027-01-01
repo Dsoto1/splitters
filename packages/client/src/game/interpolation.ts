@@ -49,10 +49,16 @@ interface Frame {
   spawned?: Set<number>;
 }
 
-/** The slots a snapshot's `spawn` events name (Interpolator.push's `spawned`), or undefined when there are none. */
+/**
+ * The slots a snapshot's `spawn` events name (Interpolator.push's `spawned`), or undefined when there are none; and
+ * those a Rewind Mine sent back (`rewind`): drawn at the new place at once, never sliding there, however near it is.
+ */
 export function spawnedIn(events: readonly GameEvent[] | undefined): number[] | undefined {
   let out: number[] | undefined;
-  if (events) for (const e of events) if (e.e === 'spawn') (out ??= []).push(e.s);
+  if (events) for (const e of events) {
+    if (e.e === 'spawn') (out ??= []).push(e.s);
+    else if (e.e === 'rewind') for (const [slot] of e.t) (out ??= []).push(slot);
+  }
   return out;
 }
 
@@ -232,18 +238,25 @@ export class Interpolator {
     // Big matches: players far away come in some snapshots only. Blend each between the frames that have them.
     // Those held back in b too: someone who has left since is drawn up to their last snapshot whether or not the
     // snapshot on screen had them in full (as in a small match, where every snapshot does).
-    const held = last.hold || b.hold ? [...new Set([...last.players.keys(), ...(last.hold ?? []), ...(b.hold ?? [])])].filter((slot) => !b.players.has(slot)) : [];
-    const pairs: [number, PlayerSnapshot | undefined, PlayerSnapshot, number][] = [];
-    for (const [slot, pb] of b.players) {
+    const held: number[] = [];
+    if (last.hold || b.hold) {
+      const add = (_: unknown, slot: number): void => {
+        if (!b.players.has(slot) && !held.includes(slot)) held.push(slot);
+      };
+      last.players.forEach(add);
+      last.hold?.forEach(add);
+      b.hold?.forEach(add);
+    }
+    b.players.forEach((pb, slot) => {
       // In b but held back from a (far away): blend between the frames that have them, like the rest held back.
       if (a !== b && a.hold?.has(slot)) held.push(slot);
       else {
         // A spawn in b with someone alive in a: a new occupant of the slot (or a round starting over). Never blended
         // from where the one before stood, however near. (A death and respawn is not blended either: the alive check.)
         const pa = a.players.get(slot);
-        pairs.push([slot, pa?.alive && a !== b && b.spawned?.has(slot) ? undefined : pa, pb, t]);
+        out.push(between(slot, pa?.alive && a !== b && b.spawned?.has(slot) ? undefined : pa, pb, t));
       }
-    }
+    });
     for (const slot of held) {
       let f0: Frame | undefined;
       let fa: Frame | undefined;
@@ -283,7 +296,7 @@ export class Interpolator {
       // them until it comes and then jumping them on.
       if (!fb && fa && f0) {
         const gap = fa.tick - f0.tick;
-        pairs.push([slot, f0.players.get(slot), fa.players.get(slot)!, gap > 0 ? Math.min(2, (renderTick - f0.tick) / gap) : 1]);
+        out.push(between(slot, f0.players.get(slot), fa.players.get(slot)!, gap > 0 ? Math.min(2, (renderTick - f0.tick) / gap) : 1));
         continue;
       }
       if (netProbe.on && !fb) netProbe.frozen++;
@@ -292,47 +305,60 @@ export class Interpolator {
       if (!pa || !pb) continue;
       if (cut && fb) {
         // The newcomer's pose is here: theirs alone (as a jump of over 6 m always was), however near the two stood.
-        pairs.push([slot, undefined, pb, 1]);
+        out.push(between(slot, undefined, pb, 1));
         continue;
       }
       const span = fa && fb ? fb.tick - fa.tick : 0;
-      pairs.push([slot, pa, pb, span > 0 ? Math.max(0, Math.min(1, (renderTick - fa!.tick) / span)) : 1]);
-    }
-    for (const [slot, pa, pb, t] of pairs) {
-      // Do not blend across a respawn or a portal (a jump no one could run between two snapshots).
-      const jumped = pa ? Math.hypot(pb.p[0] - pa.p[0], pb.p[1] - pa.p[1], pb.p[2] - pa.p[2]) > 6 : false;
-      const blend = pa && pa.alive === pb.alive && !jumped ? t : 1;
-      const from = blend === 1 || !pa ? pb : pa;
-      out.push({
-        slot,
-        x: from.p[0] + (pb.p[0] - from.p[0]) * blend,
-        y: from.p[1] + (pb.p[1] - from.p[1]) * blend,
-        z: from.p[2] + (pb.p[2] - from.p[2]) * blend,
-        yaw: from.yaw + angleDelta(from.yaw, pb.yaw) * blend,
-        pitch: from.pitch + (pb.pitch - from.pitch) * blend,
-        alive: pb.alive === 1,
-        grounded: pb.g === 1,
-        ...(pb.sn ? { stance: pb.sn } : {}),
-        ...(pb.sr ? { sprinting: true } : {}),
-        ...(pb.sd ? { sliding: true } : {}),
-        ...(pb.dg ? { dodge: pb.dg[0] === 2 ? 2 : 1, dodgeTicks: from.dg && from.dg[0] === pb.dg[0] && from.dg[1] <= pb.dg[1] ? from.dg[1] + (pb.dg[1] - from.dg[1]) * blend : pb.dg[1] * blend } : {}),
-        ...((from.ln ?? 0) || pb.ln ? { lean: (from.ln ?? 0) + ((pb.ln ?? 0) - (from.ln ?? 0)) * blend } : {}),
-        ...(pb.zm ? { scoped: true } : {}),
-        ...(pb.dw ? { pair: true } : {}),
-        ...(pb.oh ? { shield: weaponByCode(pb.oh) } : {}),
-        ...(pb.sb ? { shieldUp: true } : {}),
-        ...(pb.sw !== undefined ? { shieldLeft: pb.sw } : {}),
-        ...(pb.em ? { emote: true } : {}),
-        ...(pb.ch ? { chute: pb.ch } : {}),
-        ...(pb.zl ? { zip: pb.zl[0], zipSpeed: Math.abs(pb.zl[2]) } : {}),
-        ...(pb.wu ? { wind: pb.wu } : {}),
-        weapon: pb.w,
-        powerups: pb.pu,
-        hp: pb.hp,
-        status: pb.fx ?? 0,
-        state: pb.st,
-      });
+      out.push(between(slot, pa, pb, span > 0 ? Math.max(0, Math.min(1, (renderTick - fa!.tick) / span)) : 1));
     }
     return out;
   }
+}
+
+/**
+ * Someone between two of their snapshots (`pa`: none, or not to be blended from), at `t` (above 1: carried on past `pb`).
+ * Written field by field: it is asked for every player in every picture, and spreading a small object for each thing they
+ * may be doing made most of what this threw away (docs/perf/2026-12-28-stj-frames, "Garbage").
+ */
+function between(slot: number, pa: PlayerSnapshot | undefined, pb: PlayerSnapshot, t: number): RemotePose {
+  // Do not blend across a respawn or a portal (a jump no one could run between two snapshots).
+  const jumped = pa ? Math.hypot(pb.p[0] - pa.p[0], pb.p[1] - pa.p[1], pb.p[2] - pa.p[2]) > 6 : false;
+  const blend = pa && pa.alive === pb.alive && !jumped ? t : 1;
+  const from = blend === 1 || !pa ? pb : pa;
+  const o: RemotePose = {
+    slot,
+    x: from.p[0] + (pb.p[0] - from.p[0]) * blend,
+    y: from.p[1] + (pb.p[1] - from.p[1]) * blend,
+    z: from.p[2] + (pb.p[2] - from.p[2]) * blend,
+    yaw: from.yaw + angleDelta(from.yaw, pb.yaw) * blend,
+    pitch: from.pitch + (pb.pitch - from.pitch) * blend,
+    alive: pb.alive === 1,
+    grounded: pb.g === 1,
+    weapon: pb.w,
+    powerups: pb.pu,
+    hp: pb.hp,
+    status: pb.fx ?? 0,
+    state: pb.st,
+  };
+  if (pb.sn) o.stance = pb.sn;
+  if (pb.sr) o.sprinting = true;
+  if (pb.sd) o.sliding = true;
+  if (pb.dg) {
+    o.dodge = pb.dg[0] === 2 ? 2 : 1;
+    o.dodgeTicks = from.dg && from.dg[0] === pb.dg[0] && from.dg[1] <= pb.dg[1] ? from.dg[1] + (pb.dg[1] - from.dg[1]) * blend : pb.dg[1] * blend;
+  }
+  if ((from.ln ?? 0) || pb.ln) o.lean = (from.ln ?? 0) + ((pb.ln ?? 0) - (from.ln ?? 0)) * blend;
+  if (pb.zm) o.scoped = true;
+  if (pb.dw) o.pair = true;
+  if (pb.oh) o.shield = weaponByCode(pb.oh);
+  if (pb.sb) o.shieldUp = true;
+  if (pb.sw !== undefined) o.shieldLeft = pb.sw;
+  if (pb.em) o.emote = true;
+  if (pb.ch) o.chute = pb.ch;
+  if (pb.zl) {
+    o.zip = pb.zl[0];
+    o.zipSpeed = Math.abs(pb.zl[2]);
+  }
+  if (pb.wu) o.wind = pb.wu;
+  return o;
 }

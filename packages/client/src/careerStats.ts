@@ -1,8 +1,8 @@
-import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
+import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, openPicks, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
 import { myStoryProgress, sendStory, setStorySender, syncStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
-import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
+import { myOptics, onOpticsChange, PICKS_SENT, picksRuleChanged, picksToSend, replaceMyOptics, setPicksRule } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
 import { syncGuests } from './couchGuests.ts';
 import { cachedProfile, call, loadProfile, refreshProfile, saveProfile, setCachedCareer } from './profile.ts';
@@ -85,6 +85,7 @@ function hubCareer(sub: string, career: Career): void {
   // (Storage full: the copy from before stays; nothing of yours is lost with it, so the profile's note needn't say so.)
   const key = own(sub).known;
   if (!write(key, career)) notWritten.delete(key);
+  picksRuleChanged();
 }
 
 /**
@@ -441,9 +442,13 @@ export async function startFresh(): Promise<void> {
 export function recordMatch(played: MatchSummary, owner: string | null = matchOwner()): void {
   // A weapon still locked for you counts toward none of its lines until you unlock it (shared net/unlocks.ts trackedSummary).
   const m = unlocksActive() ? trackedSummary(played, myUnlockProgress()) : played;
-  if (!owner) return void write(CAREER_KEY, addMatch(localCareer(), m));
+  if (!owner) {
+    write(CAREER_KEY, addMatch(localCareer(), m));
+    return picksRuleChanged();
+  }
   write(own(owner).mirror, addMatch(mirrorFor(owner), m));
   appendPending(owner, m);
+  picksRuleChanged();
   // Sent while that account is signed in here (now, or at its next sign-in).
   void sendPending(owner);
 }
@@ -540,19 +545,40 @@ export async function syncCareer(): Promise<void> {
 /**
  * Optic picks on the account (owner, 2026-11-22, "3a"): signed in, your account's picks are yours in this browser; an
  * account with none takes this browser's. Every change after that is saved on the account too (an older hub keeps
- * them in the browser only).
+ * them in the browser only). The account takes 64 (opticPrefs.ts PICKS_SENT); what it has no room for is kept here for
+ * that account and laid under its list at the next sign-in.
  */
 export function syncOptics(): void {
   const who = currentAccount();
   const p = who ? cachedProfile() : null;
   if (!p) return;
-  if (Object.keys(p.optics).length) replaceMyOptics(p.optics, true);
-  else if (Object.keys(myOptics()).length) void saveProfile({ optics: myOptics() }).catch(() => undefined);
+  if (Object.keys(p.optics).length) {
+    const rest = read(PICKS_REST_KEY);
+    // (No record yet: a browser from before. A list longer than 64 there is one the account kept refusing: none of it goes.)
+    const mine = rest === null ? (Object.keys(myOptics()).length > PICKS_SENT ? myOptics() : {}) : (restOf(rest)[who!.sub] ?? {});
+    replaceMyOptics({ ...mine, ...p.optics }, true);
+    if (rest === null) keepRest(who!.sub, myOptics());
+  } else if (Object.keys(myOptics()).length) saveOptics(who!.sub, myOptics());
   stopOpticSave ??= onOpticsChange((op) => {
-    if (currentAccount()) void saveProfile({ optics: { ...op } }).catch(() => undefined);
+    const sub = currentAccount()?.sub;
+    if (sub) saveOptics(sub, op);
   });
 }
 let stopOpticSave: (() => void) | null = null;
+
+/** The picks each account has no room for, by account: { <account>: { <pick>: <kind> } }. */
+const PICKS_REST_KEY = 'tiletrigger.optics.rest';
+const restOf = (v: unknown): Record<string, Record<string, string>> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, Record<string, string>>) : {});
+function keepRest(sub: string, op: Readonly<Record<string, string>>): void {
+  const sent = picksToSend(op);
+  const rest = Object.fromEntries(Object.entries(op).filter(([k]) => !(k in sent)));
+  const { [sub]: _, ...others } = restOf(read(PICKS_REST_KEY));
+  write(PICKS_REST_KEY, Object.keys(rest).length ? { ...others, [sub]: rest } : others);
+}
+function saveOptics(sub: string, op: Readonly<Record<string, string>>): void {
+  keepRest(sub, op);
+  void saveProfile({ optics: picksToSend(op) }).catch(() => undefined);
+}
 
 /**
  * Key bindings on the account (owner, 2026-11-23: "saved with the profile"), as optic picks are: signed in, your
@@ -666,6 +692,9 @@ export function unlocksActive(): boolean {
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('unlocks') === '1') return true;
   return !testMode() && !(typeof navigator !== 'undefined' && navigator.webdriver);
 }
+
+// Which gun items of your picks list are used: those your career has opened (shared net/gunItems.ts).
+setPicksRule((op) => (unlocksActive() ? openPicks(op, { career: myCareer().career }) : op));
 
 /** What still locks this for you (only what you pick: never what a host, a map or a bot uses), or null. */
 export function myLock(kind: UnlockKind, id: string): Unlock | null {

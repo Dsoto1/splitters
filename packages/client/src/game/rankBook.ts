@@ -56,13 +56,13 @@ export class RankBook {
    * The scoreboard changed: everyone's points again. `leader(slot)`: 'team', 'squad' or null. Returns the slots that
    * ranked up from points just now (not someone first seen, not a leader's floor).
    */
-  update(roster: ReadonlyMap<number, RosterEntry>, scores: readonly ScoreEntry[], me: number, leader: (slot: number) => 'team' | 'squad' | null): number[] {
+  update(roster: ReadonlyMap<number, RosterEntry>, scores: readonly ScoreEntry[], me: number, leader: (slot: number) => 'team' | 'squad' | null, stood = false): number[] {
     const up: number[] = [];
     for (const s of scores) {
       const p = roster.get(s.s);
       if (!p || p.sp) continue;
       const key = s.s === me ? 'me' : rankKey(p);
-      const match = matchRankPoints(s);
+      const match = matchRankPoints(s, stood);
       let e = this.bySlot.get(s.s);
       // Someone new in this slot, or a new match (their points started again): from what they carry.
       if (!e || e.key !== key || match < e.match) {

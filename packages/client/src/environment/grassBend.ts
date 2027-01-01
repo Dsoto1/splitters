@@ -59,6 +59,17 @@ export class BendField {
   ox = 0;
   oz = 0;
   private waves: Wave[] = [];
+  /**
+   * The columns of each row that hold a bend (lo > hi: none); everything outside them is 0. Stepping, moving and writing
+   * out go through these alone: the whole field is 102,400 numbers on High, worked through twice a frame while anyone
+   * near you walked on grass (docs/perf/2026-12-28-grass-rows).
+   */
+  private readonly lo: Int16Array;
+  private readonly hi: Int16Array;
+  /** The same for the bytes last written out, and whose bytes they are. */
+  private readonly outLo: Int16Array;
+  private readonly outHi: Int16Array;
+  private written: Uint8Array | null = null;
   /** The largest bend anywhere (decays with them): 0 means the field is flat and needs no upload. */
   private most = 0;
   /** Changed since the last `encode`. */
@@ -69,6 +80,23 @@ export class BendField {
     readonly cell: number,
   ) {
     this.data = new Float32Array(size * size * 4);
+    this.lo = new Int16Array(size).fill(size);
+    this.hi = new Int16Array(size).fill(-1);
+    this.outLo = new Int16Array(size).fill(size);
+    this.outHi = new Int16Array(size).fill(-1);
+  }
+
+  /** Row `j`'s columns from `a` to `b` back to no bend. */
+  private wipe(j: number, a: number, b: number): void {
+    if (a <= b) this.data.fill(0, (j * this.size + a) * 4, (j * this.size + b + 1) * 4);
+  }
+
+  private wipeAll(): void {
+    for (let j = 0; j < this.size; j++) {
+      this.wipe(j, this.lo[j]!, this.hi[j]!);
+      this.lo[j] = this.size;
+      this.hi[j] = -1;
+    }
   }
 
   /** Whether anything is bent (or a blast's ring is still rolling out). */
@@ -96,27 +124,34 @@ export class BendField {
     const n = this.size;
     const d = this.data;
     if (Math.abs(dx) >= n || Math.abs(dz) >= n) {
-      d.fill(0);
+      this.wipeAll();
       this.most = 0;
       return;
     }
     // Row j of the new field is row j + dz of the old (texel i: i + dx); walk so nothing is read after it is written.
-    const rows = dz >= 0 ? range(0, n) : range(n - 1, -1);
-    for (const j of rows) {
+    const { lo, hi } = this;
+    for (let k = 0; k < n; k++) {
+      const j = dz >= 0 ? k : n - 1 - k;
       const sj = j + dz;
-      const row = j * n * 4;
-      if (sj < 0 || sj >= n) {
-        d.fill(0, row, row + n * 4);
-        continue;
+      const was = lo[j]!;
+      const wasTo = hi[j]!;
+      let a = n;
+      let b = -1;
+      if (sj >= 0 && sj < n && lo[sj]! <= hi[sj]!) {
+        a = Math.max(0, lo[sj]! - dx);
+        b = Math.min(n - 1, hi[sj]! - dx);
+        if (a <= b) d.copyWithin((j * n + a) * 4, (sj * n + a + dx) * 4, (sj * n + b + dx + 1) * 4);
       }
-      const src = sj * n * 4;
-      if (dx >= 0) {
-        d.copyWithin(row, src + dx * 4, src + n * 4);
-        d.fill(0, row + (n - dx) * 4, row + n * 4);
+      if (a > b) {
+        a = n;
+        b = -1;
+        this.wipe(j, was, wasTo);
       } else {
-        d.copyWithin(row - dx * 4, src, src + (n + dx) * 4);
-        d.fill(0, row, row - dx * 4);
+        this.wipe(j, was, Math.min(wasTo, a - 1));
+        this.wipe(j, Math.max(was, b + 1), wasTo);
       }
+      lo[j] = a;
+      hi[j] = b;
     }
   }
 
@@ -146,26 +181,42 @@ export class BendField {
       this.stamp(w.x, w.z, front, 2, (d) => (d < from - 1e-6 ? -1 : w.strength * (1 - smoothstep(0, w.reach, d))));
       w.done = front;
     }
-    this.waves = this.waves.filter((w) => w.done < w.reach + 1.5);
+    if (this.waves.length) this.waves = this.waves.filter((w) => w.done < w.reach + 1.5);
     if (!this.most) return;
     const kt = Math.exp(-dt / BEND.springBack);
     const kb = Math.exp(-dt * BEND.blastEase);
     const d = this.data;
+    const n = this.size;
     let most = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      const tx = (d[i] = d[i]! * kt);
-      const tz = (d[i + 1] = d[i + 1]! * kt);
-      const bx = (d[i + 2] = d[i + 2]! * kb);
-      const bz = (d[i + 3] = d[i + 3]! * kb);
-      const m = Math.max(Math.abs(tx), Math.abs(tz), Math.abs(bx), Math.abs(bz));
-      if (m > most) most = m;
+    for (let j = 0; j < n; j++) {
+      const from = this.lo[j]!;
+      const to = this.hi[j]!;
+      if (from > to) continue;
+      // The columns that still hold a bend anyone can see: what falls below `gone` at a row's ends is let go (it reads
+      // as none in the texture's steps already).
+      let first = n;
+      let last = -1;
+      for (let i = from, k = (j * n + from) * 4; i <= to; i++, k += 4) {
+        const tx = (d[k] = d[k]! * kt);
+        const tz = (d[k + 1] = d[k + 1]! * kt);
+        const bx = (d[k + 2] = d[k + 2]! * kb);
+        const bz = (d[k + 3] = d[k + 3]! * kb);
+        const m = Math.max(Math.abs(tx), Math.abs(tz), Math.abs(bx), Math.abs(bz));
+        if (m < BEND.gone) continue;
+        if (first === n) first = i;
+        last = i;
+        if (m > most) most = m;
+      }
+      if (last < 0) this.wipe(j, from, to);
+      else {
+        this.wipe(j, from, first - 1);
+        this.wipe(j, last + 1, to);
+      }
+      this.lo[j] = first;
+      this.hi[j] = last;
     }
     this.dirty = true;
-    if (most < BEND.gone) {
-      // Flat again: cleared once, then nothing to step or upload until the next spot.
-      d.fill(0);
-      most = 0;
-    }
+    // (0 once it is flat again: then nothing to step or upload until the next spot.)
     this.most = most;
   }
 
@@ -182,7 +233,20 @@ export class BendField {
   /** The field as texture bytes (RGBA, 128 + 127 × each, so 128 is exactly none). */
   encode(out: Uint8Array): void {
     const d = this.data;
-    for (let i = 0; i < d.length; i++) out[i] = Math.round(128 + 127 * Math.max(-1, Math.min(1, d[i]!)));
+    const n = this.size;
+    if (this.written !== out) {
+      out.fill(128);
+      this.outLo.fill(n);
+      this.outHi.fill(-1);
+      this.written = out;
+    }
+    for (let j = 0; j < n; j++) {
+      const a = Math.min(this.lo[j]!, this.outLo[j]!);
+      const b = Math.max(this.hi[j]!, this.outHi[j]!);
+      for (let k = (j * n + a) * 4, end = (j * n + b + 1) * 4; k < end; k++) out[k] = Math.round(128 + 127 * Math.max(-1, Math.min(1, d[k]!)));
+      this.outLo[j] = this.lo[j]!;
+      this.outHi[j] = this.hi[j]!;
+    }
     this.dirty = false;
   }
 
@@ -221,6 +285,8 @@ export class BendField {
         }
         d[k] = ux * a;
         d[k + 1] = uz * a;
+        if (i < this.lo[j]!) this.lo[j] = i;
+        if (i > this.hi[j]!) this.hi[j] = i;
         if (a > this.most) this.most = a;
         this.dirty = true;
       }
@@ -231,12 +297,6 @@ export class BendField {
 function smoothstep(a: number, b: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
-}
-
-function range(from: number, to: number): number[] {
-  const out: number[] = [];
-  for (let i = from; i !== to; i += from < to ? 1 : -1) out.push(i);
-  return out;
 }
 
 /** How wide a spot presses (m): a character standing, crouched or prone, and a wheel at least. */

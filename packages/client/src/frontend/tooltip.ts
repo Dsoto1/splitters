@@ -3,7 +3,9 @@
  * text in a floating card while hovered or focused. One card for the page, kept
  * on top of scrolling panels so it is never clipped. It stands beside what it is
  * about; over it where that asks for it (`data-tip-side="above"`: beside it lies
- * the screen's main button).
+ * the screen's main button). A finger gets none for what stands close beside others
+ * like it and does something at a tap (`data-tip-touch="none"`: the modes of a map):
+ * the card would stay over its neighbours.
  */
 let card: HTMLDivElement | null = null;
 
@@ -32,15 +34,17 @@ export function installTooltips(root: HTMLElement = document.body): void {
     card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   };
   const hide = () => card && (card.hidden = true);
-  // A finger has no hover: a tap on the (i) shows its card until the next tap anywhere.
+  // A finger has no hover: a tap on the (i) shows its card until the next tap anywhere. (Chrome gives what was tapped the focus too, a moment later.)
+  let finger = false;
+  const tapped = (target: EventTarget | null) => ((target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip]')?.dataset.tipTouch === 'none' ? hide() : show(target));
   root.addEventListener('pointerover', (e) => e.pointerType !== 'touch' && show(e.target));
   root.addEventListener('pointerout', (e) => e.pointerType !== 'touch' && !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-tip]') && hide());
   root.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;
-    if ((e.target as HTMLElement | null)?.closest?.('[data-tip]')) show(e.target);
-    else hide();
+    finger = e.pointerType === 'touch';
+    if (finger) tapped(e.target);
   });
-  root.addEventListener('focusin', (e) => show(e.target));
+  root.addEventListener('keydown', () => (finger = false), true);
+  root.addEventListener('focusin', (e) => (finger && document.documentElement.dataset.input !== 'pad' ? tapped(e.target) : show(e.target)));
   root.addEventListener('focusout', hide);
   window.addEventListener('scroll', hide, true);
 }

@@ -20,6 +20,9 @@ export function setWeaponIconSource(thumbs: ModelThumbnails): void {
     // The throwables' models too (the Weapon Manager's pictures of them; sound pass 2).
     models: async () => [...new Set([...Object.values((await loadWeaponTable()).CORE_WEAPONS).map((w) => w.view.model), ...THROWABLES.map((k) => throwableModel(k)).filter((m): m is string => !!m)])],
     render: (model: string) => thumbs.get(model, 'side'),
+    // The Armory's large ones (weaponPictures.ts): the models it lists, each drawn at three times the picture's size, for the tool to make it smaller cleanly.
+    listed: async () => [...new Set((await import('./armoryData.ts')).armorySections().flatMap((s) => s.weapons.map((d) => d.view.model)))],
+    large: (model: string) => thumbs.get(model, 'large', 3 * 384),
   };
 }
 
@@ -40,6 +43,15 @@ export function weaponIcon(weaponId: string, className = 'wicon'): HTMLImageElem
   }
   const model = table.CORE_WEAPONS[weaponId]?.view.model;
   return model ? modelIcon(model, className) : null;
+}
+
+/** The address of a weapon's side-on picture, its muzzle to the left (weaponModels.ts shows the model the same way round). */
+export async function weaponPicture(weaponId: string): Promise<string> {
+  const model = (await loadWeaponTable()).CORE_WEAPONS[weaponId]!.view.model;
+  const shipped = SHIPPED_WEAPON_ICONS[model];
+  if (shipped) return `${import.meta.env.BASE_URL}weapon-icons/${shipped}`;
+  if (!source) throw new Error(`no picture of ${model}`);
+  return source.get(model, 'side');
 }
 
 /** An <img> of a throwable's model (the Weapon Manager's pictures), or null when it is drawn in code. */

@@ -82,6 +82,7 @@ export const MAIN_MODES: readonly (readonly [GameMode, string])[] = [
   ['core.ctf', 'Capture the Flag'],
   ['core.koth', 'King of the Hill'],
   ['core.elim', 'Elimination'],
+  ['core.lastman', 'Last Man Standing'],
   ['core.breakthrough', 'Breakthrough'],
   ['core.coop', 'Co-op mission'],
   ['core.zombies', 'Zombies'],

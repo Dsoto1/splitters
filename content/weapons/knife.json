@@ -18,7 +18,6 @@
   "botRange": [0, 2],
   "view": {
     "model": "guns/combat_knife.glb",
-    "fallback": "weapons/knife.glb",
     "held": { "medium": "guns/combat_knife.medium.glb", "high": "guns/combat_knife.high.glb" },
     "viewOffset": [0.2, -0.2, 0.42],
     "tracer": "#ffffff",

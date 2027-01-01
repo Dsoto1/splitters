@@ -111,6 +111,49 @@ describe('a held gun back in a smoothed band', () => {
     ch.dispose();
   }, 120000);
 
+  it('a new gun shows in the hands on the next frame, however seldom the body is worked out, and the rate stays', async () => {
+    // It is hidden until the hands take it (hold), and they took it at the band's next turn: a fighter far off, or one
+    // of many in view, ran with empty hands for up to 12 frames after every change of weapon.
+    const BANDS: AnimStep[] = [
+      { ms: 1000 / 15, frames: 4, detail: 'coarse', smooth: true },
+      { ms: 100, frames: 6, detail: 'full', smooth: true },
+      { ms: 200, frames: 12, detail: 'coarse', smooth: true },
+    ];
+    for (const step of BANDS) {
+      const ch = await lib.create({ look: 'core.dapper' }, `new_gun_${step.frames}`);
+      const anim = new CharacterAnimator(scene, ch);
+      const guns = ['core.rifle', 'core.pistol', 'core.shotgun'].map((id) => ({ node: new TransformNode(id, scene), hold: CORE_WEAPONS[id]!.view.hold }));
+      let now = 1000;
+      let frame = 0;
+      const tick = (): boolean => {
+        now += 1000 / 60;
+        frame++;
+        const run = anim.stepAt(now, step, frame, 37);
+        if (run) anim.update(1 / 15, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0, celebrate: false });
+        scene.render();
+        return run;
+      };
+      anim.hold(guns[0]!.node, guns[0]!.hold);
+      for (let i = 0; i < 40; i++) tick();
+      // Changed at every place within the band's turn.
+      for (let wait = 1; wait <= step.frames; wait++) {
+        for (let i = 0; i < 2 * step.frames + wait; i++) tick();
+        const next = new TransformNode(`next_${wait}`, scene);
+        anim.hold(next, guns[wait % 3]!.hold);
+        expect(next.isEnabled(false)).toBe(false);
+        expect(tick(), `${step.frames} frames, ${wait} in`).toBe(true);
+        expect(next.isEnabled(false)).toBe(true);
+        // In the hands, not at the feet.
+        expect(next.position.y).toBeGreaterThan(0.7);
+      }
+      // The rate is the band's again.
+      let runs = 0;
+      for (let i = 0; i < 5 * step.frames; i++) if (tick()) runs++;
+      expect(runs).toBeLessThanOrEqual(6);
+      ch.dispose();
+    }
+  }, 120000);
+
   it("a shot between evaluations leaves the bones as the last evaluation left them", async () => {
     // A kept shot clip restarted (Babylon's goToFrame) wrote its first frame into the arms at once, past the animation
     // gate: the skin read from the bones before the next evaluation (coming into view, back into a smoothed band) drew

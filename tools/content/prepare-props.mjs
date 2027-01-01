@@ -487,6 +487,16 @@ function atlasProp(doc, p) {
   return applyAtlas(doc, p.pack, { skip: p.flame?.hide ?? [] });
 }
 
+/** The scene's bounds without the parts in materials `names` (`flame.unmeasured`: a flame over the rim is no part of a barrel's size). */
+function boundsWithout(doc, scene, names) {
+  const aside = [];
+  for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) if (names.includes(prim.getMaterial()?.getName())) aside.push([mesh, prim]);
+  for (const [mesh, prim] of aside) mesh.removePrimitive(prim);
+  const b = getBounds(scene);
+  for (const [mesh, prim] of aside) mesh.addPrimitive(prim);
+  return b;
+}
+
 /**
  * A single-file GLB (the Kenney kits and our own code-built pieces): centred on
  * its footprint, stood on y = 0 and scaled to the prop's `height`.
@@ -494,7 +504,7 @@ function atlasProp(doc, p) {
 async function normaliseGlb(src, p) {
   const doc = await io.read(src);
   const scene = doc.getRoot().listScenes()[0];
-  const b = getBounds(scene);
+  const b = p.flame?.unmeasured ? boundsWithout(doc, scene, p.flame.hide) : getBounds(scene);
   // `scale` instead of `height`: pieces modelled to size in code (the cabin kit) keep exactly their size.
   const s = p.height ? p.height / Math.max(1e-6, b.max[1] - b.min[1]) : (p.scale ?? 1);
   const cx = (b.min[0] + b.max[0]) / 2;
@@ -963,7 +973,8 @@ for (const p of manifest.props) {
  * map.lasting `flame.<fx>`): `at` is where the flame stands in the prop's own space as the game draws it (x
  * mirrored like the collision boxes; metres at scale 1), `size` its height in metres, `hide` the model's
  * materials (its own flame) that give way to it while it is drawn, `smoke` (optional) the size of a column of smoke
- * rising from it (a burning wreck: Smoke VFX's thin smoke, map.lasting `smoke.wreck`).
+ * rising from it (a burning wreck: Smoke VFX's thin smoke, map.lasting `smoke.wreck`). `unmeasured` (optional): the
+ * `hide` materials don't count for the prop's height, size and box (a flame that stands over a barrel's rim).
  */
 function propFlame(p) {
   const f = p.flame;
@@ -971,6 +982,7 @@ function propFlame(p) {
   if (!kinds.includes(f.fx)) throw new Error(`${p.id}: flame.fx must be one of ${kinds.join(', ')}`);
   if (!Array.isArray(f.at) || f.at.length !== 3 || !f.at.every(Number.isFinite)) throw new Error(`${p.id}: flame.at must be [x, y, z]`);
   if (!(f.size > 0)) throw new Error(`${p.id}: flame.size must be above 0`);
+  if (f.unmeasured && !f.hide?.length) throw new Error(`${p.id}: flame.unmeasured needs flame.hide`);
   if (f.smoke !== undefined && !(f.smoke > 0)) throw new Error(`${p.id}: flame.smoke must be above 0`);
   return { fx: f.fx, at: f.at.map(round), size: round(f.size), ...(f.hide?.length ? { hide: f.hide } : {}), ...(f.smoke ? { smoke: round(f.smoke) } : {}) };
 }

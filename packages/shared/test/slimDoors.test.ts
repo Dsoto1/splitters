@@ -222,7 +222,7 @@ describe('slim doorways', () => {
     expect(inside, `bots in the room: ${JSON.stringify(bots.map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]))}`).toBeGreaterThan(0);
   });
 
-  it("on St. John's, every open slim door (Smythe Hall, Scott Johnston / Hazelwood) is walked through from a spawn", { timeout: 240_000 }, () => {
+  it("on St. Jasper's, every open slim door (Aldergrove Hall, Harlan Pryce / Ravelstone) is walked through from a spawn", { timeout: 240_000 }, () => {
     const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('st_johns failed to load');
     const map = r.map;

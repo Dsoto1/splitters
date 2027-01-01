@@ -1,6 +1,10 @@
 import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
+import { plateInk } from './teamInk.ts';
 import { drawTeamSymbol } from './teamSymbols.ts';
+import { perfOn } from './perfSwitches.ts';
+import { onGroundFloor } from './planGround.ts';
 import { clearOf, spreadApart } from './sharedMap.ts';
+import { SignStamps, writeSign, type SignStyle } from './signStamps.ts';
 import { buriedTiles, drawBuriedPassages, drawTerrainPlan, fillBox } from '../frontend/mapPlan.ts';
 
 /** Pixels per metre on the minimap's backing image. */
@@ -44,6 +48,8 @@ export interface MinimapBlip {
   label?: string;
   /** Your squadmates (Fireteams): a bigger dot, ringed in the HUD's dark, apart from the rest of the team. */
   ring?: boolean;
+  /** It moves with somebody alive (a player, a pinged enemy, a flag being carried): gone from a jammed player's map (empOut.ts). */
+  live?: boolean;
   /** A player on a team: drawn as their team's symbol (teamSymbols.ts) instead of a dot, upright whichever way you face. */
   sym?: number;
 }
@@ -61,16 +67,6 @@ function arrowPath(g: CanvasRenderingContext2D, w: number, tip: number, foot: nu
   g.closePath();
   g.fill();
   g.stroke();
-}
-
-/** An objective on a whole map: a square in the colour set, its sign in the HUD's dark. */
-function markSquare(g: CanvasRenderingContext2D, x: number, y: number, label: string, text: number): void {
-  g.fillRect(x - 9, y - 9, 18, 18);
-  g.fillStyle = '#0b0f1a';
-  g.font = `bold ${text}px sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(label.slice(0, 2), x, y + 0.5);
 }
 
 /**
@@ -91,11 +87,31 @@ export class Minimap {
   /** The play area, in world metres: what the whole-map view fits (setMap). */
   private focus = { x0: 0, z0: 0, x1: 1, z1: 1 };
   private readonly g: CanvasRenderingContext2D | null;
+  /** An EMP has this player's display (empOut.ts): the corner shows only its empty frame. */
+  out = false;
   /** The ring's colour (two players on one screen: each their own, seatPlayer.ts; the arrow stays cyan, clear of an orange team's). */
   ring = RING;
 
+  /** Every letter the maps draw, drawn once (signStamps.ts). */
+  private readonly signs = new SignStamps();
+  /** The shared map's pixels to a CSS px when its letters were drawn: another ratio, and they are drawn anew. */
+  private signScale = 1;
+
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.g = canvas.getContext('2d');
+  }
+
+  /** Letters at (x, y) on a map drawn at `k` pixels to its px. */
+  private sign(g: CanvasRenderingContext2D, text: string, x: number, y: number, s: SignStyle, k = 1): void {
+    if (!perfOn('hudsign')) writeSign(g, text, x, y, s);
+    else this.signs.put(g, text, x, y, s, k);
+  }
+
+  /** An objective on a whole map: a square in its colour, its sign in the ink that reads on it (teamInk.ts). */
+  private markSquare(g: CanvasRenderingContext2D, x: number, y: number, label: string, text: number, color: string, k = 1): void {
+    g.fillStyle = color;
+    g.fillRect(x - 9, y - 9, 18, 18);
+    this.sign(g, label.slice(0, 2), x, y + 0.5, { weight: 'bold', px: text, color: plateInk(color), align: 'center' }, k);
   }
 
   setMap(map: MapDocument): void {
@@ -121,15 +137,18 @@ export class Minimap {
     }
     // (Buried tunnels: dashed passages over the ground, not floors and walls: frontend/mapPlan.ts.)
     const buried = buriedTiles(map);
-    const seen = (b: WorldBox) => !buried.has(b.sourceId);
+    // (The ground floor, measured from the ground a piece stands on: planGround.ts.)
+    const low = onGroundFloor(map, boxes);
+    const seen = (b: WorldBox) => low(b) && !buried.has(b.sourceId);
     g.fillStyle = 'rgba(42, 58, 85, 0.95)';
-    for (const b of boxes) if (b.kind === 'floor' && b.max[1] < 1 && seen(b)) fillBox(g, b, px, py);
+    for (const b of boxes) if (b.kind === 'floor' && seen(b)) fillBox(g, b, px, py);
     g.fillStyle = 'rgba(138, 106, 63, 0.9)';
-    for (const b of boxes) if ((b.kind === 'solid' || b.kind === 'prop') && b.min[1] < 1 && seen(b)) fillBox(g, b, px, py);
+    for (const b of boxes) if ((b.kind === 'solid' || b.kind === 'prop') && seen(b)) fillBox(g, b, px, py);
     g.fillStyle = '#9fb6d8';
-    for (const b of boxes) if (b.kind === 'wall' && b.min[1] < 1 && seen(b)) fillBox(g, b, px, py);
+    for (const b of boxes) if (b.kind === 'wall' && seen(b)) fillBox(g, b, px, py);
     drawBuriedPassages(g, map, px, py, Math.max(1, PX_PER_M * 0.25));
     this.plan = plan;
+    this.signs.clear();
     this.planImage?.close();
     this.planImage = null;
     this.last = '';
@@ -164,13 +183,14 @@ export class Minimap {
 
   /**
    * The whole map at once on a larger canvas (M in a match): north up, the plan fitted to the canvas, you as an arrow
-   * turned the way you face, teammates as dots and objectives as labelled squares where they are.
+   * turned the way you face (`me`: not while an EMP has your display), teammates as dots and objectives as labelled squares
+   * where they are.
    */
-  drawWhole(canvas: HTMLCanvasElement, x: number, z: number, yaw: number, blips: readonly MinimapBlip[]): void {
+  drawWhole(canvas: HTMLCanvasElement, x: number, z: number, yaw: number, blips: readonly MinimapBlip[], me = true): void {
     const g = canvas.getContext('2d');
     const src = this.planImage ?? this.plan;
     if (!g || !src) return;
-    let key = `${canvas.width}x${canvas.height},${Math.round(x)},${Math.round(z)},${Math.round(yaw * 20)}`;
+    let key = `${canvas.width}x${canvas.height},${Math.round(x)},${Math.round(z)},${Math.round(yaw * 20)}${me ? '' : ',out'}`;
     for (const b of blips) key += `|${Math.round(b.x)},${Math.round(b.z)},${b.color},${b.label ?? ''},${b.sym ?? ''}`;
     if (key === this.lastWhole.get(canvas)) return;
     this.lastWhole.set(canvas, key);
@@ -180,7 +200,7 @@ export class Minimap {
       const [bx, by] = at(b.x, b.z);
       g.fillStyle = b.color;
       if (b.label !== undefined) {
-        markSquare(g, bx, by, b.label, 11);
+        this.markSquare(g, bx, by, b.label, 11, b.color);
         continue;
       }
       if (b.sym !== undefined && b.sym >= 0 && !b.ring) {
@@ -196,6 +216,7 @@ export class Minimap {
         g.stroke();
       }
     }
+    if (!me) return;
     // You: the arrow, turned the way you face (yaw 0 looks along +Z, up the plan).
     const [mx, my] = at(x, z);
     g.save();
@@ -234,6 +255,8 @@ export class Minimap {
     marks.forEach((b, i) => (key += `|${squares[i]!.join()},${b.color},${b.label}`));
     if (key === this.lastWhole.get(canvas)) return;
     this.lastWhole.set(canvas, key);
+    if (k !== this.signScale) this.signs.clear();
+    this.signScale = k;
     g.imageSmoothingQuality = 'high';
     this.drawPlan(g, canvas, src, scale, ox, oy, 0);
     g.save();
@@ -244,8 +267,7 @@ export class Minimap {
     // (A mark under an arrow, as the flag someone carries: beside it.)
     marks.forEach((b, i) => {
       const m = clearOf({ x: squares[i]![0] / k, y: squares[i]![1] / k }, placed, SHARED.gap);
-      g.fillStyle = b.color;
-      markSquare(g, Math.max(11, Math.min(w - 11, m.x)), Math.max(11, Math.min(h - 11, m.y)), b.label ?? '', 12);
+      this.markSquare(g, Math.max(11, Math.min(w - 11, m.x)), Math.max(11, Math.min(h - 11, m.y)), b.label ?? '', 12, b.color, k);
     });
     arrows.forEach((a, i) => {
       const x = Math.max(16, Math.min(w - 16, placed[i]!.x));
@@ -258,22 +280,13 @@ export class Minimap {
       g.lineWidth = 2;
       arrowPath(g, 14, 19, 13, 8);
       g.restore();
-      g.fillStyle = '#0b0f1a';
-      g.font = `800 ${SHARED.text}px sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(a.label, x, y + 0.5);
+      this.sign(g, a.label, x, y + 0.5, { weight: '800', px: SHARED.text, color: '#0b0f1a', align: 'center' }, k);
     });
+    this.sign(g, 'N', 9, 14, { weight: '700', px: SHARED.text, color: '#e6f0ff', align: 'left', outline: { color: '#0b0f1a', width: 3 } }, k);
+    // (Its arrow is drawn: a font's own differs from system to system.)
     g.fillStyle = '#e6f0ff';
     g.strokeStyle = '#0b0f1a';
-    g.lineWidth = 3;
-    g.font = `700 ${SHARED.text}px sans-serif`;
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
     g.lineJoin = 'round';
-    g.strokeText('N', 9, 14);
-    g.fillText('N', 9, 14);
-    // (Its arrow is drawn: a font's own differs from system to system.)
     g.translate(28, 14);
     g.lineWidth = 1.5;
     arrowPath(g, 5, 7, 6, 3);
@@ -308,6 +321,11 @@ export class Minimap {
     g.restore();
   }
 
+  /** The match is left: its letters go. */
+  forget(): void {
+    this.signs.clear();
+  }
+
   /** Shown in the corner, or hidden (a quarter view starts without it: mapToggle.ts); nothing is drawn while hidden. */
   get shown(): boolean {
     return !this.canvas.hidden;
@@ -318,9 +336,34 @@ export class Minimap {
     if (!on) this.last = '';
   }
 
+  /** Jammed (`out`): the frame, empty but for the broken ring, still and the same with Reduce flashing on or off. */
+  private drawOut(g: CanvasRenderingContext2D): void {
+    const size = this.canvas.width;
+    const r = size / 2;
+    const ring = (radius: number, width: number, color: string, from: number, to: number) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.arc(r, r, radius, from, to);
+      g.stroke();
+    };
+    g.clearRect(0, 0, size, size);
+    g.fillStyle = 'rgba(11, 15, 26, 0.82)';
+    g.beginPath();
+    g.arc(r, r, r - 1, 0, Math.PI * 2);
+    g.fill();
+    for (const from of [0.75, 1.75]) ring(r * 0.27, r * 0.075, '#9fb6d8', Math.PI * from, Math.PI * (from + 0.72));
+    ring(r - 1.5, 2, this.ring, 0, Math.PI * 2);
+  }
+
   update(x: number, z: number, yaw: number, blips: readonly MinimapBlip[]): void {
     const g = this.g;
     if (!g || !this.plan || this.canvas.hidden) return;
+    if (this.out) {
+      if (this.last !== 'out') this.drawOut(g);
+      this.last = 'out';
+      return;
+    }
     // Nothing moved by a pixel (you stood still, so did the dots): the canvas already shows it.
     // (Dots wholly outside the circle draw nothing: left out of the key and the drawing, HU06.)
     const size = this.canvas.width;
@@ -394,11 +437,7 @@ export class Minimap {
       }
       g.fillStyle = b.color;
       g.fillRect(r + sx - 7, r + sy - 7, 14, 14);
-      g.fillStyle = '#0b0f1a';
-      g.font = 'bold 9px sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(b.label.slice(0, 2), r + sx, r + sy + 0.5);
+      this.sign(g, b.label.slice(0, 2), r + sx, r + sy + 0.5, { weight: 'bold', px: 9, color: plateInk(b.color), align: 'center' });
     }
     // You: an arrow pointing up (the view turns with you).
     g.fillStyle = '#00d1ff';

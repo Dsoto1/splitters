@@ -15,6 +15,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { retrying } from './content/retryLoad.ts';
 import { perfOn } from './game/perfSwitches.ts';
+import { spanOf, squareIn, type Span } from './squares.ts';
 import { SOON_MS } from './pictureRetry.ts';
 
 /**
@@ -170,7 +171,7 @@ export function planLayers(sources: readonly MergeSource[]): Map<number, Layered
  * Sort `group`'s triangles into MERGE_CHUNK squares (by their centre), each vertex carrying its surface's layers,
  * tint and shine. Pure (no GPU), so it is tested on its own.
  */
-export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null): Map<string, Chunk> {
+export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null, span: Span | null = null): Map<string, Chunk> {
   const chunks = new Map<string, Chunk>();
   for (const s of group.sources) {
     const g = read(s.mesh);
@@ -185,7 +186,7 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
       const i2 = idx[t + 2]!;
       const cx = (pos[i0 * 3]! + pos[i1 * 3]! + pos[i2 * 3]!) / 3;
       const cz = (pos[i0 * 3 + 2]! + pos[i1 * 3 + 2]! + pos[i2 * 3 + 2]!) / 3;
-      const key = `${Math.floor(cx / MERGE_CHUNK)}:${Math.floor(cz / MERGE_CHUNK)}`;
+      const key = squareIn(cx, cz, MERGE_CHUNK, span);
       let c = chunks.get(key);
       if (!c) chunks.set(key, (c = { positions: [], normals: [], uvs: [], a: [], b: [], indices: [] }));
       let map = remap.get(key);
@@ -206,6 +207,13 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
     }
   }
   return chunks;
+}
+
+/** The two far corners of the ground a mesh covers. */
+function corners(m: Mesh): { x: number; z: number }[] {
+  m.computeWorldMatrix(true);
+  const { minimumWorld: a, maximumWorld: b } = m.getBoundingInfo().boundingBox;
+  return [a, b];
 }
 
 /** A merged mesh's geometry, read from a source mesh in world space (level meshes sit at the origin). */
@@ -261,6 +269,8 @@ function arrayTexture(scene: Scene, layers: Uint8Array[], size: number, name: st
 export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], name = 'map', mipBias = 0): Promise<{ meshes: Mesh[]; merged: Mesh[] } | null> {
   if (sources.length < 2) return null;
   const groups = planLayers(sources);
+  // Every size's squares over the whole level's ground, so they lie alike.
+  const span = perfOn('middlesquares') ? spanOf(sources.flatMap((s) => corners(s.mesh))) : null;
   const out: Mesh[] = [];
   const merged: Mesh[] = [];
   const arrays: BaseTexture[] = [];
@@ -295,7 +305,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     // Any non-black specular keeps the specular term in the shader; each vertex brings its own colour and power.
     mat.specularColor = new Color3(0.1, 0.1, 0.1);
     new LevelArrayPlugin(mat, colorArray, normalArray, mipBias);
-    for (const [key, c] of mergeGeometry(group, readWorld)) {
+    for (const [key, c] of mergeGeometry(group, readWorld, span)) {
       if (!c.indices.length) continue;
       const mesh = new Mesh(`${name}_merged_${size}_${key}`, scene);
       const vd = new VertexData();

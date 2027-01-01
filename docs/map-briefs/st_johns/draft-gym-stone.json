@@ -1,0 +1,28 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: the gym's front and its round tower in the campus's rough stone, as the pool's new portal. Paint only, 23 blocks of the one Gym Front. After draft-gym-ways.json. SEED=132.",
+ "steps": [
+  {"op": "paint", "what": "The gym's front and its round tower in the rough stone of the campus (23 parts)", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 5, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 6, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 7, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 8, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 9, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 10, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 11, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 12, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 15, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 16, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 17, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 18, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 19, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 20, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 30, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 31, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 32, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 54, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 55, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 56, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 57, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 73, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"},
+  {"op": "paint", "find": {"piece": "setpiece.gym_front", "at": [14, 1, 0]}, "part": 145, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "scope": "part"}
+ ]
+}

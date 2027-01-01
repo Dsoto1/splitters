@@ -24,6 +24,7 @@ import {
   pasteCommand,
   expandSetPieces,
   invertCommand,
+  isAddress,
   keepCurrentLookCommand,
   mirrorSetPieceCommand,
   movedInFrame,
@@ -981,14 +982,15 @@ describe('the look its copies kept ("Keep current look") is the structure\'s in 
     doc = applyCommand(doc, ok(mirrorSetPieceCommand(doc, doc.setPieces![2]!.id, undefined, lib)));
     expect(doc.setPieces!.map((p) => [p.rotation, p.mirror])).toEqual([[0, false], [1, false], [0, true]]);
     doc = applyCommand(doc, keepCurrentLookCommand(doc, lib, to).command);
-    // (What this is about: every copy holds paint by the parts' numbers, or the style.)
+    // (What this is about: every copy holds paint of its own, or the style.)
     expect(doc.setPieces!.every((p) => p.pack || Object.keys(p.overrides?.paint ?? {}).length > 10)).toBe(true);
     return doc;
   };
   /** Every block a copy draws: where it stands and its size, and the look it wears. */
   const looks = (doc: MapDocument): Map<string, string> =>
     new Map(expandSetPieces(doc, lib).map.entities.flatMap((e) => (e.kind === 'block' && e.id.startsWith('sp_') ? [[JSON.stringify([e.position.map((v) => Math.round(v * 100) / 100 + 0), e.size.map((v) => Math.round(v * 100) / 100)]), JSON.stringify([e.material ?? null, e.tint ?? null])] as const] : [])));
-  const byNumber = (doc: MapDocument) => doc.setPieces!.filter((p) => p.overrides?.paint || p.overrides?.hide).length;
+  /** The copies that hold paint or a left-out part by a part's number. (By address, v80, it stays with the copy it is on.) */
+  const byNumber = (doc: MapDocument) => doc.setPieces!.filter((p) => [...Object.keys(p.overrides?.paint ?? {}), ...(p.overrides?.hide ?? [])].some((at) => !isAddress(at))).length;
   /** The parts still standing where they did, and those of them that wear another look. */
   const compare = (was: MapDocument, now: MapDocument) => {
     const after = looks(now);

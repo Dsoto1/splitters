@@ -38,6 +38,41 @@ describe('which mines a bot steps round', () => {
   });
 });
 
+describe('sliding into cover under fire', () => {
+  /** A bot at (0, 0) sprinting to cover 6 m on along +z, just shot at: does it slide? (The dice always say yes.) */
+  const slides = (mines: MineView[], prox: Any[] = [], going = 0) => {
+    const b = brain();
+    Object.assign(b, { moveX: Math.sin(going), moveZ: Math.cos(going) });
+    Object.assign(b, { cover: { pos: at(0, 6), yaw: 0, peek: 0 }, underFireTick: 99, rng: () => 0, followPathTo: () => 0 });
+    const v = view(mines);
+    Object.assign(v.self, { grounded: true, sprinting: true, stamina: 1 });
+    return b.inCover({ ...v, prox }, at(0, 30), undefined).stance === 1;
+  };
+  it('not over a mine it knows of: a slide neither stops nor turns', () => {
+    expect(slides([])).toBe(true);
+    // Its side's Gravity Inverter, short of the cover and just past it (a slide goes on for up to 6 m).
+    expect(slides([mine(1, 0, 4, { ours: true })])).toBe(false);
+    expect(slides([mine(1, 1.2, 7, { ours: true })])).toBe(false);
+    // Its side's Rewind Mine, which lifts nobody and reaches 1.5 m; past its reach it slides.
+    const rewind = { ours: true, lifts: false, rewinds: true, reach: 1.5 };
+    expect(slides([mine(1, 0, 4, rewind)])).toBe(false);
+    expect(slides([mine(1, 1.8, 4, rewind)])).toBe(false);
+    expect(slides([mine(1, 2, 4, rewind)])).toBe(true);
+    // Off to the side, behind it, a floor up, and an enemy's it hasn't noticed.
+    expect(slides([mine(1, 3, 4, { ours: true })])).toBe(true);
+    expect(slides([mine(1, 0, -2, { ours: true })])).toBe(true);
+    expect(slides([mine(1, 0, 4, { ours: true, pos: { x: 0, y: 3, z: 4 } })])).toBe(true);
+    expect(slides([mine(1, 0, 4)])).toBe(true);
+    // It goes off the way it is moving, which a turn just taken lags behind: 40 degrees off, and still the other way.
+    const [side, behind] = [mine(1, 2.6, 3.1, { ours: true }), mine(1, 0, -3.5, { ours: true })];
+    expect([slides([side]), slides([side], [], 0.7)]).toEqual([true, false]);
+    expect([slides([behind]), slides([behind], [], Math.PI)]).toEqual([true, false]);
+    // A Proximity Mine that goes off for it.
+    expect(slides([], [{ id: 9, pos: at(0, 4), reach: 1.5, blast: 5 }])).toBe(false);
+    expect(slides([], [{ id: 9, pos: at(4, 4), reach: 1.5, blast: 5 }])).toBe(true);
+  });
+});
+
 describe('a bot just outside a mine\'s reach', () => {
   it('is stopped from stepping onto it, not from walking away or past (MINE-ABOVE: two stood 39 s and 16 s in Neon Spire)', () => {
     const b = brain();
@@ -121,7 +156,7 @@ describe('bots and planted mines in a match', () => {
     expect(p.stuck).toBe(true);
     const m = match as unknown as { plantedMines(): Planted[]; minesFor(c: Combatant, l: Planted[]): MineView[] };
     const planted = m.plantedMines();
-    expect(m.minesFor(bot, planted)[0]).toMatchObject({ id: p.id, ours: false, armed: true, shootable: true, lifts: true, reach: 1.4 });
+    expect(m.minesFor(bot, planted)[0]).toMatchObject({ id: p.id, ours: false, armed: true, shootable: true, lifts: true, reach: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius });
     expect(m.minesFor(enemy, planted)[0]!.ours).toBe(true);
     // (Proximity Mines aren't on the list: every armed one stays in every bot's hazards, as before.)
     match.destroy();
@@ -298,24 +333,18 @@ describe('bots and planted mines in a match', () => {
     return out;
   };
 
-  it('nudged by a teammate toward its own side\'s, off a way that is clear of it: after its wait it shoots it and goes on', () => {
-    const r = beside(20, 'ours');
-    expect(r.there).toBeLessThan(20);
-    expect(r.lifted).toBe(false);
-    // (Its side's keeps its 4 s: not shot at once.)
-    expect(r.poppedAt).toBeGreaterThan(4);
+  // (Until 27 December 2026 anybody set an Inverter off, and a bot waited 4 s before its own side's, then shot it.)
+  it('its own side\'s never goes off for it: it walks on past or over it, neither waiting nor shooting', () => {
+    for (const leaves of [20, 4]) {
+      const r = beside(20, 'ours', leaves);
+      expect(r.there).toBeLessThan(20);
+      expect([r.lifted, r.poppedAt]).toEqual([false, Infinity]);
+    }
   });
 
   it('an enemy\'s in the same place it shoots at once', () => {
     const r = beside(20, 'enemy');
     expect(r.poppedAt).toBeLessThan(4);
     expect(r.there).toBeLessThan(20);
-  });
-
-  it('the teammate gone before the wait is over, it walks on and leaves its side\'s where it is', () => {
-    const r = beside(20, 'ours', 4);
-    expect(r.stood).toBeGreaterThan(30);
-    expect(r.there).toBeLessThan(20);
-    expect(r.poppedAt).toBe(Infinity);
   });
 });

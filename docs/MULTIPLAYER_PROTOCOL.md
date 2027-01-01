@@ -363,6 +363,14 @@ paired version:
   `mf` is above this build's `MAP_FORMAT_VERSION` as "Needs a newer game
   version", with Join disabled (`needsNewerGame`), rather than hiding it. A
   listing without `mf` (an older host) is shown as before.
+- **A host with an older map format** (2026-12-27, with v80;
+  docs/ADMISSION_COMPATIBILITY.md section 7): the guest checks it, no message
+  changes. A welcome whose `map.formatVersion` is below the page's own
+  `MAP_FORMAT_VERSION` (`olderGame`) is left before the match is made: the two
+  formats may have a wall, a door or a part's number otherwise. Final, also
+  after a dropped link and at the host's next map; the menu says to ask the
+  host to reload their page, or to pick another game. The game browser shows a
+  listing with a lower `mf` as "Host on an older version", with Join disabled.
 - **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
   whose key matches a connection already playing is that browser coming back
   (a drop the host hasn't noticed yet) or a second tab. The host finds that
@@ -468,6 +476,11 @@ A browser-hosted match with friends in no longer has to end with its host
   next once-a-second turn. The successor checks shape and size
   (`parseCheckpoint`, ≤ 96 KB; a bad ballot drops the vote, bad votes are left out).
   Older successors ignore `py` and `vote` (the party's tags and the vote start fresh there, as before).
+  Checkpoints have a compressed stream of their own on the successor's link (`hv` 9, 2026-12-30; `net/peerZip.ts`): a
+  piece's first byte says which stream it is in (0 and 1 the messages, 3 and 4 the checkpoints; 2 a plain message), and
+  whole messages take turns, under the same size limits. In a crowd of 96 a checkpoint is 26 KB; among the snapshots, which
+  push the last one out of deflate's 32 KB, it goes as 3.9 KB, beside its own kind as 1.5 KB (bots on Frost Basin, five a
+  second; `packages/client/test/checkpointStream.test.ts`). A successor older than `hv` 9 gets them among the snapshots, as before.
   Breakthrough's round and sector (`bt`, `BreakthroughCheckpoint`, 2026-12-16: `{ r, s, p, o, c, w?, q?, res, ob }`,
   the round, the sector in play, the reinforcements, how the round stands, the clock's seconds as the checkpoint was
   taken, between the rounds, the pool's quarter warning given, each team's attack `[team, sectors, seconds left]`, and
@@ -710,9 +723,9 @@ isn't predicted, so clients only draw it. One optional snapshot field and one
 input bit, so `PROTOCOL_VERSION` stays 4:
 
 - **`ms: number[][]`**, one entry per living vehicle with suspension:
-  `[mount index, body height (cm), pitch (mrad, + nose up), roll (mrad, +
+  `[mount index, body height (cm, to a tenth), pitch (mrad, + nose up), roll (mrad, +
   leaning right), steering (-100..100), ...each wheel's hub offset (cm, +
-  compressed)]`, all integers. Absent when there are none. It is a
+  compressed)]`, all integers but the height. Absent when there are none. It is a
   `REPEATABLE` field (sent only when it changed; parked vehicles settle and
   stop changing). Older clients ignore it and draw the body settling to the
   ground as before; with an older host the client does the same.
@@ -744,6 +757,17 @@ stays 4:
   eye, as before); older clients never send it.
 - The client's own predicted shot (tracers, `Prediction.shotAim`) does the
   same against its level only (cosmetic: the host's hit decides).
+
+- **`BUTTON_SHOULDER_LEFT` (524288), `BUTTON_SHOULDER_CUT` (1048576)** (December 2026): the left shoulder, and the change of side at
+  once instead of over ten inputs. Host and page each step the side from the same inputs (`stepShoulder`).
+- **`BUTTON_CAMERA_ROOM` (2097152)** (December 2026): this page keeps the camera's near edge clear of walls (`thirdPersonCamera`'s `room`:
+  where a box as wide and high as that edge doesn't fit, the camera comes in along its line until it does), so the host aims from
+  there too. An older page doesn't send it and is aimed for by the older rule.
+  With it the camera's way out after a wall is stepped too (`stepReach`: `Combatant.cameraReach`, `LocalPlayer.cameraReach`):
+  in at once, out by a fifteenth of its whole way an input, by both sides from the same inputs, never by a replay. It starts
+  as far out as there is room when third person is taken up, after a seat or a death, on a new host, and on the input that
+  first carries a new life's number (`lf`).
+- The page sends these three only to a host whose welcome has **`sh: 1`**.
 
 ## 19. Bot characters (November 2026)
 
@@ -796,6 +820,7 @@ docs/GAME_MODES.md, "Between matches". No hub change: everything rides on the ho
   by?: "votes" | "host" | "order" | "none" }` when it opens, on each vote, every second, and with the winner;
   `null` once over (the match replayed). Sent to anyone who joins meanwhile. Clients check it (`parseVoteState`).
   Then the usual `travel` (dedicated) or the browser host's own map change.
+- **RosterEntry** `aw`: an idle person's own name while a bot plays for them (`bot` stays true, `name` says "(away)"); older pages and hosts do without it.
 - **RosterEntry** `py`: a person's party tag. **HostCommand** `{ c: "rotation", vote }` and **RotationState** `vote`.
 - Hosts refuse a join past the map's player cap for the mode (`reject` "match full …").
 - The match holds its intermission while the vote runs (`Match.holdIntermission`), so it never restarts itself
@@ -992,7 +1017,7 @@ browser host and offline matches (`game/matchHost.ts`).
 | `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off", "Switch called off: Blue has more players" (or "has no reinforcements left") |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
-| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14); 6: what each player carries besides their weapons' magazines and reserves (`kit`) and Breakthrough's round with nobody on one side (`bt.b`, `bt.e`, `lf`'s `g`; both section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14); 6: what each player carries besides their weapons' magazines and reserves (`kit`) and Breakthrough's round with nobody on one side (`bt.b`, `bt.e`, `lf`'s `g`; both section 14); 7: how long a place is still kept (`hold`); 8: Last Man Standing at all, and its round (`ls`); 9: checkpoints in a compressed stream of their own (section 14); 10: who comes in the waves of `core.zombies` (`rules.enemies`: `soldiers` or `mixed`; absent, or to an older build: zombies). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where
@@ -1033,6 +1058,10 @@ a new client on an older host leans and slides only in its own prediction until 
 (`core.rifle-mz: suppressor`; sim/attachments.ts, docs/GUNPLAY_SPEC.md §15 "Attachments"): no new field or message; the host
 keeps the valid ones with the optic picks (`cleanOpticChoices`), and an older host or client drops them as unknown guns.
 
+**Gun items (2026-12-28):** so do the stocks, charms and finishes (`core.rifle-st`, `-ch`, `-fi`; sim/gunPieces.ts), looks only, and
+the compact scope as a sight (`core.rifle: compact`), which the match reads as the 2x optic. The client sends them only with
+`?gunitems=1` until their pages are in, and only the ones the player has earned (net/gunItems.ts); a host doesn't check that.
+
 docs/GUNPLAY_SPEC.md section 15, "Optic choice". **Optional fields and one new message; `PROTOCOL_VERSION` stays 5 and
 `SNAPSHOT_BINARY_VERSION` stays 3.** A player's choice is a small map, weapon ID → optic kind (`content/optics.json`
 kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on their default; an empty or absent map is
@@ -1040,7 +1069,8 @@ kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on t
 
 | Field | Where | |
 |---|---|---|
-| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults) |
+| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults). A player may have more picks than that (78 are possible with the attachments): the client sends its 64 newest here and to the account (`opticPrefs.ts` `picksToSend`) |
+| `op2: { [weapon]: kind }` | `hello`, `optics` | What had no room in `op`: the same form, at most 64 more. The shared reader joins it to `op`, so everything after the door knows one list. An older host ignores it and has the 64 of `op` |
 | `{ t: 'optics', op }` | `ClientMessage` | The choices changed mid-match (pause menu → Settings → Optic): the whole map again (`{}`: all defaults). An older host ignores it |
 | `op: { [weapon]: kind }` | `RosterEntry` | A person's choices as the host keeps them, for every client to draw. Absent for bots, for people on all defaults, and from older hosts |
 
@@ -1272,5 +1302,6 @@ docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional
 | `c` | the `shot` event | A charge weapon's shot (the Hyper Lumen Rifle X): how full the charge was, 0-1 (two decimals). An older client draws a full charge's trace |
 | `wave` | a new event `{ e: 'wave', s, from, d, r }` | A blast of force (the Repulsion Cannon): shooter, where it left from, its direction (unit) and reach in metres. An older client ignores it (the blast's `shot` event, with no ends, still plays the gun) |
 | `float` | a new event `{ e: 'float', s, p, t, n, h, pop? }` | A Gravity Inverter went off at `p` (laid by `s`): the players `t` float for `n` ticks to about `h` m; `pop: 1`, it was shot and broke (`t` empty). An older client ignores it (it still sees the players rise) |
+| `rewind` | a new event `{ e: 'rewind', s, p, t: [[slot, from, to]], none?, pop? }` | A Rewind Mine went off at `p` (laid by `s`): `t`, who went back, from where to where; `none`, whom it could send nowhere; `pop: 1`, it was shot and broke. A flag it made somebody drop is a `flag` `drop` just before it. An older client ignores it (it still sees the players move) |
 | `fl` | your own private state | `[ticks gone, ticks in all, height in dm]` while you float (MoveEnv `float`), so prediction floats you as the host does. An older client doesn't predict the float (the snapshots correct it) |
 | `wu` | `PlayerSnapshot` (public) | A gun with a wind-up or charge sound (WeaponView `wind`: the Hyper Lumen's charge, the Repulsion Cannon's wind-up) winding in hand: how far, whole percent 1..100, so everyone near hears it (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"). Absent otherwise (a gun without a wind sound, like the Railgun or the LMG, sends nothing). In the delta snapshots' optional keys (`net/interest.ts`); mask 8192 of the binary player record, one byte: **`SNAPSHOT_BINARY_VERSION` 9 → 10** (section 22; the local match only). An older client doesn't hear other players wind up |

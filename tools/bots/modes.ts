@@ -77,7 +77,7 @@ function play(id: string, text: string, seed: number): Any {
   const { rules, fill } = rulesFromSetup(setup, map);
   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
   const m = match as Any;
-  const dealer = new ProfileDealer();
+  const dealer = new ProfileDealer(seed);
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const teams: string[] = (m.teams ?? []).map((t: Any) => t.id);
   // CTF: try another carrier armour (docs/bots/2026-12-13-mode-fixes6-ctf.md).

@@ -147,13 +147,40 @@ void main(void) {
 #endif
 }`;
 
+/**
+ * Where a curve is asked at (AT) and what it gave (GAVE). A fraction passed to or handed back by a function that isn't
+ * built into its caller is an object of its own to the browser, up to nine a particle a picture: 3 to 4 MB a second in a
+ * big fight (docs/perf/2026-12-29-garbage-2). One kept in a typed array isn't.
+ */
+export const curveNumbers = new Float64Array(2);
+export const AT = 0;
+export const GAVE = 1;
+
 /** A Godot Curve sampled at x (cubic between points, with their tangents; flat outside). */
 export function sampleCurve(points: readonly number[][] | null, x: number, fallback: number): number {
-  if (!points?.length) return fallback;
+  curveNumbers[AT] = x;
+  curveAt(points, fallback);
+  return curveNumbers[GAVE]!;
+}
+
+/** The same at `curveNumbers[AT]`, into `curveNumbers[GAVE]`. */
+export function curveAt(points: readonly number[][] | null, fallback: number): void {
+  const out = curveNumbers;
+  if (!points?.length) {
+    out[GAVE] = fallback;
+    return;
+  }
+  const x = out[AT]!;
   const first = points[0]!;
   const last = points[points.length - 1]!;
-  if (x <= first[0]!) return first[1]!;
-  if (x >= last[0]!) return last[1]!;
+  if (x <= first[0]!) {
+    out[GAVE] = first[1]!;
+    return;
+  }
+  if (x >= last[0]!) {
+    out[GAVE] = last[1]!;
+    return;
+  }
   for (let i = 0; i + 1 < points.length; i++) {
     // (Indexed, not destructured: destructuring an array walks an iterator, an object a step, and this runs for
     // every particle every frame; big battles step 4.)
@@ -168,9 +195,10 @@ export function sampleCurve(points: readonly number[][] | null, x: number, fallb
     const c1 = y0 + (r0 * d) / 3;
     const c2 = y1 - (l1 * d) / 3;
     const u = 1 - t;
-    return u * u * u * y0 + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * y1;
+    out[GAVE] = u * u * u * y0 + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * y1;
+    return;
   }
-  return last[1]!;
+  out[GAVE] = last[1]!;
 }
 
 interface SceneShared {

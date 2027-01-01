@@ -1,0 +1,9 @@
+{"steps": [
+  {"op": "note", "text": "SEED=1135. DeVarne, third floor, west landing (owner, 29 December): the spare floor by the passage to Wexcombe becomes a place to sit and write. Everything stands in the north-east corner, on the wall between the corridor and the window; the stair's turn, the corridor, the window and the whole passage stay clear"},
+  {"op": "place", "what": "a rug to hold the corner together", "pick": "prop:kit.library.rug", "x": 47.2, "z": -70.75, "pos": [47.2, 8, -70.75], "facing": 90, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "the sofa, 0.4 m past the corridor's corner", "pick": "prop:kit.sofa.two_seat", "x": 46.55, "z": -68.93, "pos": [46.55, 8, -68.93], "facing": 180, "rowSelects": {"Variant": 3}},
+  {"op": "place", "what": "class pictures above it", "pick": "prop:kit.school.pictures", "x": 47.6, "z": -68.53, "pos": [47.6, 9.4, -68.53], "facing": 180, "rowSelects": {"Variant": 2}},
+  {"op": "place", "pick": "prop:kit.plant.potted", "x": 48.2, "z": -69.1, "pos": [48.2, 8, -69.1], "facing": 0, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "a desk with its chair beside the window", "pick": "prop:kit.school.desk_chair", "x": 50.36, "z": -69.5, "pos": [50.36, 8, -69.5], "facing": 90, "rowSelects": {"Variant": 2}},
+  {"op": "place", "what": "an armchair under the window's sill", "pick": "prop:kit.sofa.armchair", "x": 51.05, "z": -72.0, "pos": [51.05, 8, -72.0], "facing": 270, "rowSelects": {"Variant": 3}}
+]}

@@ -1,0 +1,7 @@
+{
+ "$comment": "St. Jasper's step 48 (SEED=75), list 5 of 5 of DeVarne's landing. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {"op": "place", "what": "DeVarne's south entrance hall: a stone base, 8 cm high, along the foot of the rough wall beside the stair", "pick": "scenario:block:solid", "x": 42.95, "z": -28.58, "pos": [42.95, -0.02, -28.58], "facing": 0, "fields": {"Width": 2.1, "Thickness": 0.1, "Depth": 0.16}, "rowSelects": {"Material": "core.stone_trim"}},
+  {"op": "paint", "what": "in the stair's own shade", "find": {"kind": "block", "near": [42.95, -28.58], "r": 0.05}, "surface": "solids", "scope": "surface", "material": "core.stone_trim", "tint": "#b9b5aa"}
+ ]
+}

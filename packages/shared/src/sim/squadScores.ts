@@ -62,6 +62,11 @@ export class AssistTracker {
     this.hurts.clear();
   }
 
+  /** The tick `attacker` last hurt `victim` (-Infinity: not lately). */
+  last(attacker: number, victim: number): number {
+    return this.hurts.get(victim)?.get(attacker) ?? -Infinity;
+  }
+
   /** `attacker` hurt `victim`, an enemy of theirs (not a teammate, not themselves). */
   hurt(attacker: number, victim: number, tick: number): void {
     let m = this.hurts.get(victim);

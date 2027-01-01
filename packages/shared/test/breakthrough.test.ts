@@ -941,9 +941,10 @@ describe('Breakthrough: nobody on one side', () => {
     const g = duel(0);
     const left = g.left();
     g.drop(g.att);
-    g.run(30);
-    // (A bot plays their place meanwhile: out of the zones and out of harm's way.)
-    g.run(30, () => {
+    // (A bot plays their place meanwhile: out of the zones and out of harm's way, from the first second. Left to itself it
+    // takes both zones alone in half a minute or a little more, and with them the sector, which puts time on the clock;
+    // how long depends on no more than the body the defender who only stands there has.)
+    g.run(60, () => {
       const c = g.match.slots[g.att.slot];
       if (c) g.put(c, 4, 2);
     });
@@ -1253,8 +1254,8 @@ describe('Breakthrough: host handoff', () => {
   });
 
   it('a successor of this build says it reads `bt` (hello hv), so a host prefers it to one that would start the round again', () => {
-    // 1 the ledger and `tl`, 2 `ot`, 3 `kt`, 4 Breakthrough's `bt`, 5 what the modes have besides (who is out, `bt.fp`), 6 what each player carries (`kit`), 7 how long a place is still kept (`hold`).
-    expect(CHECKPOINT_READS).toBe(7);
+    // 1 the ledger and `tl`, 2 `ot`, 3 `kt`, 4 Breakthrough's `bt`, 5 what the modes have besides (who is out, `bt.fp`), 6 what each player carries (`kit`), 7 how long a place is still kept (`hold`), 8 Last Man Standing and its round (`ls`), 9 a stream of their own, 10 who comes in the waves (`rules.enemies`), 11 the fallen turning (`rules.fall`).
+    expect(CHECKPOINT_READS).toBe(11);
   });
 
   it('the team lock (`tl`) carries over with the round and sector, and without `bt` (an older host) too', () => {

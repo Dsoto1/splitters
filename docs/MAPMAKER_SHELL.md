@@ -42,7 +42,7 @@ One **File** button in place of the six file buttons (`fileMenu.ts`); the items 
 ## Test leaves the workspace bar
 
 - The workspace tabs are Build, Props, Gameplay, Logic, Environment and Paths.
-- **▶ Play test** (F5) and **▶ Here** (Shift+F5) stay on the top bar; Play test's **▾** holds the bots and their skill.
+- **▶ Play test** (F5) and **▶ Here** (Shift+F5) stay on the top bar; Play test's **▾** holds its size (Recommended: the map's saved teams, or you and the bots picked; Custom size: so many per team, or in all, for the next test only, `playTestSize.ts`), the bots and their skill.
 - **Bot test** is View → Bot test (and the tool bar's ⋯ menu); **Plan view** is View → Plan view, K, the ⋯ menu and
   the Plan button on the level strip.
 - **Measure** is on Build's and Gameplay's tool bars, **Notes** and Bot hints on Gameplay's (a bar stays at ten tools for a laptop); every tool is also in the ⋯ menu.
@@ -74,6 +74,12 @@ has in the Problems list (where pinned rows show their number in its colour; a t
 frames it, as the list's row does (`problemPins.ts`). Map-wide problems have a number but no pin. Pins show for the level being edited
 and below, not in Plan view or the Structure Designer, at most 40. They are steady badges (Reduce flashing: nothing
 blinks or pulses), editor-only, never in play. View → Problems as pins turns them off (remembered in this browser).
+
+**What an error holds back.** Test, a bot test run, the spawn check and Play with friends are refused while the map has
+an error, in the first one's words. The map's own errors are worked out on the spot. Navigation's come from its check,
+about a second after the last edit: if only they stand in the way, and that check looked at the map before the last edit,
+the map is checked again at once, and what was asked for starts by itself once the answer is clean ("Checking your last
+edit first…"; the next edit drops it: `EditorApp.errorsFor`, `MapChecks.askAgain`).
 
 **In the ground.** A pickup or a player start more than 5 cm under the ground is a problem of its own, with how deep it
 lies ("Pickup 26 lies 38 cm under the ground"; `pickup.buried`, `spawn.buried`, shared `editor/buried.ts`). The check goes
@@ -111,11 +117,23 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   boards. (Until 2026-12-24 both were missing: under the boards one looked, and shot, through the roof. A building saved
   before is drawn as it was until its next edit: `deriveStored`. Courses that reach up into the skin would not do: the
   level is drawn a hair behind what stands on it, on a slope by about a pixel's depth (`LEVEL_DEPTH_BIAS`), and what lies
-  3 cm under a roof's top shines through it from 20 m on.) Where the skin ends the courses show (a gable's two ends; a
+  3 cm under a roof's top shines through it from 20 m on.) The boards are cut square to the slope; what that leaves open at
+  the eaves, and the skin's end at a lean-to's high wall, an upright block at each end covers, **drawn only** and in its
+  board's look (`boardEnds`; docs/MAPMAKER_DRESS.md, "Look only"; 2026-12-25).
+  Where the skin ends the courses show (a gable's two ends; a
   lean-to's two ends and its high side): that is wall, so a gable's and a lean-to's courses take the **walls' material**
   (the look's `stone`, the card's Materials), not the roof's (step 3.0 of docs/MAPMAKER_DRESS.md, 2026-12-12). A hip's
   are all under its skin and keep the roof's. A building drawn before 3.0 keeps its roof-coloured ends until its next
-  edit redraws it. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so physics, the navmesh
+  edit redraws it.
+  A **hip's** slopes narrow upward, and there are only boxes to lay them with: up to twelve strips a side, about half a
+  metre deep each, as wide as the slope is a little over their middle, cut from one slab so that their tops lie in one
+  plane (`slopeStrips`: laid one by one on whole millimetres, their edges showed as rows of dots on a light roof). Four
+  **boards** run up its hip lines over the strips' corners, the ridge's **cap** (a pyramid's is a square on its tip) takes the boards' upper ends, and a flat
+  **foot** out to the outline shuts the slit under the skin at the eaves; the boards' lower ends are closed like a
+  gable's (`hipLines`, `boardEnds`; 2026-12-25). Until then there were four strips a side, as wide as the slope is at
+  their lower edge: their corners stood out along every hip line like the teeth of a saw, by a metre on a house 8 m deep.
+  A house saved before keeps its roof until its next edit; its paint then goes on by place (`roofsKept`): each strip takes
+  the colour of the one that lay at its height on its side, the boards the cap's, the foot a lowest strip's. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so physics, the navmesh
   and the faces are as for any block. A pitched roof has no parapet; the dome keeps the drum's.
 - **Fitted stairs** in **sockets** (the Build tool's Stair parts: Stair, L stair, U stair, Spiral stair, Ramp, Ladder;
   R turns them). Every flight is 3 m wide (a bot's navmesh keeps 0.8 m off each edge):
@@ -160,7 +178,8 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
 - **Dig basement** (the building card): a storey under the ground floor with every bay of it, walled round, and a
   straight stair up placed where every floor stays walkable; then the Basement level is in hand. The ground is cut round
   it by the structure's ground step (docs/STRUCTURE_DESIGNER.md section 14). A basement's outer walls take doors, never
-  windows (they hold back the ground).
+  windows (they hold back the ground): no style whose opening has a sill (`isWindow`; until 2026-12-25 a step list could
+  put Twin sash or Classroom windows, a Shopfront or an Embrasure there; a basement saved with one is drawn as it was).
 
 The switches are stored per building in v65's `building.off` (`ceilings`, `supports`, `rails`; absent: all on).
 
@@ -191,7 +210,7 @@ The switches are stored per building in v65's `building.off` (`ceilings`, `suppo
 ## Decisions (where the review was silent)
 
 The wedge from tilted blocks (no engine primitive); no eaves past the footprint; the gable ridge along the longer side;
-one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome drawn as a stepped dome;
+one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome two rings of tilted panels under a flat cap (a heap of stepped stars until 2026-12-31);
 sockets 3 m wide with room to step on (from bot navigation: a 1.5 m flight has no navmesh), so the L takes 3 bays and
 the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor or ceiling under them or the ground,
 never through one; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight
@@ -220,6 +239,9 @@ of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a st
   door, Window, Arch, Slit, Gap. A tile's side has the tile edge styles (Auto says what it resolves to) and Glass.
 - **Its door** (a doorway only): **Kind** (from the building's look, or a door style), **Opened by** (Walking up, Pressing
   E, Locked: a rule opens it, or a button on the map), **Starts open**, and "Logic names it: Door in Building (north side of L19)" (the name in the rules' door lists; its id on hover).
+  A new door is opened and shut by hand (*Pressing Use*; owner, 2026-12-30); a door there already opens as it did: a doorway that says nothing
+  opens as one walks up. A built-in piece with doors has the choice **Doors** (*Open by themselves*, what every copy says that says nothing;
+  *By hand*, which a new copy is given). A piece's sliding, blast and vault doors open by themselves either way.
   - A building's doorway keeps its door in the wall's edge (`BuildingEdge.door`: kind, locked, startOpen, press, team and
     a `ref`), so moving, joining and resizing a building carry it. The door part gets the id `sp_<placement>_d<ref>`,
     kept across edits, so logic (Open door, Close door, Toggle door) can name it; the logic panel's door list offers

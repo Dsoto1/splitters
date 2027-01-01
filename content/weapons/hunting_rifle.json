@@ -25,7 +25,6 @@
   "view": {
     "model": "guns/hunting_rifle.glb",
     "held": { "medium": "guns/hunting_rifle.medium.glb", "high": "guns/hunting_rifle.high.glb" },
-    "fallback": "weapons/marksman.glb",
     "viewOffset": [0.2, -0.2, 0.62],
     "tracer": "#ffe0a0",
     "hold": { "style": "long", "grip": [0, -0.01, -0.27], "support": [0, 0.025, 0.1], "shoulder": [0, -0.02, -0.54] },

@@ -137,7 +137,7 @@ export class SquadHud {
     for (const m of s.members) {
       if (m === me) continue;
       const p = at(m);
-      if (p?.alive) out.push({ x: p.x, z: p.z, color: SQUAD_COLOR, ring: true });
+      if (p?.alive) out.push({ x: p.x, z: p.z, color: SQUAD_COLOR, ring: true, live: true });
     }
     if (s.place) out.push({ x: s.place.x, z: s.place.z, color: SQUAD_COLOR, label: PLACE_LABEL[s.order] ?? '' });
     return out;

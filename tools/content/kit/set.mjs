@@ -51,6 +51,7 @@ export function setMesh(seed, size, g, look, level) {
       m.detail.push(...detailCoords(x, y, z, norm([nx, ny, nz])));
     }
     for (const i of sub.I) m.I.push(i + o);
+    for (const [from, to] of sub.bare ?? []) (m.bare ??= []).push([from + o, to + o]);
     if (level === 0) for (const b of own) boxes.push(placeBox(b, at, turn));
   }
   if (level === 0 && boxes.length) m.boxes = boxes;

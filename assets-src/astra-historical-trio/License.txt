@@ -1,0 +1,13 @@
+Tile Trigger character paintings: three more famous people
+
+Paintings of the game's own characters William Wallace, Oda Nobunaga and Wolfgang Amadeus Mozart, for the Characters page
+and the menu's main page. Astra (GPT) made them for the owner with OpenAI image generation, after the owner's own models
+of the three. The owner approved them on 2026-12-29.
+
+They belong to the Tile Trigger owner and ship as part of the game (licence "Owned" in content/character-art.json and
+the provenance ledger). Only what tools/content/character-art.mjs makes of them ships: a backdrop and a tile each.
+
+What was handed off, and what the pictures are made from, are full-size PNGs (1672 x 941), which aren't in this branch.
+They are in the repository's history only, at commit c6cce1b06558266e946f654b6f1e885ba6510abe, in
+docs/handoffs/historical-trio (git fetch origin c6cce1b06558266e946f654b6f1e885ba6510abe); content/character-art.json has
+the sha256 of each, as the hand-off's own list (character-crops.json) does.

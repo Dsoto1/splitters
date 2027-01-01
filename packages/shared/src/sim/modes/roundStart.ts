@@ -7,6 +7,7 @@ import type { ModeHost } from './types.ts';
  * last round's survivors stood where they finished (docs/GAME_MODES.md, "A new round").
  */
 export function respawnEveryone(host: ModeHost): void {
+  host.newRound?.();
   const all = host.combatants();
   for (const c of all) c.alive = false;
   for (const c of all) host.respawn(c);

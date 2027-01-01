@@ -1,0 +1,1316 @@
+{
+ "$comment": "NOT APPLIED. A draft (SEED=241): a gateway to the parade field on the walk from the avenue, the school flagpole on its axis directly beyond the arch in a round of pavers, the old pole in the field gone. Needs gateway-sign.patch beside this list and lane A's Tall Flagpole (b79596780), then pnpm content:rebuild. The owner asked for this layout (26 December 2026, about 22:04 UTC) and has not approved placing it.",
+ "steps": [
+  {
+   "op": "note",
+   "text": "Parade-field gateway, second draft: one school flagpole, on the gate's axis directly beyond the arch, in a stone-edged bed of mulch and bushes with brick pavers round it; the old pole in the field goes with its base"
+  },
+  {
+   "op": "delete",
+   "what": "the old school flagpole in the field, its stone base and brass foot",
+   "ids": [
+    "prop_yon5nravm4",
+    "block_064",
+    "block_066"
+   ]
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_xisb44grw7",
+   "point": "last"
+  },
+  {
+   "op": "pathmove",
+   "id": "path_xisb44grw7",
+   "point": "last",
+   "to": [
+    -80.4,
+    -5.25
+   ]
+  },
+  {
+   "op": "path",
+   "what": "the round of pavers, its east half",
+   "style": "brick",
+   "width": 2.4,
+   "points": [
+    [
+     -75.6,
+     -2.1
+    ],
+    [
+     -74.518,
+     -2.271
+    ],
+    [
+     -73.125,
+     -3.125
+    ],
+    [
+     -72.271,
+     -4.518
+    ],
+    [
+     -72.1,
+     -5.6
+    ],
+    [
+     -72.271,
+     -6.682
+    ],
+    [
+     -73.125,
+     -8.075
+    ],
+    [
+     -74.518,
+     -8.929
+    ],
+    [
+     -75.6,
+     -9.1
+    ]
+   ]
+  },
+  {
+   "op": "path",
+   "what": "its west half",
+   "style": "brick",
+   "width": 2.4,
+   "points": [
+    [
+     -75.6,
+     -9.1
+    ],
+    [
+     -76.682,
+     -8.929
+    ],
+    [
+     -78.075,
+     -8.075
+    ],
+    [
+     -78.929,
+     -6.682
+    ],
+    [
+     -79.1,
+     -5.6
+    ],
+    [
+     -78.929,
+     -4.518
+    ],
+    [
+     -78.075,
+     -3.125
+    ],
+    [
+     -76.682,
+     -2.271
+    ],
+    [
+     -75.6,
+     -2.1
+    ]
+   ]
+  },
+  {
+   "op": "path",
+   "what": "brick from the avenue through the gate to the round",
+   "style": "brick",
+   "width": 3.6,
+   "points": [
+    [
+     -61.5,
+     -5.6
+    ],
+    [
+     -66,
+     -5.6
+    ],
+    [
+     -70.8,
+     -5.6
+    ]
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the big maple 5 m up the avenue: it stood against the north pier and hid the sign and the flag from the north",
+   "id": "prop_street_067",
+   "to": [
+    -69.4,
+    null,
+    3.9
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the hedge 1.8 m along, off the pavers",
+   "id": "prop_3ssx3p0wtr",
+   "to": [
+    -83.8,
+    null,
+    -7.35
+   ]
+  },
+  {
+   "op": "place",
+   "what": "south pier",
+   "pick": "scenario:block:solid",
+   "x": -68.7,
+   "z": -8.15,
+   "pos": [
+    -68.7,
+    0.528,
+    -8.15
+   ],
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 3.25,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -68.7,
+     -8.15
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "what": "south pier, its cap",
+   "pick": "scenario:block:solid",
+   "x": -68.7,
+   "z": -8.15,
+   "pos": [
+    -68.7,
+    3.778,
+    -8.15
+   ],
+   "fields": {
+    "Width": 1.12,
+    "Thickness": 0.16,
+    "Depth": 1.12
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "south leaf, open",
+   "pick": "prop:kit.fence.iron",
+   "x": -70.17,
+   "z": -7.72,
+   "facing": 0,
+   "fields": {
+    "Scale": 1.12
+   },
+   "pos": [
+    -70.17,
+    0.904,
+    -7.72
+   ]
+  },
+  {
+   "op": "place",
+   "what": "north pier",
+   "pick": "scenario:block:solid",
+   "x": -68.7,
+   "z": -3.05,
+   "pos": [
+    -68.7,
+    0.462,
+    -3.05
+   ],
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 3.25,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -68.7,
+     -3.05
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "what": "north pier, its cap",
+   "pick": "scenario:block:solid",
+   "x": -68.7,
+   "z": -3.05,
+   "pos": [
+    -68.7,
+    3.712,
+    -3.05
+   ],
+   "fields": {
+    "Width": 1.12,
+    "Thickness": 0.16,
+    "Depth": 1.12
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "north leaf, open",
+   "pick": "prop:kit.fence.iron",
+   "x": -70.17,
+   "z": -3.48,
+   "facing": 0,
+   "fields": {
+    "Scale": 1.12
+   },
+   "pos": [
+    -70.17,
+    0.874,
+    -3.48
+   ]
+  },
+  {
+   "op": "place",
+   "what": "the sign",
+   "pick": "prop:kit.wall.arch_parabola",
+   "x": -68.7,
+   "z": -5.6,
+   "facing": 90,
+   "rowSelects": {
+    "Variant": "gateway"
+   },
+   "pos": [
+    -68.7,
+    0.804,
+    -5.6
+   ]
+  },
+  {
+   "op": "note",
+   "text": "The round: a stone-edged bed with the pole in its middle"
+  },
+  {
+   "op": "place",
+   "what": "mulch, the round bed",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -5.6,
+   "facing": 0,
+   "pos": [
+    -75.6,
+    0.608,
+    -5.6
+   ],
+   "fields": {
+    "Width": 4.2,
+    "Thickness": 0.4,
+    "Depth": 1.74
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -75.6,
+     -5.6
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "mulch, the round bed",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -5.6,
+   "facing": 45,
+   "pos": [
+    -75.6,
+    0.612,
+    -5.6
+   ],
+   "fields": {
+    "Width": 4.2,
+    "Thickness": 0.4,
+    "Depth": 1.74
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -75.6,
+     -5.6
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "mulch, the round bed",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -5.6,
+   "facing": 90,
+   "pos": [
+    -75.6,
+    0.616,
+    -5.6
+   ],
+   "fields": {
+    "Width": 4.2,
+    "Thickness": 0.4,
+    "Depth": 1.74
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -75.6,
+     -5.6
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "mulch, the round bed",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -5.6,
+   "facing": 135,
+   "pos": [
+    -75.6,
+    0.62,
+    -5.6
+   ],
+   "fields": {
+    "Width": 4.2,
+    "Thickness": 0.4,
+    "Depth": 1.74
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -75.6,
+     -5.6
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -3.37,
+   "facing": 0,
+   "pos": [
+    -75.6,
+    0.638,
+    -3.37
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -74.023,
+   "z": -4.023,
+   "facing": 45,
+   "pos": [
+    -74.023,
+    0.638,
+    -4.023
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -73.37,
+   "z": -5.6,
+   "facing": 90,
+   "pos": [
+    -73.37,
+    0.638,
+    -5.6
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -74.023,
+   "z": -7.177,
+   "facing": 135,
+   "pos": [
+    -74.023,
+    0.638,
+    -7.177
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -7.83,
+   "facing": 180,
+   "pos": [
+    -75.6,
+    0.638,
+    -7.83
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -77.177,
+   "z": -7.177,
+   "facing": 225,
+   "pos": [
+    -77.177,
+    0.638,
+    -7.177
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -77.83,
+   "z": -5.6,
+   "facing": 270,
+   "pos": [
+    -77.83,
+    0.638,
+    -5.6
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its stone edge",
+   "pick": "scenario:block:solid",
+   "x": -77.177,
+   "z": -4.023,
+   "facing": 315,
+   "pos": [
+    -77.177,
+    0.638,
+    -4.023
+   ],
+   "fields": {
+    "Width": 1.955,
+    "Thickness": 0.43,
+    "Depth": 0.26
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the school's flagpole, in the middle",
+   "pick": "prop:kit.monument.flagpole",
+   "x": -75.6,
+   "z": -5.6,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.78
+   },
+   "rowSelects": {
+    "Variant": "royal_purple"
+   },
+   "pos": [
+    -75.6,
+    0.988,
+    -5.6
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -75.003,
+   "z": -4.159,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.41
+   },
+   "pos": [
+    -75.003,
+    0.978,
+    -4.159
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -74.159,
+   "z": -5.003,
+   "facing": 71,
+   "fields": {
+    "Scale": 0.44
+   },
+   "pos": [
+    -74.159,
+    0.978,
+    -5.003
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -74.159,
+   "z": -6.197,
+   "facing": 142,
+   "fields": {
+    "Scale": 0.41
+   },
+   "pos": [
+    -74.159,
+    0.978,
+    -6.197
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -75.003,
+   "z": -7.041,
+   "facing": 213,
+   "fields": {
+    "Scale": 0.44
+   },
+   "pos": [
+    -75.003,
+    0.978,
+    -7.041
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -76.197,
+   "z": -7.041,
+   "facing": 284,
+   "fields": {
+    "Scale": 0.41
+   },
+   "pos": [
+    -76.197,
+    0.978,
+    -7.041
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -77.041,
+   "z": -6.197,
+   "facing": 355,
+   "fields": {
+    "Scale": 0.44
+   },
+   "pos": [
+    -77.041,
+    0.978,
+    -6.197
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -77.041,
+   "z": -5.003,
+   "facing": 66,
+   "fields": {
+    "Scale": 0.41
+   },
+   "pos": [
+    -77.041,
+    0.978,
+    -5.003
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush at its foot",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -76.197,
+   "z": -4.159,
+   "facing": 137,
+   "fields": {
+    "Scale": 0.44
+   },
+   "pos": [
+    -76.197,
+    0.978,
+    -4.159
+   ]
+  },
+  {
+   "op": "note",
+   "text": "Beds on both sides of the round and before the piers"
+  },
+  {
+   "op": "place",
+   "what": "mulch beside the pavers",
+   "pick": "scenario:block:solid",
+   "x": -78.862,
+   "z": -1.11,
+   "facing": 324,
+   "pos": [
+    -78.862,
+    0.557,
+    -1.11
+   ],
+   "fields": {
+    "Width": 3.7,
+    "Thickness": 0.4,
+    "Depth": 1.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -78.862,
+     -1.11
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -79.56,
+   "z": -1.64,
+   "facing": 207,
+   "fields": {
+    "Scale": 0.57
+   },
+   "pos": [
+    -79.56,
+    0.923,
+    -1.64
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -78.142,
+   "z": -0.61,
+   "facing": 297,
+   "fields": {
+    "Scale": 0.52
+   },
+   "pos": [
+    -78.142,
+    0.923,
+    -0.61
+   ]
+  },
+  {
+   "op": "place",
+   "what": "mulch beside the pavers",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -0.05,
+   "facing": 0,
+   "pos": [
+    -75.6,
+    0.514,
+    -0.05
+   ],
+   "fields": {
+    "Width": 3.7,
+    "Thickness": 0.4,
+    "Depth": 1.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -75.6,
+     -0.05
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -76.476,
+   "z": -0.069,
+   "facing": 315,
+   "fields": {
+    "Scale": 0.62
+   },
+   "pos": [
+    -76.476,
+    0.884,
+    -0.069
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -74.724,
+   "z": -0.069,
+   "facing": 45,
+   "fields": {
+    "Scale": 0.57
+   },
+   "pos": [
+    -74.724,
+    0.884,
+    -0.069
+   ]
+  },
+  {
+   "op": "place",
+   "what": "mulch beside the pavers",
+   "pick": "scenario:block:solid",
+   "x": -72.338,
+   "z": -1.11,
+   "facing": 36,
+   "pos": [
+    -72.338,
+    0.542,
+    -1.11
+   ],
+   "fields": {
+    "Width": 3.7,
+    "Thickness": 0.4,
+    "Depth": 1.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -72.338,
+     -1.11
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -73.058,
+   "z": -0.61,
+   "facing": 63,
+   "fields": {
+    "Scale": 0.52
+   },
+   "pos": [
+    -73.058,
+    0.908,
+    -0.61
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -71.64,
+   "z": -1.64,
+   "facing": 153,
+   "fields": {
+    "Scale": 0.62
+   },
+   "pos": [
+    -71.64,
+    0.908,
+    -1.64
+   ]
+  },
+  {
+   "op": "place",
+   "what": "mulch beside the pavers",
+   "pick": "scenario:block:solid",
+   "x": -72.338,
+   "z": -10.09,
+   "facing": 144,
+   "pos": [
+    -72.338,
+    0.648,
+    -10.09
+   ],
+   "fields": {
+    "Width": 3.7,
+    "Thickness": 0.4,
+    "Depth": 1.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -72.338,
+     -10.09
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -71.64,
+   "z": -9.56,
+   "facing": 27,
+   "fields": {
+    "Scale": 0.57
+   },
+   "pos": [
+    -71.64,
+    1.014,
+    -9.56
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -73.058,
+   "z": -10.59,
+   "facing": 117,
+   "fields": {
+    "Scale": 0.52
+   },
+   "pos": [
+    -73.058,
+    1.014,
+    -10.59
+   ]
+  },
+  {
+   "op": "place",
+   "what": "mulch beside the pavers",
+   "pick": "scenario:block:solid",
+   "x": -75.6,
+   "z": -11.15,
+   "facing": 180,
+   "pos": [
+    -75.6,
+    0.67,
+    -11.15
+   ],
+   "fields": {
+    "Width": 3.7,
+    "Thickness": 0.4,
+    "Depth": 1.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -75.6,
+     -11.15
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -74.724,
+   "z": -11.131,
+   "facing": 135,
+   "fields": {
+    "Scale": 0.62
+   },
+   "pos": [
+    -74.724,
+    1.04,
+    -11.131
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -76.476,
+   "z": -11.131,
+   "facing": 225,
+   "fields": {
+    "Scale": 0.57
+   },
+   "pos": [
+    -76.476,
+    1.04,
+    -11.131
+   ]
+  },
+  {
+   "op": "place",
+   "what": "mulch beside the pavers",
+   "pick": "scenario:block:solid",
+   "x": -78.862,
+   "z": -10.09,
+   "facing": 216,
+   "pos": [
+    -78.862,
+    0.64,
+    -10.09
+   ],
+   "fields": {
+    "Width": 3.7,
+    "Thickness": 0.4,
+    "Depth": 1.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -78.862,
+     -10.09
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -78.142,
+   "z": -10.59,
+   "facing": 243,
+   "fields": {
+    "Scale": 0.52
+   },
+   "pos": [
+    -78.142,
+    1.006,
+    -10.59
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -79.56,
+   "z": -9.56,
+   "facing": 333,
+   "fields": {
+    "Scale": 0.62
+   },
+   "pos": [
+    -79.56,
+    1.006,
+    -9.56
+   ]
+  },
+  {
+   "op": "place",
+   "what": "mulch before the pier",
+   "pick": "scenario:block:solid",
+   "x": -66.9,
+   "z": -8.95,
+   "pos": [
+    -66.9,
+    0.543,
+    -8.95
+   ],
+   "fields": {
+    "Width": 1.9,
+    "Thickness": 0.34,
+    "Depth": 2.2,
+    "Roll": -2
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -66.9,
+     -8.95
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -67.35,
+   "z": -9.17,
+   "facing": 330,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -66.45,
+   "z": -8.67,
+   "facing": 37,
+   "fields": {
+    "Scale": 0.5700000000000001
+   }
+  },
+  {
+   "op": "place",
+   "what": "mulch before the pier",
+   "pick": "scenario:block:solid",
+   "x": -66.9,
+   "z": -2.25,
+   "pos": [
+    -66.9,
+    0.47,
+    -2.25
+   ],
+   "fields": {
+    "Width": 1.9,
+    "Thickness": 0.34,
+    "Depth": 2.2
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -66.9,
+     -2.25
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -67.35,
+   "z": -2.47,
+   "facing": 30,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "place",
+   "what": "a rounded bush",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -66.45,
+   "z": -1.97,
+   "facing": 97,
+   "fields": {
+    "Scale": 0.5700000000000001
+   }
+  },
+  {
+   "op": "place",
+   "what": "a taller tree",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -79.1,
+   "z": 2.3,
+   "facing": 40,
+   "fields": {
+    "Scale": 0.95
+   }
+  },
+  {
+   "op": "place",
+   "what": "a taller tree",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -79.3,
+   "z": -13.6,
+   "facing": 200,
+   "fields": {
+    "Scale": 0.95
+   }
+  }
+ ]
+}

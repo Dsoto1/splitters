@@ -1,0 +1,16 @@
+Tile Trigger character paintings: everyone else
+
+Paintings of the game's own characters, for the Characters page and the menu's main page, after the first five
+(assets-src/astra-character-art) and Ziggy's eleven (assets-src/astra-ziggy); among them the second versions of Juno
+Hartwell, Rio Flyguy, T-350 and Quartzanox, which replace their first ones. Astra (GPT) made them for the owner with
+OpenAI image generation. The owner approved the whole selected set on 2026-12-27, and the same day had real marks taken
+out of five of them (Fennec, the biker, the emerald robot and both medics): theirs are the second versions too.
+
+They belong to the Tile Trigger owner and ship as part of the game (licence "Owned" in content/character-art.json and
+the provenance ledger). Only what tools/content/character-art.mjs makes of them ships: a backdrop and a tile each.
+
+What was handed off, and what the pictures are made from, are full-size WebP copies (1672 x 941, quality 94), not the
+original PNGs, which aren't in the repository; the hand-off gives no hash of those. The copies are in the repository's
+history only, at commit 0c160b04086a3229ad09b2ea7608e6234bc5b1a1, in docs/handoffs/character-portraits (git fetch origin
+0c160b04086a3229ad09b2ea7608e6234bc5b1a1); content/character-art.json has the sha256 of each copy, as the hand-off's
+own list (character-crops.json) does.

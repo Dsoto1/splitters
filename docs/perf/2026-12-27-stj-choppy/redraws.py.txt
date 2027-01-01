@@ -1,0 +1,14 @@
+import json,sys,collections
+q=lambda a,p:sorted(a)[min(len(a)-1,int(len(a)*p))]
+for f in sys.argv[1:]:
+    d=json.load(open(f)); near=lambda t: t<5000 or any(-50<=t-p<1200 for p in d['put']); s=[x for x in d['series'] if not near(x[0])]
+    print('\n##',f,'frames',len(s),'ms med/p95/p99',*[q([x[1] for x in s],p) for p in(.5,.95,.99)],'over50',sum(x[1]>50 for x in s))
+    for k,n in ((2,'draws'),(3,'ktri'),(4,'shadow draws'),(5,'shadow ktri')): print('  ',n,'med',q([x[k] for x in s],.5),'p95',q([x[k] for x in s],.95),'p99',q([x[k] for x in s],.99),'max',max(x[k] for x in s))
+    R=[r for r in d['shadow'] if not near(r[0])]; full=[r for r in R if r[1]>=3]
+    print('   full redraws',len(full),'2-layer',sum(r[1]==2 for r in R),'per min',round(len(full)/(len(s)and 1)/ (sum(x[1] for x in s)/60000),1))
+    c=collections.Counter()
+    for r in full:
+        for w in (r[2] or ['(none named)'])[:1]: c[w]+=1
+    print('   first cause',c.most_common(25))
+    ff=[x for x in s if any(abs(x[0]-r[0])<25 for r in full)]
+    if ff: print('   those frames: ktri med',q([x[3] for x in ff],.5),'shadow ktri med',q([x[5] for x in ff],.5),'max',max(x[5] for x in ff),'draws med',q([x[2] for x in ff],.5))

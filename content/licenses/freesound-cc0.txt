@@ -2,7 +2,8 @@ Sounds from Freesound (https://freesound.org), each released by its author under
 Creative Commons 0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
 CC0 needs no credit; the authors are named here and in content/provenance.json anyway.
 
-Modifications for Tile Trigger (tools/content/sonniss-audio.mjs, sound pass 2, 2026-11-28):
+Modifications for Tile Trigger (tools/content/sonniss-audio.mjs, sound pass 2, 2026-11-28,
+and pass 3, 2026-12-27):
 from Freesound's high-quality previews, a part cut out, folded to mono (the ambience beds
 stay stereo), made a seamless loop where marked (its end crossfaded into its start),
 faded, peak set to -1 dBFS, encoded as Ogg Opus. The previews themselves are not in the repo.
@@ -36,5 +37,21 @@ ambience.indoor.hum_0.ogg   "Room Tone Office Industrial Ambience 01" by mzui  h
 ambience.indoor.hall_0.ogg  "room tone large convention hall ventilation +bass.flac" by kyles  https://freesound.org/s/451615/
 ambience.indoor.cellar_0.ogg "wind, basement, dripping water" by mario1298  https://freesound.org/s/181249/
 ambience.indoor.hangar_0.ogg "ambience_big hangar" by michaelkroz  https://freesound.org/s/848923/
+bullet.crack_0.ogg          "Whizzby" by Daleonfire  https://freesound.org/s/505238/
+bullet.crack_1.ogg          "Whip Crack.m4a" by SciFiSounds  https://freesound.org/s/529925/
+bullet.crack_2.ogg          "Real Steel Chain-whip  (Multiple cracks)" by modusmogulus  https://freesound.org/s/791469/
+bullet.crack_3.ogg          "Real Steel Chain-whip  (Multiple cracks)" by modusmogulus  https://freesound.org/s/791469/
+bullet.flyby_0.ogg          "Fly-by whiz SFX (subsonic)" by modusmogulus  https://freesound.org/s/789222/
+bullet.flyby_1.ogg          "Small projectile whiz/pew" by modusmogulus  https://freesound.org/s/789221/
+bullet.flyby_2.ogg          "BLLTBy_Bullet Fly By with Ricochet x 4" by harrisonlace  https://freesound.org/s/886465/
+bullet.flyby_3.ogg          "BLLTBy_Bullet Fly By with Ricochet x 4" by harrisonlace  https://freesound.org/s/886465/
+bullet.snap_0.ogg           "WhipCrack" by mat_cook  https://freesound.org/s/885624/
+bullet.snap_1.ogg           "Real Steel Chain-whip  (Multiple cracks)" by modusmogulus  https://freesound.org/s/791469/
+bullet.snap_2.ogg           "22 caliber with ricochet.wav" by C-V  https://freesound.org/s/523403/
+bullet.thup_0.ogg           "Single Rock hit Dirt.wav" by worthahep88  https://freesound.org/s/319222/
+bullet.thup_1.ogg           "Single Rock hit dirt 2.wav" by worthahep88  https://freesound.org/s/319229/
+bullet.ricochet_0.ogg       "incoming Ricochets .wav" by rakurka  https://freesound.org/s/187533/
+bullet.ricochet_1.ogg       "ricochet.mp3" by cedarstudios  https://freesound.org/s/148840/
+bullet.ricochet_2.ogg       "incoming Ricochets .wav" by rakurka  https://freesound.org/s/187533/
 
 Thank you to the authors.

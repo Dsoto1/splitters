@@ -1,0 +1,6 @@
+{"steps": [
+  {"op": "note", "text": "SEED=1151. The three walk-in freezers in Wexcombe's kitchen get steel doors that move: the Utility door in light grey with a pull handle, one in each opening, set back into the freezer's steel casing, opening out into the kitchen (the racks stand inside)"},
+  {"op": "place", "pick": "scenario:door", "x": 61.5, "z": -89.356, "pos": [61.5, -0.5, -89.356], "facing": 0, "door": {"kind": "utility", "parts": {"into": "front"}, "opens": "near"}, "what": "the west freezer"},
+  {"op": "place", "pick": "scenario:door", "x": 63.9, "z": -89.356, "pos": [63.9, -0.5, -89.356], "facing": 0, "door": {"kind": "utility", "parts": {"into": "front"}, "opens": "near"}, "what": "the middle freezer"},
+  {"op": "place", "pick": "scenario:door", "x": 66.3, "z": -89.356, "pos": [66.3, -0.5, -89.356], "facing": 0, "door": {"kind": "utility", "parts": {"into": "front"}, "opens": "near"}, "what": "the east freezer"}
+]}

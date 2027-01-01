@@ -7,7 +7,7 @@ import { cleanEmblemCode } from '../content/emblems.ts';
 import { isTitleId } from '../content/titles.ts';
 import { validateBotSet } from '../sim/botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
-import { SCORE_LIMIT_MAX, isGameMode, type GameMode } from '../sim/rules.ts';
+import { BREAKTHROUGH_POOL_MAX, SCORE_LIMIT_MAX, isGameMode, type GameMode } from '../sim/rules.ts';
 import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
 import { cleanDayCycle } from '../map/dayCycle.ts';
@@ -44,11 +44,11 @@ export function parseClientMessage(text: string): ClientMessage | null {
   switch (o.t) {
     case 'hello':
       return typeof o.protocol === 'number' && typeof o.name === 'string'
-        ? { t: 'hello', protocol: o.protocol, name: o.name, ...(typeof o.look === 'string' && o.look.length <= 64 ? { look: o.look } : {}), ...(typeof o.admin === 'string' && o.admin && o.admin.length <= 200 ? { admin: o.admin } : {}), ...(typeof o.pk === 'string' && /^p_[A-Za-z0-9_-]{8,32}$/.test(o.pk) ? { pk: o.pk } : {}), ...(typeof o.ticket === 'string' && o.ticket.length <= 1000 ? { ticket: o.ticket } : {}), ...(isPartyTag(o.party) ? { party: o.party } : {}), ...(readRankPoints(o.rx) !== null ? { rx: o.rx as number } : {}), ...(opticShape(o.op) ? { op: opticShape(o.op)! } : {}), ...(cleanEmblemCode(o.em) ? { em: cleanEmblemCode(o.em)! } : {}), ...(isTitleId(o.tt) ? { tt: o.tt } : {}), ...(Number.isInteger(o.mf) && (o.mf as number) >= 1 && (o.mf as number) <= 9999 ? { mf: o.mf as number } : {}), ...(typeof o.hv === 'number' && Number.isInteger(o.hv) && o.hv > 0 && o.hv < 1000 ? { hv: o.hv } : {}) }
+        ? { t: 'hello', protocol: o.protocol, name: o.name, ...(typeof o.look === 'string' && o.look.length <= 64 ? { look: o.look } : {}), ...(typeof o.admin === 'string' && o.admin && o.admin.length <= 200 ? { admin: o.admin } : {}), ...(typeof o.pk === 'string' && /^p_[A-Za-z0-9_-]{8,32}$/.test(o.pk) ? { pk: o.pk } : {}), ...(typeof o.ticket === 'string' && o.ticket.length <= 1000 ? { ticket: o.ticket } : {}), ...(isPartyTag(o.party) ? { party: o.party } : {}), ...(readRankPoints(o.rx) !== null ? { rx: o.rx as number } : {}), ...(joinedPicks(o) ? { op: joinedPicks(o)! } : {}), ...(cleanEmblemCode(o.em) ? { em: cleanEmblemCode(o.em)! } : {}), ...(isTitleId(o.tt) ? { tt: o.tt } : {}), ...(Number.isInteger(o.mf) && (o.mf as number) >= 1 && (o.mf as number) <= 9999 ? { mf: o.mf as number } : {}), ...(typeof o.hv === 'number' && Number.isInteger(o.hv) && o.hv > 0 && o.hv < 1000 ? { hv: o.hv } : {}) }
         : null;
     case 'optics': {
       const op = o.op === undefined ? {} : opticShape(o.op, true);
-      return op ? { t: 'optics', op } : null;
+      return op ? { t: 'optics', op: joinedPicks({ op, op2: o.op2 }) ?? {} } : null;
     }
     case 'vote':
       return typeof o.i === 'number' && Number.isInteger(o.i) && o.i >= 0 && o.i < 8 ? { t: 'vote', i: o.i } : null;
@@ -89,7 +89,9 @@ export function parseClientMessage(text: string): ClientMessage | null {
         if (typeof r.say === 'number') input.say = r.say;
         if (typeof r.build === 'number') input.build = r.build;
         if (typeof r.fireMode === 'number') input.fireMode = r.fireMode;
-        if (r.sp === 1) input.sp = 1;
+        if (r.sp === 1 || r.sp === 0) input.sp = r.sp;
+        // (The part of the mouse's movement that brought the recoil down, gunplay.ts counterRecoil: without it the host's rounds climb over the crosshair.)
+        if (Array.isArray(r.rc) && r.rc.length === 2 && typeof r.rc[0] === 'number' && typeof r.rc[1] === 'number') input.rc = [r.rc[0], r.rc[1]];
         inputs.push(input);
       }
       return { t: 'input', inputs };
@@ -99,7 +101,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
 }
 
-/** The most entries an optic choice list may name (sim/opticChoice.ts OPTIC_CHOICES_MAX; more is refused). */
+/** The most entries an optic choice list may name (more is refused whole: the client sends its newest 64, opticPrefs.ts picksToSend). */
 const OPTIC_ENTRIES = 64;
 /**
  * An optic choice list's shape (weapon ID → optic kind): a plain object of short IDs, at most OPTIC_ENTRIES. Which
@@ -116,6 +118,16 @@ export function opticShape(raw: unknown, empty = false): Record<string, string> 
     out[k] = v;
   }
   return out;
+}
+
+/**
+ * A message's picks as one list: `op`, and what had no room in it (`op2`, as long again and in the same form; a pick in both
+ * is `op`'s). Joined here, so everything after the door knows one list; a host from before reads `op` alone. Null: none.
+ */
+function joinedPicks(o: { op?: unknown; op2?: unknown }): Record<string, string> | null {
+  const op = opticShape(o.op);
+  const more = opticShape(o.op2);
+  return op && more ? { ...op, ...Object.fromEntries(Object.entries(more).filter(([k]) => !(k in op))) } : (op ?? more);
 }
 
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1000;
@@ -174,6 +186,20 @@ function parseHostCommand(raw: unknown): HostCommand | null {
       if (p.dropWeapons !== undefined) {
         if (typeof p.dropWeapons !== 'boolean') return null;
         rules.dropWeapons = p.dropWeapons;
+      }
+      // Breakthrough's (their limits as hostControl.ts has them): reinforcements per attacker, a sector's seconds, a second round.
+      const within = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+      if (p.breakthroughPool !== undefined) {
+        if (!within(p.breakthroughPool, 1, BREAKTHROUGH_POOL_MAX)) return null;
+        rules.breakthroughPool = p.breakthroughPool;
+      }
+      if (p.breakthroughSectorSeconds !== undefined) {
+        if (!within(p.breakthroughSectorSeconds, 60, 1800)) return null;
+        rules.breakthroughSectorSeconds = p.breakthroughSectorSeconds;
+      }
+      if (p.breakthroughSwap !== undefined) {
+        if (typeof p.breakthroughSwap !== 'boolean') return null;
+        rules.breakthroughSwap = p.breakthroughSwap;
       }
       // A weapon set by id, or null for the map's default; an id no set has is refused.
       if (p.weaponSet !== undefined) {

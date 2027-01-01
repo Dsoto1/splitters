@@ -1,0 +1,14 @@
+{
+  "$comment": "DRAFT, NOT APPLIED: DeVarne, the Architecture session's list (steps-devarne-stair-head.json, 62380034c): the ceiling of the roof stair's head in stone, so that no white patch shows behind the north battlement. No block, prop or light. SEED=73.",
+  "steps": [
+    {
+      "op": "paint",
+      "what": "DeVarne: the ceiling over the roof stair, white plaster, shows from the drive as a white patch behind the battlement; pale stone instead",
+      "id": "setpiece_xcgqnhf6qe",
+      "part": 31,
+      "scope": "part",
+      "material": "core.stone_trim",
+      "tint": "#8f8a80"
+    }
+  ]
+}

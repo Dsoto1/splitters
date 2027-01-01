@@ -5,6 +5,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { perfOn } from './perfSwitches.ts';
 
@@ -30,6 +31,13 @@ interface Cell {
   normals: number[];
   indices: number[];
 }
+
+/**
+ * Which winding is the front of every merged square (Babylon's usual one): a mesh whose material says the other has its
+ * triangles turned as they are merged, so a square is one mesh for its culled faces and one for the two-sided, not two of
+ * each (`?perfoff=proxyjoin`: by winding too, as before).
+ */
+const FRONT = Material.CounterClockWiseSideOrientation;
 
 /** Triangles of static geometry sorted into squares, keyed `<cull>:<orientation>:<x>:<z>`. */
 export interface ProxyCells {
@@ -73,6 +81,7 @@ export function sortIntoCells(meshes: readonly AbstractMesh[]): ProxyCells {
   const cells = new Map<string, Cell>();
   const p = new Vector3();
   const n = new Vector3();
+  const oneFront = perfOn('proxyjoin');
   let merged = 0;
   for (const m of meshes) {
     const g = geometryOf(m);
@@ -83,13 +92,15 @@ export function sortIntoCells(meshes: readonly AbstractMesh[]): ProxyCells {
     merged++;
     // Each thin instance is a copy at its own matrix (then the mesh's own); a plain mesh is one copy. Faces are turned
     // for a mirrored mesh, never for a mirrored copy, as the engine draws them (content/thinCopies.ts).
-    const own = m.getWorldMatrix();
-    const flip = own.determinant() < 0;
-    const thin = (g.hasThinInstances ? g.thinInstanceGetWorldMatrices() : []).map((t) => t.multiply(own));
-    for (const world of thin.length ? thin : [own]) {
+    const placed = m.getWorldMatrix();
+    const flip = placed.determinant() < 0;
+    const thin = (g.hasThinInstances ? g.thinInstanceGetWorldMatrices() : []).map((t) => t.multiply(placed));
+    for (const world of thin.length ? thin : [placed]) {
       const mat = g.material as { backFaceCulling?: boolean; _getEffectiveOrientation?: (mesh: Mesh) => number } | null;
       const cull = mat?.backFaceCulling !== false ? 'cull' : 'both';
-      const orientation = mat?._getEffectiveOrientation?.(g) ?? 0;
+      const own = mat?._getEffectiveOrientation?.(g) ?? 0;
+      const orientation = oneFront ? FRONT : own;
+      const turn = flip !== (orientation !== own);
       // Per square, this mesh's vertex index → the square's (each vertex copied once into each square that uses it).
       const remap = new Map<string, Map<number, number>>();
       for (let t = 0; t + 2 < idx.length; t += 3) {
@@ -105,7 +116,7 @@ export function sortIntoCells(meshes: readonly AbstractMesh[]): ProxyCells {
         if (!cell) cells.set(key, (cell = { positions: [], normals: [], indices: [] }));
         let map = remap.get(key);
         if (!map) remap.set(key, (map = new Map()));
-        for (const v of flip ? [a, c, b] : [a, b, c]) {
+        for (const v of turn ? [a, c, b] : [a, b, c]) {
           let at = map.get(v);
           if (at === undefined) {
             at = cell.positions.length / 3;

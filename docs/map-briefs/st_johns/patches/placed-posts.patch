@@ -1,0 +1,123 @@
+diff --git a/packages/shared/src/bots/postView.ts b/packages/shared/src/bots/postView.ts
+index 7aa7de2de1..18537f11a7 100644
+--- a/packages/shared/src/bots/postView.ts
++++ b/packages/shared/src/bots/postView.ts
+@@ -93,3 +93,25 @@ export function* postLook(spot: VantageSpot, size: number, land: readonly Vec3[]
+   if (!best) yield* look(0, WAYS);
+   return best ?? BLIND;
+ }
++
++/**
++ * How a bot of `size` watches from a spot the map maker placed (a bot hint): where and which way are the maker's word; only
++ * how low it watches is worked out. The lowest stance that has at least half in view of what the best one has that way (the
++ * match's lanes first, then ground): behind a window sill or a parapet it crouches or stands instead of lying down in front
++ * of the wall. Null: as it was found (lying down sees as much, or no stance sees anything).
++ */
++export function* placedLook(spot: VantageSpot, size: number, land: readonly Vec3[], lanes: readonly Vec3[], sees: Sees): Generator<void, PostLook | null> {
++  const own = spot.kind === 'sniper' ? 2 : 1;
++  const [sin, cos] = [Math.sin(spot.yaw), Math.cos(spot.yaw)];
++  const ahead = (places: readonly Vec3[]) => places.filter((p) => (p.x - spot.pos.x) * sin + (p.z - spot.pos.z) * cos >= SIDE * Math.hypot(p.x - spot.pos.x, p.z - spot.pos.z));
++  const [l, g] = [ahead(lanes), ahead(land)];
++  const seen: { stance: 0 | 1 | 2; lanes: number; land: number }[] = [];
++  for (let stance = own; stance >= 0; stance--) {
++    const eye = { x: spot.pos.x, y: spot.pos.y + STANCES[stance]!.eye * size, z: spot.pos.z };
++    seen.push({ stance: stance as 0 | 1 | 2, lanes: (yield* inSight(eye, l, sees)).length, land: (yield* inSight(eye, g, sees)).length });
++  }
++  const by = seen.some((s) => s.lanes) ? 'lanes' : 'land';
++  const most = Math.max(...seen.map((s) => s[by]));
++  const low = seen.find((s) => most > 0 && s[by] * 2 >= most);
++  return !low || low.stance === own ? null : { yaw: spot.yaw, stance: low.stance, reach: spot.reach };
++}
+diff --git a/packages/shared/src/bots/vantage.ts b/packages/shared/src/bots/vantage.ts
+index 51bf8270d6..9c2bf014ff 100644
+--- a/packages/shared/src/bots/vantage.ts
++++ b/packages/shared/src/bots/vantage.ts
+@@ -1,7 +1,7 @@
+ import { horizontalDistance, type Vec3 } from '../math.ts';
+ import { laneCover } from './sniper.ts';
+ import { climbDistance, groundNear } from './height.ts';
+-import { BLIND, postLook, some, type PostLook } from './postView.ts';
++import { BLIND, placedLook, postLook, some, type PostLook } from './postView.ts';
+ 
+ /**
+  * Vantage spots (docs/BOTS.md "Roles"): places worth holding, worked out once
+@@ -242,9 +242,9 @@ export class VantageBoard {
+     if (!looks) this.looks.set(size, (looks = new Array<PostLook | null>(this.spots.length).fill(null)));
+     for (let i = 0; i < this.spots.length; i++) {
+       const s = this.spots[i]!;
+-      // (A placed spot is the map maker's word: left as it is.)
+-      if (s.hint || s.kind !== kind) continue;
+-      const look = yield* postLook(s, size, land, lanes, sees);
++      if (s.kind !== kind) continue;
++      // (A placed spot is the map maker's word, where and which way; only how low a bot watches from it is worked out.)
++      const look = yield* (s.hint ? placedLook : postLook)(s, size, land, lanes, sees);
+       // (Turned another way: a sniper's spot is worth how well it covers the lanes that way.)
+       if (look && look !== BLIND && kind === 'sniper' && look.yaw !== s.yaw) look.bonus = laneCover({ ...s, yaw: look.yaw, reach: look.reach }, lines, sees) * weight;
+       looks[i] = look;
+diff --git a/packages/shared/test/botPostView.test.ts b/packages/shared/test/botPostView.test.ts
+index b1ae3878c4..091eb6a380 100644
+--- a/packages/shared/test/botPostView.test.ts
++++ b/packages/shared/test/botPostView.test.ts
+@@ -2,7 +2,7 @@
+ // own size (docs/bots/2026-12-24-post-view.md). Before, posts were found and turned from 1.5 m up, and a sniper then lay down with a wall before its eyes.
+ import { readFileSync } from 'node:fs';
+ import { beforeAll, describe, expect, it } from 'vitest';
+-import { BODY_SIZES, BOT_DIFFICULTIES, CORE_BOT_PROFILES, STANCES, TICK_RATE, createRng, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
++import { BODY_SIZES, BOT_DIFFICULTIES, CORE_BOT_PROFILES, STANCES, TICK_RATE, createRng, initPhysics, loadMap, rulesForMode, type BotHint, type Vec3 } from '../src/index.ts';
+ import { VantageBoard } from '../src/bots/vantage.ts';
+ import { BotBrain, Match, initNavigation } from '../src/match.ts';
+ 
+@@ -15,10 +15,10 @@ beforeAll(async () => {
+ });
+ 
+ /** A match with bots on the map, its board, the main area's ground (spread out) and its lanes. */
+-function onMap(id: string): { m: Any; board: Any; ground: Vec3[]; lanes: Vec3[] } {
++function onMap(id: string, botHints?: BotHint[]): { m: Any; board: Any; ground: Vec3[]; lanes: Vec3[] } {
+   const r = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
+   if (!r.ok) throw new Error('map');
+-  const m = new Match(r.map, rulesForMode(r.map, 'core.tdm'), 1) as Any;
++  const m = new Match(botHints ? { ...r.map, botHints } : r.map, rulesForMode(r.map, 'core.tdm'), 1) as Any;
+   for (const look of ['core.dale', 'core.shiba', 'core.barnaby']) for (let i = 0; i < 6; i++) m.addBot(`${look}${i}`, CORE_BOT_PROFILES[i % 4]!, BOT_DIFFICULTIES.normal, false, { look });
+   m.step();
+   const places: Vec3[] = m.nav.mainPlaces();
+@@ -150,3 +150,40 @@ it('posts are asked only for a kind and body size a bot wants, some 150 sight li
+   for (let t = 0; t < 100; t++) board.step();
+   expect(lines).toBe(after);
+ });
++
++describe('a post a map maker placed (a bot hint) keeps its place and its facing; how low a bot watches from it is worked out', () => {
++  it('it lies down, crouches or stands: the lowest that sees over what is before it', () => {
++    const ground = Array.from({ length: 900 }, (_, i) => ({ x: (i % 30) * 4 - 40, y: 0, z: Math.floor(i / 30) * 4 + 4 }));
++    // (A wall this high before the spot: what is under it sees nothing.)
++    const stanceBehind = (wall: number, size: number, kind: 'sniper' | 'camp' = 'sniper') => {
++      const board = new VantageBoard([{ pos: { x: 0, y: 0, z: 0 }, kind, yaw: 0.2, reach: 90, height: 0, score: 2.6, hint: 'h' } as Any]);
++      board.watchFrom(ground, [], (a) => a.y > wall);
++      while (!board.ready(kind, size)) board.step();
++      const look = board.lookFrom(0, size);
++      if (look) expect({ yaw: look.yaw, reach: look.reach }).toEqual({ yaw: 0.2, reach: 90 });
++      return look ? look.stance : null;
++    };
++    // Open ground: lying down, as placed. A window sill, a parapet: crouched, a small body standing. A wall over its head: as placed.
++    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, 1))).toEqual([null, 1, 0, null]);
++    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, BODY_SIZES.small.scale))).toEqual([null, 0, null, null]);
++    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, BODY_SIZES.large.scale))).toEqual([null, 1, 0, null]);
++    // A camper crouches as it is.
++    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, 1, 'camp'))).toEqual([null, null, 0, null]);
++  });
++
++  it('at an upstairs window of the campus a sniper no longer lies down behind the wall', () => {
++    // (Second floor of the school building, over the main walk: its sill is 0.9 m up.)
++    const { m, board, ground, lanes } = onMap('st_johns', [{ id: 'h', kind: 'sniper', position: [-9.5, 4, -69.4], yaw: 0.175, radius: 1.5 }]);
++    try {
++      const i = board.spots.findIndex((s: Any) => s.hint === 'h');
++      const pos = board.spots[i].pos;
++      expect(seen(m, [...ground, ...lanes], pos, STANCES[2].eye, 0.175)).toBe(0);
++      while (!board.ready('sniper', 1)) board.step();
++      const w = onPost(m, board, i, 1);
++      expect(w).toEqual({ yaw: 0.175, stance: 1 });
++      expect(seen(m, [...ground, ...lanes], pos, STANCES[1].eye, 0.175)).toBeGreaterThan(20);
++    } finally {
++      m.destroy();
++    }
++  }, 60000);
++});

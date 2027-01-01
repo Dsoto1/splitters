@@ -191,14 +191,22 @@ it.each(HOW.flatMap((how) => (['flat', 'gable'] as const).map((roof) => [roof, h
 });
 
 describe('a sloped roof', () => {
-  /** The parts of a roof over one rectangle, by what they are: the side a slope falls to, which end of it, how thick (the lining under the skin half a metre, on a flat slope a little more); the nth such from the eaves up. */
+  /**
+   * The parts of a roof over one rectangle, by what they are: the side a slope falls to, which end of it, how thick (the
+   * lining under the skin half a metre, on a flat slope a little more); the nth such from the eaves up. On a hip, whose
+   * boards, cap and foot are as thick as its size asks: the board at which corner, the cap on it, the foot under it all.
+   */
   const parts = (doc: MapDocument): Record<string, string> => {
     const all = roofs(doc).filter((q) => q.rule === 'roof').map((q) => q.e);
+    const hip = buildingsOn(doc)[0]!.def.building.roof === 'hip';
+    const level = all.filter((e) => !e.pitch && !e.roll).sort((p, q) => p.position[1] - q.position[1]);
+    const foot = [...level].sort((p, q) => q.size[0] * q.size[2] - p.size[0] * p.size[2])[0];
     const middle = [0, 2].map((k) => (Math.min(...all.map((e) => e.position[k]!)) + Math.max(...all.map((e) => e.position[k]!))) / 2);
     const end = (v: number, m: number): string => (Math.abs(v - m) < 0.1 ? 'middle' : v < m ? 'low end' : 'high end');
     const seen = new Map<string, number>();
     return Object.fromEntries(
       all.map((e) => {
+        if (hip && (e.yaw || e === foot || e === level.at(-1))) return [e.yaw ? `the board at the ${end(e.position[0], middle[0]!)} of x, the ${end(e.position[2], middle[1]!)} of z` : e === foot ? 'the foot' : 'the cap', colour(e)];
         const falls = e.pitch ? `falls ${e.pitch > 0 ? 'south' : 'north'}, ${end(e.position[0], middle[0]!)}` : e.roll ? `falls ${e.roll > 0 ? 'west' : 'east'}, ${end(e.position[2], middle[1]!)}` : 'level';
         const kind = `${falls}, ${!e.pitch && !e.roll ? e.size[1].toFixed(2) : e.size[1] > 0.46 ? 0.5 : e.size[1]} thick${e.yaw ? `, turned ${e.yaw.toFixed(2)}` : ''}`;
         const n = seen.get(kind) ?? 0;
@@ -263,22 +271,35 @@ describe('a sloped roof', () => {
       }
   });
 
-  it('a hip roof that becomes square (no ridge) or long with the room: each strip of its four slopes keeps its colour, from the eaves up', () => {
-    // A strip's colour: 10, 20, 30 or 40 for the side it falls to (south, east, north, west), and how many are below it.
-    const sideOf = (e: Block): number => (e.pitch ? (e.pitch > 0 ? 10 : 30) : e.roll! > 0 ? 40 : 20);
-    const below = (all: Block[], e: Block): number => all.filter((q) => (q.pitch || q.roll) && sideOf(q) === sideOf(e) && q.position[1] < e.position[1] - 0.01).length;
-    const strips = (doc: MapDocument): string[] => {
-      const all = roofs(doc).filter(({ rule }) => rule === 'roof').map(({ e }) => e);
-      return all.filter((e) => e.pitch || e.roll).map((e) => `${sideOf(e) + below(all, e)}: ${colour(e)}`).sort();
+  it('a hip roof that becomes square (no ridge) or long with the room: each strip of its four slopes keeps its colour, from the eaves up, and each board at its corners', () => {
+    // A strip's colour: 100, 200, 300 or 400 for the side it falls to (south, east, north, west), and how many are below it; a board's 1 to 4, for its corner.
+    const sideOf = (e: Block): number => (e.pitch ? (e.pitch > 0 ? 100 : 300) : e.roll! > 0 ? 400 : 200);
+    const isStrip = (e: Block): boolean => !!(e.pitch || e.roll) && !e.yaw;
+    const isBoard = (e: Block): boolean => !!e.pitch && !!e.yaw;
+    const below = (all: Block[], e: Block): number => all.filter((q) => isStrip(q) && sideOf(q) === sideOf(e) && q.position[1] < e.position[1] - 0.01).length;
+    const cornerOf = (all: Block[], e: Block): number => {
+      const [x, z] = ([0, 2] as const).map((k) => all.filter(isBoard).reduce((n, q) => n + q.position[k] / 4, 0));
+      return 1 + Number(e.position[0] > x!) + 2 * Number(e.position[2] > z!);
     };
-    const right = [10, 20, 30, 40].flatMap((k) => [0, 1, 2, 3].map((n) => `${k + n}: ${k + n}`));
+    const is = (all: Block[], e: Block): number => (isStrip(e) ? sideOf(e) + below(all, e) : cornerOf(all, e));
+    const all = (doc: MapDocument): Block[] => roofs(doc).filter(({ rule }) => rule === 'roof').map(({ e }) => e);
+    /** What each side's strips wear, from the eaves up, and the boards at the four corners. */
+    const worn = (doc: MapDocument) => {
+      const on = all(doc);
+      const of = (which: Block[]): string[] => which.sort((p, q) => is(on, p) - is(on, q)).map(colour);
+      return { strips: [100, 200, 300, 400].map((side) => of(on.filter((e) => isStrip(e) && sideOf(e) === side))), boards: of(on.filter(isBoard)) };
+    };
+    // (How many strips a side has before and after: over 24 m they are laid 12 to a side, and wider.)
     for (const how of HOW)
-      for (const [was, rect] of [[[0, 0, 3, 5], [4, 0, 5, 5]], [[0, 0, 3, 3], [4, 0, 8, 3]], [[0, 0, 1, 1], [2, 0, 6, 1]], [[0, 0, 1, 4], [2, 0, 6, 4]]] as const) {
+      for (const [was, rect, n, m] of [[[0, 0, 3, 5], [4, 0, 5, 5], 12, 12], [[0, 0, 3, 3], [4, 0, 8, 3], 12, 12], [[0, 0, 1, 1], [2, 0, 6, 1], 8, 8], [[0, 0, 1, 4], [2, 0, 6, 4], 8, 12], [[0, 0, 0, 4], [1, 0, 1, 4], 4, 8]] as const) {
         const doc = house('hip', was);
-        const all = roofs(doc).filter(({ rule }) => rule === 'roof').map(({ e }) => e);
-        const dressed = painted(doc, how, ({ e, rule }) => (rule === 'roof' && (e.pitch || e.roll) ? sideOf(e) + below(all, e) : null));
-        expect(strips(dressed), `${was}, before`).toEqual(right);
-        expect(strips(drawOn(dressed, rect)), `${how}, ${was} with a room at ${rect}`).toEqual(right);
+        const on = all(doc);
+        const dressed = painted(doc, how, ({ e, rule }) => (rule === 'roof' && (e.pitch || e.roll) ? 10 + is(on, e) : null));
+        const boards = [11, 12, 13, 14].map(String);
+        const strips = (count: number): string[][] => [110, 210, 310, 410].map((side) => Array.from({ length: count }, (_, j) => `${side + Math.round((j * (n - 1)) / (count - 1) - 1e-9)}`));
+        expect(worn(dressed), `${was}, before`).toEqual({ strips: strips(n), boards });
+        // (Each new strip the colour of the one at its height.)
+        expect(worn(drawOn(dressed, rect)), `${how}, ${was} with a room at ${rect}`).toEqual({ strips: strips(m), boards });
       }
   });
 

@@ -1,0 +1,6 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: the fourth start that hangs over the lawn, by the pool's east side, comes straight down onto it. It goes with draft-starts-down.json (scripts/landing.sh, starts). A list of its own because the gym's landing with the flag gives this start another place, on the ground already: landing.sh leaves this list out then. SEED=156, which nothing uses: no step makes anything new.",
+ "steps": [
+  {"op": "move", "id": "spawn_2911", "what": "A Tide start by the pool's east side, 0.8 m down", "to": [null, 0.27, null]}
+ ]
+}

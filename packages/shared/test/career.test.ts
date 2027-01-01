@@ -75,5 +75,8 @@ describe('career stats', () => {
     expect(matchProblem(match({ map: 3 as unknown as string }))).toMatch(/map/);
     expect(cleanSummary(match({ map: '  Sky\u0000 <Islands>  ' })).map).toBe('Sky Islands');
     expect(cleanMapName('x'.repeat(80)).length).toBe(40);
+    // A dot between the parts of a name stays (MAP-NAME-DOT); what could mark up or break a line still goes.
+    expect(cleanMapName('Old Yard · Night')).toBe('Old Yard · Night');
+    expect(cleanMapName('Old <b>Yard</b>\u2028·\u0000 Night')).toBe('Old bYardb· Night');
   });
 });

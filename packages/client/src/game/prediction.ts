@@ -1,5 +1,7 @@
 import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
-import { myOpticsNow } from '../opticPrefs.ts';
+import type { BarrelGive } from './barrelGive.ts';
+import { perfOn } from './perfSwitches.ts';
+import { usedPicks } from '../opticPrefs.ts';
 import {
   noScopeSpread,
   sprayHold,
@@ -8,12 +10,14 @@ import {
   shotSpreadDir,
   SHOT_TRIGGER,
   inHand,
+  inTheAir,
   SHIELD_RAISE_MOVE,
   raisableShield,
   CLASS_DEFS,
   CLASS_IDS,
   BUTTON_ALT,
   BUTTON_AUTO_RELOAD,
+  BUTTON_CAMERA_ROOM,
   BUTTON_THIRD_PERSON,
   BUTTON_FIRE,
   BUTTON_MELEE,
@@ -29,7 +33,9 @@ import {
   akimboMove,
   akimboOf,
   akimboRaise,
+  canReload,
   pairReloadTurn,
+  reloadNow,
   spreadOf,
   type AkimboSpec,
   angleDelta,
@@ -59,6 +65,7 @@ import {
   type AmmoBox,
   type GunState,
   type MatchRules,
+  type ReloadNow,
   type ReloadRun,
   OIL_TRACTION,
   applyPads,
@@ -108,19 +115,27 @@ import {
   type ZoneSnapshot,
   type Zipline,
   oneHanded,
+  stepReach,
+  stepShoulder,
+  thirdPersonCamera,
   thirdPersonAim,
   STANDARD_COMBAT,
   feedMagazine,
   type CombatPlay,
   locomotionOf,
   FROZEN_HELD_BUTTONS,
+  liquidAt,
+  stanceOf,
+  stepBreath,
+  wishOf,
 } from '@tiletrigger/shared';
+import { cameraRoom } from './ownBody.ts';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
 const MAX_PENDING = 120;
 
-/** One thing an input did to the gun in hand (LocalPlayer.gunLog): a switch to, a reload step, start or stop, rounds spent from an ammo slot, a magazine fed or filled. */
-type GunOp = ['held', number] | ['advance'] | ['start'] | ['cancel', 0 | 1 | 2] | ['spend', 0 | 2, number] | ['feed'] | ['fill'];
+/** One thing an input did to the gun in hand (LocalPlayer.gunLog): a switch to, a reload step, start or stop, rounds spent from an ammo slot, a magazine fed or filled; of a pair's second gun: put away or out, its reload started, a round spent. */
+type GunOp = ['held', number] | ['advance'] | ['start'] | ['cancel', 0 | 1 | 2] | ['spend', 0 | 2, number] | ['feed'] | ['fill'] | ['away', boolean] | ['start2'] | ['spend2'];
 const ORDER = new Map(WEAPONS_BY_SLOT.map((w) => [w.id, weaponCode(w)]));
 
 export interface PredictedShot {
@@ -198,7 +213,7 @@ export function stepEase(off: number, before: MoveState, after: MoveState): numb
 
 export class LocalPlayer {
   /** This player's optic and attachment picks (opticPrefs.ts; a split-screen seat's: theirs from the roster, optics.ts picksFor). */
-  picks: () => Readonly<Record<string, string>> = myOpticsNow;
+  picks: () => Readonly<Record<string, string>> = usedPicks;
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
   /** This life's start as the host sent it (PrivateState `lf`), once the view has taken its facing: sent back with each input (-1 before the first). */
@@ -222,6 +237,13 @@ export class LocalPlayer {
   scale = 1;
   /** Jetpack fuel units (see JET), or null without a jetpack. */
   jetFuel: number | null = null;
+  /**
+   * Ticks of air you have used with your head under water (sim/liquids.ts stepBreath), as the host counts them (its `br`),
+   * counted on for the inputs it hasn't seen. Null until a host says so: an older one never does, and nothing is shown.
+   */
+  breath: number | null = null;
+  /** Whether your eyes are under water, as the host asks it (Match.stepLiquid). */
+  under = false;
   /** Carrying a glider (canopies open as gliders, as on the server). */
   glider = false;
   /** Seated in a turret or vehicle: the server moves you, so movement isn't predicted. */
@@ -268,14 +290,33 @@ export class LocalPlayer {
    * Moving platforms (map movers): put their colliders where they are at a
    * tick and carry feet standing on them, exactly as the server does.
    */
-  platforms: { poseAt(tick: number): void; carry(feet: Vec3, tick: number): Vec3 | null } | null = null;
+  platforms: { poseAt(tick: number): void; carry(feet: Vec3, tick: number, airborne: boolean): Vec3 | null } | null = null;
+  /** Loose barrels that give way as this player walks into them, ahead of the host (barrelGive.ts); null on a map without any. */
+  barrels: BarrelGive | null = null;
   /** The map's portals, and whether one (entity index) is switched on (replicated scenario state): crossings are predicted like the server's. */
   portals: Portal[] = [];
   portalOn: (entity: number) => boolean = () => true;
   /** View turn (radians) from portals walked through in live prediction, for the session to add to your yaw (replays never turn it again). */
   portalTurn = 0;
+  /**
+   * The shoulder the third-person camera is over (shared/sim/thirdPerson.ts stepShoulder; undefined: first person), stepped
+   * once per input as the host does, and what it was a tick before (shoulderAt draws between them).
+   */
+  shoulder: number | undefined = undefined;
+  private shoulderPrev: number | undefined = undefined;
+  /** How far out that camera is by now, 0 to 1 (stepReach), stepped as the side is, after the input's move; undefined in first person, seated, down, or for a host that doesn't keep it. */
+  cameraReach: number | undefined = undefined;
+  private reachPrev: number | undefined = undefined;
+  /** The life (the input's `lf`) it belongs to: a new one starts as far out as there is room, on the host from the same input. */
+  private reachLife: number | undefined = undefined;
   /** Server tick the latest predicted input will run on (estimate: snapshot tick + inputs not yet acknowledged). */
   predTick = 0;
+  /** The last tick what you sit in is off, stopped by an EMP (PrivateState.eo; 0: it runs). */
+  private offUntil = 0;
+  /** Whether it is off in the tick being predicted. */
+  private get mountOff(): boolean {
+    return this.predTick + 1 <= this.offUntil;
+  }
   /**
    * Gunplay state mirrored exactly from the server (gunplay.ts): the
    * mechanical recoil offset (the camera shows it, and it is where rounds
@@ -349,12 +390,6 @@ export class LocalPlayer {
   reloadTicks2 = 0;
   private fireCooldown2 = 0;
   private semiLatch2 = false;
-  /**
-   * Rounds a pair fired in inputs the host may not have seen yet ([input seq, weapon code, first gun's, second
-   * gun's]): taken off the host's magazines on each snapshot, so the two counts don't jump back up between a shot
-   * and its acknowledgement and neither gun fires rounds it doesn't have.
-   */
-  private pairShots: [number, number, number, number][] = [];
 
   /** The pair in hand's trade, or null: the weapon `code` has its second gun and it is out. */
   pairOf(code: number = this.held): AkimboSpec | null {
@@ -378,6 +413,38 @@ export class LocalPlayer {
     if (!second) return [!!first, false];
     const turn = pairReloadTurn(first, second, this.inventory.get(this.held)?.[0] ?? 0, this.offs.get(this.held)?.mag ?? 0);
     return [turn === 1, turn === 2];
+  }
+
+  /**
+   * Reloads that ran to their end since you joined, [the gun you held, the second gun]: one broken off, or given up
+   * while it waited, never counts (the finish sound plays when one does).
+   */
+  readonly reloadsDone: [number, number] = [0, 0];
+
+  /** Where the reload under way is (gunplay.ts reloadNow): its hand, stage and how far; null when nobody is reloading. `part`: the share of a tick since the last. */
+  reloadNow(part = 0): ReloadNow | null {
+    if ((!this.reload && !this.reload2) || !this.alive || this.seatGun) return null;
+    const def = this.weapon;
+    if (!def) return null;
+    return reloadNow(def, { reload: this.reload, reload2: this.reload2, paired: this.pairOf() !== null, mag: this.inventory.get(this.held)?.[0] ?? 0, mag2: this.offs.get(this.held)?.mag ?? 0 }, part);
+  }
+
+  private readonly emptyChambers: [boolean, boolean] = [false, false];
+  /** Magazine in, nothing chambered (an empty reload broken off, or on its last stage), [the gun you hold, a pair's second]: the count says 30 and the gun is dead. */
+  get notChambered(): readonly [boolean, boolean] {
+    const own = this.alive && !this.seatGun;
+    this.emptyChambers[0] = own && this.unchambered.has(this.held);
+    this.emptyChambers[1] = own && this.pairOf() !== null && this.offs.get(this.held)!.unchambered;
+    return this.emptyChambers;
+  }
+
+  /** Whether the Reload key would load something now, with the gun as it is fitted, in either hand (touch shows its button by this). */
+  get canReload(): boolean {
+    const def = this.weapon;
+    const ammo = this.inventory.get(this.held);
+    if (!def || !ammo || !this.alive || this.seatGun || (!this.combat.reloads && def.magazine > 0)) return false;
+    const off = this.pairOf() ? this.offs.get(this.held) : undefined;
+    return canReload(def, this.box(this.held, ammo)) || (!!off && canReload(def, this.offBox(off, ammo)));
   }
 
   /** With a second gun of the held weapon: 'pair' (both out, as wanted: the host takes it with the next input) or 'single'; null without one. */
@@ -420,7 +487,12 @@ export class LocalPlayer {
   lastCorrection = 0;
 
   constructor(readonly physics: PhysicsWorld) {
-    this.collider = physics.createPlayerCollider();
+    this.collider = physics.createPlayerCollider(perfOn('owncapsule'));
+  }
+
+  /** Off this screen for good, the world staying (another player's here): your capsule goes with you. */
+  leave(): void {
+    this.physics.removePlayerCollider(this.collider);
   }
 
   /** Gravity multiple in force (match rules over the map's), so prediction falls like the server. */
@@ -446,6 +518,30 @@ export class LocalPlayer {
     // (The height with the step-up ease: from where it was drawn at the tick's start to where it is drawn at its end.)
     const py = p.y + this.stepOffPrev;
     return { x: p.x + (c.x - p.x) * k, y: py + (c.y + this.stepOff - py) * k, z: p.z + (c.z - p.z) * k };
+  }
+
+  /** The camera's side to draw between ticks, as renderPos; `left`: the side wanted, where it stands before the first tick in third person. */
+  shoulderAt(alpha: number, left: boolean): number {
+    if (this.shoulder === undefined) return left ? -1 : 1;
+    const from = this.shoulderPrev ?? this.shoulder;
+    // (At once: no frame between the two sides.)
+    if (Math.abs(this.shoulder - from) > 1) return this.shoulder;
+    return from + (this.shoulder - from) * Math.min(1, Math.max(0, alpha));
+  }
+
+  /** How far out the camera may be drawn between ticks (thirdPersonCamera's `reach`): in at once, out gliding. */
+  reachAt(alpha: number): number {
+    const to = this.cameraReach ?? 1;
+    const from = this.reachPrev ?? to;
+    return to <= from ? to : from + (to - from) * Math.min(1, Math.max(0, alpha));
+  }
+
+  /** The camera's way out after this input's move (Match.applyInputs). */
+  private stepCameraReach(input: PlayerInput): void {
+    this.reachPrev = input.lf === this.reachLife ? this.cameraReach : undefined;
+    this.reachLife = input.lf;
+    const room = this.alive && !this.mounted && input.buttons & BUTTON_THIRD_PERSON ? cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0) : undefined;
+    this.cameraReach = room && stepReach(this.reachPrev, thirdPersonCamera((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, this.shoulder, room).share);
   }
 
   /** The step-up ease (STEP_EASE): how far below your true height you are drawn after the latest predicted tick, and before it. */
@@ -557,7 +653,7 @@ export class LocalPlayer {
    */
   private shotAim(input: PlayerInput): { yaw: number; pitch: number } {
     if (!(input.buttons & BUTTON_THIRD_PERSON) || this.seatGun) return this.aimAngles(input.yaw, input.pitch);
-    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch);
+    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, undefined, this.shoulder, cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0), this.cameraReach);
     return this.aimAngles(a.yaw, a.pitch);
   }
 
@@ -582,6 +678,8 @@ export class LocalPlayer {
     this.lastYaw = yaw;
     this.lastPitch = pitch;
     const input: PlayerInput = { seq: ++this.seq, ...sample, yaw, pitch, weapon, viewTick, lf: this.lifeSeen, ...(absorbed ? { rc: absorbed } : {}) };
+    this.shoulderPrev = this.shoulder;
+    this.shoulder = stepShoulder(this.shoulder, input.buttons);
     // The fire mode wanted for the gun that will be in hand (the host sets it after any switch, as here).
     const modeCode = weapon && this.inventory.has(weapon) ? weapon : this.held;
     const modeDef = weaponByCode(modeCode);
@@ -596,6 +694,7 @@ export class LocalPlayer {
     if (this.halted) {
       // The match is over (halt): the input still goes out (the host's idle rules read it), but nothing moves or
       // fires, and nothing is kept to replay (the host won't apply it).
+      this.stepCameraReach(input);
       this.predTick++;
       return { input, shot, shot2, absorbed };
     }
@@ -621,7 +720,7 @@ export class LocalPlayer {
       // (Rapid Fire as the server reads it: its timer before this input's count down, which the move does here.)
       const rapidLeft = this.power.rapid;
       if (!this.mounted) this.state = this.move(this.state, applied, this.predTick + 1, true);
-      else this.vehicle?.step(input);
+      else this.vehicle?.step(input, this.mountOff);
       if (this.fireCooldown > 0) this.fireCooldown--;
       if (this.fireCooldown2 > 0) this.fireCooldown2--;
       const rapid = rapidSteps(rapidLeft, rapidFireRate(this.damageTicks > 0));
@@ -639,10 +738,10 @@ export class LocalPlayer {
       this.keepLocalMove(input.seq);
       this.advanceReload();
       if (rapidSteps(rapidLeft, RAPID_RELOAD) && this.reloadTicks > 0) this.advanceReload();
+      this.stepCameraReach(input);
       [shot, shot2] = this.predictFire(applied);
-      if ((shot || shot2) && this.paired) this.pairShots.push([input.seq, this.held, shot && !shot.alt ? 1 : 0, shot2 ? 1 : 0]);
       this.logSeq = 0;
-    }
+    } else this.stepCameraReach(input);
     // (On a mount, out of play or halted nothing rises on foot: what is held back just runs out.)
     this.stepOff = stepEase(this.stepOff, movedFrom, this.alive && !this.mounted ? this.state : movedFrom);
     this.predTick++;
@@ -661,6 +760,7 @@ export class LocalPlayer {
     if (input.fireMode !== undefined && o.away !== (input.fireMode === 1)) {
       o.away = input.fireMode === 1;
       if (live) {
+        this.logGun(['away', o.away]);
         this.cancelReload();
         this.semiLatch2 = false;
         if (!o.away) this.pairOut(code);
@@ -714,7 +814,8 @@ export class LocalPlayer {
 
   /**
    * The gun in hand as the host will have it after the inputs it hasn't seen: its reload and magazines from the host's
-   * (acknowledged) state, then each pending input's logged ops (gunLog) in the host's order (Match.applyInputs).
+   * (acknowledged) state, then each pending input's logged ops (gunLog) in the host's order (Match.applyInputs). A pair's
+   * second gun goes the same way (its state from reconcilePair), whether it is in hand or on the back.
    */
   private replayGun(me: PrivateState, serverHeld: number): void {
     this.held = serverHeld;
@@ -724,16 +825,23 @@ export class LocalPlayer {
       for (const op of this.gunLog.get(input.seq) ?? []) {
         const def = this.weapon;
         const ammo = this.inventory.get(this.held);
+        const o = this.offs.get(this.held);
+        const off = this.pairOf() ? o : undefined;
         if (op[0] === 'held') {
           if (this.inventory.has(op[1])) this.held = op[1];
         } else if (op[0] === 'advance') this.advanceReload();
         else if (op[0] === 'start') this.startReload();
+        else if (op[0] === 'start2') this.startReloadOff();
         else if (op[0] === 'cancel') this.cancelReload(op[1]);
-        else if (op[0] === 'spend') {
+        else if (op[0] === 'away') {
+          if (o) o.away = op[1];
+        } else if (op[0] === 'spend2') {
+          if (o) o.mag = Math.max(0, o.mag - 1);
+        } else if (op[0] === 'spend') {
           if (ammo) ammo[op[1]] = Math.max(0, ammo[op[1]] - op[2]);
         } else if (def && ammo) {
-          if (op[0] === 'feed') this.feedHeld(def, ammo, undefined);
-          else this.fillHeld(def, ammo, undefined);
+          if (op[0] === 'feed') this.feedHeld(def, ammo, off);
+          else this.fillHeld(def, ammo, off);
         }
       }
     }
@@ -759,7 +867,10 @@ export class LocalPlayer {
       const b = this.offBox(o, ammo);
       let run: ReloadRun | null = this.reload2;
       if (run.t === 0) run = beginReload(loader, b);
-      if (run) run = stepReload(loader, b, run);
+      if (run) {
+        run = stepReload(loader, b, run);
+        if (!run && this.logSeq) this.reloadsDone[1]++;
+      }
       this.storeOff(o, ammo, b);
       this.reload2 = run;
       this.reloadTicks2 = run ? Math.max(1, run.total - run.t) : 0;
@@ -769,7 +880,11 @@ export class LocalPlayer {
     let run: ReloadRun | null = this.reload!;
     // (A pair's reload that waited for the other gun's starts from the ammunition as it is now.)
     if (pair && run.t === 0) run = beginReload(loader, b);
-    if (run) run = stepReload(loader, b, run);
+    if (run) {
+      run = stepReload(loader, b, run);
+      // (Counted as it is played, not when a snapshot has it played over again.)
+      if (!run && this.logSeq) this.reloadsDone[0]++;
+    }
     this.reload = run;
     this.storeBox(this.held, ammo, b);
     this.reloadTicks = this.reload ? Math.max(1, this.reload.total - this.reload.t) : 0;
@@ -790,6 +905,7 @@ export class LocalPlayer {
 
   /** The second gun's reload (Match.startReloadOff). */
   private startReloadOff(): void {
+    this.logGun(['start2']);
     const def = this.weapon;
     const ammo = this.inventory.get(this.held);
     const o = this.offs.get(this.held);
@@ -837,7 +953,7 @@ export class LocalPlayer {
     if (this.platforms) {
       // The server moves platforms, then riders, then everyone's own movement (Match.step).
       this.platforms.poseAt(tick);
-      const ridden = this.platforms.carry(state.pos, tick);
+      const ridden = this.platforms.carry(state.pos, tick, inTheAir(state));
       if (ridden) state = { ...state, pos: ridden };
     }
     // Held in ice: still where the block holds them (Match.step).
@@ -847,6 +963,8 @@ export class LocalPlayer {
     }
     // Frozen solid by chill (the host's status speed 0, not in ice or a seat): no walking, jumping or using (Match.applyInputs).
     if (this.statusSpeed === 0 && !this.mounted) input = { ...input, forward: 0, right: 0, buttons: input.buttons & ~FROZEN_HELD_BUTTONS };
+    this.barrels?.place();
+    const wish = this.barrels && !this.mounted ? wishOf(input) : null;
     const jet = this.jetFuel !== null && this.jetFuel >= JET.burn;
     const before = state;
     // A shield raised (as the host: Match.applyInputs): no sprint, a little slower.
@@ -865,7 +983,11 @@ export class LocalPlayer {
       next = through.state;
       if (live) this.portalTurn += through.turn;
     }
+    // (After the move and any portal, as Match.pushBarrels.)
+    if (wish) this.barrels!.step(next.pos, PLAYER.radius * this.scale, bodyHeightOf(next, this.scale), wish);
     if (this.jetFuel !== null) this.jetFuel = stepJetFuel(this.jetFuel, !!next.jet);
+    this.under = this.liquids.length > 0 && !!liquidAt(this.liquids, eyePoint(next.pos, input.yaw, stanceOf(next), next.lean ?? 0, this.scale));
+    if (this.breath !== null) this.breath = stepBreath(this.breath, this.under);
     if (this.speedTicks > 0) this.speedTicks--;
     tickPowers(this.power);
     // The float counts on, as the host's (Match.step); a fresh object, so a replay from the snapshot starts clean.
@@ -936,6 +1058,7 @@ export class LocalPlayer {
         if (rounds === 0) this.startReloadOff();
         else {
           off.mag--;
+          this.logGun(['spend2']);
           this.fireCooldown2 = firing.interval;
           this.semiLatch2 = firing.mode !== 'auto';
           shot2 = this.primaryShot(def, input, [off.mag, ammo[1], 0, 0], firing, paired, true);
@@ -994,8 +1117,10 @@ export class LocalPlayer {
   /** The trigger itself. `fired`: a primary round (or swing) went off, as the server counts it. */
   private trigger(def: WeaponDefinition, ammo: [number, number, number, number], input: PlayerInput, fireDown: boolean, ready: (a: [number, number, number, number]) => number, firing: Firing = firingOf(def), paired: AkimboSpec | null = null): { shot: PredictedShot | null; fired: boolean } {
     const none = { shot: null, fired: false };
+    // As the host: a mounted gun on what an EMP has stopped is dead: no shot, no spin-up, no rest of a burst.
+    const dead = !!this.seatGun && this.mountOff;
     if (def.windupTicks) {
-      const able = fireDown && this.raiseTicks === 0 && this.reloadTicks === 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
+      const able = fireDown && !dead && this.raiseTicks === 0 && this.reloadTicks === 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
       this.windup = able ? Math.min(def.windupTicks, this.windup + 1) : Math.max(0, this.windup - 2);
     }
     // On a zipline (as the server): one hand on the trolley, so sidearms and blades only.
@@ -1003,7 +1128,7 @@ export class LocalPlayer {
     if (this.burstLeft > 0) {
       if (--this.burstTimer > 0) return none;
       // (As Match.spendRound: a gun with no magazine runs on heat, each round of the burst adding its own.)
-      if ((def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
+      if (dead || (def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
         this.burstLeft = 0;
         return none;
       }
@@ -1036,7 +1161,7 @@ export class LocalPlayer {
       shot.charge = Math.min(1, held / def.charge.maxTicks);
       return { shot, fired: true };
     }
-    if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
+    if (dead || this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
     if (fireDown || this.fireBuffer > 0) {
       if (this.semiLatch || (def.windupTicks && this.windup < def.windupTicks)) return none;
       this.fireBuffer = 0;
@@ -1158,7 +1283,9 @@ export class LocalPlayer {
     this.armor = server.ar;
     // (After the match's end the host applies nothing more: nothing is kept to replay, halt.)
     this.pending = this.halted ? [] : this.pending.filter((i) => i.seq > ack);
-    if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending);
+    this.offUntil = me?.eo ?? 0;
+    const from = serverTick ?? this.predTick - this.pending.length;
+    if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending, (i) => from + 1 + i <= this.offUntil);
     // The life whose facing the view has taken (the session copies it as the life shows alive, before this runs):
     // echoed in every input from now on (PlayerInput `lf`), so the host takes their facing again.
     if (this.alive && me?.lf !== undefined) this.lifeSeen = me.lf;
@@ -1175,6 +1302,9 @@ export class LocalPlayer {
       this.power = powersFromWire(me.px);
       this.float = me.fl ? { t: me.fl[0], total: me.fl[1], height: me.fl[2] / 10 } : undefined;
       this.jetFuel = me.jp ?? null;
+      // (None used: it says nothing, as an older host never does.)
+      if (me.br !== undefined || this.breath !== null) this.breath = me.br ?? 0;
+      if (this.mounted) this.under = false;
       this.airJumps = me.cl ? (CLASS_DEFS[CLASS_IDS[me.cl[0]] ?? 'rocketeer'].airJumps ?? 0) : 0;
       this.glider = me.gl === 1;
       this.reloadTicks = Math.max(0, me.rl - this.pending.length);
@@ -1182,9 +1312,9 @@ export class LocalPlayer {
       this.unchambered = new Set(me.uc ?? []);
       // The reload as the server has it, moved on by the inputs it hasn't seen yet (their stages land on the next tick).
       this.reload = me.rd && this.reloadTicks > 0 ? { kind: RELOAD_KINDS[me.rd[0]] ?? 'tactical', t: me.rd[1] + this.pending.length, total: me.rd[2], stage: me.rd[3] } : null;
-      this.reconcilePair(me, server.w, ack);
+      this.reconcilePair(me, server.w);
       for (const seq of this.gunLog.keys()) if (seq <= ack) this.gunLog.delete(seq);
-      if (!this.offs.size && this.alive && !this.mounted) this.replayGun(me, server.w);
+      if (this.alive && !this.mounted) this.replayGun(me, server.w);
     }
     // A fresh life: no recoil left over.
     if (!wasAlive && this.alive) {
@@ -1222,7 +1352,8 @@ export class LocalPlayer {
       ...(me?.cl && me.cl[4] & 4 ? { jumpHeld: true } : {}),
       // What no snapshot carries (LOCAL_MOVE_FIELDS): as this page had it after the same input.
     }, this.alive && !this.mounted ? this.localMoveAfter.get(ack) : undefined);
-    let t = serverTick ?? this.predTick - this.pending.length;
+    let t = from;
+    this.barrels?.rewind();
     if (this.alive && !this.mounted) {
       // Replayed as the server will apply them: each input's weapon switch first (its raise), then the move with
       // the weapon then in hand, then the raise timer, then a sprint's exit time (Match.applyInputs).
@@ -1293,66 +1424,24 @@ export class LocalPlayer {
   }
 
   /**
-   * The second guns and the second gun's reload from the host (PrivateState.ow, rl2, rd2). Magazines are the host's,
-   * as the inventory's are; a second gun put away or brought out by inputs the host hasn't seen stays as predicted.
+   * The second guns and the second gun's reload from the host (PrivateState.ow, rl2, rd2), as it has them: what the
+   * inputs it hasn't seen did to them is played over that (replayGun).
    */
-  private reconcilePair(me: PrivateState, serverHeld: number, ack: number): void {
+  private reconcilePair(me: PrivateState, serverHeld: number): void {
     const before = this.offs;
-    if (this.pairShots.length) this.pairShots = this.pairShots.filter((p) => p[0] > ack);
     this.offs = new Map();
     this.replayOffs = new Map();
     for (const [code, mag, flags] of me.ow ?? []) {
       const away = ((flags ?? 0) & 2) !== 0;
       this.replayOffs.set(code, { away });
-      // The host's, then every pending input's fire mode for the weapon it was held with (the held one's is enough).
-      let now = away;
-      let held = serverHeld;
-      for (const i of this.pending) {
-        if (i.weapon && i.weapon !== held && this.inventory.has(i.weapon)) held = i.weapon;
-        if (held === code && i.fireMode !== undefined) now = i.fireMode === 1;
-      }
-      this.offs.set(code, { mag, unchambered: ((flags ?? 0) & 1) !== 0, away: now });
+      this.offs.set(code, { mag, unchambered: ((flags ?? 0) & 1) !== 0, away });
       // A pair just made with the gun in hand: its second gun is coming up (Match.makePair).
-      if (!before.has(code) && code === this.held && !now) this.pairOut(code, this.pending.length);
+      if (!before.has(code) && code === this.held && !away) this.pairOut(code, this.pending.length);
     }
-    if (!this.offs.size) {
-      this.pairShots.length = 0;
-      this.reload2 = null;
-      this.reloadTicks2 = 0;
-      return;
-    }
-    // Rounds fired since the acknowledged input come off the host's magazines (not off a gun the host is reloading:
-    // its magazine is changing hands there).
-    for (const [, code, first, second] of this.pairShots) {
-      const ammo = this.inventory.get(code);
-      const o = this.offs.get(code);
-      if (!ammo || !o || code !== serverHeld) continue;
-      if (first && me.rl === 0) ammo[0] = Math.max(0, ammo[0] - first);
-      if (second && !me.rl2) o.mag = Math.max(0, o.mag - second);
-    }
-    // The reloads as the host has them; the inputs it hasn't seen move on the one whose turn it is (pairReloadTurn).
-    const rd2 = me.rd2 && (me.rl2 ?? 0) > 0 ? me.rd2 : null;
-    const second: ReloadRun | null = rd2 ? { kind: RELOAD_KINDS[rd2[0]] ?? 'tactical', t: rd2[1], total: rd2[2], stage: rd2[3] } : null;
-    if (!second) {
-      this.reload2 = null;
-      this.reloadTicks2 = 0;
-      return;
-    }
-    const first: ReloadRun | null = me.rd && me.rl > 0 ? { kind: RELOAD_KINDS[me.rd[0]] ?? 'tactical', t: me.rd[1], total: me.rd[2], stage: me.rd[3] } : null;
-    const main = this.inventory.get(serverHeld)?.[0] ?? 0;
-    const turn = pairReloadTurn(first, second, main, this.offs.get(serverHeld)?.mag ?? 0);
-    const n = this.pending.length;
-    if (turn === 2) {
-      second.t += n;
-      this.reloadTicks2 = Math.max(0, me.rl2! - n);
-      this.reload2 = this.reloadTicks2 > 0 ? second : null;
-      // The first gun's waits where it is.
-      this.reload = first;
-      this.reloadTicks = first ? me.rl : 0;
-    } else {
-      this.reload2 = second;
-      this.reloadTicks2 = me.rl2!;
-    }
+    // Its reload as the host has it (the inputs the host hasn't seen are played over it: replayGun).
+    const rd2 = this.offs.has(serverHeld) && me.rd2 && (me.rl2 ?? 0) > 0 ? me.rd2 : null;
+    this.reload2 = rd2 ? { kind: RELOAD_KINDS[rd2[0]] ?? 'tactical', t: rd2[1], total: rd2[2], stage: rd2[3] } : null;
+    this.reloadTicks2 = rd2 ? me.rl2! : 0;
   }
 
   get pendingCount(): number {

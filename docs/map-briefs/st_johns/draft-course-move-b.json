@@ -1,0 +1,901 @@
+{
+ "$comment": "DRAFT (SEED=239), not to be laid: which of the two places is the owner's to say. The drill course and the red tower of steps 41 and 42 to place B, along the avenue before the chapel, the tower by the north-east junction; the old site as it was before those steps. After the grounds. docs/verify/2026-12-26-campus-expansion/COURSE-PLACE.md",
+ "steps": [
+  {
+   "op": "note",
+   "text": "The drill course and the red tower move from the field's west sideline to the grass between the field and the north road: the same pieces, turned by a quarter as one, the tower by the road junction. First the field gets back what stood there before steps 41 and 42"
+  },
+  {
+   "op": "move",
+   "what": "an oak back to its place on the field",
+   "id": "prop_2745",
+   "to": [
+    -167.862,
+    -1.12,
+    -33.027
+   ]
+  },
+  {
+   "op": "move",
+   "what": "an oak back to its place on the field",
+   "id": "prop_2746",
+   "to": [
+    -154.889,
+    -1.12,
+    -13.177
+   ]
+  },
+  {
+   "op": "move",
+   "what": "an oak back to its place on the field",
+   "id": "prop_2747",
+   "to": [
+    -159.637,
+    -1.12,
+    10.563
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the grenades back to their old place",
+   "id": "pickup_2885",
+   "to": [
+    -176.037,
+    -1.09,
+    -38.102
+   ]
+  },
+  {
+   "op": "note",
+   "text": "Level ground for the tower with the first half of the course, and for the second half; the footpath passes between them"
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -82.5,
+    67.5
+   ],
+   "to": [
+    -67.5,
+    77.5
+   ],
+   "y": -0.5,
+   "blend": 3,
+   "snap": false
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -80,
+    37.5
+   ],
+   "to": [
+    -75,
+    65
+   ],
+   "y": -0.15,
+   "blend": 3,
+   "snap": false
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -80,
+    0
+   ],
+   "to": [
+    -75,
+    30
+   ],
+   "y": 0.85,
+   "blend": 3,
+   "snap": false
+  },
+  {
+   "op": "note",
+   "text": "The tower: red wall and pebbles to the campus, its back to the boundary, its door to the course"
+  },
+  {
+   "op": "spmove",
+   "id": "setpiece_x66jv8o8q8",
+   "to": [
+    -10,
+    9,
+    null
+   ]
+  },
+  {
+   "op": "seat",
+   "id": "setpiece_x66jv8o8q8",
+   "at": "free",
+   "y": -0.51
+  },
+  {
+   "op": "note",
+   "text": "The course, west to east, in its own order and at its own distances"
+  },
+  {
+   "op": "move",
+   "id": "block_j6ssory4no",
+   "to": [
+    -77.5,
+    -0.4,
+    52
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_9siquzz4yy",
+   "to": [
+    -77.5,
+    0.6,
+    14.69
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_j2ka8bmffq",
+   "to": [
+    -76.35,
+    -0.11,
+    62.2
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_47ihvu03g3",
+   "to": [
+    -78.61,
+    -0.11,
+    62.19
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_z7943qyi4q",
+   "to": [
+    -76.35,
+    0.41,
+    62.2
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_ehzoejzk59",
+   "to": [
+    -78.61,
+    0.41,
+    62.19
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_jcwcpibkfc",
+   "to": [
+    -77.5,
+    -0.15,
+    58.1
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_oo0a6s2we8",
+   "to": [
+    -76,
+    -0.15,
+    54.25
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_5rrtzfl5fl",
+   "to": [
+    -76,
+    -0.15,
+    52.35
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_0929b2tghe",
+   "to": [
+    -76,
+    0.15,
+    53.3
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_2reaizp6li",
+   "to": [
+    -76,
+    -0.15,
+    51.05
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_t9rqghah8u",
+   "to": [
+    -76,
+    -0.15,
+    49.15
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_2ydwq0oo0r",
+   "to": [
+    -76,
+    0.15,
+    50.1
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_rfx3bdd729",
+   "to": [
+    -77.5,
+    -0.25,
+    45.3
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_h88wbt0ify",
+   "to": [
+    -75.35,
+    -0.45,
+    45.3
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_68ck5s3lq2",
+   "to": [
+    -79.65,
+    -0.45,
+    45.3
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_segbquoezy",
+   "to": [
+    -76.38,
+    -0.11,
+    39.7
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_lq6tm6r512",
+   "to": [
+    -78.63,
+    -0.11,
+    39.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_93orndurvx",
+   "to": [
+    -76.38,
+    0.41,
+    39.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_bz2o8bmovx",
+   "to": [
+    -78.63,
+    0.41,
+    39.7
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_kuihz724yc",
+   "to": [
+    -76.37,
+    0.89,
+    27.7
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_ocwqr8j2b0",
+   "to": [
+    -78.63,
+    0.89,
+    27.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_oy49hy30wb",
+   "to": [
+    -76.37,
+    1.41,
+    27.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_9yetwkwqnf",
+   "to": [
+    -78.63,
+    1.41,
+    27.7
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "block_5r7z7i5179",
+   "to": [
+    -77.5,
+    1.566,
+    22.48
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_lu3rinsb0w",
+   "to": [
+    -77.5,
+    1.566,
+    20.9
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_fs8p3q71q6",
+   "to": [
+    -76,
+    0.85,
+    16.25
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_tzb0o4sb0f",
+   "to": [
+    -76,
+    0.85,
+    14.35
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_gll7ph5456",
+   "to": [
+    -76,
+    1.15,
+    15.3
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_rn0ofudn8o",
+   "to": [
+    -76,
+    0.85,
+    13.05
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_t4d0m3rji7",
+   "to": [
+    -76,
+    0.85,
+    11.15
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_iil5xdwlmt",
+   "to": [
+    -76,
+    1.15,
+    12.1
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_xml7brx8sl",
+   "to": [
+    -76.37,
+    0.89,
+    7.09
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_v892wmc6oe",
+   "to": [
+    -78.63,
+    0.89,
+    7.09
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_aav3v7maas",
+   "to": [
+    -76.37,
+    1.41,
+    7.09
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_8w4wco4gmd",
+   "to": [
+    -78.63,
+    1.41,
+    7.09
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_2nvdv3sbwt",
+   "to": [
+    -76.37,
+    1.92,
+    7.09
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "prop_56mirhiopl",
+   "to": [
+    -78.63,
+    1.92,
+    7.09
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_gu5qra6hja",
+   "to": [
+    -74.9,
+    0.55,
+    7.1
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_c9m8ancn2r",
+   "to": [
+    -80.1,
+    0.55,
+    7.1
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_rkgt9hy9f6",
+   "to": [
+    -77.5,
+    0.85,
+    2.29
+   ],
+   "facing": 270
+  },
+  {
+   "op": "note",
+   "text": "Their heights last: moving a thing beds it on the ground, and the upper logs lie on the lower ones"
+  },
+  {
+   "op": "move",
+   "id": "block_j6ssory4no",
+   "to": [
+    null,
+    -0.4,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_9siquzz4yy",
+   "to": [
+    null,
+    0.6,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_j2ka8bmffq",
+   "to": [
+    null,
+    -0.11,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_47ihvu03g3",
+   "to": [
+    null,
+    -0.11,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_z7943qyi4q",
+   "to": [
+    null,
+    0.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_ehzoejzk59",
+   "to": [
+    null,
+    0.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_jcwcpibkfc",
+   "to": [
+    null,
+    -0.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_oo0a6s2we8",
+   "to": [
+    null,
+    -0.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_5rrtzfl5fl",
+   "to": [
+    null,
+    -0.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_0929b2tghe",
+   "to": [
+    null,
+    0.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2reaizp6li",
+   "to": [
+    null,
+    -0.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_t9rqghah8u",
+   "to": [
+    null,
+    -0.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2ydwq0oo0r",
+   "to": [
+    null,
+    0.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_rfx3bdd729",
+   "to": [
+    null,
+    -0.25,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_h88wbt0ify",
+   "to": [
+    null,
+    -0.45,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_68ck5s3lq2",
+   "to": [
+    null,
+    -0.45,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_segbquoezy",
+   "to": [
+    null,
+    -0.11,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_lq6tm6r512",
+   "to": [
+    null,
+    -0.11,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_93orndurvx",
+   "to": [
+    null,
+    0.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_bz2o8bmovx",
+   "to": [
+    null,
+    0.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_kuihz724yc",
+   "to": [
+    null,
+    0.89,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_ocwqr8j2b0",
+   "to": [
+    null,
+    0.89,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_oy49hy30wb",
+   "to": [
+    null,
+    1.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_9yetwkwqnf",
+   "to": [
+    null,
+    1.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_5r7z7i5179",
+   "to": [
+    null,
+    1.566,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_lu3rinsb0w",
+   "to": [
+    null,
+    1.566,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_fs8p3q71q6",
+   "to": [
+    null,
+    0.85,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_tzb0o4sb0f",
+   "to": [
+    null,
+    0.85,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_gll7ph5456",
+   "to": [
+    null,
+    1.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_rn0ofudn8o",
+   "to": [
+    null,
+    0.85,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_t4d0m3rji7",
+   "to": [
+    null,
+    0.85,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_iil5xdwlmt",
+   "to": [
+    null,
+    1.15,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_xml7brx8sl",
+   "to": [
+    null,
+    0.89,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_v892wmc6oe",
+   "to": [
+    null,
+    0.89,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_aav3v7maas",
+   "to": [
+    null,
+    1.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_8w4wco4gmd",
+   "to": [
+    null,
+    1.41,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2nvdv3sbwt",
+   "to": [
+    null,
+    1.92,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_56mirhiopl",
+   "to": [
+    null,
+    1.92,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_gu5qra6hja",
+   "to": [
+    null,
+    0.55,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_c9m8ancn2r",
+   "to": [
+    null,
+    0.55,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_rkgt9hy9f6",
+   "to": [
+    null,
+    0.85,
+    null
+   ]
+  }
+ ]
+}

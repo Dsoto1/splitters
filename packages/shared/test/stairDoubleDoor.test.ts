@@ -1,4 +1,4 @@
-// The Stair End Bay (3 floors)'s First-floor door: Double door (St. John's step 7c; owner, 2026-11-21: "the under
+// The Stair End Bay (3 floors)'s First-floor door: Double door (St. Jasper's step 7c; owner, 2026-11-21: "the under
 // stair could be removed to make room for a larger double door"): the second stair stands as the Stairwell (open
 // under), its upper flight's top five steps 2.75 m over the first floor, and the door in the bay's outer wall is 3 m
 // wide, two Slim Oak Doors standing open (a double door's pair: the left one mirrored, no post between them). Bots and players go through it both ways, under
@@ -31,7 +31,7 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0, overrides?: SetPiecePlacement['overrides']): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(overrides ? { overrides } : {}) });
 
-/** Welles's west end: the bay at cell (1, 0) with the Double door, a Carriageway's room over the arch at (0, 1) on its west side. */
+/** Wexcombe's west end: the bay at cell (1, 0) with the Double door, a Carriageway's room over the arch at (0, 1) on its west side. */
 function shape(upperDoor: string): MapDocument {
   const map = makeMap([{ id: 'home', tile: 'core.room', x: -20, y: -20, z: 0, rotation: 0 }], [[-160, 0, -160]]);
   const placements = [at('end_w', 'setpiece.stair_end_bay_3', 1, 0, 0, 0, { options: { upperDoor } }), at('bridge', 'setpiece.carriageway_1', 0, 1, 0)];
@@ -52,7 +52,7 @@ function miss(nav: NavWorld, a: Vec3, b: Vec3): number {
 }
 const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
 
-describe("the Stair End Bay (3 floors)'s Double door (St. John's skyway, step 7c)", () => {
+describe("the Stair End Bay (3 floors)'s Double door (St. Jasper's skyway, step 7c)", () => {
   it("the double door's leaves are the Slim Oak Door (open), the left one mirrored: the same size, passages, surface", () => {
     for (const id of ['kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left']) {
       expect(getKitFamily(id)?.passage, id).toEqual(getKitFamily('kit.door.oak_slim_open')!.passage);
@@ -112,10 +112,10 @@ describe("the Stair End Bay (3 floors)'s Double door (St. John's skyway, step 7c
     }
   });
 
-  // Fix batch 2026-11-29 (owner, 2026-11-28: "the double door under the stair from DeKoven to Welles, 2nd floor"):
-  // DeKoven's south Stair End Bay (6, -9) has the Double door too (steps-door-dekoven-welles.json). Its first-floor
-  // door wall runs along z -75.75 (x 40.45 to 43.45), the bay north of it, Welles's hall south.
-  it("on St. John's, DeKoven's south stair bay's double door into Welles (2nd floor) is walked and pathed both ways", { timeout: 240_000 }, () => {
+  // Fix batch 2026-11-29 (owner, 2026-11-28: "the double door under the stair from DeVarne to Wexcombe, 2nd floor"):
+  // DeVarne's south Stair End Bay (6, -9) has the Double door too (steps-door-devarne-wexcombe.json). Its first-floor
+  // door wall runs along z -75.75 (x 40.45 to 43.45), the bay north of it, Wexcombe's hall south.
+  it("on St. Jasper's, DeVarne's south stair bay's double door into Wexcombe (2nd floor) is walked and pathed both ways", { timeout: 240_000 }, () => {
     const raw = readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8');
     const placed = (JSON.parse(raw) as MapDocument).setPieces ?? [];
     const r = loadMap(raw);
@@ -131,23 +131,23 @@ describe("the Stair End Bay (3 floors)'s Double door (St. John's skyway, step 7c
     const { physics, nav } = mapNavigation(map);
     const hall = v(41.95, 4, -78.5);
     for (const x of [41.2, 42.7]) {
-      expect(miss(nav, v(x, 4, -78.5), v(x, 4, -73.4)), `Welles to the bay under the leaf at x ${x}`).toBeLessThan(1.2);
-      expect(miss(nav, v(x, 4, -73.4), v(x, 4, -78.5)), `the bay to Welles under the leaf at x ${x}`).toBeLessThan(1.2);
+      expect(miss(nav, v(x, 4, -78.5), v(x, 4, -73.4)), `Wexcombe to the bay under the leaf at x ${x}`).toBeLessThan(1.2);
+      expect(miss(nav, v(x, 4, -73.4), v(x, 4, -78.5)), `the bay to Wexcombe under the leaf at x ${x}`).toBeLessThan(1.2);
     }
-    expect(miss(nav, hall, v(40, 0, -72)), "Welles's 2nd floor down DeKoven's stair to the lobby").toBeLessThan(1.2);
-    expect(miss(nav, v(40, 0, -72), hall), "the lobby up to Welles's 2nd floor").toBeLessThan(1.2);
+    expect(miss(nav, hall, v(40, 0, -72)), "Wexcombe's 2nd floor down DeVarne's stair to the lobby").toBeLessThan(1.2);
+    expect(miss(nav, v(40, 0, -72), hall), "the lobby up to Wexcombe's 2nd floor").toBeLessThan(1.2);
     const path = nav.findPath(hall, v(41.95, 4, -73.4))!;
     let len = 0;
     for (let i = 1; i < path.length; i++) len += Math.hypot(path[i]!.x - path[i - 1]!.x, path[i]!.z - path[i - 1]!.z);
     expect(len, 'straight through, not round').toBeLessThan(7);
     nav.destroy();
-    // A body walks through under each leaf, north into the bay and south back out into Welles.
+    // A body walks through under each leaf, north into the bay and south back out into Wexcombe.
     for (const x of [41.0, 41.95, 43.0]) {
       const a = walk(physics, v(x, 4.05, -78.5), 0, 90);
       const b = walk(physics, v(x, 4.05, -73.4), Math.PI, 90);
       const [north, south] = a.pos.z > -78 ? [a, b] : [walk(physics, v(x, 4.05, -78.5), Math.PI, 90), walk(physics, v(x, 4.05, -73.4), 0, 90)];
       expect(north.pos.z, `into the bay at x ${x}`).toBeGreaterThan(-73.5);
-      expect(south.pos.z, `out into Welles at x ${x}`).toBeLessThan(-78);
+      expect(south.pos.z, `out into Wexcombe at x ${x}`).toBeLessThan(-78);
       expect(Math.min(north.pos.y, south.pos.y)).toBeGreaterThan(3.9);
     }
   });

@@ -1,7 +1,9 @@
 import {
   applyCommand,
   bayName,
+  copyOnEdge,
   deleteCommand,
+  eraseOnCopy,
   erasePartsCommand,
   buildingPartAt,
   edgeStyleAt,
@@ -211,12 +213,26 @@ export function deletePickedPart(app: EditorApp): void {
   const name = partTargetName(p.target, p.style).toLowerCase();
   const r = partDeleteResult(app.doc, p, app.placeLib);
   if ('error' in r) return app.toast(`Can't delete the ${name}: ${r.error}`, true);
-  if (app.run(`Delete ${name}`, r.command)) {
-    app.toast(`Deleted the ${name} · Ctrl+Z brings it back`);
-    // Nothing stays selected: a second Delete must not take the whole building.
-    app.setPartPick(null);
-    app.setSelection({ tiles: [], entities: [] });
-  }
+  const { doc } = app;
+  const copy = copyOfPart(app, p);
+  app.copyScope.change(copy, {
+    label: `Delete ${name}`,
+    all: (d) => (d === doc ? r : partDeleteResult(d, p, app.placeLib)),
+    one: (d) => eraseOnCopy(d, copy, p.target, p.level, app.placeLib),
+    ...(p.target.kind === 'edge' ? { wall: { edges: [p.target.edge], level: p.level } } : {}),
+    done: () => {
+      app.toast(`Deleted the ${name} · Ctrl+Z brings it back`);
+      // Nothing stays selected: a second Delete must not take the whole building. (Whom the change was for stays answered.)
+      app.setPartPick(null);
+      app.copyScope.keeping(() => app.setSelection({ tiles: [], entities: [] }));
+    },
+  });
+}
+
+/** The building a picked part is a part of, for a change to it: the one picked, or on a wall another building draws there, that one. */
+function copyOfPart(app: EditorApp, p: PartPick): string {
+  const seen = p.target.kind === 'edge' ? copyOnEdge(app.doc, p.target.edge, p.level, app.placeLib) : null;
+  return seen && app.placementOf(seen)?.piece !== app.placementOf(p.placement)?.piece ? seen : p.placement;
 }
 
 /** The inspector's section for a picked part: what it is, Delete (or why it can't be), and how picking works. */
@@ -246,6 +262,8 @@ export function partSection(app: EditorApp, p: PartPick): HTMLElement {
   const buttons = document.createElement('div');
   buttons.className = 'buttons';
   buttons.append(del);
+  const says = 'error' in r ? '' : app.copyScope.says(copyOfPart(app, p));
+  if (says) el.append(small(`⛓ ${says[0]!.toUpperCase()}${says.slice(1)}.`));
   el.append(buttons, small(PART_PICK_HELP));
   return el;
 }
@@ -294,10 +312,17 @@ export function deleteBoxParts(app: EditorApp): void {
   const r = boxDeleteCommand(app.doc, parts, app.selection, app.placeLib);
   if ('error' in r) return app.toast(`Can't delete the floors: ${r.error}`, true);
   const label = `Delete ${r.done} floor${r.done === 1 ? '' : 's'}`;
-  if (app.run(label, r.command)) {
-    app.toast(`${label}${r.refused ? ` (${r.refused} left: ${r.why})` : ''} · Ctrl+Z brings them back`, r.refused > 0);
-    app.setSelection({ tiles: [], entities: [] });
-  }
+  const { doc } = app;
+  // (Floors of one linked copy: asked whom it is for. A box over several buildings changes all their copies, as it says.)
+  const of = [...new Set(parts.map((p) => p.placement))];
+  app.copyScope.change(of.length === 1 ? of[0] : null, {
+    label,
+    all: (d) => (d === doc ? r : boxDeleteCommand(d, parts, app.selection, app.placeLib)),
+    done: () => {
+      app.toast(`${label}${r.refused ? ` (${r.refused} left: ${r.why})` : ''} · Ctrl+Z brings them back`, r.refused > 0);
+      app.copyScope.keeping(() => app.setSelection({ tiles: [], entities: [] }));
+    },
+  });
 }
 
 /** The inspector's section for a box's parts: how many, of what, Delete, and how the box picks. */
@@ -312,6 +337,7 @@ export function boxPartsSection(app: EditorApp, parts: readonly PartPick[]): HTM
   const buttons = document.createElement('div');
   buttons.className = 'buttons';
   buttons.append(del);
+  if (new Set(parts.map((p) => p.placement)).size > 1 && parts.some((p) => app.copyScope.copies(p.placement))) el.append(small('⛓ A linked building among them changes on all its copies.'));
   el.append(buttons, small(BOX_PARTS_HELP));
   return el;
 }

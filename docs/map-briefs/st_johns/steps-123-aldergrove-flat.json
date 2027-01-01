@@ -1,0 +1,4 @@
+{"steps": [
+  {"op": "note", "text": "Aldergrove Hall, stage d: the officer's flat furnished (the piece's own choice): a sitting room with a kitchenette and the desk in the bay, a bedroom with a wardrobe and a washstand"},
+  {"op": "option", "id": "setpiece_b82kjakudf", "name": "flat", "value": "furnished"}
+]}

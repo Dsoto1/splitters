@@ -145,8 +145,11 @@ describe('derive', () => {
     // Storey 1's floor only over bay (2, 0) (storey 0 has no roof: storey 1 is over all of it); the roof over storey 1.
     expect(slabs.map((s) => s.kind === 'block' && [s.position[0], s.size[0]])).toEqual([[6, 4]]);
     expect(d.parts.filter((p) => p.kind === 'block' && p.size[1] === 0.5 && p.position[1] === 7.5)).toHaveLength(1);
-    const treads = d.parts.filter((p) => p.kind === 'block' && p.size[0] === 0.469 && p.size[2] === 3);
+    // (The last one a millimetre longer: it ends on the bay line itself, which may be the building's edge.)
+    const treads = d.parts.filter((p) => p.kind === 'block' && (p.size[0] === 0.469 || p.size[0] === 0.47) && p.size[2] === 3);
     expect(treads).toHaveLength(16);
+    const last = treads.filter((p) => p.kind === 'block' && p.size[0] === 0.47);
+    expect(last.map((p) => (p.kind === 'block' ? p.position[0] + p.size[0] / 2 : 0))).toEqual([4]);
     expect(Math.max(...treads.map((t) => (t.kind === 'block' ? t.size[1] : 0)))).toBe(4);
   });
   it('is deterministic and the definition passes as a set piece of parts (footprint, ports, parts always written)', () => {
@@ -228,13 +231,16 @@ describe('the Build tool', () => {
     const edges = () => buildingsOn(doc)[0]!.def.building.storeys[0]!.edges;
     expect(edges()).toEqual({ '0,0:E': 'wall' });
     doc = run(doc, openingCommand(doc, { bay: [1, 0], side: 'W' }, 0, 'door'));
-    expect(edges()).toEqual({ '0,0:E': 'door' });
+    expect(edges()).toEqual({ '0,0:E': { style: 'door', door: { press: true } } });
     // A window on the outline, and one too wide for a bay refused (it fits at a corner).
     doc = run(doc, openingCommand(doc, { bay: [2, 0], side: 'N' }, 0, 'window'));
     expect(openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'wide')).toEqual({ error: expect.stringMatching(/Too wide for one bay/) });
     doc = run(doc, openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'wide', true));
     expect(edges()).toMatchObject({ '0,0:S': { style: 'wide', anchor: 'corner' }, '2,0:N': 'window' });
-    doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [0, 0], side: 'E' } }, 0));
+    const inner = { kind: 'edge', edge: { bay: [0, 0], side: 'E' } } as const;
+    doc = run(doc, eraseCommand(doc, inner, 0));
+    expect(edges()?.['0,0:E']).toBe('wall');
+    doc = run(doc, eraseCommand(doc, inner, 0));
     expect(edges()?.['0,0:E']).toBeUndefined();
     // An outer wall erased is left open.
     doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [2, 0], side: 'E' } }, 0));
@@ -249,7 +255,7 @@ describe('the Build tool', () => {
     expect(edges(doc0)).toBeUndefined();
     const r = ok(openingCommand(doc0, { bay: [1, 0], side: 'W' }, 0, 'door'));
     const doc = applyCommand(doc0, r.command);
-    expect(edges(doc)).toEqual({ '0,0:E': 'door' });
+    expect(edges(doc)).toEqual({ '0,0:E': { style: 'door', door: { press: true } } });
     // Drawn: a wall block on that edge with the opening in it (centred between the bays), and undo takes both away.
     const walls = buildingsOn(doc)[0]!.def.parts.filter((p) => p.kind === 'block' && p.position[0] === 0 && p.size[0] === 0.5);
     expect(walls).toHaveLength(1);
@@ -328,7 +334,7 @@ describe('touching structures are one building (wip/mapmaker-join)', () => {
     expect([...st.bays].sort()).toEqual(['0,0', '1,0', '1,1', '2,0', '2,1'].sort());
     // The union is one open space: bay 1's east side (the old outline under the room) stands open; the door on its
     // north side stays, standing in its wall.
-    expect(st.edges).toEqual({ '1,0:N': 'door' });
+    expect(st.edges).toEqual({ '1,0:N': { style: 'door', door: { press: true } } });
     expect(doorwaysOf(doc)).toHaveLength(1);
   });
   it('a preset placed against a room, and against another preset, joins them: one building, one wall', () => {
@@ -560,7 +566,8 @@ describe('an opening on a wall cut back at a corner', () => {
     const boxes = buildMapDecor(map);
     for (const e of arched) {
       const trim = boxes.filter((b) => b.sourceId === e.id);
-      expect(trim.length, e.doorways![0]!.style).toBeGreaterThan(5);
+      // (Cut off where it would run into the wall, or into the corner's post: the same on every side of the building.)
+      expect(trim.length, e.doorways![0]!.style).toBeGreaterThan(3);
       for (const w of walls) {
         if (along(w) === along(e)) continue;
         const [lo, hi] = [w.position.map((v, i) => v - w.size[i]! / 2), w.position.map((v, i) => v + w.size[i]! / 2)];

@@ -1,0 +1,21 @@
+// A real server with 40 bots on St. Jasper's with a test course on a deck 60 m up; a proxy holds everything 65 ms each way.
+import { readFileSync } from 'node:fs'; import http from 'node:http'; import net from 'node:net';
+import { PhysicsWorld, loadMap } from '@tiletrigger/shared'; import { startServer } from './src/server.ts';
+const doc: any = JSON.parse(readFileSync('/home/user/wt/swing/maps/st_johns.json', 'utf8')); const Y = 60, HOLD = Number(process.env.HOLD ?? 65);
+const block = (id: string, x: number, y: number, z: number, size: number[], pitch = 0) => ({ id, kind: 'block', position: [x, y, z], yaw: Math.PI / 2, size, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, ...(pitch ? { pitch } : {}) });
+for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) doc.entities.push(block(`dk_${i}_${k}`, -50 + i * 20, Y, -30 + k * 20, [20, 0.5, 20]));
+const T = Y + 0.5; const bug = (id: string, x: number, z: number) => ({ id, kind: 'mount', position: [x, T, z], model: 'troop_buggy', yaw: Math.PI / 2, faction: null, respawnSeconds: 5 });
+doc.entities.push(bug('zz_a', -50, 20), bug('zz_b', 22, 21), block('zz_kerb', -30, T, 18.6, [1.6, 0.4, 5], 0.45), block('zz_ramp', -8, T, 20, [6, 0.4, 7], 0.3), { id: 'zz_barrel', kind: 'destructible', model: 'barrel', position: [10, T, 20], yaw: 0, scale: 1, health: 60, respawnSeconds: 6, physical: true });
+const L: any = loadMap(doc); if (!L.ok) { console.log(JSON.stringify(L.issues.slice(0, 5))); process.exit(2); }
+const s = await startServer({ map: L.map, port: 4895, botFill: 40, botDifficulty: 'normal', mode: 'core.ctf', afkSeconds: 0, mapVote: false, lanDiscovery: false, startGate: false } as any);
+const m: any = s.match; m.phaseEndTick = Infinity; const P: any = PhysicsWorld.prototype, built = { a: P.hullAway, r: P.hullReady };
+const mine = () => m.mounts.filter((x: any) => x.home.pos.y > Y - 1); const me = () => [...m.combatants()].find((c: any) => !c.bot && c.name === 'Drv'); let ms = 0, n = 0; const step = m.step.bind(m);
+const keep = () => { const c = me(); if (c) { c.health = 100; } for (const x of mine()) if (x.alive) x.health = x.def.health; for (const c2 of m.slots) if (c2?.bot) c2.bot.nextMountTick = Number.MAX_SAFE_INTEGER; };
+m.step = (...a: any[]) => { keep(); const t = performance.now(); const r = step(...a); ms += performance.now() - t; n++; return r; };
+http.createServer((q, r) => { const u = new URL(q.url!, 'http://x'); let out: any = {}; try {
+  if (u.pathname === '/old') { const on = u.searchParams.get('v') === '1'; P.hullAway = on ? (c: any) => c.body.setEnabled(false) : built.a; P.hullReady = on ? (c: any) => c.body.setEnabled(true) : built.r; for (const x of m.mounts) if (x.chassisBody) { x.chassisBody.body.setEnabled(!on); if (!on) built.a.call(m.physics, x.chassisBody); } m.physics.dirty = true; ms = n = 0; }
+  if (u.pathname === '/place') { const c: any = me(), [a, b] = mine(); if (c.mount) m.leaveMount?.(c); for (const x of [a, b]) { x.pos = { ...x.home.pos }; x.yaw = x.home.yaw; x.speed = 0; if (x.rigid) { x.rigid.vel = { x: 0, y: 0, z: 0 }; x.rigid.spin = { x: 0, y: 0, z: 0 }; } } if (u.searchParams.get('hit')) a.pos.x = 1; if (u.searchParams.get('circle')) a.pos.z = b.pos.z = -20; if (u.searchParams.get('circle')) b.pos.x = 60; c.move = { pos: { x: a.pos.x, y: a.pos.y + 0.3, z: a.pos.z - 2.4 }, velY: 0, grounded: true }; }
+  const c: any = me(); const bar = m.scenario.barrels.list.map((b: any) => b.pos ?? Object.keys(b)); out = { bar, mounted: c?.mount ?? null, pos: c?.move.pos, alive: c?.alive, phase: m.phase, tick: +(ms / Math.max(1, n)).toFixed(3), n, a: mine().map((x: any) => [x.pos, x.speed, x.alive]), seats: mine()[0]?.seats };
+} catch (e: any) { out = { error: String(e.stack) }; } r.end(JSON.stringify(out)); }).listen(4896);
+net.createServer((a) => { const b = net.connect(4895, '127.0.0.1'); a.setNoDelay(true); b.setNoDelay(true); const pipe = (x: net.Socket, y: net.Socket) => { x.on('data', (d) => setTimeout(() => y.writable && y.write(d), HOLD)); x.on('close', () => setTimeout(() => y.destroy(), HOLD)); x.on('error', () => {}); }; pipe(a, b); pipe(b, a); }).listen(4897);
+console.log('UP', mine().length, Object.getOwnPropertyNames(Object.getPrototypeOf(m)).filter((k) => /mount/i.test(k)).join());

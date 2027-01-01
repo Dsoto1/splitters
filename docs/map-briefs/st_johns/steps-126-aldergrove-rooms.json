@@ -1,0 +1,21 @@
+{"steps": [
+  {"op": "note", "text": "Aldergrove's rooms, second round (lane A's lead, 28 Dec 23:46): our own toilets and showers in place of the old pack's, three stalls in each of the hall's washrooms, wooden floors and warm lamps in the apartment, panes in the attic's windows (most of it in the set pieces). For the props two bays of the halls to the south take their rooms and open doors as one piece; for the kind of prop the shower needs, the parked off-roader becomes a pick-up."},
+  {"op": "delete", "id": "prop_44lf3126yq"},
+  {"op": "delete", "id": "prop_oaju795j03"},
+  {"op": "delete", "id": "prop_tzfj3gpu5a"},
+  {"op": "delete", "id": "prop_j3pgg983tg"},
+  {"op": "delete", "id": "prop_5totjw69df"},
+  {"op": "delete", "id": "prop_rfip47enub"},
+  {"op": "delete", "id": "prop_ev78bk9j8j"},
+  {"op": "delete", "id": "prop_q694zav9qx"},
+  {"op": "place", "pick": "prop:kit.washroom.toilet", "x": 112.5, "z": 10.6, "pos": [112.5, 0, 10.6], "facing": 90, "what": "in the old one's place", "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.washroom.toilet", "x": 112.5, "z": 12.3, "pos": [112.5, 0, 12.3], "facing": 90, "what": "in the old one's place", "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.washroom.toilet", "x": 163.1, "z": 10.6, "pos": [163.1, 0, 10.6], "facing": -90, "what": "in the old one's place", "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.washroom.toilet", "x": 163.1, "z": 23.6, "pos": [163.1, 0, 23.6], "facing": -90, "what": "in the old one's place", "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.washroom.toilet", "x": 59.13, "z": 42.9, "pos": [59.13, 0, 42.9], "facing": -90, "what": "washroom, the stall in the corner", "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.washroom.toilet", "x": 59.13, "z": 42.9, "pos": [59.13, 4, 42.9], "facing": -90, "what": "washroom, the stall in the corner", "rowSelects": {"Variant": 0}},
+  {"op": "delete", "id": "prop_vb221gp69d"},
+  {"op": "place", "pick": "prop:prop.car_pickup", "x": 70.3, "z": -20.2, "pos": [70.3, -0.31, -20.2], "facing": -90, "what": "the parked off-roader's bay"},
+  {"op": "option", "id": "setpiece_x4lwi8vb3u", "name": "furniture", "value": "set_door"},
+  {"op": "option", "id": "setpiece_3biz4ld4au", "name": "furniture", "value": "set_door"}
+]}

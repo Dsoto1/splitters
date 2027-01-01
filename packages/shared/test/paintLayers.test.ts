@@ -11,13 +11,19 @@ import {
   buildMapGeometry,
   builtInSetPieces,
   coreMaterials,
+  resetCopyCommand,
+  placementLookRoles,
+  copyDifferences,
+  clearPaintCommand,
   coreThemes,
   drawnSlots,
+  dressingOf,
   emptyPaint,
   expandSetPieces,
   faceSlot,
   groundLayerAt,
   impactChanges,
+  invertCommand,
   keepCurrentLookCommand,
   loadMap,
   newTerrain,
@@ -31,6 +37,8 @@ import {
   styleKey,
   surfaceLayer,
   themeChangeImpact,
+  tileSlots,
+  visibleFaces,
   type MapDocument,
   type MapEntity,
   type PieceScope,
@@ -245,7 +253,7 @@ describe('keepCurrentLookCommand: the theme changes, what is built looks the sam
   });
 });
 
-describe('KEEP-FRAMES: the frame round an opening in a built wall is always in the theme\'s trim', () => {
+describe('KEEP-FRAMES: the frame round an opening in a built wall is in the theme\'s trim, unless the wall\'s finish has a dressing', () => {
   const empty = (theme: string): MapDocument => {
     const blank = { ...makeMap([], [[-60, 0, -60]]), entities: [], setPieces: [] } as MapDocument;
     return { ...blank, classicStructure: { ...blank.classicStructure, theme } };
@@ -279,21 +287,102 @@ describe('KEEP-FRAMES: the frame round an opening in a built wall is always in t
     return [...was].filter(([k, f]) => !approximate.includes(f.box.sourceId) && now.get(k)?.look !== f.look).map(([, f]) => f.box);
   };
 
-  it('a house with a door and a window: its frames, and nothing else, take the new theme\'s trim, and the impact says so', () => {
+  it('a house with a door and a window keeps its frames too, one undo step; without Keep they change, and the impact counts their walls', () => {
     for (const [from, to] of [['core.prototype', 'core.tomb'], ['core.medieval', 'core.orbital'], ['core.temple', 'core.canyon']] as const) {
       const doc = house(from, true);
-      const changed = lost(doc, to);
-      expect(changed.length, `${from} to ${to}`).toBeGreaterThan(4);
-      expect(new Set(changed.map((b) => `${b.kind} ${!!b.surface}`)), `${from} to ${to}`).toEqual(new Set(['trim false']));
-      expect(themeChangeImpact(doc, library, to).framesFollow, `${from} to ${to}`).toBe(true);
+      expect(lost(doc, to), `${from} to ${to}`).toEqual([]);
+      expect(themeChangeImpact(doc, library, to).framesChange, `${from} to ${to}`).toBe(2);
+      const { command } = keepCurrentLookCommand(doc, library, to);
+      const kept = applyCommand(doc, command);
+      expect(kept.setPieces![0]!.overrides!.roles!.frames).toEqual({ material: resolveSurface(doc, undefined, 'trim').material.id, tint: resolveSurface(doc, undefined, 'trim').tint ?? null });
+      expect(applyCommand(kept, invertCommand(command))).toEqual(doc);
+      // Kept once, they are kept for good: the next theme finds nothing of theirs to change.
+      expect(themeChangeImpact(kept, library, from).framesChange, `${from} to ${to}`).toBe(0);
+      const again = loadMap(JSON.parse(JSON.stringify(kept)), undefined, { forEditing: true, openWithErrors: true });
+      expect(again.ok && faces(again.map)).toEqual(faces(kept));
+      // The theme alone still changes them.
+      const plain = applyCommand(doc, setThemeCommand(doc, to));
+      expect(faces(plain)).not.toEqual(faces(doc));
     }
+  });
+
+  it('from every theme, to the next in the list and one far from it', () => {
+    const themes = coreThemes.all().map((t) => t.id);
+    expect(themes.length).toBeGreaterThan(10);
+    // (All 1,260 pairs of 36 themes held on 2026-12-28; they take 4 s.)
+    for (const [i, from] of themes.entries()) for (const to of [themes[(i + 1) % themes.length]!, themes[(i + 7) % themes.length]!]) {
+      expect(lost(house(from, true), to), `${from} to ${to}`).toEqual([]);
+      expect(lost(wall(from, 'core.pbr_brick_old', 'window_arched'), to), `${from} to ${to}`).toEqual([]);
+    }
+  });
+
+  it('they are one of a copy\'s Materials: listed as its own, reset with it, saved with its look, cleared with its paint', () => {
+    // Two linked copies, one with frames of its own.
+    const one = house('core.prototype', true);
+    const p = one.setPieces![0]!;
+    const frames = { material: 'core.oak_beam', tint: null };
+    const doc: MapDocument = { ...one, setPieces: [{ ...p, overrides: { roles: { frames } } }, { ...p, id: 'bld_two', x: p.x + 6 }] };
+    const drawn = (d: MapDocument, id: string) => [...faces(d).values()].filter((f) => f.box.kind === 'trim' && f.box.sourceId.startsWith(`sp_${id}_`)).some((f) => f.look.startsWith('core.oak_beam|'));
+    expect([drawn(doc, p.id), drawn(doc, 'bld_two')]).toEqual([true, false]);
+    expect(copyDifferences(doc, p.id).map((d) => [d.what, d.now, d.others])).toEqual([['Frames', coreMaterials.get('core.oak_beam')!.displayName, 'the theme’s']]);
+    const reset = resetCopyCommand(doc, p.id);
+    if ('error' in reset) throw new Error(reset.error);
+    expect(applyCommand(doc, reset.command).setPieces![0]!.overrides).toBeUndefined();
+    expect(placementLookRoles(doc, doc.setPieces![0]!, doc.setPieceDefs![0]!, library).frames).toEqual(frames);
+    const cleared = clearPaintCommand(doc, [p.id]);
+    if ('error' in cleared) throw new Error(cleared.error);
+    expect(drawn(applyCommand(doc, cleared), p.id)).toBe(false);
+  });
+
+  it('a wall of the map\'s own keeps them on itself, painted or not; new walls follow the new theme', () => {
+    for (const material of ['core.pbr_brick_old', null]) {
+      const doc = wall('core.prototype', material as string);
+      const kept = applyCommand(doc, keepCurrentLookCommand(doc, library, 'core.tomb').command);
+      const block = kept.entities[0] as Extract<MapDocument['entities'][number], { kind: 'block' }>;
+      expect(block.frames?.material, `${material}`).toBe(resolveSurface(doc, undefined, 'trim').material.id);
+      expect(frames(kept), `${material}`).toEqual(frames(doc));
+      const { frames: _, ...fresh } = block;
+      expect(frames({ ...kept, entities: [{ ...fresh, material: 'core.pbr_brick_old' }] })).toEqual(frames(wall('core.tomb', 'core.pbr_brick_old')));
+    }
+  });
+
+  const wall = (theme: string, material: string, style = 'door_arched'): MapDocument => ({
+    ...empty(theme),
+    entities: [{ id: 'blk_wall', kind: 'block', name: 'Wall', position: [0, 0, 0], size: [8, 4, 0.5], yaw: 0, material, tint: null, behaviour: 'solid', doorways: [{ style, at: 0 }] }],
+  } as unknown as MapDocument);
+  const frames = (doc: MapDocument) => new Set([...faces(doc).values()].filter((f) => f.box.kind === 'trim').map((f) => f.look));
+
+  it('but a wall whose finish names its own dressing (Collegiate Rubble) keeps it under every theme, and the impact has nothing to say', () => {
+    const dressing = dressingOf('core.pbr_collegiate_rubble')!;
+    for (const theme of ['core.castle', 'core.prototype', 'core.medieval']) {
+      const look = `${dressing.material}|${dressing.tint}`;
+      expect(frames(wall(theme, 'core.pbr_collegiate_rubble')), theme).toEqual(new Set([`${look} / ${look}`]));
+      // Any other wall's: the theme's trim, as before.
+      const trim = styleKey(resolveSurface(empty(theme), undefined, 'trim'));
+      expect(frames(wall(theme, 'core.pbr_brick_old')), theme).toEqual(new Set([`${trim} / ${trim}`]));
+    }
+    expect(lost(wall('core.castle', 'core.pbr_collegiate_rubble'), 'core.tomb')).toEqual([]);
+    expect(themeChangeImpact(wall('core.castle', 'core.pbr_collegiate_rubble'), library, 'core.tomb').framesChange).toBe(0);
+    expect(themeChangeImpact(wall('core.castle', 'core.pbr_brick_old'), library, 'core.tomb').framesChange).toBe(1);
+  });
+
+  it("an arched window's surround of plain dressed stone is cut from that dressing too; its painted bars stay, and so does a room door's oak frame", () => {
+    const dressing = dressingOf('core.pbr_collegiate_rubble')!;
+    const [plain, dressed] = ['core.stone_trim|-', `${dressing.material}|${dressing.tint}`].map((look) => `${look} / ${look}`);
+    const inBrick = frames(wall('core.castle', 'core.pbr_brick_old', 'window_arched'));
+    expect(inBrick.has(plain!)).toBe(true);
+    expect(inBrick.size).toBe(2);
+    expect(frames(wall('core.castle', 'core.pbr_collegiate_rubble', 'window_arched'))).toEqual(new Set([...inBrick].map((look) => (look === plain ? dressed : look))));
+    const oak = frames(wall('core.castle', 'core.pbr_brick_old', 'door_room'));
+    expect([...oak].some((look) => look.startsWith('core.oak_beam|'))).toBe(true);
+    expect([...frames(wall('core.castle', 'core.pbr_collegiate_rubble', 'door_room'))].filter((look) => look.startsWith('core.oak_beam|'))).toEqual([...oak].filter((look) => look.startsWith('core.oak_beam|')));
   });
 
   it('nothing to say: no opening, a new theme with the same trim, or a tile\'s own doorway (its trim is kept as paint)', () => {
     const tile: MapDocument = { ...empty('core.prototype'), classicStructure: { ...empty('core.prototype').classicStructure, tiles: [{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:S': 'door' } } as TilePlacement] } };
     for (const [doc, to] of [[house('core.prototype', false), 'core.tomb'], [house('core.factory', true), 'core.lab'], [tile, 'core.tomb']] as const) {
       expect(lost(doc, to)).toEqual([]);
-      expect(themeChangeImpact(doc, library, to).framesFollow).toBe(false);
+      expect(themeChangeImpact(doc, library, to).framesChange).toBe(0);
     }
   });
 });
@@ -435,5 +524,46 @@ describe('groundLayerAt: the ground under Ground paint', () => {
     expect(corner).toEqual({ material: 'core.pbr_sand', base: 'core.pbr_gravel', theme: 'ground.quarry', painted: true });
     expect(groundLayerAt(t, 0.5, 0.5)).toEqual({ material: 'core.pbr_gravel', base: 'core.pbr_gravel', theme: 'ground.quarry', painted: false });
     expect(groundLayerAt(t, 1000, 0)).toBeNull();
+  });
+});
+
+// TILE-SURFACES: MapMaker's tile card offered floor, walls, pillars, underside and trim on every tile: a platform's walls,
+// a room's pillars where it has none. Paint on those is on nothing. Metal was offered by the tile's walls alone, not on a stairwell's rails.
+describe('the surfaces a tile shows (its card offers paint for these)', () => {
+  const tile = (id: string, more: Partial<TilePlacement> = {}): TilePlacement => ({ id: 'tile_one', tile: id, x: 3, y: -2, z: 1, rotation: 1, ...more });
+  const doc = makeMap([], []);
+  const of = (id: string, more: Partial<TilePlacement> = {}) => tileSlots(doc, tile(id, more)).join(' ');
+
+  it('by kind, and by its walls and room options', () => {
+    expect(of('core.platform')).toBe('floor underside');
+    expect(of('core.room')).toBe('floor walls underside trim');
+    expect(of('core.room', { edges: { '0,0,0:E': 'bars' } })).toBe('floor walls underside trim metal');
+    expect(of('core.room', { options: { ceiling: 'roof' } })).toContain('roof');
+    expect(of('core.stairwell')).toContain('metal');
+  });
+
+  // LEVEL-FINISH: 39 kinds offered a floor that lies under a finish of their own (a street, a lawn, ice) or a flight of
+  // steps: nothing of it shows, or strips a millimetre wide. Each was painted pink in MapMaker, saved and opened again.
+  it('no floor where a finish or steps lie over all of it', () => {
+    const under = ['gothic.cemetery', 'medieval.road', 'desert.street', 'snow.frozen_lake', 'snow.ice_ridge', 'jungle.overgrown_ruin', 'suburban.gas_station', 'egypt.pyramid', 'jungle.cave', 'core.stairs', 'core.ramp', 'core.cavea'];
+    for (const id of under) expect(of(id), id).not.toContain('floor');
+    expect([of('gothic.cemetery'), of('core.stairs')]).toEqual(['underside', 'walls solids underside trim']);
+    // A strip one does see keeps it: 5 cm round the lighthouse and the emperor's box, the bottom of the hole in the ice.
+    for (const id of ['core.platform', 'harbor.lighthouse', 'imperial.emperor_box', 'snow.ice_hole', 'gothic.crypt']) expect(of(id), id).toContain('floor');
+    // An unpainted roof's top wears the floor's paint, so a roofed tile offers it whatever lies on its floor.
+    expect(of('core.stairs', { options: { ceiling: 'roof' } })).toMatch(/^floor .*roof/);
+  });
+
+  it('paint on one of them changes what is drawn; on any other nothing', () => {
+    const drawn = (t: TilePlacement) => {
+      const map = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [t] } };
+      const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+      return visibleFaces(boxes).map((f) => (boxes[f.box]!.surface ? 'own' : resolveSurface(map, t, faceSlot(boxes[f.box]!, f.normal)).material.id)).join();
+    };
+    for (const id of ['core.street', 'core.room', 'core.platform', 'core.stairwell', 'jungle.overgrown_ruin']) {
+      const plain = drawn(tile(id));
+      const shown = tileSlots(doc, tile(id));
+      for (const slot of ['floor', 'walls', 'solids', 'trim', 'metal'] as const) expect([id, slot, drawn(tile(id, { surfaces: { [slot]: { material: 'core.pbr_brick_old', tint: null } } })) !== plain]).toEqual([id, slot, shown.includes(slot)]);
+    }
   });
 });

@@ -36,7 +36,9 @@ vi.mock('@tiletrigger/shared', async (orig) => ({
 }));
 const { ModelLibrary } = await import('../src/content/models.ts');
 const { CityVisuals } = await import('../src/game/cityVisuals.ts');
-const { sortIntoCells, shadowProxyMaterial } = await import('../src/game/shadowProxy.ts');
+const { proxyable, sortIntoCells, shadowProxyMaterial } = await import('../src/game/shadowProxy.ts');
+const { stillable } = await import('../src/game/shadowCache.ts');
+const { copiesOf: toldCopies } = await import('../src/game/sideCopies.ts');
 const { thinCopies } = await import('../src/content/thinCopies.ts');
 const { splitThin, thinFacades, thinModel } = await import('../src/borderVisuals.ts');
 
@@ -138,6 +140,55 @@ describe('the city kit in a map', () => {
       city.dispose();
     });
   }
+});
+
+/** The fronts were cast anew in every picture: 9 draws a view at St. Jasper's, 27 at most (docs/perf/2026-12-28-stj-frames, `frontshadows`). */
+describe("a map's fronts never move", () => {
+  const FILE = 'city/facades.glb';
+  async function town(at: [number, number, number][]) {
+    const { scene, models } = setup();
+    const pieces = ((await models.load(FILE)).rootNodes[0] as TransformNode).getChildTransformNodes(true).map((n) => n.name);
+    const before = new Set(scene.meshes);
+    const city = new CityVisuals(models);
+    await city.setMap({ fronts: pieces.flatMap((piece) => at.map((p, i): Front => ({ piece, file: FILE, at: p, yaw: i, sx: 1, sy: 1 }))) } as unknown as MapDocument);
+    return { city, made: scene.meshes.filter((m) => !before.has(m) && (m as Mesh).hasThinInstances) as Mesh[] };
+  }
+
+  it("so their shadow is merged with the level's, and every triangle of theirs is in it", async () => {
+    const { city, made } = await town([[0, 0, 0], [60, 0, 5], [-60, 4, 40]]);
+    expect(made.length).toBeGreaterThan(3);
+    // (See-through ones cast nothing, merged or not.)
+    const solid = made.filter((m) => (m.material as Material).alpha > 0.99);
+    expect(solid.length).toBeGreaterThan(3);
+    expect(solid.filter((m) => !proxyable(m)).map((m) => m.name)).toEqual([]);
+    const { cells, merged } = sortIntoCells(solid);
+    expect(merged).toBe(solid.length);
+    expect([...cells.values()].reduce((n, c) => n + c.indices.length, 0)).toBe(solid.reduce((n, m) => n + m.getTotalIndices() * 3, 0));
+    city.dispose();
+  });
+
+  it('and of a piece with too many copies to merge, it is kept while nothing changes', async () => {
+    const { city, made } = await town(Array.from({ length: 1500 }, (_, i): [number, number, number] => [(i % 40) * 4, 0, Math.floor(i / 40) * 4]));
+    const many = made.filter((m) => m.thinInstanceCount * m.getTotalVertices() > 120_000);
+    expect(many.length).toBeGreaterThan(0);
+    for (const m of many) {
+      expect(proxyable(m), m.name).toBe(false);
+      expect(stillable(m), m.name).toBe(true);
+    }
+    city.dispose();
+  });
+
+  it("and the sun's shafts and the water's depth map know where each stands", async () => {
+    const { city, made } = await town([[0, 0, 0], [60, 0, 5]]);
+    for (const m of made) {
+      const b = toldCopies(m)!.now;
+      expect(b.length, m.name).toBe(12);
+      // (Its own size: far less than the 60 m between the two.)
+      expect(b[3]! - b[0]!, m.name).toBeLessThan(8);
+      expect(b[6]!, m.name).toBeGreaterThan(50);
+    }
+    city.dispose();
+  });
 });
 
 describe('outside the map', () => {

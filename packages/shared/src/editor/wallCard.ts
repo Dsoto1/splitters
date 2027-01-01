@@ -13,6 +13,7 @@ import { buildOccupancy, resolveEdge } from '../map/geometry.ts';
 import { expandSetPieces, piecesFor, setPiecePartOf, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { MapDocument, MapEntity } from '../map/schema.ts';
+import { OPENING_BITS } from '../sim/constants.ts';
 import type { LogicRule, ScenarioLogic } from '../map/logic.ts';
 import type { EdgeTarget } from './operations.ts';
 import { bayName } from './bayNames.ts';
@@ -100,7 +101,16 @@ export function tileSideStyle(doc: MapDocument, t: EdgeTarget, catalog: TileCata
 }
 
 /** Tile doorway styles a door entity hangs in. */
-export const TILE_DOORWAYS: ReadonlySet<string> = new Set(['door', 'door_arched', 'door_room']);
+export const TILE_DOORWAYS: ReadonlySet<string> = new Set(['door', 'door_arched', 'door_room', 'door_gothic', 'door_round']);
+
+/**
+ * Whether the bots' routes can keep out of a door while it is shut: they tell so many openings of a map apart (sim/scenario.ts
+ * openings, OPENING_BITS), the first doors in it. One past those they take for an open way, and walk up to it in vain
+ * while it is locked. `played`: the map with its set pieces expanded; a door that isn't in it counts as known.
+ */
+export function routesKnowDoor(played: Pick<MapDocument, 'entities'>, id: string): boolean {
+  return played.entities.filter((e) => e.kind === 'door').findIndex((e) => e.id === id) < OPENING_BITS;
+}
 
 /** A side's name in words: "north side of C4" (the bay its middle faces), else of the cell. */
 export function sideWords(doc: MapDocument, x: number, z: number, side: Side): string {

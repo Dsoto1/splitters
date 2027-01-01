@@ -1,0 +1,13 @@
+import { appendFileSync, readFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, PhysicsWorld, initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+const P = PhysicsWorld.prototype as any, built = { a: P.hullAway, r: P.hullReady }, solve = P.solveChassis;
+it('same', async () => { await Promise.all([initPhysics(), initNavigation()]); let solves = 0; P.solveChassis = function (...x: any[]) { solves++; return solve.apply(this, x); };
+  const run = (map: string, mode: string, seed: number, old: boolean, ticks: number) => { P.hullAway = old ? function (c: any) { c.body.setEnabled(false); } : built.a; P.hullReady = old ? function (c: any) { c.body.setEnabled(true); } : built.r; let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; solves = 0;
+    const r: any = loadMap(readFileSync(`maps/${map}.json`, 'utf8')), rules: any = rulesForMode(r.map, mode); if (rules.startingWeapons === undefined) throw new Error(map + Object.keys(rules)); const m: any = new Match(r.map, { ...rules, scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [16, 16] }, seed); const who: any[] = []; for (let i = 0; i < 32; i++) who.push(m.addBot('b' + i, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal));
+    const rows: number[] = []; const all: number[] = []; const vals: number[][] = []; for (let t = 0; t < ticks; t++) { const a = performance.now(); m.step(); all.push(performance.now() - a); let h = 0; const v: number[] = []; for (const k of m.mounts) v.push(k.pos.x, k.pos.y, k.pos.z, k.yaw); for (const c of (who[0]?.move ? who : [...m.combatants])) v.push(c.move.pos.x, c.move.pos.y, c.move.pos.z, c.health ?? 0); for (const x of v) h = (h * 31 + x * 1e6) % 1e15; rows.push(h); vals.push(v); }
+    const moved = m.mounts.length; m.destroy(); all.sort((a, b) => a - b); return { rows, vals, solves, moved, tick: all.reduce((a, b) => a + b, 0) / ticks, slow: all[Math.floor(ticks * 0.99)]! }; };
+  for (const [map, mode, seed] of JSON.parse(process.env.CASES!)) { const a = run(map, mode, seed, true, 3000), b = run(map, mode, seed, false, 3000), c = run(map, mode, seed, false, 3000), i = a.rows.findIndex((x, k) => x !== b.rows[k]), j = b.rows.findIndex((x, k) => x !== c.rows[k]);
+    appendFileSync(process.env.OUTF!, JSON.stringify({ map, mode, seed, vehicles: a.moved, solves: [a.solves, b.solves], firstDiffers: i, by: i < 0 ? 0 : Math.max(...a.vals[i]!.map((x, k) => Math.abs(x - b.vals[i]![k]!))), builtTwice: j, tick: [a.tick, b.tick, c.tick].map((x) => +x.toFixed(2)), slow: [a.slow, b.slow, c.slow].map((x) => +x.toFixed(1)) }) + '\n'); }
+}, 900000);

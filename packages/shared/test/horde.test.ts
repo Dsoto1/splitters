@@ -15,7 +15,9 @@ const kill = (m: Match, victim: Combatant, killer: Combatant | null) => (m as un
 /** Horde (sim/horde.ts): waves of armed soldiers against the players' side, on the maps its data lists. */
 describe('horde', () => {
   it('waves grow and toughen; the mix brings heavier soldiers as they go', () => {
-    expect(hordeInWave(1, 1)).toBe(6);
+    // One player meets the first ones one by one; a side of three or more, the whole wave.
+    expect([1, 2, 3].map((n) => [hordeInWave(n, 1), hordeCap(n, 1)])).toEqual([[3, 1], [5, 3], [7, 4]]);
+    expect([hordeInWave(1, 3), hordeCap(1, 3), hordeInWave(5, 4), hordeCap(5, 4)]).toEqual([11, 10, 33, 18]);
     expect(hordeInWave(5, 1)).toBeGreaterThan(hordeInWave(1, 1));
     expect(hordeInWave(1, 3)).toBeGreaterThan(hordeInWave(1, 1));
     expect(hordeCap(10, 8)).toBeLessThanOrEqual(24);
@@ -34,12 +36,12 @@ describe('horde', () => {
     expect(playerCap('core.horde', map, 96).max).toBe(8);
   });
 
-  it('a saved setup or playlist that asks for Horde gets a normal mode', () => {
+  it('a saved setup or playlist that asks for Horde gets the mode in its place', () => {
     const map = sandgate();
-    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 }, playableModes(map))!.mode).toBe('core.tdm');
-    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 })!.mode).toBe('core.tdm');
+    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 }, playableModes(map))!.mode).toBe('core.zombies');
+    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 })!.mode).toBe('core.zombies');
     const p = parsePlaylist({ format: 'tiletrigger.playlist', id: 'old_list', name: 'Old list', maps: [{ map: 'sandgate', mode: 'core.horde' }, { map: 'canyon', mode: 'core.tdm' }] })!;
-    expect(p.maps).toEqual([{ map: 'sandgate' }, { map: 'canyon', mode: 'core.tdm' }]);
+    expect(p.maps).toEqual([{ map: 'sandgate', mode: 'core.zombies' }, { map: 'canyon', mode: 'core.tdm' }]);
   });
 
   it('a wave of soldiers that fight; cleared, a breather with everyone resupplied; the next wave bigger; overrun, the wave and the kills', () => {

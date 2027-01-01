@@ -13,9 +13,9 @@ import { describe, expect, it } from 'vitest';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_LOOKS, CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
-import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, SPEAR_SHIELD_FIST_3P, fist3p, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, HAFT_GUARD_3P, SHIELD_ARM_3P, haftGuard, SPEAR_GUARD_3P, SPEAR_GUARD_KEPT_3P, SPEAR_SHIELD_3P, SPEAR_SHIELD_FIST_3P, fist3p, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
 import { gunAxes } from '../src/game/characterAnimator.ts';
-import { meleeFist } from '../src/game/meleeFist.ts';
+import { haftFist, meleeFist } from '../src/game/meleeFist.ts';
 import { firstPersonHold, isLongMelee } from '../src/game/meleeView.ts';
 
 const root = new URL('../../../', import.meta.url);
@@ -118,10 +118,11 @@ describe('melee guards in third person and Character Select', () => {
   });
 
   it('hold the spear low, the point forward and a little up; beside a shield, upright in the right hand', () => {
-    for (const g of [SPEAR_GUARD_3P]) {
+    // (Two-handed; since 2026-12-24 raised and turned in a little more, so that the front arm reaches the shaft: hold D.)
+    for (const g of [SPEAR_GUARD_3P, SPEAR_GUARD_KEPT_3P]) {
       const { hand, along } = place(g);
       expect(hand.y).toBeLessThan(-0.35);
-      expect(along.z).toBeGreaterThan(0.85);
+      expect(along.z).toBeGreaterThan(0.8);
       expect(along.y).toBeGreaterThan(0.05);
       expect(along.y).toBeLessThan(0.35);
     }
@@ -174,10 +175,45 @@ describe('melee guards in third person and Character Select', () => {
     expect(fist.along.subtract(hang.along).length()).toBeLessThan(1e-9);
   });
 
-  it('every melee weapon is held as melee, never in the gun aim pose; only the spear takes both hands', () => {
+  it('carries the axe across the body in both hands, a fist each side of the haft, its head below the face (owner, 2026-12-30: melee only)', () => {
+    const hold = CORE_WEAPONS['core.battle_axe']!.view.hold;
+    const { hand, along } = place(HAFT_GUARD_3P);
+    // The right hand below its shoulder, by the hip and forward; the haft up, forward and in across the body.
+    expect(hand.y).toBeLessThan(-0.3);
+    expect(hand.z).toBeGreaterThan(0.15);
+    expect(along.y).toBeGreaterThan(0.6);
+    expect(along.x).toBeLessThan(-0.3);
+    // The head's top no higher than the chin (some 15 cm over the shoulder).
+    expect(hand.y + along.y * (0.4 - hold.grip[2])).toBeLessThan(0.18);
+    // Both palms in, on their own side of the haft, the fingers round its front.
+    const m = Matrix.FromQuaternionToRef(guardPlace(HAFT_GUARD_3P, Vector3.Zero(), Quaternion.Identity(), 0.6).rot, new Matrix());
+    const [r, l] = [haftFist(gunAxes(m), 'r'), haftFist(gunAxes(m), 'l')];
+    expect(r.palm.x).toBeLessThan(-0.3);
+    // (The left hand reaches across from its own side: its wrist left of the haft, not bent back behind it.)
+    expect(l.fingers.x).toBeGreaterThan(0);
+    expect(r.fingers.x).toBeLessThan(-0.3);
+    for (const f of [r, l]) {
+      // Across the haft, not along it as on a gun's.
+      expect(Math.abs(Vector3.Dot(f.fingers, gunAxes(m).ahead))).toBeLessThan(0.6);
+    }
+  });
+
+  it('swings the axe in both hands: back over the shoulder, down ahead, and back to its guard', () => {
+    expect(haftGuard(null)).toEqual(HAFT_GUARD_3P);
+    expect(haftGuard(0)).toEqual(HAFT_GUARD_3P);
+    const back = place(haftGuard(0.28));
+    const hit = place(haftGuard(0.52));
+    expect(back.along.z).toBeLessThan(-0.2);
+    expect(back.along.y).toBeGreaterThan(0.7);
+    expect(hit.along.z).toBeGreaterThan(0.8);
+    expect(hit.hand.z).toBeGreaterThan(back.hand.z + 0.1);
+    for (const k of ['ahead', 'down', 'out', 'tip', 'inward'] as const) expect(haftGuard(1)[k]).toBeCloseTo(HAFT_GUARD_3P[k], 9);
+  });
+
+  it('every melee weapon is held as melee, never in the gun aim pose; only the spear and the axe take both hands', () => {
     for (const d of melee) {
       expect(d.view.hold.style, d.id).toBe('melee');
-      expect(!!d.view.hold.support, d.id).toBe(d.id === 'core.spear');
+      expect(!!d.view.hold.support, d.id).toBe(d.id === 'core.spear' || !!d.view.hold.haft);
     }
   });
 
@@ -194,11 +230,11 @@ describe('melee guards in third person and Character Select', () => {
 });
 
 describe('melee in first person', () => {
-  it('holds blades and axes one-handed, the spear and a gun-first weapon two-handed', () => {
+  it('holds blades one-handed, the spear and the axe two-handed', () => {
     for (const d of melee.filter((x) => isLongMelee(x))) {
       const tipZ = d.view.hold.grip[2] + (d.id === 'core.spear' ? 1.4 : 0.6);
       const fp = firstPersonHold(d, tipZ);
-      const two = d.id === 'core.spear' || !!d.alt?.first;
+      const two = d.id === 'core.spear' || !!d.view.hold.haft;
       expect(!!fp.support, d.id).toBe(two);
     }
   });

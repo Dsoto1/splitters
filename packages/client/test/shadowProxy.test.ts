@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -110,5 +111,36 @@ describe('shadow proxies for the static level', () => {
     }
     expect(agree).toBe(agreePlain);
     expect(Math.abs(agree)).toBe(12);
+  });
+
+  it('makes one mesh of a square whichever way its materials wind their fronts, each face turned to the side it is drawn from', () => {
+    const s = scene();
+    const at = new Vector3(5, 1, 5);
+    const kinds = [Material.CounterClockWiseSideOrientation, Material.ClockWiseSideOrientation].map((side, i) => {
+      const m = box(s, `side${i}`, at);
+      (m.material as StandardMaterial).sideOrientation = side;
+      return m;
+    });
+    const two = box(s, 'two', at);
+    (two.material as StandardMaterial).backFaceCulling = false;
+    /** How many triangles of a square wind one way seen from outside, less those that wind the other. */
+    const winds = (c: { positions: number[]; indices: number[] }) => {
+      const p = (i: number) => new Vector3(c.positions[i * 3]!, c.positions[i * 3 + 1]!, c.positions[i * 3 + 2]!);
+      let n = 0;
+      for (let k = 0; k < c.indices.length; k += 3) {
+        const [a, b, d] = [p(c.indices[k]!), p(c.indices[k + 1]!), p(c.indices[k + 2]!)];
+        n += Math.sign(Vector3.Dot(Vector3.Cross(b.subtract(a), d.subtract(a)), a.add(b).add(d).scale(1 / 3).subtract(at)));
+      }
+      return n;
+    };
+    const [one, other] = kinds.map((m) => [...sortIntoCells([m]).cells][0]!);
+    expect(one![0]).toBe(other![0]);
+    // The same box, its front said to be the other winding: seen from inside, so turned.
+    expect(winds(one![1])).toBe(-winds(other![1]));
+    expect(Math.abs(winds(one![1]))).toBe(12);
+    // All three in one square: one mesh of culled faces, one of two-sided ones.
+    const { proxies } = buildShadowProxies(s, [...kinds, two]);
+    expect(proxies.map((m) => [m.material!.backFaceCulling, m.getTotalIndices()])).toEqual([[true, 72], [false, 36]]);
+    for (const m of proxies) expect((m.material as StandardMaterial).sideOrientation).toBe(Material.CounterClockWiseSideOrientation);
   });
 });

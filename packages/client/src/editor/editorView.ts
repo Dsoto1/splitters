@@ -18,23 +18,24 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import type { EditRect, FaceCache, MapDocument, MapEntity, MapPath, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
+import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, drawnLine, pathDrawLevels, pathJoins, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloorsAgain, type GroundUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedEntityY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
-import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
+import { BAY, doorWidth, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
-import { buildGuideLines, buildPathMeshes, disposePathMeshes, movePathMeshes, pathOfMesh } from '../pathMeshes.ts';
+import { buildGuideLines, disposePathMeshes, madeFrom, movePathMeshes, pathOfMesh, redrawPathMeshes, sameMade } from '../pathMeshes.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
 import { BorderVisuals } from '../borderVisuals.ts';
 import { FoliageVisuals } from '../foliage.ts';
 import { ModelLibrary } from '../content/models.ts';
+import { nightSky, setLampPanes } from '../content/lampPanes.ts';
 import { PICKUP_HOVER, createPickupVisual } from '../game/pickupVisuals.ts';
 import { createPropNode, disposePropNode, orientProp } from '../game/propVisuals.ts';
 import { CityVisuals } from '../game/cityVisuals.ts';
@@ -50,6 +51,7 @@ import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
 import { boxLevels } from './surfaceBoxes.ts';
 import { RenderGate } from './renderGate.ts';
+import { installShortPassLists } from './passLists.ts';
 import { isSmallThing } from './editorParts.ts';
 import { VIEW_COVER_IDS, labelFits, type ScreenRect } from './viewLabels.ts';
 
@@ -84,6 +86,8 @@ export interface PieceOutline {
   id?: string;
   /** A building's map bays (4 m; footprintOutline.ts buildingBays): its outline goes round them, not its cells. */
   bays?: readonly (readonly [number, number, number])[] | null;
+  /** How far over its level it stands, metres (a building on a slope, a piece with a height of its own): the outline and the ports with it. */
+  lift?: number;
   ports: readonly { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening'; closed: boolean; blocked: boolean }[];
 }
 
@@ -158,6 +162,8 @@ export class EditorView {
   private mapMeshes: Mesh[] = [];
   /** The race track's road, curbs and arches (rebuilt with the map). */
   private roadMeshes: Mesh[] = [];
+  /** What those were made from (madeFrom). */
+  private roadMade: readonly unknown[] = [];
   private dimMeshes: Mesh[] = [];
   /** What the meshes were last built from: an edit rebuilds only what it changed (a prop moved: no tile, terrain or road meshes). */
   private builtTheme = '';
@@ -169,14 +175,10 @@ export class EditorView {
   private drawnBores: readonly GroundCut[] = [];
   /**
    * What edits made again and what they kept, since MapMaker opened (tests, tools/perf/mapmaker-times): paths drawn
-   * again and kept when the ground changed; the ground's meshes built, and moved where they are; entities' visuals made,
-   * and brought back as they were.
+   * again and kept when one of them or the ground changed; the ground's meshes built, and moved where they are; entities'
+   * visuals made, and brought back as they were.
    */
   readonly redraws = { paths: 0, pathsKept: 0, ground: 0, groundMoved: 0, nodes: 0, nodesKept: 0 };
-  /** The paths the last ground change reached (moved with the ground), or null. */
-  private pathsUnder: Set<string> | null = null;
-  /** Where that change was. */
-  private pathsMoved: EditRect[] | null = null;
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
   private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
@@ -199,10 +201,10 @@ export class EditorView {
   }
   /** The laid ground `shownTerrain` was kept under the floors from. */
   private shownLaid: MapDocument['terrain'] = null;
-  /** What the props are re-bedded from (the document's own ground) and against (the map's geometry as made), with each prop's re-bedded base (settle.ts rebeddedY). */
+  /** What the props are re-bedded from (the document's own ground) and against (the map's geometry as made), with each prop's (start point's, pickup's, mount's) re-bedded base (settle.ts rebeddedEntityY). */
   private groundMade: MapDocument['terrain'] = null;
   private groundBoxes: readonly WorldBox[] = [];
-  private rebedCache = new WeakMap<PropEntity, number | null>();
+  private rebedCache = new WeakMap<MapEntity, number | null>();
   /** The document last drawn (setMap), what the next edit's region is worked out against. */
   private drawnDoc: MapDocument | null = null;
   /** Where the last setMap's edit changed the boxes, for setEntities (null: everywhere; undefined: none worked out). */
@@ -217,6 +219,8 @@ export class EditorView {
   constructor(engine: AbstractEngine) {
     // A material's dirty mark walks only the meshes it is drawn on (content/freshMaterials.ts), as in a match.
     installMaterialWalk();
+    // A Test's render passes leave nothing on this scene's meshes (passLists.ts).
+    installShortPassLists();
     this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.16, 0.18, 0.21, 1);
     applyWorldGrade(this.scene, { vignette: false });
@@ -260,6 +264,7 @@ export class EditorView {
       this.area.update(this.camera.position, viewDirection(this.yaw, this.pitch));
     });
     this.scenario = new ScenarioVisuals(this.scene, { editor: true });
+    this.scenario.models = this.models;
     // A figure's character arrives after the map is drawn: show it (MapMaker draws only when something changes).
     this.scenario.onFigureReady = () => this.gate.wake();
 
@@ -492,8 +497,14 @@ export class EditorView {
    */
   previewSky(doc: MapDocument, hours: number | null | undefined, weather?: MapWeather): void {
     if (hours !== undefined) this.backdrop.previewTime(doc, hours);
+    this.lightLamps();
     this.showWeather(weather ? { ...doc, weather } : doc, true);
     this.weatherKey = '';
+  }
+
+  /** The street lamps' glass as in play: lit under a night or dusk sky (content/lampPanes.ts). */
+  private lightLamps(): void {
+    setLampPanes(this.scene, nightSky(this.backdrop.sky) ? 1 : 0);
   }
 
   /**
@@ -537,21 +548,16 @@ export class EditorView {
     const cut = (b: WorldBox) => !showAll && levelOf(b) > level;
     this.outlineAbove(showAll ? [] : all, levelOf, level, levelHeight);
     // The level meshes, only when the boxes (or how they're styled) changed.
-    // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
-    let theme = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}`;
-    for (const t of doc.classicStructure.tiles) {
-      if (!t.surfaces) {
-        theme += ',';
-        continue;
-      }
-      let k = this.surfaceKeys.get(t);
-      if (k === undefined) this.surfaceKeys.set(t, (k = JSON.stringify(t.surfaces)));
-      theme += `,${k}`;
-    }
-    const restyled = theme !== this.builtStyle;
-    this.builtStyle = theme;
+    // (A tile that comes or goes styles nothing but itself: a box is only ever kept with the tile it came from, so a new
+    // tile's faces are new and a gone one's are gone, map/facesUpdate.ts. What counts is a tile that stays and is painted
+    // otherwise. With every tile's paint in the one text, a set piece with a room in it, put in or taken out, had all the
+    // map's faces styled anew: half of its edit on St. Jasper's, MM-EDIT-DRAWN.)
+    if (this.repainted(doc.classicStructure.tiles)) this.paintings++;
+    const style = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}|${this.paintings}`;
+    const restyled = style !== this.builtStyle;
+    this.builtStyle = style;
     // Faces clipped against every level (a wall's top still gives way to the floor above it), then drawn in two sets.
-    // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. John's, 2,500 blocks, the whole
+    // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. Jasper's, 2,500 blocks, the whole
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
     // (Not of the levels cut away over the one being edited: nothing of theirs is drawn until it is wanted.)
     this.faceCache = updateVisibleFaces(this.faceCache, drawn, true, showAll ? undefined : (i) => !cut(drawn[i]!));
@@ -574,7 +580,8 @@ export class EditorView {
       this.laid = { from: doc.terrain, paths: doc.paths, bores: roadCuts, terrain: kept ?? withPathsLaid(doc, bores).terrain };
     }
     const laid = this.laid.terrain;
-    const ground = laid ? terrainUnderFloors({ ...doc, terrain: laid }, all) : null;
+    this.underFloors = laid ? terrainUnderFloorsAgain(this.underFloors, { ...doc, terrain: laid }, all) : null;
+    const ground = this.underFloors?.ground ?? null;
     // The floors moved but the ground came out the same: it stays the same terrain (nothing to rebuild).
     const same = !!ground && ground !== laid && this.shownLaid === laid && !!this.shownTerrain && this.shownTerrain !== laid && sameHeights(ground, this.shownTerrain);
     const was = this.shownTerrain;
@@ -599,7 +606,7 @@ export class EditorView {
     if (!under) this.rebedCache = new WeakMap();
     else if (under.length) {
       const inside = regionTest(under);
-      for (const e of doc.entities) if (e.kind === 'prop' && inside(e.position[0], e.position[2])) this.rebedCache.delete(e);
+      for (const e of doc.entities) if ('position' in e && inside(e.position[0], e.position[2])) this.rebedCache.delete(e);
     }
     this.groundMade = doc.terrain;
     this.groundBoxes = all;
@@ -609,26 +616,21 @@ export class EditorView {
     // Terrain, paths and the road, only when they changed (the terrain alone took most of an edit on big maps).
     // (A buried tunnel that moves under a hill changes no height, only what it cuts out of the ground: groundBore.ts.)
     const cutsKey = this.shownTerrain ? boresKey : '';
+    /** The paths the ground changed under, and where it did (null: it didn't, or they are all drawn anew). */
+    let bedded: Set<string> | null = null;
+    let relaid: EditRect[] | null = null;
     if (this.shownTerrain !== this.drawnTerrain || doc.classicStructure.theme !== this.builtTheme || cutsKey !== this.drawnCuts) {
       // The paths and roads lie on the ground: drawn again with it, but only those it changed under (a structure's
       // Save reshapes the ground round its copies: redrawing all of a big map's roads and paths with it was a sixth of
-      // the Save's redraw; docs/FLAKES.md "Save with 10 copies"). A new ground of another size, a theme or the paths
-      // themselves changed: all of them.
+      // the Save's redraw; docs/FLAKES.md "Save with 10 copies"). A new ground of another size, or another theme: all of
+      // them.
       const shownBores = this.shownTerrain ? bores : [];
-      let only: Set<string> | null = null;
-      if (this.drawnPaths === doc.paths && doc.classicStructure.theme === this.builtTheme && this.drawnTerrain && this.shownTerrain) {
-        const changed = groundRegion(this.drawnTerrain, this.shownTerrain, 0);
-        if (changed) {
-          const where = [...changed, ...cutsRegion(this.drawnBores, shownBores)];
-          this.pathsMoved = changed;
-          only = new Set();
-          // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
-          for (const p of doc.paths ?? []) {
-            const g = pathGeometry(p);
-            if (pathsMeet(where, [{ points: g.samples.map((q) => [q.x, q.y, q.z]), width: p.width, closed: g.loop }], PATH_KEEP_MARGIN)) only.add(p.id);
-          }
-        }
-      }
+      if (doc.classicStructure.theme === this.builtTheme) relaid = groundRegion(this.drawnTerrain ?? null, this.shownTerrain ?? null, 0);
+      if (relaid) {
+        const [where, joins] = [[...relaid, ...cutsRegion(this.drawnBores, shownBores)], pathJoins(doc.paths)];
+        // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
+        bedded = new Set((doc.paths ?? []).filter((p) => p.points.length >= 2 && pathsMeet(where, [{ points: drawnLine(p, joins).map((q) => [q.x, q.y, q.z]), width: p.width }], PATH_KEEP_MARGIN)).map((p) => p.id));
+      } else this.drawnPaths = null;
       // (The ground's own meshes stay, moved and cut where they are, unless more than heights and cuts changed.)
       const moves = doc.classicStructure.theme === this.builtTheme;
       this.drawnCuts = cutsKey;
@@ -640,55 +642,17 @@ export class EditorView {
         this.styler.buildTerrain(shown, 'edmap');
         this.redraws.ground++;
       }
-      if (only) this.pathsUnder = only;
-      else {
-        this.drawnPaths = null;
-        this.pathsMoved = null;
-      }
     }
     this.shownLevel = level;
     this.shownLevelHeight = doc.classicStructure.levelHeight;
     this.showBuried(shown, level);
-    if (doc.paths !== this.drawnPaths) {
-      this.drawnPaths = doc.paths;
-      this.pathsUnder = null;
-      this.pathsMoved = null;
-      this.redraws.paths += doc.paths?.length ?? 0;
-      disposeRoadMeshes(this.roadMeshes);
-      disposePathMeshes(this.pathMeshes);
-      this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
-      this.pathMeshes = buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath');
-      for (const m of this.guideLines) m.dispose();
-      this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
-      // (Rivers' water: read from the ground as made, where their paths still lay.)
-      this.scenario.rivers(doc, doc.terrain, 'edriver');
-    } else if (this.pathsUnder) {
-      // Only the paths the ground changed under are moved with it; the rest stay as they are.
-      const ids = this.pathsUnder;
-      const inside = regionTest(this.pathsMoved);
-      this.pathsUnder = null;
-      this.pathsMoved = null;
-      this.redraws.paths += ids.size;
-      this.redraws.pathsKept += (doc.paths?.length ?? 0) - ids.size;
-      if (ids.size) {
-        const race = racePath(doc);
-        if (race && ids.has(race.id)) {
-          disposeRoadMeshes(this.roadMeshes);
-          this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
-        }
-        if (this.shownTerrain) movePathMeshes(this.pathMeshes.filter((m) => ids.has(pathOfMesh(m) ?? '')), this.shownTerrain, inside);
-        if ((doc.paths ?? []).some((p) => ids.has(p.id) && pathRiver(p))) this.scenario.rivers(doc, doc.terrain, 'edriver');
-        if ((doc.paths ?? []).some((p) => ids.has(p.id) && !pathDrawn(p))) {
-          for (const m of this.guideLines) m.dispose();
-          this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
-        }
-      }
-    }
+    if (doc.paths !== this.drawnPaths || bedded) this.drawPaths(doc, shown, bedded, regionTest(relaid));
     // (The ground as drawn, its roads laid in: what the land outside has to meet, as in play.)
     this.backdrop.build(shown, boxes);
-    this.breakMarks.update(boxes);
+    this.lightLamps();
+    this.breakMarks.update(boxes, drawn);
     this.showWeather(doc);
-    this.border.update(shown, boxes);
+    this.border.update(shown, boxes, this.backdrop);
     void this.city.setMap(visible);
     // Regrow plants only when the ground or what stands on it changed.
     const water = mapLiquids(doc.entities, shown.terrain).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
@@ -720,13 +684,92 @@ export class EditorView {
     return drawn;
   }
 
+  /**
+   * The paths after an edit: drawn again are those it changed and those joined with them (redrawPathMeshes); the others
+   * the ground changed `under` (`inside`: where it did) are moved with it. All of them at first, in another theme or on a
+   * ground of another size (drawnPaths null).
+   */
+  private drawPaths(doc: MapDocument, shown: MapDocument, under: ReadonlySet<string> | null, inside: (x: number, z: number) => boolean): void {
+    const [was, now] = [this.drawnPaths, doc.paths ?? []];
+    this.drawnPaths = doc.paths;
+    if (!was) disposePathMeshes(this.pathMeshes.splice(0));
+    let again: ReadonlySet<string> = new Set();
+    if (was !== doc.paths) ({ meshes: this.pathMeshes, again } = redrawPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath', this.pathMeshes));
+    if (under && this.shownTerrain) movePathMeshes(this.pathMeshes.filter((m) => under.has(pathOfMesh(m)!) && !again.has(pathOfMesh(m)!)), this.shownTerrain, inside);
+    /** Whether the edit changed one of these, or the ground under it. */
+    const changed = (which: (paths: readonly MapPath[]) => readonly MapPath[]): boolean => {
+      const [a, b] = [which(was ?? []), which(now)];
+      return !was || a.length !== b.length || b.some((p, i) => p !== a[i] || under?.has(p.id));
+    };
+    // (The race road, also where another comes to lie over it or under it, or to open into it.)
+    const race = racePath(doc);
+    const made = race ? madeFrom(race, pathJoins(now), pathDrawLevels(now)) : [];
+    if (changed((paths) => [racePath({ paths })].flatMap((p) => p ?? [])) || !sameMade(made, this.roadMade)) {
+      this.roadMade = made;
+      disposeRoadMeshes(this.roadMeshes);
+      this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
+    }
+    if (changed((paths) => paths.filter((p) => !pathDrawn(p)))) {
+      for (const m of this.guideLines) m.dispose();
+      this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
+    }
+    // (Rivers' water: read from the ground as made, where their paths still lay.)
+    if (changed((paths) => paths.filter(pathRiver))) this.scenario.rivers(doc, doc.terrain, 'edriver');
+    const redrawn = now.filter((p) => !was || again.has(p.id) || under?.has(p.id)).length;
+    this.redraws.paths += redrawn;
+    this.redraws.pathsKept += now.length - redrawn;
+  }
+
+  /** The ground under the floors as last worked out: an edit works out again what lies round it. */
+  private underFloors: GroundUnderFloors | null = null;
+
   /** The tiles the window glass was last built from (setMap). */
   private glassFor: { tiles: readonly TilePlacement[]; cell: number; level: number } | null = null;
 
-  /** What the level meshes were last styled by (theme, painted surfaces, level), and the faces they were built from. */
+  /** What the level meshes were last styled by (theme, level, how often a tile was painted over), and the faces they were built from. */
   private builtStyle = '';
-  private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
   private faceCache: FaceCache | null = null;
+  /** What each tile was painted when the faces were last worked out (as text; '': nothing of its own), by its ID. */
+  private paints = new Map<string, string>();
+  /** How many times a tile that stayed was painted otherwise. */
+  private paintings = 0;
+  private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
+
+  /** Whether a tile that was there last time is painted otherwise now. (Its paint as text once a tile: tiles are never changed in place.) */
+  private repainted(tiles: readonly TilePlacement[]): boolean {
+    const was = this.paints;
+    this.paints = new Map();
+    let over = false;
+    for (const t of tiles) {
+      let k = t.surfaces ? this.surfaceKeys.get(t) : '';
+      if (k === undefined) this.surfaceKeys.set(t, (k = JSON.stringify(t.surfaces)));
+      this.paints.set(t.id, k);
+      over ||= (was.get(t.id) ?? k) !== k;
+    }
+    return over;
+  }
+
+  /**
+   * Another map comes in for a while (the Structure Designer's scratch map): what is worked out for this one is put
+   * aside, to go on from when it is back (`unpark`). Without it, Back to map worked out every hidden face of the map
+   * again and made most of its props again (St. Jasper's: 2.4 s of work, 0.7 s with it).
+   */
+  park(): ParkedView {
+    const kept = { faces: this.faceCache, paints: this.paints, retiredMax: this.retiredMax };
+    this.faceCache = null;
+    // (Its markers wait among the retired ones, all of them, beside those an undo may want.)
+    this.retiredMax = this.markers.size + RETIRED_MAX;
+    return kept;
+  }
+
+  unpark(kept: ParkedView): void {
+    this.faceCache = kept.faces;
+    // (What those faces were painted: a room painted while the map was away is painted over, whatever stood here meanwhile.)
+    this.paints = kept.paints;
+    this.retiredMax = kept.retiredMax;
+    // (The meshes standing are the other map's: made anew, not patched.)
+    this.builtStyle = '';
+  }
 
   /** Faces of boxes on levels above the one being edited, cut away (drawn by neither styler): by their corners. */
   private cutFaces = new WeakSet<object>();
@@ -1035,7 +1078,7 @@ export class EditorView {
     this.photoOn = on;
     this.breakMarks.setHidden(on || this.hiddenLayers.has('tile'));
     if (!on) return;
-    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, ...(this.entityGhost?.nodes ?? []), this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
+    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, ...(this.entityGhost?.nodes ?? []), this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, this.scene.getMeshByName('dressLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
     for (const m of this.markers.values()) aids.push(m.ring, m.key === 'spawn' ? m.node : undefined);
     for (const n of aids) {
       if (!n || !n.isEnabled(false)) continue;
@@ -1148,7 +1191,7 @@ export class EditorView {
 
   /**
    * Where the markers were last put: an entity that has not changed is put again only when what it stands on or
-   * hangs from has (the ground as shown, the ceilings), or its own lift off a prop it lies flush on. On St. John's (3,400
+   * hangs from has (the ground as shown, the ceilings), or its own lift off a prop it lies flush on. On St. Jasper's (3,400
    * entities) every pointer step of a drag and every click to select placed them all again.
    */
   private placedOn: { ground: MapDocument['terrain']; made: MapDocument['terrain']; docGround: MapDocument['terrain']; ceilings: readonly WorldBox[]; rebed: unknown } | null = null;
@@ -1237,7 +1280,7 @@ export class EditorView {
         small.add(e.id);
       }
       if (e.kind === 'spawn') {
-        m.node.position.set(e.position[0], e.position[1] + PLAYER.height / 2, e.position[2]);
+        m.node.position.set(e.position[0], (this.playedY(e, doc) ?? e.position[1]) + PLAYER.height / 2, e.position[2]);
         m.node.rotation.y = e.yaw;
         // Breakthrough spawn groups: the attackers' orange, the defenders' blue (the inspector says which sector).
         (m.node as Mesh).material = selected.has(e.id) ? this.mat.spawnSel : e.side ? this.teamMaterial(e.side === 'attack' ? '#ff8a3a' : '#5ab0ff') : e.faction ? this.teamMaterial(teams.find((t) => t.id === e.faction)?.color ?? '#888888') : this.mat.spawn;
@@ -1280,6 +1323,7 @@ export class EditorView {
    */
   private readonly retired = new Map<string, EntityMarker[]>();
   private retiredCount = 0;
+  private retiredMax = RETIRED_MAX;
 
   private retire(id: string, m: EntityMarker): void {
     if (m.placed?.kind === 'water') return disposePropNode(m.node);
@@ -1294,7 +1338,7 @@ export class EditorView {
     this.retiredCount++;
     if (list.length > RETIRED_EACH) this.unretire(id, list[0]!.key, true);
     for (const [o, l] of this.retired) {
-      if (this.retiredCount <= RETIRED_MAX) break;
+      if (this.retiredCount <= this.retiredMax) break;
       for (const r of [...l]) this.unretire(o, r.key, true);
     }
   }
@@ -1317,6 +1361,17 @@ export class EditorView {
     for (const list of this.retired.values()) for (const m of list) disposePropNode(m.node);
     this.retired.clear();
     this.retiredCount = 0;
+  }
+
+  /** The map is gone (EditorApp.leave): the previews of what was to be placed go too, and with them every model loaded here and the surfaces' pictures. */
+  dropLoaded(): void {
+    this.disposePieceGhost();
+    for (const n of this.entityGhost?.nodes ?? []) disposePropNode(n);
+    this.entityGhost = null;
+    if (this.propGhost) disposePropNode(this.propGhost.node);
+    this.propGhost = null;
+    this.models.clear();
+    this.styler.dropUnused();
   }
 
   /**
@@ -1355,17 +1410,38 @@ export class EditorView {
     if (e.kind === 'pickup') return createPickupVisual(this.scene, this.models, e.item, `edpickup_${id}`);
     if (e.kind === 'prop') return createPropNode(this.scene, this.models, e, `edprop_${id}`, false);
     if (e.kind === 'mount') return createMountNode(this.scene, this.models, e.model, `edmount_${id}`, placedMountDef(e.model).kind === 'sentry' ? null : mountTint(e.skin, e.faction ? (teams.find((t) => t.id === e.faction)?.color ?? null) : null));
-    return this.scenario.createNode(e as Parameters<ScenarioVisuals['createNode']>[0], `ed_${id}`);
+    const make = () => this.scenario.createNode(e as Parameters<ScenarioVisuals['createNode']>[0], `ed_${id}`);
+    // (The first lamp makes the lights' container, which every mesh has to hear of.)
+    return e.kind === 'light' && this.scenario.lightContainer ? this.unheard(make) : make();
+  }
+
+  /**
+   * A lamp's visual, made without a word to the meshes there already. The engine writes a new light into every mesh of the
+   * scene and has all their materials asked again, and the clustered container takes it out of each of them at once: some
+   * 25 ms a lamp among St. Jasper's 7,000 meshes, 1.6 s of a change of level with 67 of them. In the container it lights
+   * the map without being in any mesh, so none of that is wanted (docs/perf/2026-12-27-mapmaker-memory.md).
+   */
+  private unheard<T>(make: () => T): T {
+    const { scene } = this;
+    const there = scene.meshes;
+    const made: typeof there = [];
+    scene.meshes = made;
+    try {
+      return make();
+    } finally {
+      scene.meshes = there;
+      for (const m of made) there.push(m);
+    }
   }
 
   /** Put an entity's visual (not a spawn's) where the entity is, facing its way. */
   private placeEntityNode(node: TransformNode, e: MapEntity, doc: MapDocument): void {
-    node.position.set(e.position[0], e.position[1] + (e.kind === 'pickup' ? PICKUP_HOVER : 0), e.position[2]);
+    // Shown on the ground as played (paths laid in, kept under floors), as the game re-beds it (settle.ts rebedProps).
+    const y = this.playedY(e, doc);
+    node.position.set(e.position[0], (y ?? e.position[1]) + (e.kind === 'pickup' ? PICKUP_HOVER : 0), e.position[2]);
     if (e.kind === 'prop') {
-      // Shown on the ground as played (paths laid in, kept under floors), as the game re-beds it (settle.ts
-      // rebedProps), and leaning with that ground.
+      // A prop leans with that ground.
       const ground = doc.terrain && doc.terrain === this.groundMade ? this.shownTerrain : doc.terrain;
-      const y = this.playedPropY(e, doc);
       const played = y === null ? e : { ...e, position: [e.position[0], y, e.position[2]] as [number, number, number] };
       node.position.y = played.position[1];
       orientProp(node, played, ground);
@@ -1377,13 +1453,13 @@ export class EditorView {
     else if (e.kind !== 'pickup') placeScenarioNode(node, e);
   }
 
-  /** Where the game puts a prop bedded on the document's ground: re-bedded on the ground as played (null: it stays). */
-  private playedPropY(e: PropEntity, doc: MapDocument): number | null {
+  /** Where the game puts what stands on the document's ground (props, start points, pickups, mounts): re-bedded on the ground as played (null: it stays). */
+  private playedY(e: MapEntity, doc: MapDocument): number | null {
     const made = doc.terrain;
     const ground = this.shownTerrain;
     if (!made || !ground || made !== this.groundMade || ground === made) return null;
     let y = this.rebedCache.get(e);
-    if (y === undefined) this.rebedCache.set(e, (y = rebeddedY(made, ground, this.groundBoxes, e)));
+    if (y === undefined) this.rebedCache.set(e, (y = rebeddedEntityY(made, ground, this.groundBoxes, e)));
     return y;
   }
 
@@ -1616,7 +1692,8 @@ export class EditorView {
       const cells = target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? []);
       if (target.kind === 'setpiece' || cells.length > 1) {
         const bays = target.kind === 'setpiece' ? this.pieceBays?.(target.id) : null;
-        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff'));
+        const lift = target.kind === 'setpiece' ? doc.setPieces?.find((p) => p.id === target.id)?.lift : 0;
+        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff', lift));
         return;
       }
       for (const [x, y, z] of cells) {
@@ -1688,10 +1765,10 @@ export class EditorView {
     const node = this.propGhost.node;
     node.setEnabled(true);
     const lift = kind === 'spawn' ? PLAYER.height / 2 : kind === 'pickup' ? PICKUP_HOVER : 0;
-    // A prop bedded on the document's ground lands where it will be drawn: re-bedded on the ground as shown.
+    // What stands on the document's ground lands where it will be drawn: re-bedded on the ground as shown.
     const made = this.groundMade;
     const ground = this.shownTerrain;
-    const y = kind === 'prop' && made && ground && ground !== made ? rebeddedY(made, ground, this.groundBoxes, { id: 'ghost', model, position: at, yaw, scale: look.scale }) : null;
+    const y = made && ground && ground !== made ? rebeddedEntityY(made, ground, this.groundBoxes, { id: 'ghost', kind, model, position: at, yaw, scale: look.scale } as MapEntity) : null;
     node.position.set(at[0], (y ?? at[1]) + lift, at[2]);
     node.rotation.y = yaw;
     if (kind === 'prop') node.scaling.setAll(look.scale);
@@ -1732,10 +1809,15 @@ export class EditorView {
       this.buildGhost?.setEnabled(false);
       return;
     }
-    if (key !== this.buildGhostKey || !this.buildGhost) {
+    if (key !== this.buildGhostKey) {
       this.buildGhost?.dispose();
+      this.buildGhost = undefined;
+      this.buildGhostKey = key;
+      const adds = boxes();
+      // (Nothing the map doesn't show already, as over a door just put in: no mesh. Babylon warns of an empty one.)
+      if (!adds.length) return;
       const mesh = new Mesh('buildGhost', this.scene);
-      boxVertexData([...boxes()]).applyToMesh(mesh);
+      boxVertexData(adds).applyToMesh(mesh);
       mesh.isPickable = false;
       mesh.enableEdgesRendering();
       mesh.edgesWidth = 3;
@@ -1745,8 +1827,8 @@ export class EditorView {
         mesh.renderingGroupId = 1;
       }
       this.buildGhost = mesh;
-      this.buildGhostKey = key;
     }
+    if (!this.buildGhost) return;
     this.buildGhost.setEnabled(true);
     this.buildGhost.material = ok ? this.mat.ghostOk : strong ? this.mat.partPick : this.mat.ghostBad;
   }
@@ -1778,12 +1860,14 @@ export class EditorView {
 
   /**
    * One outline of a footprint per level (editor/footprintOutline.ts) as two meshes: solid lines where they show, and
-   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it.
+   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it. `lift`: how
+   * far over its level the piece stands (m).
    */
-  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string): Mesh[] {
+  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string, lift = 0): Mesh[] {
     if (!boxes.length) return [];
     const mats = this.lineMatsFor(hex);
-    const world = boxes.map((b) => ({ min: b.min, max: b.max, kind: 'wall', sourceId: '' }) as unknown as WorldBox);
+    const up = ([x, y, z]: OutlineBox['min']) => [x, y + lift, z];
+    const world = boxes.map((b) => ({ min: up(b.min), max: up(b.max), kind: 'wall', sourceId: '' }) as unknown as WorldBox);
     return mats.map((mat, i) => {
       const mesh = new Mesh(name, this.scene);
       boxVertexData(world).applyToMesh(mesh);
@@ -1831,7 +1915,7 @@ export class EditorView {
       if (id && meshes.length) this.selLines.set(id, meshes);
       this.outlines.push(...meshes);
     };
-    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex));
+    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex, p.lift));
     const single: (readonly [number, number, number])[] = [];
     for (const t of doc.classicStructure.tiles.filter((t) => ids.has(t.id))) {
       const tc = placementCells(t) ?? [];
@@ -1845,7 +1929,7 @@ export class EditorView {
       box.isPickable = false;
       this.outlines.push(box);
     }
-    const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] })));
+    const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] + (p.lift ?? 0) / levelHeight })));
     if (ports.length) this.outlines.push(this.portMarks(doc, ports, 'selPorts'));
     // (The one under the pointer stays bright.)
     const hot = this.hotSel;
@@ -2215,7 +2299,9 @@ export class EditorView {
 
   /** Draw this frame only if the view needs it (renderGate.ts); `busy` and `key` as RenderGate.frame takes them. */
   renderIfNeeded(busy: boolean, key: readonly number[]): void {
-    if (this.gate.frame(performance.now(), busy, key)) this.render();
+    if (!this.gate.frame(performance.now(), busy, key)) return;
+    this.render();
+    this.gate.drawn();
   }
 }
 
@@ -2223,7 +2309,7 @@ export class EditorView {
 function selectionSize(e: MapEntity): number {
   switch (e.kind) {
     case 'door':
-      return 3.4;
+      return doorWidth(e) + 0.4;
     case 'zone':
       return Math.max(e.size[0], e.size[2]) * 1.2;
     case 'encounter':
@@ -2269,6 +2355,12 @@ const PROP_REACH = 6;
  * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180), and each entity's last two looks.
  */
 const RETIRED_MAX = 1024;
+/** What `park` put aside. */
+export interface ParkedView {
+  faces: FaceCache | null;
+  paints: Map<string, string>;
+  retiredMax: number;
+}
 const RETIRED_EACH = 2;
 
 /** The boxes on the rectangle round a whole region: all that can be over, or under, a point of it. */
@@ -2381,7 +2473,7 @@ function makerOf(sourceId: string): Maker {
     makers.clear();
     makersById.clear();
   }
-  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_d?\d+$/, '') : sourceId;
+  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_[dt]?\d+$/, '') : sourceId;
   m = makersById.get(id);
   if (!m) {
     let n = 2166136261;

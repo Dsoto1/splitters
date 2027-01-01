@@ -26,6 +26,7 @@ import {
   type MapDocument,
   type MatchRules,
   type MoveState,
+  type Vec3,
 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
@@ -256,6 +257,203 @@ describe('Classes', () => {
     });
     expect(foe.alive).toBe(false);
     expect((match.playerSnapshots().find((p) => p.s === a.slot)?.fx ?? 0) & FX_CLOAK).toBe(0);
+  });
+
+  describe('no grenades for a class whose G is its ability (classCarries)', () => {
+    const three = ['mechanic', 'medic', 'shade'] as const;
+    /** The yard with a pickup of `item` in its middle. */
+    const withPickup = (item: string): MapDocument => {
+      const map = yard();
+      map.entities.push({ id: 'lying', kind: 'pickup', item, position: [20, 0, 8], yaw: 0 } as unknown as MapDocument['entities'][number]);
+      return map;
+    };
+    const give = (p: Combatant, kind: 'airstrike' | 'frag') => (p.throwable = { kind, count: 1 });
+    const throwNow = (s: ReturnType<typeof setup>, p: Combatant) => {
+      s.held.set(p, { yaw: p.yaw, pitch: 0, buttons: BUTTON_THROW });
+      s.step(1);
+      s.held.delete(p);
+    };
+
+    it.each(['core.grenades', 'core.mines', 'core.sandbags'])('they leave %s lying; anyone else takes it', (item) => {
+      const s = setup(tdm, withPickup(item));
+      for (const id of three) {
+        s.pick(s.a, id);
+        s.put(s.a, 20, 8);
+        s.step(3);
+        expect([id, s.a.throwable]).toEqual([id, null]);
+      }
+      expect(s.events.some((e) => e.e === 'pickup')).toBe(false);
+      s.put(s.a, 10, 4);
+      s.pick(s.mate, 'runner');
+      s.put(s.mate, 20, 8);
+      s.step(3);
+      expect(s.mate.throwable?.count).toBeGreaterThan(0);
+    });
+
+    it('an airstrike they earned is called in with G, and the ability is back after it', () => {
+      for (const id of three) {
+        const s = setup();
+        s.pick(s.a, id);
+        s.a.cls!.charge = 1;
+        s.put(s.a, 10, 4, Math.PI / 2);
+        const reward = s.match as unknown as { streakReward: (c: Combatant) => void };
+        s.a.streak = 9;
+        reward.streakReward(s.a);
+        expect(s.a.throwable).toEqual({ kind: 'airstrike', count: 1 });
+        s.step(20); // (On their screen for a moment: below, "arrives just as".)
+        throwNow(s, s.a);
+        expect([id, s.a.throwable, s.a.cls!.activeUntil, s.a.cls!.charge]).toEqual([id, null, 0, 1]);
+        expect(s.events.filter((e) => e.e === 'throw')).toHaveLength(1);
+        s.step(2);
+        throwNow(s, s.a);
+        // (The ability this time: a sentry stands, an overcharge or a cloak runs.)
+        const used = id === 'mechanic' ? s.match.mountSnapshots().some((m) => m[0] === BUILT_MOUNT_BASE + s.a.slot) : s.match.privateState(s.a.slot)?.cl?.[3] === 1;
+        expect([id, used]).toEqual([id, true]);
+        expect(s.events.filter((e) => e.e === 'throw')).toHaveLength(1);
+      }
+    });
+
+    /** `id` with a full charge and an airstrike that has been on their screen for a while. */
+    const armed = (id: ClassId) => {
+      const s = setup();
+      s.pick(s.a, id);
+      s.a.cls!.charge = 1;
+      s.put(s.a, 10, 4, Math.PI / 2);
+      return s;
+    };
+    const thrown = (s: ReturnType<typeof setup>) => s.events.filter((e) => e.e === 'throw').length;
+    const running = (s: ReturnType<typeof setup>) => s.match.privateState(s.a.slot)?.cl?.[3] === 1;
+
+    it('a cloaked Shade ends the cloak with G, airstrike in hand or not; the next press calls it in', () => {
+      const s = armed('shade');
+      throwNow(s, s.a);
+      expect(running(s)).toBe(true);
+      give(s.a, 'airstrike');
+      s.step(60);
+      expect(running(s)).toBe(true);
+      // The button down for several ticks is one press: the cloak ends, nothing is thrown.
+      s.held.set(s.a, { yaw: s.a.yaw, pitch: 0, buttons: BUTTON_THROW });
+      s.step(6);
+      s.held.delete(s.a);
+      expect([running(s), thrown(s), s.a.throwable?.kind]).toEqual([false, 0, 'airstrike']);
+      s.step(30);
+      throwNow(s, s.a);
+      expect([running(s), thrown(s), s.a.throwable]).toEqual([false, 1, null]);
+    });
+
+    it("a Medic's running overcharge goes on to its own end when they call in an airstrike", () => {
+      const left = (strike: boolean) => {
+        const s = armed('medic');
+        throwNow(s, s.a);
+        expect(running(s)).toBe(true);
+        if (strike) give(s.a, 'airstrike');
+        s.step(60);
+        throwNow(s, s.a);
+        expect([running(s), thrown(s)]).toEqual([true, strike ? 1 : 0]);
+        let n = 0;
+        while (running(s) && n < 1000) s.step(1), n++;
+        return n;
+      };
+      const plain = left(false);
+      expect(plain).toBeGreaterThan(60);
+      expect(left(true)).toBe(plain);
+    });
+
+    it("a Mechanic's sentry stays where it stands when they call in an airstrike", () => {
+      const s = armed('mechanic');
+      const { host } = (s.match as unknown as { classes: { host: { sentryOf(slot: number): Vec3 | null } } }).classes;
+      throwNow(s, s.a);
+      const at = host.sentryOf(s.a.slot);
+      expect(at).not.toBeNull();
+      give(s.a, 'airstrike');
+      s.step(60);
+      throwNow(s, s.a);
+      expect([thrown(s), host.sentryOf(s.a.slot)]).toEqual([1, at]);
+    });
+
+    it.each(three)('an airstrike that arrives just as a %s presses G is not thrown by that press', (id) => {
+      const used = (s: ReturnType<typeof setup>) => (id === 'mechanic' ? s.match.mountSnapshots().some((m) => m[0] === BUILT_MOUNT_BASE + s.a.slot) : running(s));
+      // In the very tick, and pressed 150 ms after the host gave it.
+      for (const late of [0, 9]) {
+        const s = armed(id);
+        give(s.a, 'airstrike');
+        s.step(late);
+        throwNow(s, s.a);
+        expect([late, thrown(s), used(s), s.a.throwable?.kind]).toEqual([late, 0, true, 'airstrike']);
+      }
+      // A slow line: the host has had it for 30 ticks, but the picture they pressed at (viewTick) is from before it.
+      const s = armed(id);
+      const before = s.match.tick;
+      give(s.a, 'airstrike');
+      s.step(30);
+      s.match.queueInputs(s.a.slot, [{ seq: 1e6, forward: 0, right: 0, yaw: s.a.yaw, pitch: 0, buttons: BUTTON_THROW, viewTick: before }]);
+      s.events.push(...s.match.step());
+      expect([thrown(s), used(s)]).toEqual([0, true]);
+    });
+
+    it("a Shade under a Medic's overcharge is not told they are cloaked", () => {
+      const s = armed('medic');
+      s.pick(s.mate, 'shade');
+      s.put(s.mate, 12, 4);
+      s.a.cls!.patient = s.mate.slot;
+      throwNow(s, s.a);
+      expect([running(s), s.match.privateState(s.mate.slot)?.cl?.[3]]).toEqual([true, 0]);
+    });
+
+    it('a new class starts with its own throwables: none of the old one stay in the hand', () => {
+      const s = setup();
+      s.pick(s.a, 'rocketeer');
+      expect(s.a.throwable?.kind).toBe('frag');
+      s.pick(s.a, 'mechanic');
+      expect(s.a.throwable).toBeNull();
+      s.pick(s.a, 'breacher');
+      expect(s.a.throwable).toEqual({ kind: 'mine', count: 3 });
+      give(s.a, 'airstrike');
+      s.pick(s.a, 'shade');
+      expect(s.a.throwable).toBeNull();
+    });
+
+    it('nothing else puts one in their hand: a resupply, a bag or a box that comes back, a record from before', () => {
+      const s = setup();
+      const m = s.match as unknown as { resupplySpawnThrowable: (c: Combatant) => string | null; coverBack: (c: Combatant, gun: number) => void };
+      s.pick(s.a, 'runner');
+      expect(m.resupplySpawnThrowable(s.a)).toBe('frag');
+      give(s.a, 'frag');
+      const record = s.match.checkpointPlayers(() => null, null).find((p) => p.name === s.a.name)!;
+      s.pick(s.a, 'medic');
+      expect(m.resupplySpawnThrowable(s.a)).toBeNull();
+      m.coverBack(s.a, 0);
+      expect(s.a.throwable).toBeNull();
+      s.match.restoreCombatant(s.a, { ...record, team: null });
+      expect([s.a.cls!.id, s.a.throwable]).toEqual(['medic', null]);
+    });
+
+    it('a bot of theirs is shown no grenades to fetch or restock; one with an airstrike keeps it for its own aim', () => {
+      const s = setup(tdm, withPickup('core.grenades'));
+      const bot = s.match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal)!;
+      const seen: { pickups: number; throwable: unknown }[] = [];
+      const think = bot.bot!.think.bind(bot.bot!);
+      bot.bot!.think = (view) => {
+        seen.push({ pickups: view.pickups.filter((p) => p.item.effect.kind === 'throwable').length, throwable: view.throwable });
+        const input = think(view);
+        return { ...input, buttons: input.buttons & ~BUTTON_THROW };
+      };
+      s.step(3);
+      const as = (id: ClassId) => {
+        Object.assign(bot.cls!, { id, next: id, charge: 1, activeUntil: 0, readyAt: 0, spawnTick: -1e6 });
+        bot.throwable = null;
+        seen.length = 0;
+        s.step(4);
+        return seen.at(-1);
+      };
+      expect(as('runner')).toEqual({ pickups: 1, throwable: null });
+      for (const id of three) expect(as(id)).toEqual({ pickups: 0, throwable: undefined });
+      Object.assign(bot.cls!, { id: 'mechanic', next: 'mechanic', charge: 1, readyAt: 0 });
+      s.match.mountSnapshots();
+      give(bot, 'airstrike');
+      s.step(60 * 3);
+      expect(bot.throwable).toEqual({ kind: 'airstrike', count: 1 });
+    });
   });
 
   it('bots take a balanced mix of classes and play a CTF round on Twin Spires with them', () => {

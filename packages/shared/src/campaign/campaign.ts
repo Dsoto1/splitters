@@ -39,6 +39,17 @@ export interface StageMatch {
   waves?: number;
 }
 
+/**
+ * The battle a map's match asks for, players a side: the picked crew (`crew`, the sector's, when the map names none)
+ * with the local allies, against the enemies (as many as your side when it names none). Null: no size given, the
+ * map's own. Before a device scales it down (client campaign/storyMatch.ts).
+ */
+export function stageSides(stage: StageMatch, crew: number): [friends: number, enemies: number] | null {
+  if (stage.picked === undefined && stage.allies === undefined && stage.enemies === undefined) return null;
+  const friends = Math.max(1, (stage.picked ?? crew) + (stage.allies ?? 0));
+  return [friends, Math.max(1, stage.enemies ?? friends)];
+}
+
 export interface SectorMap extends StageMatch {
   /** A suite map's key (maps/<map>.json). */
   map: string;

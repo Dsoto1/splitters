@@ -48,7 +48,7 @@ function player(over: Partial<OwnBodySource> = {}): OwnBodySource {
     reload2: null,
     pairReloading: () => [false, false],
     // (Open ground: nothing behind the camera, nothing in front of the crosshair.)
-    physics: { raycastWorld: () => null },
+    physics: { raycastWorld: () => null, roomWorld: () => null },
     ...over,
   };
 }
@@ -92,7 +92,7 @@ describe('ownPairDip', () => {
 
 describe('ownAim', () => {
   /** A wall across the view at z = `z` (the view looks along +z from the origin). */
-  const wall = (z: number): OwnBodySource['physics'] => ({ raycastWorld: (o, d, max) => (d.z > 1e-6 && (z - o.z) / d.z <= max ? (z - o.z) / d.z : null) });
+  const wall = (z: number): OwnBodySource['physics'] => ({ roomWorld: () => null, raycastWorld: (o, d, max) => (d.z > 1e-6 && (z - o.z) / d.z <= max ? (z - o.z) / d.z : null) });
 
   it('the gun turns from the view onto what the crosshair is on: right and up, to the camera over the right shoulder', () => {
     // The camera is 3 m back, 0.6 m right and 0.35 m up: its centre ray meets the wall 5 m out at (0.6, 0.35, 5).

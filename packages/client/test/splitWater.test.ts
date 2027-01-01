@@ -129,7 +129,7 @@ describe("High's water in split screen (WS01)", () => {
   it("the shader skips the mirror and the scene depth when they aren't this view's, and is otherwise unchanged", () => {
     const src = Effect.ShadersStore.ttLiquidFragmentShader!;
     expect(src).toContain('if (oneEye > 0.5 && behind && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));');
-    expect(src).toMatch(/if \(oneEye > 0\.5\) \{\s*\n\s*vec4 m = texture2D\(mirrorSampler, screen \+ n\.xz \* 0\.035\);\s*\n\s*refl = mix\(refl, m\.rgb, m\.a\);\s*\n\s*\}/);
+    expect(src).toMatch(/if \(oneEye > 0\.5\) \{\s*\n\s*vec4 m = texture2D\(mirrorSampler, screen \+ n\.xz \* 0\.035\);\s*\n\s*refl = mix\(refl \* \(1\.0 - hidden\), m\.rgb, m\.a \* mirrorShown\);\s*\n\s*\}/);
   });
 
   it('a depth read from something in front of the water is not used: neither its depth nor its foam (WATER-EDGE-DOTS)', () => {

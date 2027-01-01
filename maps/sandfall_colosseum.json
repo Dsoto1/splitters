@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 83,
   "metadata": {
     "id": "sandfall_colosseum",
     "name": "Flavius Rule",
@@ -30,11 +30,11 @@
     },
     "release": {
       "mapId": "m_prmawkdzrmtay5mm",
-      "versionId": "v_e54uke4hj2bp6tp3",
-      "revision": 34,
-      "contentHash": "sha256:39d247e5789322dd40684ed9801b316a975f2532d8983d0d7f2caf5371a2e663",
-      "schemaVersion": 57,
-      "releasedAt": "2026-11-30T13:41:25.766Z"
+      "versionId": "v_gnlgzqwhdaekqm5a",
+      "revision": 35,
+      "contentHash": "sha256:2ec56f5ab1b31be9886a24e96eeea8324a5eb0a0b9a67794e7bbe3fa27462aa8",
+      "schemaVersion": 83,
+      "releasedAt": "2026-12-30T20:07:07.008Z"
     },
     "category": "historic"
   },
@@ -15137,7 +15137,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_154",
@@ -15319,7 +15319,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_165",
@@ -15710,7 +15710,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_185",
@@ -16078,7 +16078,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_204",
@@ -16469,7 +16469,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_224",
@@ -16837,7 +16837,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_243",
@@ -17019,7 +17019,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_254",
@@ -17410,7 +17410,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_3crg1e10ma_274",
@@ -17592,7 +17592,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_157",
@@ -17983,7 +17983,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_177",
@@ -18351,7 +18351,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_196",
@@ -18719,7 +18719,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_215",
@@ -19087,7 +19087,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_234",
@@ -19269,7 +19269,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_245",
@@ -19637,7 +19637,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_264",
@@ -20005,7 +20005,7 @@
       "style": "oak",
       "startOpen": false,
       "locked": false,
-      "auto": true
+      "auto": false
     },
     {
       "id": "sp_setpiece_1m4pym3suz_283",
@@ -22077,6 +22077,7 @@
     ]
   },
   "weaponSet": "medieval",
+  "ambience": "desert",
   "dependencies": [],
   "setPieces": [
     {
@@ -22720,6 +22721,5 @@
         ]
       }
     }
-  ],
-  "ambience": "desert"
+  ]
 }

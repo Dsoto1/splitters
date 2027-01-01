@@ -4,8 +4,9 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, racePath, roadStrip, roadSurfaceY, trackGeometry, type MapDocument } from '@tiletrigger/shared';
+import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, racePath, roadStrip, roadSurfaceY, trackGeometry, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
+import { withSides } from './pathSkirt.ts';
 import { ribbonTriangles, type RibbonGround, type RibbonRows, type RibbonTriangles } from './ribbonTriangles.ts';
 import type { FloorsOverWalks, RibbonMesh } from './underFloors.ts';
 
@@ -20,13 +21,17 @@ import type { FloorsOverWalks, RibbonMesh } from './underFloors.ts';
  */
 export const pathDepthBias = (rank: number, on: 0 | 1 | 2 = 0) => ({ factor: 0, units: -2 - 8 * rank - 3 * on });
 
+/** How many metres of a path one repeat of its surface's texture covers, across it and along it. */
+export const pavingRepeat = (surface: string, look: (typeof PATH_LOOKS)[keyof typeof PATH_LOOKS]): number => (coreMaterials.get(surface)?.scale ?? 4) * (look.size ?? 1);
+
 /**
  * The race track (the map's race path) drawn: the road ribbon (in its style, laid on
  * the ground it follows), white edge lines and a dashed centre line, red and
  * white curbs, a chequered start/finish line, and an arch over every
  * checkpoint (the start/finish arch is the big one). Shared by the game and
  * MapMaker's preview; geometry comes from the shared track code, so it sits
- * exactly where the simulation's road is. `floors` (the game): what it runs in under, where it ends.
+ * exactly where the simulation's road is. Its kerbs stop where another path opens into it, its edge lines go round into
+ * another street's (shared pathJoins.ts). `floors` (the game): what it runs in under, where it ends.
  */
 export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyler, name = 'road', o: { arches?: boolean; floors?: FloorsOverWalks } = {}): Mesh[] {
   const g = trackGeometry(doc);
@@ -51,7 +56,7 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const look = PATH_LOOKS[path.style];
     const surfaceId = path.style === 'dirt' ? 'core.pbr_forest' : path.style === 'asphalt' ? 'core.pbr_asphalt' : look.surface;
     const tint = path.style === 'dirt' ? '#b49a74' : path.style === 'asphalt' ? null : look.tint;
-    const scale = coreMaterials.get(surfaceId)?.scale ?? 4;
+    const scale = pavingRepeat(surfaceId, look);
     // The ground material as the road's own, with its depth bias.
     const roadMat = styler.ownSurfaceMaterial(doc, surfaceId, tint, `${name}_surface`);
     roadMat.zOffset = bias.factor;
@@ -59,8 +64,8 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     out.push(strip(scene, `${name}_surface`, roadStrip(doc, -half, half, cols, 0.04 + up), roadMat, (c, s) => [((c / cols) * t.width) / scale, s / scale], undefined, on(0.04 + up), ends()));
     if (path.style === 'asphalt') {
       const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
-      out.push(strip(scene, `${name}_edge_l`, roadStrip(doc, -half + 0.5, -half + 0.8, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up), ends(0.02)));
-      out.push(strip(scene, `${name}_edge_r`, roadStrip(doc, half - 0.8, half - 0.5, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up), ends(0.02)));
+      out.push(strip(scene, `${name}_edge_l`, roadStrip(doc, -half + 0.5, -half + 0.8, 1, 0.06 + up, 'edge'), white, undefined, undefined, on(0.06 + up), ends(0.02)));
+      out.push(strip(scene, `${name}_edge_r`, roadStrip(doc, half - 0.8, half - 0.5, 1, 0.06 + up, 'edge'), white, undefined, undefined, on(0.06 + up), ends(0.02)));
       out.push(strip(scene, `${name}_centre`, roadStrip(doc, -0.15, 0.15, 1, 0.06 + up), white, undefined, (s) => Math.floor(s / 3) % 2 === 0, on(0.06 + up), ends(0.02)));
     }
   }
@@ -68,7 +73,7 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const red = flat(scene, `${name}_curb_red`, '#c8322a', paint.factor, 0, paint.units);
     const white = flat(scene, `${name}_curb_white`, '#ecebe6', paint.factor, 0, paint.units);
     for (const [side, from, to] of [['l', -half - 1.1, -half + 0.1], ['r', half - 0.1, half + 1.1]] as const) {
-      const rows = roadStrip(doc, from, to, 1, 0.1 + up);
+      const rows = roadStrip(doc, from, to, 1, 0.1 + up, 'kerb');
       out.push(strip(scene, `${name}_curb_${side}_r`, rows, red, undefined, (s) => Math.floor(s / 2) % 2 === 0, on(0.1 + up), ends()));
       out.push(strip(scene, `${name}_curb_${side}_w`, rows, white, undefined, (s) => Math.floor(s / 2) % 2 === 1, on(0.1 + up), ends()));
     }
@@ -162,11 +167,11 @@ export function flat(scene: Scene, name: string, hex: string, zOffset: number, g
 /**
  * A mesh along the road from rows of points across it (see roadStrip), optionally only the stretches `keep` accepts
  * (dashes, curb stripes); `ground`: the ground it lies on, so that it follows it between its points too (ribbonTriangles);
- * `ends`: what takes away the parts under floors (endsAt).
+ * `ends`: what takes away the parts under floors (endsAt); `sides`: its edges go down to the ground (pathSkirt.ts).
  */
-export function strip(scene: Scene, name: string, road: RibbonRows, material: StandardMaterial, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends): Mesh {
+export function strip(scene: Scene, name: string, road: RibbonRows, material: StandardMaterial, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends, sides = false): Mesh {
   const mesh = new Mesh(name, scene);
-  if (layStrip(mesh, road, uv, keep, ground, ends)) mesh.material = material;
+  if (layStrip(mesh, road, uv, keep, ground, ends, sides)) mesh.material = material;
   return mesh;
 }
 
@@ -175,15 +180,16 @@ type Ends = (ribbon: RibbonMesh) => RibbonMesh;
 export const endsAt = (floors: FloorsOverWalks | undefined, above = 0): Ends | undefined => floors && ((ribbon) => floors.cut(ribbon, above));
 
 /** A strip's corners and triangles put on its mesh, new or drawn before (false: it has none). */
-export function layStrip(mesh: Mesh, road: RibbonRows, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends): boolean {
-  return put(mesh, ribbonTriangles(road, uv, keep, ground), ends);
+export function layStrip(mesh: Mesh, road: RibbonRows, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends, sides = false): boolean {
+  return put(mesh, ribbonTriangles(road, uv, keep, ground), ends, sides ? ground?.terrain : null);
 }
 
-/** Triangles lying on the ground put on their mesh, facing up, but for what `ends` takes away (false: nothing is left). */
-function put(mesh: Mesh, { positions, uvs, indices }: RibbonTriangles, ends?: Ends): boolean {
+/** Triangles lying on the ground put on their mesh, facing up, but for what `ends` takes away, with sides down to `terrain` (false: nothing is left). */
+function put(mesh: Mesh, { positions, uvs, indices }: RibbonTriangles, ends?: Ends, terrain?: TerrainData | null): boolean {
   const whole: RibbonMesh = { positions, uvs, indices: upward(positions, indices), normals: [] };
   VertexData.ComputeNormals(positions, whole.indices, whole.normals);
-  const drawn = ends ? ends(whole) : whole;
+  const full = terrain ? withSides(whole, terrain) : whole;
+  const drawn = ends ? ends(full) : full;
   if (!drawn.indices.length) return false;
   Object.assign(new VertexData(), drawn).applyToMesh(mesh);
   return true;

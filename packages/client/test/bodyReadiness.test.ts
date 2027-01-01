@@ -46,7 +46,7 @@ describe('the body readiness reading (bodyReadiness.ts readBodies)', () => {
 });
 
 describe('the recorder keeps body readiness per second, and the warm-up against play', () => {
-  it('puts capsules, those on screen, the oldest age and the uploads waiting at the end of each row', { timeout: 60_000 }, async () => {
+  it('puts capsules, those on screen, the oldest age and the uploads waiting behind the messages in each row', { timeout: 60_000 }, async () => {
     page();
     const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
     const rec = new PerfRecorder(() => ({ ...ctx, bodies: { standing: 12, inView: 5, oldestMs: 3_456.7, uploadsWaiting: 41 }, warmUp: { ms: 9_100, beforePlay: false, afterPlayMs: 2_300 } }));
@@ -54,12 +54,12 @@ describe('the recorder keeps body readiness per second, and the warm-up against 
     rec.noteFrame({ draws: 1, meshes: 1, casters: 0, characters: 12, effects: 0 });
     const out = rec.finish() as { secondFields: string[]; perSecond: number[][]; warmUp: unknown };
     const f = out.secondFields;
-    // Appended: the fields before them keep their places.
-    expect(f.slice(-4)).toEqual(['capsules', 'capsulesInView', 'capsuleOldestMs', 'uploadsWaiting']);
-    expect(f.indexOf('msgAgeMaxSeat')).toBe(f.length - 5);
+    // Appended: the fields before them keep their places (and what came later stands behind them).
+    const at = f.indexOf('msgAgeMaxSeat') + 1;
+    expect(f.slice(at, at + 4)).toEqual(['capsules', 'capsulesInView', 'capsuleOldestMs', 'uploadsWaiting']);
     const row = out.perSecond.at(-1)!;
     expect(row.length).toBe(f.length);
-    expect(row.slice(-4)).toEqual([12, 5, 3_457, 41]);
+    expect(row.slice(at, at + 4)).toEqual([12, 5, 3_457, 41]);
     expect(out.warmUp).toEqual({ ms: 9_100, beforePlay: false, afterPlayMs: 2_300 });
   });
 
@@ -69,8 +69,9 @@ describe('the recorder keeps body readiness per second, and the warm-up against 
     const rec = new PerfRecorder(() => ctx);
     perfProbe.last = frame(20);
     rec.noteFrame({ draws: 1, meshes: 1, casters: 0, characters: 0, effects: 0 });
-    const out = rec.finish() as { perSecond: number[][]; warmUp: unknown };
-    expect(out.perSecond.at(-1)!.slice(-4)).toEqual([-1, -1, -1, -1]);
+    const out = rec.finish() as { secondFields: string[]; perSecond: number[][]; warmUp: unknown };
+    const at = out.secondFields.indexOf('capsules');
+    expect(out.perSecond.at(-1)!.slice(at, at + 4)).toEqual([-1, -1, -1, -1]);
     expect(out.warmUp).toBeNull();
   });
 });

@@ -1,0 +1,8 @@
+[
+  {"op": "set", "id": "door_1", "door": {"kind": "painted", "opens": "press"}, "what": "The five houses' front doors: painted, panelled double doors where sliding steel stood; the liquor store: glazed shop doors (owner, 30 December 2026: ordinary doors by hand)"},
+  {"op": "set", "id": "door_2", "door": {"kind": "painted", "opens": "press"}},
+  {"op": "set", "id": "door_3", "door": {"kind": "painted", "opens": "press"}},
+  {"op": "set", "id": "door_4", "door": {"kind": "painted", "opens": "press"}},
+  {"op": "set", "id": "door_5", "door": {"kind": "painted", "opens": "press"}},
+  {"op": "set", "id": "door_store", "door": {"kind": "gym", "opens": "press", "parts": {"finish": "grey"}}}
+]

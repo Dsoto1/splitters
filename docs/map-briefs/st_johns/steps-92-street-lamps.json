@@ -1,0 +1,337 @@
+{
+ "$comment": "St. Jasper's step 92 (SEED=250): the last 20 street lamps of the old packs change for our own (CAMPUS-LAMPS): 14 Lantern Posts for the Street Lantern in black, 6 Lamp Posts for the Cast-Iron Lamp Post in black, each on the same spot, turned the same way. Nothing else on the map moves. Replay: SEED=250 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map> <copy> docs/map-briefs/st_johns/steps-92-street-lamps.json",
+ "steps": [
+  {
+   "op": "note",
+   "text": "The 20 old street lamps change for our own in black, each on its spot, turned as it stood: 14 street lanterns and 6 cast-iron lamp posts. Same size, same collision, the same cover; their glass shines from dusk to dawn."
+  },
+  {
+   "op": "delete",
+   "what": "the 14 lantern posts and 6 lamp posts of the old packs",
+   "ids": [
+    "prop_2774",
+    "prop_2775",
+    "prop_2776",
+    "prop_2777",
+    "prop_2778",
+    "prop_2779",
+    "prop_2780",
+    "prop_2781",
+    "prop_2782",
+    "prop_2783",
+    "prop_2784",
+    "prop_2785",
+    "prop_2786",
+    "prop_2791",
+    "prop_4q1062m0wn",
+    "prop_fmdjzllxyz",
+    "prop_148s84mud0",
+    "prop_2cqzqhkrbl",
+    "prop_vhdg7v8tol",
+    "prop_34lpnb9flt"
+   ]
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2774 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -145.62,
+   "z": -89.8,
+   "pos": [
+    -145.62,
+    -1.74,
+    -89.8
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2775 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -94.895,
+   "z": -100.713,
+   "pos": [
+    -94.895,
+    -1.475,
+    -100.713
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2776 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -70.56,
+   "z": -93.26,
+   "pos": [
+    -70.56,
+    -0.92,
+    -93.26
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2777 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -31.329,
+   "z": -93.737,
+   "pos": [
+    -31.329,
+    0.13,
+    -93.737
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2778 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 3.85,
+   "z": -93.37,
+   "pos": [
+    3.85,
+    -0.39,
+    -93.37
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2779 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 67.85,
+   "z": -94.2,
+   "pos": [
+    67.85,
+    -1.06,
+    -94.2
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2780 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 118.565,
+   "z": -73.3,
+   "pos": [
+    118.565,
+    1.83,
+    -73.3
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2781 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 155.458,
+   "z": -73.3,
+   "pos": [
+    155.458,
+    -1.84,
+    -73.3
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a cast-iron lamp post where prop_2782 stood",
+   "pick": "prop:kit.lamp.post",
+   "x": 183,
+   "z": -136.3,
+   "pos": [
+    183,
+    -8.34,
+    -136.3
+   ],
+   "facing": 90.0
+  },
+  {
+   "op": "place",
+   "what": "a cast-iron lamp post where prop_2783 stood",
+   "pick": "prop:kit.lamp.post",
+   "x": 184.758,
+   "z": -112.613,
+   "pos": [
+    184.758,
+    -8,
+    -112.613
+   ],
+   "facing": 90.0
+  },
+  {
+   "op": "place",
+   "what": "a cast-iron lamp post where prop_2784 stood",
+   "pick": "prop:kit.lamp.post",
+   "x": 197.896,
+   "z": -85.533,
+   "pos": [
+    197.896,
+    -7,
+    -85.533
+   ],
+   "facing": 88.98
+  },
+  {
+   "op": "place",
+   "what": "a cast-iron lamp post where prop_2785 stood",
+   "pick": "prop:kit.lamp.post",
+   "x": 198.5,
+   "z": -37.515,
+   "pos": [
+    198.5,
+    -3.53,
+    -37.515
+   ],
+   "facing": 90.0
+  },
+  {
+   "op": "place",
+   "what": "a cast-iron lamp post where prop_2786 stood",
+   "pick": "prop:kit.lamp.post",
+   "x": 186.3,
+   "z": -20.6,
+   "pos": [
+    186.3,
+    -2.6,
+    -20.6
+   ],
+   "facing": 90.0
+  },
+  {
+   "op": "place",
+   "what": "a cast-iron lamp post where prop_2791 stood",
+   "pick": "prop:kit.lamp.post",
+   "x": 189.22,
+   "z": 78.55,
+   "pos": [
+    189.22,
+    1.55,
+    78.55
+   ],
+   "facing": 90.0
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_4q1062m0wn stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -110,
+   "z": 1.2,
+   "pos": [
+    -110,
+    -0.68,
+    1.2
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_fmdjzllxyz stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -86,
+   "z": 1.6,
+   "pos": [
+    -86,
+    0.68,
+    1.6
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_148s84mud0 stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -134.3,
+   "z": 36,
+   "pos": [
+    -134.3,
+    -1.12,
+    36
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_2cqzqhkrbl stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": -134,
+   "z": -40,
+   "pos": [
+    -134,
+    -1.12,
+    -40
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_vhdg7v8tol stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 104.6,
+   "z": -25,
+   "pos": [
+    104.6,
+    -0.01,
+    -25
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a street lantern where prop_34lpnb9flt stood",
+   "pick": "prop:kit.lamp.lantern_post",
+   "x": 157.4,
+   "z": -24,
+   "pos": [
+    157.4,
+    -0.43,
+    -24
+   ],
+   "facing": 0.0,
+   "rowSelects": {
+    "Variant": 1
+   }
+  }
+ ]
+}

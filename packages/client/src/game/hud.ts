@@ -1,18 +1,26 @@
+import { isPerson, ownName } from './person.ts';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, TURNED_CLAWS, TURNED_SIDES, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
-import { applyCrosshair, applyHitmarker } from './crosshair.ts';
+import { applyCrosshair, applyHitmarker, ARMOR_BREAK_MS } from './crosshair.ts';
+import type { GameEvent } from '@tiletrigger/shared';
+import type { HitKind } from './hitKind.ts';
+import { HitMarks } from './hitMarks.ts';
 import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
+import { EmpOut } from './empOut.ts';
+import { OVERLAY_EVERY_MS } from './perfOverlay.ts';
+import { perfOn } from './perfSwitches.ts';
 import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
 import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreBoard.ts';
 import type { EndReason } from './careerTally.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
-import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
+import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, REWOUND_LOOK, paintVignette, rewoundLevel } from './hurtVignette.ts';
+import { DIVE } from './dive.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
 import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 
@@ -20,19 +28,21 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey, ownKey } from './keyBindings.ts';
+import { PAD_HINTS, hintKey, ownKey, touchHints } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
 import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
 import { teamSymbolSvg, teamTag } from './teamSymbols.ts';
+import { hudTeams, plateInk, type HudTeam } from './teamInk.ts';
 import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
-import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
+import { loadingFadeMs, setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 import { awardTag, awardWho } from './awardWho.ts';
+import { writeInPlace } from './writeInPlace.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
@@ -61,6 +71,8 @@ const HAZARD_DEATHS: Record<string, string> = {
 };
 /** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
 export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+/** Whole seconds as m:ss (how long somebody stood, on the board). */
+const stood = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** In the modes of rounds. */
 export const OUT_THIS_ROUND = 'Out until the next round';
 /** The same for whoever came in during the round and has had no body yet. */
@@ -69,8 +81,10 @@ const JOINS_NEXT_ROUND = 'You join at the next round';
 /** What follows the result's words: the tie-break that decided the match (round_end `why`: CTF after overtime), or that nobody won. */
 const WIN_WHY: Record<EndReason, string> = { flag: ' on flag time', kills: ' on kills', draw: ': a draw' };
 
+/** What the feed and the cards call claws, which strike with the knife's code. */
+const CLAWS = 'core.claws';
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
-const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
+const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick', [CLAWS]: 'Claws' };
 export const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
 /** How someone went down with nobody to blame (the death recap): "Fell", "Drowned", else the weapon's name (your own blast). */
 export const deathCause = (id: string): string => {
@@ -128,8 +142,23 @@ export class Hud {
   private readonly target = this.$('target');
   private targetTimer?: number;
   readonly minimap = new Minimap(this.$<HTMLCanvasElement>('minimap'));
+  /** An enemy's EMP has this player's minimap, hit markers and ammo count (empOut.ts). */
+  readonly emp = new EmpOut(this.root, () => this.$('ammo'), () => this.clearHit());
+  /** Each frame, before the maps and the rounds are drawn: all three go, and come back, in one. */
+  empFrame(now: number): void {
+    this.emp.frame(now);
+    this.minimap.out = this.emp.out;
+    // (Its empty frame now, whatever else this frame draws.)
+    if (this.emp.out) this.minimap.update(0, 0, 0, []);
+  }
+  private clearHit(): void {
+    for (const t of [this.hitTimer, this.killTimer, this.breakTimer]) clearTimeout(t);
+    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield');
+    this.killmarker.classList.remove('on');
+    this.breakmarker.classList.remove('on');
+  }
   /** The two sides in Team Deathmatch; null in other modes. */
-  private teams: readonly Faction[] | null = null;
+  private teams: readonly HudTeam[] | null = null;
   /** Objective modes: team scores (captures, hill seconds, rounds) in team order, replacing kill totals. */
   private modeScores: readonly number[] | null = null;
   /** Team Deathmatch's points per team from the host (snapshot `tw.ts`, team order); null from an older host. */
@@ -155,6 +184,8 @@ export class Hud {
   private coop = false;
   private readonly perf = this.$('perf');
   private readonly hitmarker = this.$('hitmarker');
+  private readonly killmarker = this.$('killmarker');
+  private readonly breakmarker = this.$('armor-break');
   private readonly armor = this.$('armor');
   private readonly weaponName = this.$('weapon-name');
   private readonly ammoCount = this.$('ammo-count');
@@ -183,6 +214,8 @@ export class Hud {
   /** At the end of a match: where the map rotation goes next ("Next map: Diamond Park (Capture the Flag)"), on the scoreboard. */
   nextMap = '';
   private hitTimer?: number;
+  private killTimer?: number;
+  private breakTimer?: number;
   /** Classes: each player's class (CLASS_IDS index), from snapshots; and lines about your own class and power disc. */
   private classes = new Map<number, number>();
   private statusLines: { text: string; color: string }[] = [];
@@ -191,12 +224,15 @@ export class Hud {
   show(): void {
     applyCrosshair();
     applyHitmarker();
+    this.marks.clear();
     this.root.classList.remove('only-loading');
     this.root.hidden = false;
   }
 
   hide(): void {
     this.root.classList.remove('only-loading', 'ls-staged');
+    this.emp.told(undefined, 0, 0);
+    this.empFrame(0);
     this.root.hidden = true;
     this.countdownInfo.hidden = true;
   }
@@ -266,7 +302,7 @@ export class Hud {
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
     this.killsCol = killsColumn(mode);
-    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
+    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : mode === 'core.lastman' ? 'Won' : mode === 'turned' ? 'Time' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
 
@@ -403,7 +439,7 @@ export class Hud {
   updateRanks(scores: readonly ScoreEntry[], localSlot: number): void {
     if (!ranksOn()) return;
     this.ranks ??= new RankBook(() => this.rankPoints());
-    const up = this.ranks.update(this.roster, scores, localSlot, (slot) => (this.leaders.has(slot) ? 'team' : this.squadLeaders().has(slot) ? 'squad' : null));
+    const up = this.ranks.update(this.roster, scores, localSlot, (slot) => (this.leaders.has(slot) ? 'team' : this.squadLeaders().has(slot) ? 'squad' : null), this.objLabel === 'Time');
     for (const slot of up) {
       this.feedRankUp(slot);
       this.onRankUp?.(slot);
@@ -433,8 +469,23 @@ export class Hud {
     this.roster = new Map(players.map((p) => [p.slot, p]));
   }
 
+  /** You are idle and a bot plays for you: one calm line, for as long as it does (person.ts awayLine; null: gone). */
+  setAwayLine(text: string | null): void {
+    let el = this.root.querySelector<HTMLElement>('.away-line');
+    if (!el) {
+      if (!text) return;
+      el = document.createElement('div');
+      el.className = 'away-line';
+      el.setAttribute('role', 'status');
+      this.root.append(el);
+    }
+    setText(el, text ?? '');
+    setHidden(el, !text);
+  }
+
+  /** The match's teams; from here on their `color` is the shade the HUD writes in, `plate` their own (teamInk.ts). */
   setTeams(teams: readonly Faction[] | null): void {
-    this.teams = teams;
+    this.teams = teams && hudTeams(teams);
   }
 
   /** Switch team: whether you may (the host supports it, you play on a team), and the team your switch waits for (-1: none). */
@@ -465,7 +516,7 @@ export class Hud {
   }
 
   /** Team of a player slot in Team Deathmatch. */
-  team(slot: number): Faction | undefined {
+  team(slot: number): HudTeam | undefined {
     const id = this.roster.get(slot)?.team;
     return id ? this.teams?.find((t) => t.id === id) : undefined;
   }
@@ -517,6 +568,7 @@ export class Hud {
    */
   leaveMatch(): void {
     this.release();
+    this.minimap.forget();
     for (const el of [this.holdEl, this.chargeEl, this.lowEl, this.heavyEl, this.nightCueEl, this.nightIconEl, this.assistEl]) el?.remove();
     this.holdEl = this.chargeEl = this.lowEl = this.heavyEl = this.nightCueEl = this.nightIconEl = this.assistEl = null;
   }
@@ -626,7 +678,7 @@ export class Hud {
     const html = stripHtml(strip);
     if (html === this.lastStrip && el.firstChild) return;
     this.lastStrip = html;
-    el.innerHTML = html;
+    writeInPlace(el, html);
   }
 
   /** Several players on this screen: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
@@ -670,8 +722,10 @@ export class Hud {
   }
 
   /** Several players on this screen: this screen's player in `slot`, for the strip of a mode without teams. */
-  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
-    return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
+  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string, rounds = false): StripSeat {
+    const s = scores.find((e) => e.s === slot);
+    // (`rounds`: the rounds won instead, as the boxes beside the timer with one player.)
+    return { name: this.rosterName(slot), color, kills: (rounds ? s?.o : s?.k) ?? 0, alive: !!this.alive.get(slot) };
   }
 
   setPortrait(src: string): void {
@@ -692,10 +746,10 @@ export class Hud {
     let left = '';
     let right = '';
     // A team identity's tag stands in for its name on a phone (style.css: html.touch .sb-tag), where the bar is narrow.
-    const box = (value: number, label: string, color: string, team = -1, suffix = '') => {
+    const box = (value: number, label: string, color: string, team = -1, suffix = '', plate = color) => {
       const tag = teamTag(team);
       const name = tag ? `<span class="sb-long">${escapeHtml(label)}</span><span class="sb-tag">${tag}</span>` : escapeHtml(label);
-      return `<b style="background:${color}">${value}</b><small>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
+      return `<b style="background:${plate};color:${plateInk(plate)}">${value}</b><small${color === plate ? '' : ' class="lit"'}>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
     };
     if (this.teams) {
       // Your team on the left; on the right the strongest other team (with 3+ teams, the leader among them).
@@ -703,11 +757,13 @@ export class Hud {
       const mine = this.roster.get(localSlot)?.team;
       const own = this.teams.find((t) => t.id === mine) ?? this.teams[0]!;
       const rival = this.teams.filter((t) => t.id !== own.id).sort((x, y) => (totals.get(y.id) ?? 0) - (totals.get(x.id) ?? 0))[0]!;
-      left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own));
-      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '');
+      left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own), '', own.plate);
+      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '', rival.plate);
     } else if (!coop) {
-      const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
-      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);
+      // (Last Man Standing of more than one round: the rounds won; in one round the kills, which decide it when time runs out.)
+      const of = (s?: ScoreEntry) => (this.objLabel === 'Won' && limit !== 1 ? s?.o : s?.k) ?? 0;
+      const me = of(scores.find((s) => s.s === localSlot));
+      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, of(s)), 0);
       left = box(me, 'You', '#00d1ff');
       right = box(best, 'Leader', '#ff8a3d');
     }
@@ -733,6 +789,15 @@ export class Hud {
 
   /** Display names for NPC actor IDs, provided by the session. */
   npcName: (id: number) => string | undefined = () => undefined;
+  /** Is it a zombie? */
+  npcZombie: (id: number) => boolean = () => false;
+
+  /** What somebody struck with, as the feed and the cards name it: a zombie's knife, or that of a player who turned, is their claws. */
+  struckWith(by: number | null, weapon: string): string {
+    if (by === null || weapon !== TURNED_CLAWS) return weapon;
+    return (by >= NPC_ID_BASE ? this.npcZombie(by) : this.team(by)?.id === TURNED_SIDES[1].id) ? CLAWS : weapon;
+  }
+
 
   name(slot: number | null): string {
     if (slot === null) return 'The arena';
@@ -756,6 +821,8 @@ export class Hud {
 
   setHealth(hp: number, armor: number, alive: boolean): void {
     // (Every frame, every seat: only what changed is written; domWrites.ts.)
+    if (this.rewoundNow) this.tellRewound(alive ? hp - this.hpShown : 0);
+    this.hpShown = hp;
     setText(this.health, alive ? String(Math.max(0, hp)) : '');
     setText(this.armor, alive && armor > 0 ? String(armor) : '');
     setStyle(this.healthBar, 'width', `${alive ? Math.max(0, Math.min(100, hp)) : 0}%`);
@@ -804,6 +871,20 @@ export class Hud {
     const { text, title } = plantHintText(state);
     row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(reload)}</kbd>`;
     row.title = title;
+  }
+
+  /** The air left while your head is under water (game/dive.ts), in stamina's place: seconds and a bar. */
+  setAir(shown: boolean, left: number): void {
+    const row = this.$('air-row');
+    if (!row) return;
+    row.classList.toggle('on', shown);
+    if (!shown) return;
+    row.classList.toggle('low', left <= DIVE.low);
+    row.classList.toggle('out', left <= DIVE.last);
+    setStyle(this.$('air-bar'), 'width', `${Math.round((left / BREATH_SECONDS) * 100)}%`);
+    const label = `Air ${Math.ceil(left)}`;
+    const b = this.$('air')!;
+    if (b.textContent !== label) b.textContent = label;
   }
 
   /** Sprint stamina (shown while not full) and the stance you're in. */
@@ -867,7 +948,7 @@ export class Hud {
   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
-    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
+    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : t.kind === 'airstrike' ? 'Airstrike' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
   }
 
   /** The name over the count. Several players on one screen show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-compact). */
@@ -899,6 +980,8 @@ export class Hud {
    * most it carries, low under a quarter and "Empty" at none (they come back slowly, or all at an ammo pickup).
    */
   setMountedGun(name: string, heat: number, shells?: number, max?: number): void {
+    this.reloadBar(null);
+    this.ammoCount.classList.remove('busy');
     this.nameWeapon(name);
     if (shells !== undefined) {
       this.ammoReserve.textContent = max !== undefined ? String(max) : '';
@@ -944,9 +1027,11 @@ export class Hud {
   /**
    * `pair`: dual wielding, a pair in hand: the second gun's magazine and whether it is reloading. The count then
    * reads "L | R" (the second gun is the left hand's, the one you already held the right's) over the one reserve,
-   * and each side shows its own reload.
+   * and each side shows its own reload. `reloading`: the gun can't fire what is in it yet (reloadShown.ts): its count
+   * is orange. `bar`: the reload's bar.
    */
-  setWeapons(owned: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, reloading: boolean, alive: boolean, driving = false, pair: { mag: number; reloading: boolean } | null = null): void {
+  setWeapons(owned: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, reloading: boolean, alive: boolean, driving = false, pair: { mag: number; reloading: boolean } | null = null, bar: { fill: number; mark: number } | null = null): void {
+    this.reloadBar(alive && !driving ? bar : null);
     if (driving) {
       this.nameWeapon('Driving');
       this.ammoCount.textContent = '';
@@ -968,10 +1053,10 @@ export class Hud {
     const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
     if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
     const ammo = owned.get(held);
-    this.nameWeapon(alive && def ? def.displayName : '');
-    setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) && !reloading ? String(ammo[1]) : '');
+    this.nameWeapon(alive && def ? (this.clawed ? 'Claws' : def.displayName) : '');
+    setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) ? String(ammo[1]) : '');
     if (!alive || !def || !ammo) setText(this.ammoCount, '');
-    else if (barrel) setText(this.ammoCount, reloading ? 'Loading…' : String(ammo[2]));
+    else if (barrel) setText(this.ammoCount, String(ammo[2]));
     else if (def.heat) setText(this.ammoCount, ammo[3] >= 100 ? 'OVERHEAT' : `${Math.round(ammo[3])}°`);
     else if (def.magazine === 0) setText(this.ammoCount, '∞');
     else if (def.recharge) {
@@ -980,18 +1065,20 @@ export class Hud {
       const html = `<span class="charges">${'<i class="on"></i>'.repeat(Math.min(def.magazine, ammo[0]))}${'<i></i>'.repeat(Math.max(0, def.magazine - ammo[0]))}</span>`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
     } else if (pair) {
-      // Two magazines over the one reserve; a gun that is reloading shows the cue in its place (the reserve stays up).
+      // Two magazines over the one reserve; a gun that is reloading has its count in orange.
       setText(this.ammoReserve, String(ammo[1]));
       const low = Math.ceil(def.magazine / 4);
-      const side = (mag: number, busy: boolean, hand: string) => `<span class="pair-${hand}${busy ? ' reloading' : mag <= low ? ' low' : ''}">${busy ? '↻' : mag}</span>`;
+      const side = (mag: number, busy: boolean, hand: string) => `<span class="pair-${hand}${busy ? ' reloading' : mag <= low ? ' low' : ''}">${mag}</span>`;
       const html = `${side(pair.mag, pair.reloading, 'l')}<i class="pair-bar">|</i>${side(ammo[0], reloading, 'r')}`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
-    } else setText(this.ammoCount, reloading ? 'Reloading…' : String(ammo[0]));
+    } else setText(this.ammoCount, String(ammo[0]));
     const title = alive && def?.recharge ? `One charge comes back every ${def.recharge.every} s` : '';
     if (this.ammoCount.title !== title) this.ammoCount.title = title;
     this.ammoCount.classList.toggle('pair', !!pair && alive && !!def && !!ammo);
-    this.ammoCount.classList.toggle('reloading', !pair && (reloading || (!!def?.heat && !!ammo && ammo[3] >= 100)));
-    this.ammoCount.classList.toggle('low', !pair && !!def && !def.recharge && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
+    this.ammoCount.classList.toggle('reloading', !pair && !!def?.heat && !!ammo && ammo[3] >= 100);
+    this.ammoCount.classList.toggle('busy', !pair && reloading);
+    // (Orange wins: few rounds is said again once the reload is over.)
+    this.ammoCount.classList.toggle('low', !pair && !reloading && !!def && !def.recharge && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
     const key = `${alive}|${held}|${[...owned.keys()].join(',')}`;
     if (key === this.lastWeaponBar) return;
     this.lastWeaponBar = key;
@@ -1057,7 +1144,7 @@ export class Hud {
     if (power) for (const k of EXTRA_POWERUPS) if (power[k] > 0) parts.push(powerupLine(k, power[k] / TICK_RATE, powerupSeconds(k)));
     for (const l of this.statusLines) parts.push(`<span style="color:${l.color}">${escapeHtml(l.text)}</span>`);
     const html = parts.join('');
-    if (html !== this.powerups.innerHTML) this.powerups.innerHTML = html;
+    if (html !== this.powerups.innerHTML) writeInPlace(this.powerups, html);
   }
 
   pickup(text: string, ms = 1200, readout = false): void {
@@ -1130,7 +1217,7 @@ export class Hud {
     const g = c.getContext('2d')!;
     const [cx, cy] = [c.width / 2, c.height / 2];
     // The glass's radius: the scope's is 92 of its 100 units (the shorter side's half), the optic's its --r.
-    const r = scoped ? 0.92 * Math.min(cx, cy) : (parseFloat(this.optic.style.getPropertyValue('--r')) / 50) * cy;
+    const r = scoped ? 0.92 * Math.min(cx, cy) : this.lens * cy;
     g.clearRect(0, 0, c.width, c.height);
     g.save();
     g.beginPath();
@@ -1165,18 +1252,23 @@ export class Hud {
   /** A real optic's view (game/opticView.ts): the glass's radius as a share of the half-height, or null. */
   private readonly optic = this.$('optic');
   private opticKey = '';
+  /** The optic's glass, its radius as a share of the view's half-height. */
+  private lens = 0;
   setOptic(o: { lens: number; blend: number; reticle: string; marks?: readonly HoldoverMark[] } | null): void {
     if (o) {
       drawHoldover(this.$('optic-holdover'), o.marks ?? [], 1.4);
       // Holdover marks take the place of the duplex's two plain hash marks below the centre.
       this.optic.classList.toggle('holdover-on', !!o.marks?.length);
     }
-    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}` : '';
+    // (A share of this view's own half-height: at one screen a view is only a part of the window.)
+    const half = o && this.root.classList.contains('hud-split') ? this.size().h / 2 : 0;
+    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}|${half}` : '';
     if (key === this.opticKey) return;
     this.opticKey = key;
     this.optic.hidden = !o;
     if (!o) return;
-    this.optic.style.setProperty('--r', `${(o.lens * 50).toFixed(3)}vh`);
+    this.lens = o.lens;
+    this.optic.style.setProperty('--r', half ? `${(o.lens * half).toFixed(1)}px` : `${(o.lens * 50).toFixed(3)}vh`);
     // The shade and reticle come in over the second half of the eye's move (a fade, never a flash).
     this.optic.style.setProperty('--o', Math.max(0, Math.min(1, (o.blend - 0.4) / 0.6)).toFixed(3));
     this.optic.dataset.reticle = o.reticle;
@@ -1213,7 +1305,7 @@ export class Hud {
     const key = `${k.name}|${k.color}|${k.weapon}|${k.hp}|${k.team ?? -1}|${k.skip ?? ''}`;
     if (el.dataset.key === key) return;
     el.dataset.key = key;
-    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>${escapeHtml(k.skip ?? 'Click or Space: skip')}</em>`;
+    el.innerHTML = `<small>Killed by</small> <b style="color:${escapeHtml(k.color)}">${teamSymbolSvg(k.team ?? -1)}${escapeHtml(k.name)}</b> <span class="kc-w"></span>${k.hp === null ? '' : ` <span class="kc-hp">${k.hp > 0 ? `${k.hp} HP left` : 'down'}</span>`}<em>${escapeHtml(k.skip ?? (touchHints() ? 'Camera: skip' : 'Click or Space: skip'))}</em>`;
     const icon = weaponIcon(k.weapon);
     const slot = el.querySelector('.kc-w')!;
     slot.textContent = weaponLabel(k.weapon);
@@ -1247,11 +1339,17 @@ export class Hud {
     if (cross) setStyle(cross, 'opacity', this.optic.hidden ? opacityText(1 - amount * 1.6) : '0');
   }
 
-  /** Breath meter under the scope (spent: it has to recover before you can hold again). */
-  setBreath(breath: number, spent: boolean): void {
+  /**
+   * Breath meter under the scope (spent: it has to recover before you can hold again), with the key that holds it: this
+   * player's own, none where a controller's L3 swaps the shoulder instead (`overShoulder`: input.ts).
+   */
+  setBreath(breath: number, spent: boolean, overShoulder: boolean): void {
+    const key = this.keyOf('sprint');
+    const label = overShoulder && key === PAD_HINTS.sprint ? '' : `${key}: hold breath`;
     for (const el of [this.scope, this.optic]) {
       if (el.hidden) continue;
       el.style.setProperty('--breath', `${Math.round(breath * 100)}%`);
+      setText(el.querySelector<HTMLElement>('.hold')!, label);
       el.classList.toggle('spent', spent);
     }
   }
@@ -1322,13 +1420,15 @@ export class Hud {
 
   /** The loading screen fades out (into the countdown); the board goes with it. */
   endLoading(): void {
-    if (this.loading.hidden) return;
+    if (this.loading.hidden || this.loading.classList.contains('ls-out')) return;
     this.loading.classList.add('ls-out');
     window.setTimeout(() => {
+      // (Up again meanwhile, for another match: showLoadingScreen took the class off. It stays.)
+      if (!this.loading.classList.contains('ls-out')) return;
       this.loading.hidden = true;
       this.loading.classList.remove('ls-out');
       this.root.classList.remove('ls-staged');
-    }, 350);
+    }, loadingFadeMs());
   }
 
   /** The line under the countdown's big number: the map and mode, and the goal in a few words. */
@@ -1339,15 +1439,18 @@ export class Hud {
 
   /** Shown while you are dead ("Respawning…", or "Next round" in Elimination). */
   waitLabel = 'Respawning…';
+  /** You have turned (claws.ts): the weapon in hand is your claws. */
+  clawed = false;
   /** The banner when the players lose together (matchGoal.ts defeatLine). */
   defeatLabel = 'Mission failed';
 
   kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false, assisters: readonly number[] = []): void {
+    weapon = this.struckWith(killer, weapon);
     const line = document.createElement('div');
     const color = (slot: number | null) => (slot === null ? '#ccc' : this.nameColor(slot, localSlot));
     // With Ranks & badges on, the rank badge and title before the name (feedName; a rank-up redraws it: feedRankUp).
     const name = (slot: number | null) => `<span style="color:${color(slot)}"${slot === null ? '' : ` data-rs="${slot}"`}>${this.feedName(slot)}</span>`;
-    line.innerHTML = killer === null ? `${name(victim)} ${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
+    line.innerHTML = killer === null ? `${name(victim)}\u00a0${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
     // Weapon icon between the names (reference board), rendered from the weapon's model.
     const icon = killer !== null ? weaponIcon(weapon) : null;
     const label = line.querySelector('small');
@@ -1431,6 +1534,7 @@ export class Hud {
       el.innerHTML = `<b>Quick message</b><div class="msg-cols">${messages.map((m, i) => `<div><kbd>${keys[i] ?? ''}</kbd> ${escapeHtml(m)}</div>`).join('')}</div><small>1 &amp; 7 also order your team's bots · ${escapeHtml(hintKey('ping'))}: ping · ${escapeHtml(hintKey('dance'))}: dance · ${escapeHtml(hintKey('quickMessage'))}: close · ${escapeHtml(hintKey('chat'))}: type</small>`;
     }
     setHidden(el, !open);
+    this.root.classList.toggle('msg-up', open);
   }
 
   /** Active objectives, plus completed/failed ones while they fade out. */
@@ -1439,6 +1543,20 @@ export class Hud {
     if (key === this.lastObjectives) return;
     this.lastObjectives = key;
     this.objectives.innerHTML = list.map((o) => `<div class="${o.state}">${escapeHtml(o.text)}</div>`).join('');
+  }
+
+  private linesKey = '';
+  private linesIn: HTMLElement | null = null;
+  /** Several players on this screen: the map's countdowns and objectives once for everyone (style.css #four-lines). */
+  shareMapLines(): void {
+    const el = this.compact ? document.getElementById('four-lines') : null;
+    const key = `${this.lastTimers}\n${this.lastObjectives}`;
+    if (key === this.linesKey && el === this.linesIn) return;
+    this.linesKey = key;
+    this.linesIn = el;
+    if (el) el.innerHTML = `${this.scTimers.innerHTML.replaceAll('<div>', '<div class="timer">')}${this.objectives.innerHTML}`;
+    // (Lines at the strip: the feed and the messages make room, style.css. In three players' shared quarter they don't.)
+    this.root.classList.toggle('lines-on', !!el?.firstChild && el.parentElement === this.root);
   }
 
   /**
@@ -1473,14 +1591,15 @@ export class Hud {
     return ownKey(action);
   }
 
-  setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }): void {
-    const use = text === null || denied ? '' : this.useKey();
+  /** `plain`: a line Use has no part in (the parachute's), without its key in front. */
+  setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }, plain = false): void {
+    const use = text === null || denied || plain ? '' : this.useKey();
     const key = `${text}|${denied}|${hint?.key}|${hint?.text}|${use}`;
     if (key === this.lastPrompt) return;
     this.lastPrompt = key;
     this.prompt.classList.toggle('denied', denied);
     const extra = hint ? `<span class="prompt-hint"><kbd>${escapeHtml(hint.key)}</kbd>${escapeHtml(hint.text)}</span>` : '';
-    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `<kbd>${escapeHtml(use)}</kbd>${escapeHtml(text)}${extra}`;
+    this.prompt.innerHTML = text === null ? '' : denied ? escapeHtml(text) : `${use && `<kbd>${escapeHtml(use)}</kbd>`}${escapeHtml(text)}${extra}`;
   }
 
   setTimers(lines: string[]): void {
@@ -1496,25 +1615,51 @@ export class Hud {
     if (!at) return;
     this.marker.style.left = `${at.x}px`;
     this.marker.style.top = `${at.y}px`;
-    this.marker.querySelector('span')!.textContent = `${Math.round(at.dist)} m`;
+    setText(this.marker.querySelector('span')!, `${Math.round(at.dist)} m`);
+  }
+
+  /** This player's hits, killings and broken armour, from the match's events (hitMarks.ts); drawn when their message is read (settleHits). */
+  private readonly marks = new HitMarks();
+  /** An event of the match, for the player in slot `me` (every player on the screen has a HUD of their own). */
+  hitEvent(ev: GameEvent, me: number, guarded: (slot: number) => boolean): void {
+    this.marks.event(ev, me, guarded);
+  }
+  /** A message of the match is read to its end: its marks, at once. */
+  settleHits(now: number): void {
+    const m = this.marks.take(now);
+    if (!m) return;
+    if (m.kill) this.killConfirm(m.kill);
+    // (The armour's brackets come apart: not the whole ones under them.)
+    if (m.broke) this.armorBreak();
+    if (m.hit && !(m.broke && m.hit === 'armor')) this.hit(m.hit);
   }
 
   /**
-   * Hit confirmation on the crosshair, told apart by shape (GUNPLAY_SPEC §21):
-   * a diamond for a body hit, a bigger red one for the head, a blue square
-   * when armor soaked it, a ring when a spawn-protected target's shield took it. `true` / `false` are head / body (older callers).
+   * Hit confirmation on the crosshair, told apart by shape (GUNPLAY_SPEC §21): white ticks for the body, with an amber
+   * chevron for a head, blue corner brackets for armour, a gold ring when a shield took it. The last kill's X fades by
+   * itself (killConfirm): no hit waits for it.
    */
-  hit(kind: 'body' | 'head' | 'armor' | 'shield' | boolean = 'body'): void {
-    const k = kind === true ? 'head' : kind === false ? 'body' : kind;
-    // A kill marker still showing wins over the hit that caused it.
-    if (this.hitmarker.classList.contains('kill')) return;
-    // Restart the pop animation on every hit.
-    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield');
-    void this.hitmarker.offsetWidth;
-    this.hitmarker.classList.add('on');
-    if (k !== 'body') this.hitmarker.classList.add(k);
+  hit(kind: HitKind = 'body'): void {
+    if (this.emp.out) return;
+    const el = this.hitmarker;
+    // Restart the pop animation on every hit. (It keeps its kind as it fades: an armour mark must not go out as ticks.)
+    el.classList.remove('on', 'head', 'armor', 'shield');
+    void el.offsetWidth;
+    el.classList.add('on');
+    if (kind !== 'body') el.classList.add(kind);
     clearTimeout(this.hitTimer);
-    this.hitTimer = window.setTimeout(() => this.hitmarker.classList.remove('on', 'head', 'armor', 'shield'), k === 'head' ? 220 : 140);
+    this.hitTimer = window.setTimeout(() => el.classList.remove('on'), kind === 'head' ? 220 : 140);
+  }
+
+  /** A round of theirs broke someone's armour: the brackets part outward (style.css `#armor-break`; calm: they stay put). */
+  armorBreak(): void {
+    if (this.emp.out) return;
+    this.hitmarker.classList.remove('on', 'armor');
+    this.breakmarker.classList.remove('on');
+    void this.breakmarker.offsetWidth;
+    this.breakmarker.classList.add('on');
+    clearTimeout(this.breakTimer);
+    this.breakTimer = window.setTimeout(() => this.breakmarker.classList.remove('on'), ARMOR_BREAK_MS);
   }
 
   /**
@@ -1536,14 +1681,16 @@ export class Hud {
   private assistEl: HTMLElement | null = null;
   private assistTimer = 0;
 
-  /** Kill confirmation: a sharp X that punches in, bigger and brighter with each kill in a row (`multi`, from 1). */
+  /** Kill confirmation: a red X that goes outward as it fades, bigger with each kill in a row (`multi`, from 1). Its own element: hits show over it. */
   killConfirm(multi: number): void {
-    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield', 'kill');
-    void this.hitmarker.offsetWidth;
-    this.hitmarker.dataset.multi = String(Math.min(4, Math.max(1, multi)));
-    this.hitmarker.classList.add('on', 'kill');
-    clearTimeout(this.hitTimer);
-    this.hitTimer = window.setTimeout(() => this.hitmarker.classList.remove('on', 'kill'), 380 + Math.min(3, multi - 1) * 60);
+    if (this.emp.out) return;
+    const el = this.killmarker;
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.dataset.multi = String(Math.min(4, Math.max(1, multi)));
+    el.classList.add('on');
+    clearTimeout(this.killTimer);
+    this.killTimer = window.setTimeout(() => el.classList.remove('on'), 380 + Math.min(3, multi - 1) * 60);
   }
 
   /**
@@ -1553,6 +1700,11 @@ export class Hud {
    * draws it each frame.
    */
   hurt(direction: number | null, amount: number): void {
+    // (Less health than before because a Rewind Mine gave them their health of 3 s ago: nobody hit them.)
+    if (this.rewoundLoss) {
+      this.rewoundLoss = false;
+      return;
+    }
     const el = this.$('hurt');
     if (!el) return;
     el.style.setProperty('--hurt-dir', `${direction ?? 0}rad`);
@@ -1608,6 +1760,43 @@ export class Hud {
   }
   private holdEl: HTMLElement | null = null;
 
+  private readonly reloadEl = this.$('reload-bar');
+  private readonly reloadWord = this.reloadEl?.querySelector('small');
+  private readonly reloadLoad = this.reloadEl?.querySelector('i');
+  private readonly reloadChamber = this.reloadEl?.querySelector('b');
+  private barLoad = -1;
+  private barChamber = -1;
+  private barMark = -1;
+
+  /**
+   * The reload's thin bar along the ammo panel's bottom (reloadShown.ts): filled orange up to `mark`, where a notch
+   * stands and the chambering's brighter part begins. Null hides it. Only transforms change with it, and only by a
+   * step that shows; "Reloading…" stays for a screen reader.
+   */
+  private reloadBar(bar: { fill: number; mark: number } | null): void {
+    const el = this.reloadEl;
+    if (!el) return;
+    setHidden(el, !bar);
+    if (this.reloadWord) setText(this.reloadWord, bar ? 'Reloading…' : '');
+    if (!bar) return;
+    const mark = Math.round(bar.mark * 1000) / 1000;
+    if (mark !== this.barMark) {
+      this.barMark = mark;
+      el.classList.toggle('chambers', mark < 1);
+      this.reloadChamber!.style.left = `${mark * 100}%`;
+    }
+    const load = Math.round(Math.min(bar.fill, mark) * 250) / 250;
+    if (load !== this.barLoad) {
+      this.barLoad = load;
+      this.reloadLoad!.style.transform = `scaleX(${load})`;
+    }
+    const chamber = mark < 1 ? Math.round(Math.max(0, (bar.fill - mark) / (1 - mark)) * 100) / 100 : 0;
+    if (chamber !== this.barChamber) {
+      this.barChamber = chamber;
+      this.reloadChamber!.style.setProperty('--at', String(chamber));
+    }
+  }
+
   /**
    * A charge weapon's charge (the Hyper Lumen; 0..1, null hides it): a thin bar under the crosshair that fills as the
    * trigger is held, brighter once full. Steady: no blink, no pulse.
@@ -1634,7 +1823,8 @@ export class Hud {
 
   /**
    * The low-health warning's HUD parts (lowHealth.ts): the health bar's slow pulse (`pulse` 0..1, at most once a
-   * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red).
+   * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red), which running out of
+   * air shares (game/dive.ts).
    */
   setLowHealth(edge: number, pulse: number): void {
     const shown = edge > 0.002 ? edge.toFixed(3) : '0';
@@ -1664,6 +1854,69 @@ export class Hud {
     return { image: (this.lowPicture ??= paintVignette(LOW_HEALTH_LOOK)), opacity: Number(this.lowShown || 0) };
   }
   private lowPicture: HTMLCanvasElement | null = null;
+
+  /**
+   * A Rewind Mine under you (its `rewind` event): `back`, you are where you were 3 s ago. A violet tint at the screen's
+   * edges, and by the health bar "⟲ 3 s" with an arrow up or down and by how much your health changed; not `back`, no
+   * place was free: the same sign struck through and no tint. Shapes and words: nothing hangs on the colour.
+   */
+  rewound(back: boolean): void {
+    if (back) {
+      this.rewoundNow = true;
+      this.rewoundAt = performance.now();
+    } else this.badge('⟲ ✕', 'no place free');
+  }
+  private rewoundNow = false;
+  private rewoundLoss = false;
+  private rewoundAt = -Infinity;
+  private hpShown = 0;
+  private rewoundEl: HTMLElement | null = null;
+  private rewoundShown = '';
+  private badgeEl: HTMLElement | null = null;
+  private badgeUntil = 0;
+
+  /** The first health shown after it: by how much it changed. */
+  private tellRewound(by: number): void {
+    this.rewoundNow = false;
+    this.rewoundLoss = by < 0;
+    this.badge('⟲ 3 s', by > 0 ? `▲ ${by}` : by < 0 ? `▼ ${-by}` : '');
+  }
+
+  private badge(sign: string, more: string): void {
+    if (!this.badgeEl) {
+      this.badgeEl = document.createElement('span');
+      this.badgeEl.id = 'rewound';
+      this.badgeEl.setAttribute('role', 'status');
+      (this.healthBar.closest('.vit-row') ?? this.$('vitals') ?? document.body).append(this.badgeEl);
+    }
+    setText(this.badgeEl, more ? `${sign} ${more}` : sign);
+    this.badgeEl.hidden = false;
+    this.badgeUntil = performance.now() + 2200;
+  }
+
+  /** Its tint and its sign this frame. */
+  tickRewound(): void {
+    const now = performance.now();
+    this.rewoundLoss = false;
+    if (this.badgeEl && !this.badgeEl.hidden && now > this.badgeUntil) this.badgeEl.hidden = true;
+    const level = rewoundLevel(now - this.rewoundAt, reduceFlashing());
+    const shown = level > 0.002 ? level.toFixed(3) : '0';
+    if (shown === this.rewoundShown || (!this.rewoundEl && level <= 0.002)) return;
+    if (!this.rewoundEl) {
+      this.rewoundEl = document.createElement('div');
+      this.rewoundEl.id = 'rewound-edge';
+      this.rewoundEl.style.backgroundImage = `url(${this.rewoundOverlay().image.toDataURL()})`;
+      (this.$('hud') ?? document.body).prepend(this.rewoundEl);
+    }
+    this.rewoundShown = shown;
+    this.rewoundEl.style.opacity = shown;
+  }
+
+  /** That tint as drawn now (the flicker check draws it over its frames). */
+  rewoundOverlay(): { image: HTMLCanvasElement; opacity: number } {
+    return { image: (this.rewoundPicture ??= paintVignette(REWOUND_LOOK)), opacity: Number(this.rewoundShown || 0) };
+  }
+  private rewoundPicture: HTMLCanvasElement | null = null;
 
   /** You took a heavy hit (content/match-play.json heavyHit): the screen's edges darken for a moment (hurtVignette.ts HeavyFade). */
   heavyHit(amount: number): void {
@@ -1831,10 +2084,10 @@ export class Hud {
   /** What the scoreboards show: the teams (or everyone), sorted, with each row's stats. */
   boardData(scores: readonly ScoreEntry[], localSlot: number, final: boolean): BoardData {
     // Guests are marked once more than one person plays (an online match), so a typed name can't pass for an account.
-    const people = [...this.roster.values()].filter((p) => !p.bot).length;
+    const people = [...this.roster.values()].filter(isPerson).length;
     // Your party (net/party.ts): the people who came with you, when there are any.
     const myParty = this.roster.get(localSlot)?.py;
-    const inParty = myParty ? [...this.roster.values()].filter((p) => !p.bot && p.py === myParty).length > 1 : false;
+    const inParty = myParty ? [...this.roster.values()].filter((p) => isPerson(p) && p.py === myParty).length > 1 : false;
     // Fireteams: the teams' rows grouped by squad, with a points column.
     const squads = this.teams && this.squadsRaw ? readSquads(this.squadsRaw) : null;
     // You (each split-screen seat) and the other people, highlighted as on the awards (game/awardWho.ts).
@@ -1849,18 +2102,18 @@ export class Hud {
         slot: s.s,
         name: this.name(s.s),
         ins: this.insignia(s.s),
-        em: p && !p.bot ? (p.em ?? null) : null,
-        bot: !!p?.bot,
-        ...(p && !p.bot ? (p.acct ? { who: 'acct' as const } : people > 1 ? { who: 'guest' as const } : {}) : {}),
-        ...(inParty && p && !p.bot && p.py === myParty ? { party: true } : {}),
-        ...(p && !p.bot && s.s !== localSlot && this.isMuted?.(p.name) ? { muted: true } : {}),
+        em: p && isPerson(p) ? (p.em ?? null) : null,
+        bot: !!p && !isPerson(p),
+        ...(p && isPerson(p) ? (p.acct ? { who: 'acct' as const } : people > 1 ? { who: 'guest' as const } : {}) : {}),
+        ...(inParty && p && isPerson(p) && p.py === myParty ? { party: true } : {}),
+        ...(p && isPerson(p) && s.s !== localSlot && this.isMuted?.(ownName(p)) ? { muted: true } : {}),
         color: this.nameColor(s.s, localSlot),
         sym: this.teamIndex(s.s),
         cls: cls === undefined ? '' : (CLASS_DEFS[CLASS_IDS[cls] ?? 'rocketeer']?.name ?? ''),
         k: s.k,
         a: s.a ?? 0,
         d: s.d,
-        obj: this.objLabel ? String(s.o ?? 0) : '',
+        obj: this.objLabel === 'Time' ? stood(s.o ?? 0) : this.objLabel ? String(s.o ?? 0) : '',
         ping: p?.bot ? '–' : ping === undefined ? '' : String(ping),
         ...(squads ? { pts: String(s.p ?? 0) } : {}),
         leader: this.leaders.has(s.s),
@@ -1869,7 +2122,7 @@ export class Hud {
         ...(who !== 'bot' ? { hl: who, ...(tag ? { tag } : {}) } : {}),
       };
     };
-    const sorted = [...scores].sort((a, b) => b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
+    const sorted = [...scores].sort((a, b) => (this.objLabel === 'Won' || this.objLabel === 'Time' ? (b.o ?? 0) - (a.o ?? 0) : 0) || b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
     const clock = this.timer.textContent ? ` · ${this.timer.textContent} left` : '';
     const watching = [...this.roster.values()].filter((p) => p.sp).map((p) => p.name);
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
@@ -1903,9 +2156,15 @@ export class Hud {
     return { head, note, kind: 'teams', groups, ...flags };
   }
 
-  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
+  /** (The display is written a few times a second, at once when it comes up: the page lays all its text out again each time.) */
+  private perfAt = -Infinity;
+  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, bots: () => string[]): void {
+    const up = visible && !this.perf.hidden;
     setHidden(this.perf, !visible);
     if (!visible) return;
+    const now = performance.now();
+    if (up && now - this.perfAt < OVERLAY_EVERY_MS && perfOn('f3pace')) return;
+    this.perfAt = now;
     const out = Object.entries(lines).map(([k, v]) => `${k.padEnd(14)} ${v}`);
     if (server) {
       out.push(
@@ -1918,7 +2177,8 @@ export class Hud {
         `late ticks     ${server.lateTicks}`,
       );
     }
-    if (botStates.length) out.push('', 'bots', ...botStates);
+    const states = bots();
+    if (states.length) out.push('', 'bots', ...states);
     this.perf.textContent = out.join('\n');
   }
 }
@@ -1971,8 +2231,8 @@ export function drawMarkers(layer: HTMLElement, list: readonly ScreenMarker[]): 
       s.el.classList.toggle('edge', edge !== null);
       s.arrow.style.transform = edge !== null ? `rotate(${edge}rad)` : '';
     }
-    if (s.iconText !== m.icon) s.icon.textContent = s.iconText = m.icon;
-    if (s.labelText !== m.label) s.label.textContent = s.labelText = m.label;
+    if (s.iconText !== m.icon) setText(s.icon, (s.iconText = m.icon));
+    if (s.labelText !== m.label) setText(s.label, (s.labelText = m.label));
   }
   for (const [id, s] of shown) {
     if (seen.has(id)) continue;

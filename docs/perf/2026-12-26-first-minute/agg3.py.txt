@@ -1,0 +1,28 @@
+import json,glob,collections,re
+from agg2 import cause
+def mx(l,rx): return max([m for n,m in l['tot'] if re.match(rx,n)] or [0])
+R=[]
+for f in sorted(glob.glob('*.json')):
+    if f.startswith(('trial','board')): continue
+    d=json.load(open(f))
+    for l in d['long']:
+        c,m=cause(l); bl=mx(l,r'^explosion view')+mx(l,r'^light weatherVisuals')
+        if c!='software queue' and c!='end of the warm-up' and bl>=0.35*l['ms'] : c,m='a blast (its mark, its light)',bl
+        if c.startswith('a mark') : c='a mark laid, no blast in it'
+        if c=='other': c='no single cause, High' if d['g']=='high' else 'no single cause, Low'
+        R.append((c,l['ms'],d['map'],d['g'],d['seed'],l['at'],round(m),l))
+T=collections.defaultdict(list)
+for r in R: T[r[0]].append(r)
+for c,v in sorted(T.items(),key=lambda x:(-len(set(a[2] for a in x[1])),-len(x[1]))):
+    ms=sorted(a[1] for a in v); sh=sorted(a[6] for a in v); print(f"{c:32} maps {len(set(a[2] for a in v))} {sorted(set(a[2][:6] for a in v))} runs L{len(set(a[2:5] for a in v if a[3]=='low'))} H{len(set(a[2:5] for a in v if a[3]=='high'))} frames {len(v)} (L{sum(a[3]=='low' for a in v)}) middle {ms[len(ms)//2]} longest {ms[-1]}; its own share middle {sh[len(sh)//2]} max {sh[-1]}")
+print(); 
+for c in ('your own body made','shader built in play','rubbish collected','a mark laid, no blast in it'):
+    print(c,[(a[2][:5],a[3][0],a[4],a[5],a[1],a[6]) for a in T[c]][:40])
+for a in T['your own body made'][:3]: print([p for p in a[7]['paths'][:3]])
+for a in T['shader built in play'][:8]: print(a[2],a[3],a[5],a[1],[ (p.split(' > ')[-9:],m) for p,m in a[7]['paths'] if 'createEffect' in p][:1])
+lo=[a for a in R if a[3]=='low']; print('low total',len(lo),'over 100',sum(a[1]>=100 for a in lo))
+u=collections.defaultdict(list)
+for f in glob.glob('*.json'):
+    if f.startswith(('trial','board')): continue
+    d=json.load(open(f)); u[d['map'],d['g']].append((d['usual'],d['over50']))
+print(sorted(u.items()))

@@ -14,7 +14,11 @@ import type { LastingPlace } from './lastingFx.ts';
  * still (no rippling) and dimmer.
  */
 export const FIRE_FX = {
-  ball: { level: 1, calmLevel: 0.7, range: 50 },
+  /**
+   * `falling`: fire from a burst high in the air, coming straight down (sim/match.ts fireFalls), is drawn so many times the size
+   * of a flare in flight: people under it see it coming from 14 m and more, against a bright sky too.
+   */
+  ball: { level: 1, calmLevel: 0.7, range: 50, falling: 1.8 },
   /**
    * The burning ring under a fire zone, kept low and faint (owner, 2026-12-10: "the pulsating and glowing mound under it
    * is moving really fast... if anything it should be really small/subtle low to the ground surface and have opacity so
@@ -32,11 +36,14 @@ export const FIRE_FX = {
  * tip at its foot and its flames rising: its up is turned against the way it flies). `moved`: how far it went since the
  * last sample (none yet: upright).
  */
-export function ballPlace(moved: Vec3, calm: boolean): LastingPlace {
+export function ballPlace(moved: Vec3, calm: boolean, falling = false): LastingPlace {
   const l = Math.hypot(moved.x, moved.y, moved.z);
   const up = l > 1e-4 ? { x: -moved.x / l, y: -moved.y / l, z: -moved.z / l } : undefined;
-  return { ...(up ? { up } : {}), level: calm ? FIRE_FX.ball.calmLevel : FIRE_FX.ball.level, range: FIRE_FX.ball.range, ...(calm ? { steady: true } : {}) };
+  return { ...(up ? { up } : {}), level: calm ? FIRE_FX.ball.calmLevel : FIRE_FX.ball.level, range: FIRE_FX.ball.range, ...(falling ? { size: FIRE_FX.ball.falling } : {}), ...(calm ? { steady: true } : {}) };
 }
+
+/** Did a round that went by `moved` go straight down, as fire falling does and nothing thrown or shot? */
+export const straightDown = (moved: Vec3): boolean => moved.y < 0 && Math.hypot(moved.x, moved.z) < -moved.y * 0.02;
 
 /** The pack's burning ring's one part (fire_area_03's grid, whose rings rise and fall along its Y). */
 const RING_NODES = ['WaveMesh'] as const;

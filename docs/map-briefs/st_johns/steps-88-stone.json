@@ -1,0 +1,11 @@
+{
+ "$comment": "St. Jasper's step 88 (SEED=246): the halls' and the chapel's stone in its own warm buff, and the dressed stone beside it a finish that lifts in shade as much (STJ-LOOKS, approved 27 December 2026, 02:15 UTC). The collegiate pack, the Collegiate facades and the campus's set pieces carry both by themselves (content/styles/collegiate.json, geometry.ts PACK_FACADES, content/setpieces/campus.json); these steps change what the map paints by hand.",
+ "steps": [
+  {"op": "note", "text": "The rubble without its cold grey: the two buildings of the map's own, the gym's painted front and the blocks"},
+  {"op": "paint", "what": "Collegiate Rubble #c8cad2, wherever the map shows it", "id": "block_051", "scope": "finish", "material": "core.pbr_collegiate_rubble", "tint": "#fffaed"},
+  {"op": "note", "text": "The dressed stone in the campus's own finish: a little lighter than the wall in the sun and in the shade"},
+  {"op": "paint", "what": "Dressed Stone #d8d3c6, wherever the map shows it", "id": "block_052", "scope": "finish", "material": "core.collegiate_trim", "tint": "#e0dbcc"},
+  {"op": "paint", "what": "Dressed Stone #b9b5aa (the chapel's gallery and stair), as much darker than the trim as before", "id": "block_ib5aow97be", "scope": "finish", "material": "core.collegiate_trim", "tint": "#c0bcaf"},
+  {"op": "paint", "what": "Dressed Stone as it comes (the fountain's rim, a gate's frame, three porches' first bays)", "id": "block_ic7nwp3yw9", "scope": "finish", "material": "core.collegiate_trim", "tint": null}
+ ]
+}

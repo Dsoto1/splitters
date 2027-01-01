@@ -1,0 +1,9 @@
+import json,sys,collections
+for f in sys.argv[1:]:
+    ev=json.load(open(f)); ev=ev['traceEvents'] if isinstance(ev,dict) else ev
+    X=[e for e in ev if e.get('ph')=='X' and e['name'] in('ThreadControllerImpl::RunTask','FunctionCall','v8.callFunction')]; a=min(e['ts'] for e in X); z=max(e['ts'] for e in X)
+    nm={(e['pid'],e['tid']):e['args'].get('name') for e in ev if e.get('name')=='thread_name'}; b=collections.Counter()
+    for e in X:
+        k=(e['pid'],e['tid'])
+        if e['name']=='ThreadControllerImpl::RunTask': b[k]+=e['dur'] if 'dur' in e else 0
+    print(f,'seconds',round((z-a)/1e6,1),[(nm.get(k),k[1],f'{100*v/(z-a):.0f} %') for k,v in b.most_common(7)])

@@ -8,10 +8,10 @@ import type { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import type { GripTune, ModelPoint, WeaponHold } from '@tiletrigger/shared';
+import type { GripTune, ModelPoint, Foregrip, WeaponHold } from '@tiletrigger/shared';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import { gripReport, handMarks, markAt, MARK, skinHandFrame, type PalmCues } from './handProbe.ts';
-import { meleeFist } from './meleeFist.ts';
+import { haftFist, meleeFist } from './meleeFist.ts';
 import { pairHold3p } from './pairView.ts';
 import { EVERY_FRAME, StepClock, blendAt, skinOnceOn, torsoMeasures, type AnimStep } from './animLod.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -20,7 +20,7 @@ import { palettePlausible, rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
 import { SHOT_KICK_3P, ShotKick, shotKickFor, type ShotKickSize } from './shotKick3p.ts';
-import { freshWorld, gripFitOn } from './freshWorld.ts';
+import { freshWorld, gripFitOn, settledUnder } from './freshWorld.ts';
 import { chainName, easeChains, handMesh, handSeams, skinPoints, skinReach, turnsOf } from './skinGuard.ts';
 import { GAIT, GAIT_CLIPS, clipCycleRate, clipGaitWeights, clipUpperWeights, gaitCycleRate, gaitWeights, matchClipPhase, matchPhase, strideWarp, type ClipLoop, type GaitClip } from './gait.ts';
 
@@ -61,6 +61,10 @@ export interface MotionState {
   /** A dodge-step (1) or combat roll (2) under way (shared sim/moves.ts DODGE, ROLL), and how far into it (0..1). */
   dodge?: 1 | 2;
   dodgePhase?: number;
+  /** On a ladder's rungs: that ladder (the clip set's ladder clips, the hands and feet on its rungs: ladderClips.ts). */
+  climb?: ClimbPlace;
+  /** The way the body faces in the world (rad; with `climb`, which turns it to the ladder). */
+  yaw?: number;
 }
 
 /** A full lean in steps (shared sim/moves.ts LEAN.steps). */
@@ -121,6 +125,8 @@ const RATIO_EPSILON = 0.004;
  */
 import { HIP_TURN_MAX } from './riderPlacement.ts';
 import type { Leg } from './standLegs.ts';
+import { CLIMB_CLIPS, CLIMB_IDLE, RUNG_OUT, climbReach, stepClimb, type ClimbClip, type ClimbPlace, type ClimbReach, type ClimbState } from './ladderClips.ts';
+import type { ClimbParts } from './ladderPose.ts';
 /**
  * The standing legs and the support wrist's twist (standLegs.ts), loaded after the first animator is built rather than
  * with the menu (the first visit's JS budget, docs/LOADING.md): until it is in, the clips' pose is drawn as it is.
@@ -179,6 +185,22 @@ const SIT_KNEE_MIN = 0.3;
 const SIT_KNEE_MAX = 1.5;
 const SIT_SHIN = 0.45;
 const FADE_PER_SEC = 8;
+/** On and off a ladder, and the gun from the hands to the back and up again: so much a second. */
+const CLIMB_FADE_PER_SEC = 9;
+/** On a ladder the hands stay on the gun so long (ms) after the last shot, reload or throw. */
+const CLIMB_GUN_MS = 900;
+/** A climb's clip hardly runs by itself: driveClimb puts it where the height has it (at none at all Babylon can't jump it). */
+const CLIMB_STILL = 1e-3;
+/** How far the back is straightened on a ladder (0: the clips' own). */
+const CLIMB_UPRIGHT = 0.75;
+/** On a ladder the drawn head's middle is this near (m) to the middle of the host's hit sphere for it, whatever the hands reach. */
+const CLIMB_HEAD = 0.12;
+/** ...the back tipping away at most this far for it (the sine), the whole body going the rest. */
+const CLIMB_HEAD_TIP = 0.3;
+/** The arms' joints, which go from the rungs to the gun and back. */
+const CLIMB_ARMS = ['r', 'l'].flatMap((s) => ['clavicle', 'upperarm', 'lowerarm', 'hand'].map((n) => `${n}_${s}`));
+/** On a ladder the neck goes back this far at most (rad) to keep the head where the body stands. */
+const CLIMB_NECK = 0.5;
 /**
  * A loop faded out of the blend stays started at weight 0 this long (ms) before it stops (docs/PERF_96.md, "Performance
  * round 4"): a strafing, backpedalling crowd crossfaded its walk, run and backward clips in and out every second or so,
@@ -186,6 +208,14 @@ const FADE_PER_SEC = 8;
  * starting and stopping clips. At weight 0 Babylon leaves a clip out of the blend; one taken back is put in step again.
  */
 const LOOP_LINGER_MS = 3000;
+/**
+ * And then it isn't thrown away: a body keeps the clips it used last whole, off the scene's list (`shelf`), and takes one
+ * back as if it had just been started. Starting one anew made two objects with some fifty fields and three lists for each
+ * of its 70 joints, long-lived enough to fill the memory's old part: a quarter of all that lasts in a Chaos fight of 64
+ * (docs/perf/2026-12-28-lasting-count, docs/perf/2026-12-29-clips-kept). This many a body: the aim pose, its upper body's
+ * copy, a clip set's walk and run with their upper bodies' copies, the walk back and one more.
+ */
+const CLIPS_KEPT = 8;
 /**
  * Rolling (a look with `locomotion: 'roll'`: no legs, a ball or a wheel under it). No walk cycle: the body glides,
  * tipped about its ground contact toward where it is going (ROLL_LEAN_SPEED radians per m/s) and into its turns and
@@ -318,10 +348,19 @@ const STOCK_SINK = 0.06;
  * (radians), and the share of the arm's full reach the hand is held at (a little bend left in the elbow).
  */
 const SUPPORT_SHOULDER_REACH = 0.1;
+/** ...and toward a front handle (WeaponHold.foregrip: the Swarm Launcher's stands nearly half a metre ahead of its grip). */
+const SUPPORT_HANDLE_REACH = 0.14;
 const SUPPORT_CLAVICLE_MAX = 0.6;
 const SUPPORT_BEND = 0.96;
 /** Third-person long gun: the furthest (model m) the stock comes back into the shoulder for a support hand still short of the handguard. */
 const STOCK_PULL_MOST = 0.08;
+/** ...and with a front handle to hold (WeaponHold.foregrip), which the hand can't slide back from. */
+const STOCK_PULL_HANDLE = 0.18;
+/** ...and the share of its bones' length that arm straightens to. */
+const HANDLE_STRAIGHT = 0.99;
+/** ...how much of that may go across the body to a handle beside it, and the furthest (model m) the stock comes in along the chest for the rest. */
+const HANDLE_BESIDE = 0.97;
+const STOCK_IN_HANDLE = 0.1;
 /**
  * First person: where each shoulder sits in the view's space (m: beside, below and a little behind the eye; x is
  * the right shoulder's, the left mirrors it), how far it may come forward toward a point on the gun the arm can't
@@ -333,7 +372,11 @@ const FP_SHOULDER_IDLE = -0.62;
 const FP_SHOULDER_REACH = 0.4;
 /** First person: how far (m) a shoulder comes forward before the support hand slides back along the handguard instead. */
 const FP_SHOULDER_EASY = 0.12;
+/** First person: how far (model m) that hand slides back on a gun with a magazine behind its handguard: seen from the eye, a hand close before the magazine looks to hold it. */
+const FP_SLIDE_MOST = 0.045;
 const FP_BEND = 0.9;
+/** ...and the share an arm may straighten to where the gun is still out of reach. */
+const FP_STRAIGHT = 0.96;
 /** Full-body first person: the share of the aim pitch the spine bends by (the rest is the view's own). */
 const FP_BODY_PITCH = 0.25;
 /** Full-body first person: furthest (radians) a collarbone rolls to bring its shoulder toward the gun. */
@@ -420,6 +463,8 @@ export interface Arm {
   thumbs: TransformNode[];
   /** The hand joint's rest rotation (as the body was built): its twist on the forearm is measured from it (shareTwist). */
   handRest?: Quaternion;
+  /** Its fist's turn on a front handle, kept from pose to pose (fistArm). */
+  fist?: FistHeld;
 }
 
 /** A character's animation gate: while `skip` is set its clips are not evaluated (see CharacterAnimator.stepAt). */
@@ -479,9 +524,74 @@ function putRot(joint: TransformNode, q: Quaternion): void {
   else joint.rotationQuaternion = q.clone();
 }
 
+/** CharacterAnimator.closeKept: a finger on its way. */
+const WAY_TURN = new Quaternion();
+/** Each hand's fingers on a two-handed handgun held fully, by the character's hand (its skin's geometry) and the gun's hold (heldFingers). */
+const HELD_FINGERS = { l: new WeakMap<object, WeakMap<WeaponHold, readonly Quaternion[]>>(), r: new WeakMap<object, WeakMap<WeaponHold, readonly Quaternion[]>>() };
+
 /** A rotation that is numbers throughout (absent counts as fine). */
 function finiteQuat(q: Quaternion | null | undefined): boolean {
   return !q || (Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w));
+}
+
+/** What patchAnimatables reads of Babylon's Animatable for a quiet jump. */
+interface Jumper {
+  goToFrame(frame: number, useWeight?: boolean): void;
+  quietJump?: boolean;
+  speedRatio: number;
+  _runtimeAnimations: { currentFrame: number; _currentFrame: number; animation: { framePerSecond: number; getKeys(): { frame: number }[] } }[];
+  _frameToSyncFromJump: number | null;
+  _manualJumpDelay: number | null;
+  _goToFrame: number | null;
+}
+
+/**
+ * A clip goes on from `frame` at its next step (`goToFrame`), its joints left alone until then. Babylon's jump works out
+ * and writes every joint's value at once, past the animation gate and the clip's weight and mask, and does it again at
+ * every change of speed until the clip's next step; the joints a mask keeps out of a clip (a walk's upper body while
+ * another clip holds it) never take that step, so theirs were worked out at each change of a runner's speed. In a
+ * Chaos fight of 64 that was half a millisecond of each picture (docs/perf/2026-12-28-clip-jumps).
+ */
+function jumpTo(g: AnimationGroup, frame: number): void {
+  for (const a of g.animatables as unknown as Jumper[]) a.quietJump = true;
+  g.goToFrame(frame);
+}
+
+/** What a clip taken off the shelf resets of a joint's playback (afresh): Babylon's own names. */
+interface Playback {
+  _localDelayOffset: number | null;
+  _pausedDelay: number | null;
+  _manualJumpDelay: number | null;
+  _frameToSyncFromJump: number | null;
+  _goToFrame: number | null;
+  _previousWeight: number;
+  animationStarted: boolean;
+  _runtimeAnimations: {
+    _currentFrame: number;
+    _previousElapsedTime: number;
+    _previousAbsoluteFrame: number;
+    _absoluteFrameOffset: number;
+    _blendingFactor: number;
+    _animationState: { key: number; repeatCount: number };
+    _directTarget: Record<string, unknown>;
+    _targetPath: string;
+    _originalValue: unknown[];
+  }[];
+}
+
+/** A joint's playback as Babylon makes one: at its start, what the joint holds now taken as what it is blended with. */
+function afresh(a: Playback): void {
+  a._localDelayOffset = a._pausedDelay = a._manualJumpDelay = a._frameToSyncFromJump = a._goToFrame = null;
+  a._previousWeight = -1;
+  a.animationStarted = false;
+  for (const r of a._runtimeAnimations) {
+    r._currentFrame = r._previousElapsedTime = r._previousAbsoluteFrame = r._absoluteFrameOffset = r._blendingFactor = 0;
+    r._animationState.key = r._animationState.repeatCount = 0;
+    const now = r._directTarget[r._targetPath];
+    const kept = r._originalValue[0] as { copyFrom?(v: unknown): void } | undefined;
+    if (now && kept?.copyFrom) kept.copyFrom(now);
+    else r._originalValue[0] = now;
+  }
 }
 
 export function patchAnimatables(): void {
@@ -492,6 +602,21 @@ export function patchAnimatables(): void {
   proto._animate = function (this: typeof proto, delay: number): boolean {
     if (this.target?._animGate?.skip) return true;
     return animate.call(this, delay);
+  };
+  // A quiet jump (jumpTo): Babylon's own keeps the books (where the clip goes on from at its next step) and then works
+  // out every joint's value at that frame and writes it, though the step that follows writes them all afresh.
+  const jumping = Animatable.prototype as unknown as Jumper;
+  const jump = jumping.goToFrame;
+  jumping.goToFrame = function (this: Jumper, frame: number, useWeight?: boolean): void {
+    const all = this._runtimeAnimations;
+    if (!this.quietJump || !all[0]) return jump.call(this, frame, useWeight);
+    this._frameToSyncFromJump ??= all[0].currentFrame;
+    this._manualJumpDelay = this.speedRatio === 0 ? 0 : -(((frame - this._frameToSyncFromJump) / all[0].animation.framePerSecond) * 1000) / this.speedRatio;
+    for (const r of all) {
+      const keys = r.animation.getKeys();
+      r._currentFrame = Math.max(keys[0]!.frame, Math.min(keys[keys.length - 1]!.frame, frame));
+    }
+    this._goToFrame = frame;
   };
   // Weighted clips on a joint are blended in the order they started, pairwise from the first two: its first step is a
   // slerp by w2 / (w1 + w2). Babylon leaves a clip at weight 0 out from its second frame at 0 ("actively paused"), but
@@ -575,6 +700,8 @@ export class CharacterAnimator {
   /** 1 while the hands are on the weapon, 0 while an action has them elsewhere (blended). */
   private ik = 1;
   private handsOff = false;
+  /** When a two-handed haft's swing began (ms; null: none): both hands stay on it, swung along haftSwing3p. */
+  private haftSwingAt: number | null = null;
   private blade = 0;
   /** The weapon relative to the right hand, from the last frame it was gripped. */
   private readonly inHand = { pos: Vector3.Zero(), rot: Quaternion.Identity(), valid: false };
@@ -627,6 +754,9 @@ export class CharacterAnimator {
     };
     const [ll, lr] = [leg('l'), leg('r')];
     this.standing = ll && lr ? { l: ll, r: lr } : null;
+    if (this.pelvis) this.hipsHome.copyFrom(this.pelvis.position);
+    this.backHome = [this.pelvis, ...this.spine, ch.joints.get('neck_01'), ch.joints.get('Head')].flatMap((j) => (j?.rotationQuaternion ? [[j, j.rotationQuaternion.clone()] as const] : []));
+    this.standAt = this.standing && this.arms ? { shoulder: this.overFeet(this.arms.r.upper), hip: this.overFeet(this.standing.r.thigh), ankle: this.overFeet(this.standing.r.foot) } : null;
     void loadLimbPass();
     for (const c of LOOPS) this.weights.set(c, 0);
     for (const c of ['walk', 'run', 'sprint', 'jump_air'] as const) {
@@ -635,6 +765,11 @@ export class CharacterAnimator {
     }
     const aim = ch.clips.get('aim_idle');
     this.aimUpper = aim ? aim.clone(`${aim.name}_upper`) : null;
+    this.aimHips = (aim?.targetedAnimations ?? []).flatMap((t) => {
+      const joint = t.target as TransformNode;
+      const turn = t.animation.targetProperty === 'rotationQuaternion' && (joint === this.pelvis || this.spine.includes(joint)) && this.legs.retainsTarget(joint.name) ? (t.animation.getKeys()[0]?.value as Quaternion) : null;
+      return turn ? [[joint, turn.clone()] as const] : [];
+    });
     if (this.aimUpper) {
       this.aimUpper.mask = this.mask;
       this.aimUpper.start(true);
@@ -721,7 +856,9 @@ export class CharacterAnimator {
     }
     // Fresh in a stepped band (come into view, or from near), it waits for its own frame of the band (a crowd coming
     // into view together is spread over frames); GameView keeps one never posed hidden until then (`posed`).
-    const run = this.clock.due(now, frame, step, phase, true);
+    // A gun new in the hands is hidden until they take it (hold): they do on the next frame, not at the band's next turn
+    // (4 to 12 frames for one of many in view: empty hands after every change of weapon).
+    const run = this.clock.due(now, frame, this.unplaced || this.unplaced2 ? EVERY_FRAME : step, phase, true);
     // (Posed, and an evaluation counted for the smoothing, only once the scene has played the clips: afterAnimations.)
     this.gate.skip = !run;
     b.on = step.smooth && !this.fp && !this.external;
@@ -870,6 +1007,27 @@ export class CharacterAnimator {
   }
 
   /**
+   * The same weapon from another file (the right model, in after its stand-in: ModelLibrary.whenRight), in place of
+   * `old` in whichever hand has it: put exactly where `old` is, shown or hidden as it is, the pose of the hands kept.
+   * False, and nothing done, when neither hand nor the shield arm has `old`.
+   */
+  swapHeld(old: TransformNode, copy: TransformNode): boolean {
+    const held = old === this.weapon, second = old === this.weapon2, worn = old === this.shield?.node;
+    if (!held && !second && !worn) return false;
+    copy.parent = old.parent;
+    copy.position.copyFrom(old.position);
+    copy.rotationQuaternion = (old.rotationQuaternion ?? Quaternion.Identity()).clone();
+    if (!worn) growHeld(copy, this.grip);
+    copy.setEnabled(old.isEnabled(false));
+    if (held) this.weapon = copy;
+    else if (second) this.weapon2 = copy;
+    else this.shield = { node: copy, hold: this.shield!.hold };
+    for (const g of [this.gunPose, this.gunPose2]) if (g.node === old) g.node = copy;
+    old.dispose();
+    return true;
+  }
+
+  /**
    * Dual wielding in third person (docs/GUNPLAY_SPEC.md, "Akimbo / Dual Wield", step 4): the second gun of a pair of
    * the weapon in hand (`hold`'s), in the left hand; null puts it away (both hands back on the one gun). Each gun is
    * then held in one hand, out in front at arm's length (pairView.ts pairHold3p); the animator owns the node.
@@ -956,6 +1114,16 @@ export class CharacterAnimator {
 
   private freeArmStowed = false;
 
+  /**
+   * The off hand away from its place on a gun placed elsewhere (a reload, reloadView.ts): `away` of the way to `hand`
+   * (right, up, ahead of the gun's grip, model m). Null: on the gun.
+   */
+  offHand(to: { away: number; hand: readonly [number, number, number] } | null): void {
+    this.offHandTo = to;
+  }
+
+  private offHandTo: { away: number; hand: readonly [number, number, number] } | null = null;
+
   private external: { node: TransformNode; grip: WeaponHold; from: WeaponHold; solo: boolean } | null = null;
   private fp: FirstPersonBody | null = null;
   /** Each hand's first-person scale (fpHandScale), measured the first time. */
@@ -1032,9 +1200,12 @@ export class CharacterAnimator {
     }
     if (this.dead) this.revive();
     this.maskLegs(this.armed);
-    this.pitch = this.armed ? s.pitch : 0;
+    // On a ladder: its clips and how far the hands are on the rungs; no aim while they are.
+    const climbing = this.driveClimb(dt, s);
+    const onRungs = this.climbHands();
+    this.pitch = this.armed ? s.pitch * (1 - onRungs) : 0;
     // Quick (it follows the crosshair), but not a jump when the crosshair crosses from a near wall to the far distance.
-    this.aimYaw += ((this.armed && !this.fp ? (s.aimYaw ?? 0) : 0) - this.aimYaw) * Math.min(1, dt * AIM_YAW_EASE);
+    this.aimYaw += ((this.armed && !this.fp ? (s.aimYaw ?? 0) * (1 - onRungs) : 0) - this.aimYaw) * Math.min(1, dt * AIM_YAW_EASE);
 
     // Backpedal by playing the gait in reverse; strafe by turning the hips (and so the legs) toward
     // the motion while the spine turns back, so the shoulders and the gun stay on the aim. Moving
@@ -1045,7 +1216,9 @@ export class CharacterAnimator {
     const legs = back ? s.moveAngle - Math.PI * Math.sign(s.moveAngle) : s.moveAngle;
     // Seated, the hips and legs stay toward the seat's facing as far as the waist turns; the shoulders follow the aim.
     const seatTurn = s.seated ? (s.seatFacing ?? 0) : null;
-    const side = seatTurn !== null ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, seatTurn)) : moving ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, legs)) : 0;
+    // (On a ladder with the gun up they stay toward the rungs the same way.)
+    const toward = seatTurn ?? (climbing ? this.climbAway : null);
+    const side = toward !== null ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, toward)) : moving ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, legs)) : 0;
     // Eased: bots dodging left and right while they shoot would otherwise swing their hips back and forth.
     this.twist += (side - this.twist) * Math.min(1, dt * 6);
 
@@ -1100,7 +1273,7 @@ export class CharacterAnimator {
       if (want !== 'run') this.play(want, this.weights.get(want) ?? 0);
     }
     for (const c of LOOPS) {
-      const target = c === this.current ? 1 : 0;
+      const target = c === this.current && !climbing ? 1 : 0;
       let w = this.weights.get(c)!;
       w += Math.sign(target - w) * Math.min(Math.abs(target - w), dt * FADE_PER_SEC);
       this.weights.set(c, w);
@@ -1120,10 +1293,7 @@ export class CharacterAnimator {
           // now, not played again on waking at the weight it was last given. A long step (an out-of-view avatar is
           // evaluated every 8th frame) takes a loop from 1 to 0 at once, so that was its full weight: a character that
           // stood up out of view woke crouched (Hyena Warrior, characters3).
-          g.weight = 0;
-          for (const a of g.animatables) this.parked.delete(a);
-          g.stop();
-          this.faded.delete(g);
+          this.putAway(g);
         }
         continue;
       }
@@ -1133,7 +1303,7 @@ export class CharacterAnimator {
     }
 
     // Walking with an authored clip set, its shooting clips hold the upper body instead.
-    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper);
+    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper - (climbing && !this.climbUp ? this.climbHold : 0));
 
     if (this.overlay && performance.now() > this.overlay.until) {
       this.endOverlay();
@@ -1142,7 +1312,7 @@ export class CharacterAnimator {
     // Hands on the weapon unless an action needs them; long guns turn the shoulders into the stock.
     // (A melee weapon is held in its guard by the hand once the melee holds are loaded (shieldArm3p: a match, and
     // Character Select with a melee hero). A swing lets it go.)
-    const ikTarget = this.handsOff || (this.grip?.style === 'melee' && !this.external && !shieldArm3p) ? 0 : 1;
+    const ikTarget = this.handsOff || (climbing && this.climbGun < 1) || (this.grip?.style === 'melee' && !this.external && !shieldArm3p) ? 0 : 1;
     this.ik += Math.sign(ikTarget - this.ik) * Math.min(Math.abs(ikTarget - this.ik), dt * 6);
     // (A pair, a gun in each hand, is held square to the aim: no stock to turn into.)
     const bladeTarget = this.grip?.style === 'long' && !this.weapon2 && !s.celebrate ? longGunBlade(this.grip) * this.ik : 0;
@@ -1152,6 +1322,255 @@ export class CharacterAnimator {
       for (const g of this.groups()) this.sleep(g);
       this.park();
     }
+  }
+
+  /** The climb this body is in (ladderClips.ts), and the ladder it is on (the last one it was, stepping off). */
+  private climbState: ClimbState = { ...CLIMB_IDLE };
+  private climbPlace: ClimbPlace | null = null;
+  /** The ladder clips' share of the body, each one's share of that, and how far the hands and feet hold the rungs (all eased). */
+  private climbW = 0;
+  private readonly climbMix = new Map<ClimbClip, number>();
+  private climbHold = 0;
+  /** How far the gun is up in the hands on a ladder (0: on the back, both hands on the rungs), and when it was last used (ms). */
+  private climbGun = 0;
+  private gunAt = -1e9;
+  private fired = false;
+  /**
+   * Whether the gun is on its way up (the arms are the aim's then, the ladder clip has the rest), and the arms as they were drawn when that
+   * changed: they go over from there (climbUpright). Both clips on the arms at once, half and half, threw a hand behind the back.
+   */
+  private climbUp = false;
+  private climbArmsWere: (readonly [TransformNode, Quaternion])[] = [];
+  /** The body's turn from its aim to the ladder now (rad), and what is left of it for the hips. */
+  private climbTurn = 0;
+  private climbAway = 0;
+  /** The hips' own place in the skeleton (the bind pose). */
+  private readonly hipsHome = new Vector3();
+
+  /** The shoulders', hips' and ankles' heights over the feet in the bind pose (of the root's own size), and what the body reaches from them. */
+  private readonly standAt: { shoulder: number; hip: number; ankle: number } | null;
+  private reach: { scale: number; out: number; of: ClimbReach } | null = null;
+
+  private overFeet(n: TransformNode): number {
+    freshWorld(this.ch.root);
+    freshWorld(n);
+    return Vector3.TransformCoordinates(n.getAbsolutePosition(), Matrix.Invert(this.ch.root.getWorldMatrix())).y;
+  }
+
+  /** What this body reaches on the ladder it is on, from where it hangs there (kept while it stays as far out: a new reach is other rungs). */
+  get climbReach(): ClimbReach {
+    const k = this.ch.root.absoluteScaling.y || 1;
+    const l = this.climbPlace;
+    const out = l ? (l.feet.x - l.pos.x) * Math.sin(l.yaw) + (l.feet.z - l.pos.z) * Math.cos(l.yaw) - RUNG_OUT : 0.3;
+    if (this.reach?.scale !== k || Math.abs(this.reach.out - out) > 0.08) {
+      const [a, l, at] = [this.arms?.r, this.standing?.r, this.standAt];
+      // (The bones' lengths in the root's size: joints may sit under a scaled holder.)
+      const long = (...chain: TransformNode[]) => {
+        let sum = 0;
+        for (let i = 1; i < chain.length; i++) {
+          freshWorld(chain[i - 1]!);
+          freshWorld(chain[i]!);
+          sum += Vector3.Distance(chain[i - 1]!.getAbsolutePosition(), chain[i]!.getAbsolutePosition());
+        }
+        return sum;
+      };
+      const of = a && l && at ? climbReach({ shoulder: at.shoulder * k, hip: at.hip * k, ankle: at.ankle * k, arm: long(a.upper, a.lower, a.hand) + Vector3.Distance(palmWorld(a), a.hand.getAbsolutePosition()), leg: long(l.thigh, l.calf, l.foot) }, out, k) : climbReach({ shoulder: 1.42 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k }, out, k);
+      this.reach = { scale: k, out, of };
+    }
+    return this.reach!.of;
+  }
+
+  /** How far the hands are on a ladder's rungs (0..1). */
+  private climbHands(): number {
+    return this.climbHold * (1 - this.climbGun);
+  }
+
+  /** The climb this body is in (tests, the pictures). */
+  get climb(): Readonly<ClimbState> & { hands: number; gun: number } {
+    return { ...this.climbState, hands: this.climbHands(), gun: this.climbGun };
+  }
+
+  /**
+   * On a ladder (or stepping off one at its top): the ladder clip where the height climbed has it, crossfaded into the next; true while
+   * it holds the body. Everything else a body does goes before it, and one that floats or rolls has none.
+   */
+  private driveClimb(dt: number, s: MotionState): boolean {
+    const l = s.climb && !this.ch.locomotion && !this.fp && !this.external && !s.seated && !s.celebrate && !s.sliding && !s.dodge && !s.stance ? s.climb : null;
+    const fired = this.fired;
+    this.fired = false;
+    if (!l && !this.climbState.clip && this.climbW <= 0) return false;
+    if (l) {
+      if (this.ch.climbClips && !this.ch.clips.has('clip_climb_loop')) this.ch.climbClips();
+      this.climbPlace = l;
+    }
+    const at = this.climbPlace!;
+    const scale = this.ch.root.absoluteScaling.y || 1;
+    const next = stepClimb(this.climbState, l ? { height: l.feet.y - l.pos.y, tall: l.height, vy: l.vy, sprinting: !!s.sprinting } : null, dt, (c) => this.ch.clips.has(c), this.climbReach, scale);
+    this.climbState = next;
+    const toward = (v: number, to: number, rate = CLIMB_FADE_PER_SEC) => v + Math.sign(to - v) * Math.min(Math.abs(to - v), dt * rate);
+    // (Off the ladder it comes up as well, while the legs step onto the floor.)
+    const gun = this.armed && (!l || !!l.aiming || performance.now() - this.gunAt < CLIMB_GUN_MS || this.handsOff);
+    if (gun !== this.climbUp) {
+      this.climbUp = gun;
+      this.climbArmsWere = CLIMB_ARMS.flatMap((n) => {
+        const joint = this.ch.joints.get(n);
+        return joint?.rotationQuaternion ? [[joint, joint.rotationQuaternion.clone()] as const] : [];
+      });
+    }
+    // (Come onto the ladder with it in use, or fired on it, the gun is up at once: the flash and the round leave it where it is drawn.)
+    this.climbGun = gun && (this.climbW <= 0 || fired) ? 1 : toward(this.climbGun, gun ? 1 : 0);
+    this.climbHold = toward(this.climbHold, l ? 1 : 0);
+    this.climbW = toward(this.climbW, next.clip ? 1 : 0);
+    // The body to the ladder while the hands are on it; to its aim with the gun up, the hips to the ladder as far as they turn.
+    const facing = s.yaw ?? at.yaw + Math.PI;
+    const away = Math.atan2(Math.sin(at.yaw + Math.PI - facing), Math.cos(at.yaw + Math.PI - facing));
+    this.climbTurn = away * this.climbHands();
+    this.climbAway = (away - this.climbTurn) * this.climbHold;
+    this.ch.root.rotation.y = this.climbTurn;
+    this.climbDraw(at, facing, this.climbReach.nearer * this.climbHold);
+    const mask = this.climbUp ? this.legs : null;
+    for (const c of CLIMB_CLIPS) {
+      const g = this.ch.clips.get(c);
+      if (!g) continue;
+      const mix = toward(this.climbMix.get(c) ?? 0, c === next.clip ? 1 : 0);
+      this.climbMix.set(c, mix);
+      const w = this.climbW * mix;
+      if (w <= 0.001 && c !== next.clip) {
+        this.fadeOut(g);
+        continue;
+      }
+      if (!this.live(g) && !this.unfade(g)) this.begin(g, CLIMB_STILL);
+      if (g.mask !== mask) g.mask = mask;
+      g.weight = w;
+      // (Where the height has it, not where time would: held still between.)
+      if (c === next.clip) jumpTo(g, g.from + next.at * (g.to - g.from));
+    }
+    if (!next.clip && this.climbW <= 0) this.endClimb();
+    return !!next.clip;
+  }
+
+  /** The body drawn `by` metres nearer to the ladder than it is (climbReach), in the frame of what holds it, which faces `facing`. */
+  private climbDraw(l: ClimbPlace, facing: number, by: number): void {
+    const k = (this.ch.root.parent as TransformNode | null)?.absoluteScaling.x || 1;
+    const turn = l.yaw + Math.PI - facing;
+    this.climbX = (Math.sin(turn) * by) / k;
+    this.climbZ = (Math.cos(turn) * by) / k;
+  }
+  /** That way, which applyProne puts on the root with everything else that moves it. */
+  private climbX = 0;
+  private climbZ = 0;
+
+  /** Off the ladder for good, or down: nothing of the climb left. */
+  private endClimb(): void {
+    if (!this.climbPlace) return;
+    this.climbPlace = null;
+    this.climbState = { ...CLIMB_IDLE };
+    this.climbMix.clear();
+    this.climbW = this.climbHold = this.climbGun = 0;
+    this.climbUp = false;
+    this.ch.root.rotation.y = this.climbTurn = this.climbAway = 0;
+    this.climbX = this.climbZ = 0;
+  }
+
+  /**
+   * The hips at the height they stand at and the back all but upright: the ladder clips crouch, bob by up to 40 cm and put the head a hand
+   * and a half ahead, and a shot is tested where the host has a body standing.
+   */
+  private climbUpright(): void {
+    if (this.climbW <= 0) return;
+    const [pelvis, l] = [this.pelvis, this.climbPlace];
+    if (pelvis) {
+      Vector3.LerpToRef(pelvis.position, this.hipsHome, this.climbW * 0.9, pelvis.position);
+      const by = this.climbReach.hips * this.climbHold * this.climbW;
+      const parent = pelvis.parent as TransformNode | null;
+      if (l && parent && by > 0) {
+        freshWorld(parent);
+        pelvis.position.addInPlace(Vector3.TransformNormal(new Vector3(-Math.sin(l.yaw) * by, 0, -Math.cos(l.yaw) * by), Matrix.Invert(parent.getWorldMatrix())));
+      }
+    }
+    const hands = this.climbHands();
+    const over = this.climbUp ? this.climbGun : 1 - this.climbGun;
+    if (over < 1) for (const [joint, was] of this.climbArmsWere) if (joint.rotationQuaternion) Quaternion.SlerpToRef(was, joint.rotationQuaternion, over, joint.rotationQuaternion);
+    for (const [joint, rest] of this.backHome) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, rest, this.climbW * CLIMB_UPRIGHT * hands, joint.rotationQuaternion);
+    // With the gun up the back is the aim's, and so is what is under it, which the clip has: on the clip's the aim bowed to the floor.
+    if (hands < 1) for (const [joint, turn] of this.aimHips) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, turn, this.climbW * (1 - hands), joint.rotationQuaternion);
+  }
+  /** How far the back tips to the rungs now (rad): back over the hips as long as they are in, forward only while the hands reach. */
+  private climbTip(): number {
+    const { tip } = this.climbReach;
+    return tip < 0 ? tip * this.climbHold * this.climbW : tip * this.climbHands();
+  }
+
+  /** The neck back by what the spine tips forward and by CLIMB_NECK of how much nearer the body is drawn, the head level again but for a look up. */
+  private climbNeck(right: Vector3, tip: number): void {
+    const by = Math.min(CLIMB_NECK, (this.climbReach.nearer + Math.max(0, tip) * 0.3) * 4) * this.climbW * this.climbHands();
+    for (const [name, turn] of [['neck_01', -(tip + by)], ['Head', by * 0.6]] as const) {
+      const joint = this.ch.joints.get(name);
+      const parent = joint?.parent as TransformNode | null | undefined;
+      if (!joint?.rotationQuaternion || !parent) continue;
+      freshWorld(parent);
+      worldTurn(parent, right, turn).multiplyToRef(joint.rotationQuaternion, joint.rotationQuaternion);
+    }
+  }
+  /**
+   * Hits come before hands: however short the arms, the drawn head stays within CLIMB_HEAD of where the host tests a shot at it (its hit
+   * sphere, which stands with the body and turns with the aim). What is over that the back takes, tipping away, and the body
+   * going back; the hands fall short then.
+   */
+  private climbHeadIn(up: Vector3): void {
+    const head = this.ch.joints.get('Head');
+    const neck = this.ch.joints.get('neck_01');
+    const low = this.spine[0];
+    const holder = this.ch.root.parent as TransformNode | null;
+    const shape = climbParts?.head(this.ch, this.ch.clips.get('aim_idle'), this.rootBase ?? this.ch.root.position);
+    if (!shape || !head || !neck?.rotationQuaternion || !low?.rotationQuaternion || !holder) return;
+    freshWorld(holder);
+    const place = Vector3.TransformCoordinates(shape.place, holder.getWorldMatrix());
+    const off = () => {
+      freshWorld(head);
+      return Vector3.TransformCoordinates(shape.inJoint, head.getWorldMatrix()).subtractInPlace(place);
+    };
+    const first = off();
+    const far = Math.hypot(first.x, first.z);
+    if (first.length() <= CLIMB_HEAD || far < 1e-3) return;
+    const level = Math.sqrt(Math.max(0, CLIMB_HEAD * CLIMB_HEAD - first.y * first.y));
+    const tall = neck.getAbsolutePosition().y - low.getAbsolutePosition().y;
+    const by = Math.asin(Math.min(CLIMB_HEAD_TIP, Math.max(0, far - level) / Math.max(0.1, tall)));
+    const axis = Vector3.Cross(up, new Vector3(-first.x / far, 0, -first.z / far));
+    // The face stays as it was.
+    for (const [joint, turn] of [[low, by], [neck, -by]] as const) worldTurn(joint.parent as TransformNode, axis, turn).multiplyToRef(joint.rotationQuaternion!, joint.rotationQuaternion!);
+    // What is left (a hunched body's head goes down as its back tips) the whole body goes.
+    const left = off();
+    const over = 1 - CLIMB_HEAD / Math.max(1e-6, left.length());
+    const parent = this.pelvis?.parent as TransformNode | null | undefined;
+    if (over <= 0 || !this.pelvis || !parent) return;
+    freshWorld(parent);
+    this.pelvis.position.subtractInPlace(Vector3.TransformNormal(left.scaleInPlace(over), Matrix.Invert(parent.getWorldMatrix())));
+  }
+
+  /** The turns of the hips and of what of the back goes with the legs (the legs' mask), standing with a gun up (the aim clip's). */
+  private readonly aimHips: (readonly [TransformNode, Quaternion])[];
+  /** The back's joints as they are in the bind pose, from the hips to the head. */
+  private readonly backHome: (readonly [TransformNode, Quaternion])[];
+
+  /** The hands and feet on the rungs, the gun on the back (after the clips and the aim). */
+  private climbLimbs(root: TransformNode): void {
+    const l = this.climbPlace;
+    if (!l || !climbParts || this.climbHold <= 0.001 || !this.skelRoot || this.detail === 'coarse') return;
+    const space = new SkeletonSpace(this.skelRoot);
+    const hands = this.climbHands() * this.climbW;
+    climbParts.pose({ space, ladder: l, arms: this.arms, legs: this.standing, scale: root.absoluteScaling.y, reach: this.climbReach, hands, steps: this.climbHold * this.climbW, ankle: this.standAt?.ankle ?? 0.09 });
+    if (this.arms && hands > 0.5) for (const arm of [this.arms.r, this.arms.l]) this.curl(space, arm, 1);
+  }
+
+  /** The gun on the back, `share` of the way there from where the hands have it. */
+  private climbSling(root: TransformNode, rootRot: Quaternion, weapon: TransformNode | null, share: number, side: 1 | -1): void {
+    if (!weapon || !climbParts || share <= 0 || !this.ch.joints.has('spine_03')) return;
+    const k = root.absoluteScaling.x;
+    const to = climbParts.sling(this.ch, this.grip?.grip ?? [0, 0, 0], k * heldScaleOf(weapon), k, side);
+    const t = share * share * (3 - 2 * share);
+    Vector3.LerpToRef(weapon.position, Vector3.TransformCoordinates(to.pos, Matrix.Invert(root.getWorldMatrix())), t, weapon.position);
+    putRot(weapon, Quaternion.Slerp(weapon.rotationQuaternion ?? Quaternion.Identity(), Quaternion.Inverse(rootRot).multiply(to.rot), t));
   }
 
   /** 0..1: how far the gait has faded from the run into the sprint. */
@@ -1208,10 +1627,10 @@ export class CharacterAnimator {
       }
       if (!this.live(g)) {
         joined = true;
-        if (!this.unfade(g)) g.start(true);
+        if (!this.unfade(g)) this.begin(g);
         // In step with the loop already playing, or from a left footfall.
         const phase = lead ? matchPhase(lead.clip, lead.phase, c) : GAIT[c].footDown;
-        g.goToFrame(g.from + phase * (g.to - g.from));
+        jumpTo(g, g.from + phase * (g.to - g.from));
       }
       g.weight = w;
     }
@@ -1334,9 +1753,9 @@ export class CharacterAnimator {
         continue;
       }
       if (!this.live(l.g)) {
-        if (!this.unfade(l.g)) l.g.start(true);
+        if (!this.unfade(l.g)) this.begin(l.g);
         const phase = lead ? matchClipPhase(lead.loop, lead.phase, l.loop) : l.loop.footDown;
-        l.g.goToFrame(l.g.from + phase * (l.g.to - l.g.from));
+        jumpTo(l.g, l.g.from + phase * (l.g.to - l.g.from));
       }
       l.g.weight = l.w;
       const ratio = Math.max(0.05, rate * l.loop.seconds);
@@ -1352,8 +1771,8 @@ export class CharacterAnimator {
       } else {
         if (!this.live(g)) {
           g.mask = null;
-          if (!this.unfade(g)) g.start(true);
-          g.goToFrame(g.from + cs.back.loop.footDown * (g.to - g.from));
+          if (!this.unfade(g)) this.begin(g);
+          jumpTo(g, g.from + cs.back.loop.footDown * (g.to - g.from));
         }
         g.weight = w;
         const warp = strideWarp(speed, cs.back.loop.speed, scale);
@@ -1365,10 +1784,16 @@ export class CharacterAnimator {
     this.clipUpper = weight * Math.min(1, (cs.fwd ? mix.fwd : 0) + (cs.runShoot ? mix.shootRun : 0) + (cs.back ? mix.back : 0));
   }
 
+  /** Down (death, ragdoll): what plays is over. */
+  private stopLoops(): void {
+    for (const g of this.ch.clips.values()) if (g.isPlaying) this.putAway(g);
+    if (this.aimUpper) this.putAway(this.aimUpper);
+  }
+
   /** Down (death, ragdoll): the clip set's loops stop and its blend starts afresh. */
   private stopClipGait(): void {
-    this.clipGait?.fwdUpper?.stop();
-    this.clipGait?.runUpper?.stop();
+    if (this.clipGait?.fwdUpper) this.putAway(this.clipGait.fwdUpper);
+    if (this.clipGait?.runUpper) this.putAway(this.clipGait.runUpper);
     Object.assign(this.clipMix, { walk: 0, run: 0, fwd: 0, shootRun: 0, back: 0 });
     this.clipUpper = 0;
     this.strideGain = 1;
@@ -1415,7 +1840,7 @@ export class CharacterAnimator {
     const cs = this.clipGait;
     if (!cs || this.strideGain <= 1.001) return;
     for (const [joint, mid] of cs.neutral) {
-      if (joint.rotationQuaternion) joint.rotationQuaternion = scaleTurn(mid, joint.rotationQuaternion, this.strideGain);
+      if (joint.rotationQuaternion) giveTurn(joint, scaleTurn(mid, joint.rotationQuaternion, this.strideGain));
     }
   }
 
@@ -1468,7 +1893,7 @@ export class CharacterAnimator {
   /**
    * The sleeping clips' animations, taken off the scene's list of running ones until it wakes. Paused, they do
    * nothing there, but the list is walked by every clip that starts or stops and for every animated node disposed:
-   * a 100-player match's hidden characters (out of view, spare bodies) kept some 30,000 on it (St. John's, 2026-11-10).
+   * a 100-player match's hidden characters (out of view, spare bodies) kept some 30,000 on it (St. Jasper's, 2026-11-10).
    */
   private readonly parked = new Set<Animatable>();
 
@@ -1682,6 +2107,8 @@ export class CharacterAnimator {
 
   /** Play an upper-body action once, over whatever the legs are doing. */
   trigger(action: OneShot): void {
+    if (action !== 'hit' && action !== 'hit_head') this.gunAt = performance.now();
+    if (action === 'shoot') this.fired = true;
     if (this.dead || this.dormant) return;
     if (action === 'kick') {
       // A procedural kick on the legs (no clip); the hands come off the gun for it.
@@ -1712,40 +2139,23 @@ export class CharacterAnimator {
     // From your own eyes a hit keeps your hands on the gun (the view's gun doesn't flinch with your body: taken off
     // for the hit clip, the hands hung 20-50 cm off it for half a second each time you were shot).
     this.handsOff = HANDS_OFF.has(action) && !(this.fp && (action === 'hit' || action === 'hit_head'));
+    // (An axe is swung in both hands: the clip turns the body, the haft goes its own way with the fists on it.)
+    if (action === 'melee' && this.grip?.haft && !this.shield && !this.external && shieldArm3p) {
+      this.haftSwingAt = performance.now();
+      this.handsOff = false;
+    }
   }
 
   /**
-   * A kept overlay back to its first frame (`goToFrame`). Babylon's jump writes every joint's value at once, past the
-   * animation gate: between evaluations (animation LOD) a far bot's shot left its arms in the shot clip's own first
-   * frame (no aim, arm IK or grip), and whatever read the bones before its next evaluation read that: its skin taken
-   * from them as it came into view or back into a smoothed band (blendSkin), the hands drawn 15-35 cm off the gun for
-   * the frames to its next evaluation (characters3's far bots, docs/FLAKES.md). The joints get their values back
-   * whatever the gate is now: a shot comes between frames, and whether the next frame evaluates isn't known yet (one
-   * after an evaluated frame, the gate still open, was the next one skipped). The clip starts from its first frame all
-   * the same at the next evaluation, which writes every joint it drives (the overlay's weight over 1: no original
-   * value comes into the blend).
+   * A kept overlay back to its first frame, its joints left as they are until the next evaluation (jumpTo): Babylon's own
+   * jump left a far bot's arms in the shot clip's first frame (no aim, arm IK or grip) between evaluations (animation
+   * LOD), and whatever read the bones before the next one read that: its skin taken from them as it came into view or
+   * back into a smoothed band (blendSkin), the hands drawn 15-35 cm off the gun for the frames to its next evaluation
+   * (characters3's far bots, docs/FLAKES.md).
    */
   private restartKept(g: AnimationGroup): void {
-    const held = this.heldAtJump;
-    const ts = g.targetedAnimations;
-    for (let i = 0; i < ts.length; i++) {
-      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
-      const h = held[i];
-      if (v instanceof Quaternion) held[i] = (h instanceof Quaternion ? h : new Quaternion()).copyFrom(v);
-      else if (v instanceof Vector3) held[i] = (h instanceof Vector3 ? h : new Vector3()).copyFrom(v);
-      else held[i] = null;
-    }
-    g.goToFrame(g.from);
-    for (let i = 0; i < ts.length; i++) {
-      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
-      const was = held[i];
-      if (was instanceof Quaternion && v instanceof Quaternion) v.copyFrom(was);
-      else if (was instanceof Vector3 && v instanceof Vector3) v.copyFrom(was);
-    }
+    jumpTo(g, g.from);
   }
-
-  /** The joints' values kept across restartKept's jump (one per targeted animation, reused). */
-  private readonly heldAtJump: (Quaternion | Vector3 | null)[] = [];
 
   /** The overlay is done: a kept clip pauses at weight 0 (ready for the next shot), others stop. */
   private endOverlay(): void {
@@ -1763,7 +2173,7 @@ export class CharacterAnimator {
     if (!g) return;
     g.weight = weight;
     if (this.unfade(g)) return;
-    if (!g.isPlaying) g.start(true);
+    if (!g.isPlaying) this.begin(g);
   }
 
   /** Loops faded out of the blend, kept started at weight 0 (LOOP_LINGER_MS), and since when (ms). */
@@ -1771,7 +2181,7 @@ export class CharacterAnimator {
 
   /** A loop out of the blend: kept started at weight 0 a while (it may well come back), then stopped. */
   private fadeOut(g: AnimationGroup): void {
-    if (!g.isStarted) {
+    if (!g.isStarted || this.shelf.has(g)) {
       this.faded.delete(g);
       return;
     }
@@ -1785,14 +2195,66 @@ export class CharacterAnimator {
       g.weight = 0;
       this.faded.set(g, now);
     } else if (now - since > LOOP_LINGER_MS) {
-      this.faded.delete(g);
-      g.stop();
+      this.putAway(g);
     }
+  }
+
+  /** The clips this body used last, whole: started, paused at weight 0, off the scene's list (CLIPS_KEPT); the oldest first. */
+  private readonly shelf = new Set<AnimationGroup>();
+
+  /** A loop done with for now: kept on the shelf (`clipshelf`), or stopped. */
+  private putAway(g: AnimationGroup): void {
+    this.faded.delete(g);
+    this.slept.delete(g);
+    if (!g.isStarted || this.shelf.has(g)) return;
+    g.weight = 0;
+    // (A shot's or a hit's clip is kept by its own rule: endOverlay.)
+    if (!perfOn('clipshelf') || !g.loopAnimation || this.overlay?.clip === g) {
+      this.halt(g);
+      return;
+    }
+    if (!g.isPlaying) for (const a of g.animatables) this.parked.delete(a);
+    g.pause();
+    const its = new Set<Animatable>(g.animatables);
+    const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
+    let kept = 0;
+    for (const a of running) if (!its.has(a)) running[kept++] = a;
+    running.length = kept;
+    this.shelf.add(g);
+    if (this.shelf.size > CLIPS_KEPT) for (const old of this.shelf) return this.halt(old);
+  }
+
+  /**
+   * A loop stopped for good. Babylon frees only what is on the scene's list: a clip stopped while it was off it (asleep,
+   * or on the shelf) kept its 70 joints' playbacks, was given 70 more at its next start, and the clip's own file held on
+   * to them, and by them to the body, after the body was gone.
+   */
+  private halt(g: AnimationGroup): void {
+    const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
+    const shelved = this.shelf.delete(g);
+    for (const a of g.animatables) if (this.parked.delete(a) || shelved) running.push(a);
+    g.stop();
+  }
+
+  /** A loop into the blend from its start: from the shelf if it is there. */
+  private begin(g: AnimationGroup, speed = 1): void {
+    if (!this.shelf.delete(g)) {
+      g.start(true, speed);
+      return;
+    }
+    // (Last on the list, as one just started: clips blend in that order.)
+    const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
+    for (const a of g.animatables) {
+      afresh(a as unknown as Playback);
+      running.push(a);
+    }
+    g.speedRatio = speed;
+    g.restart();
   }
 
   /** Whether a loop is in the blend: started and not faded out. */
   private live(g: AnimationGroup): boolean {
-    return g.isStarted && !this.faded.has(g);
+    return g.isStarted && !this.faded.has(g) && !this.shelf.has(g);
   }
 
   /** A faded loop taken back into the blend (true; the caller sets its weight and phase), or false if it isn't one. */
@@ -1818,8 +2280,7 @@ export class CharacterAnimator {
     this.endSmoothing();
     // Physics poses the bones from now on: they must be drawn every frame.
     this.gate.skip = false;
-    for (const g of this.ch.clips.values()) if (g.isPlaying) g.stop();
-    this.aimUpper?.stop();
+    this.stopLoops();
     this.stopClipGait();
     this.overlay = null;
     this.handsOff = false;
@@ -1843,8 +2304,7 @@ export class CharacterAnimator {
     this.sit = 0;
     this.hoverY = this.hoverBase = 0;
     this.applyProne();
-    for (const g of this.ch.clips.values()) if (g.isPlaying) g.stop();
-    this.aimUpper?.stop();
+    this.stopLoops();
     this.stopClipGait();
     this.overlay = null;
     this.handsOff = false;
@@ -2107,15 +2567,19 @@ export class CharacterAnimator {
   /** Where the body sits before any prone offset (first-person arms are placed under the camera). */
   private rootBase: Vector3 | null = null;
   private applied = 0;
+  private appliedClimbX = 0;
+  private appliedClimbZ = 0;
 
   private applyProne(): void {
-    if (this.prone === this.applied && this.sit === this.appliedSit && this.slideTip === this.appliedSlide && this.tumble === this.appliedTumble && this.stepTip === this.appliedStep && this.hoverY === this.appliedHover) return;
+    if (this.prone === this.applied && this.sit === this.appliedSit && this.slideTip === this.appliedSlide && this.tumble === this.appliedTumble && this.stepTip === this.appliedStep && this.hoverY === this.appliedHover && this.climbX === this.appliedClimbX && this.climbZ === this.appliedClimbZ) return;
     this.applied = this.prone;
     this.appliedHover = this.hoverY;
     this.appliedSit = this.sit;
     this.appliedSlide = this.slideTip;
     this.appliedTumble = this.tumble;
     this.appliedStep = this.stepTip;
+    this.appliedClimbX = this.climbX;
+    this.appliedClimbZ = this.climbZ;
     const root = this.ch.root;
     this.rootBase ??= root.position.clone();
     root.rotation.x = this.prone + this.slideTip;
@@ -2125,7 +2589,7 @@ export class CharacterAnimator {
     const drop = ((this.hipHeight ?? HIP_HEIGHT) - SIT_CLEAR) * this.sit;
     // Sliding, the hips drop toward the ground as the body tips back over the feet.
     const slid = this.slideTip / SLIDE_TIP;
-    root.position.set(this.rootBase.x, this.rootBase.y + 0.12 * (this.prone / PRONE_TILT) - drop - 0.12 * slid + this.hoverY, this.rootBase.z - HIP_HEIGHT * Math.sin(this.prone + this.slideTip));
+    root.position.set(this.rootBase.x + this.climbX, this.rootBase.y + 0.12 * (this.prone / PRONE_TILT) - drop - 0.12 * slid + this.hoverY, this.rootBase.z + this.climbZ - HIP_HEIGHT * Math.sin(this.prone + this.slideTip));
     // A roll turns the body about its middle toward the way it goes (a step leans it into the step and lifts it a
     // little); the axis lies across that way: rolling ahead (+Z) turns about +X, which tips the top forward.
     const turn = this.tumble + this.stepTip * STEP_LEAN;
@@ -2192,9 +2656,9 @@ export class CharacterAnimator {
     // The ragdoll takes over from wherever the body is (a hovering one drops to the ground).
     this.prone = 0;
     this.hoverY = this.hoverBase = 0;
+    this.endClimb();
     this.applyProne();
-    for (const g of this.ch.clips.values()) if (g.isPlaying) g.stop();
-    this.aimUpper?.stop();
+    this.stopLoops();
     this.stopClipGait();
     this.overlay = null;
     this.handsOff = false;
@@ -2223,7 +2687,7 @@ export class CharacterAnimator {
     this.current = 'aim_idle';
     this.weights.set('aim_idle', 1);
     this.play('aim_idle', 1);
-    this.aimUpper?.start(true);
+    if (this.aimUpper) this.begin(this.aimUpper);
     this.weapon?.setEnabled(!this.unplaced);
     this.weapon2?.setEnabled(!this.unplaced2);
   }
@@ -2423,6 +2887,7 @@ export class CharacterAnimator {
       gunShown: !!this.weapon && this.weapon.isEnabled(),
       slept: this.slept.size,
       parked: this.parked.size,
+      shelf: this.shelf.size,
       firstPerson: !!this.fp,
     };
   }
@@ -2440,6 +2905,7 @@ export class CharacterAnimator {
     // much (less the long gun's blade), so the shoulders stay square to the aim. Turns are about world axes (worldTurn).
     // Far off (animation LOD's coarse detail) the stride isn't warped: a few pixels of leg.
     if (this.detail !== 'coarse') this.warpStride();
+    this.climbUpright();
     const hipTurn = this.twist;
     const hips = this.pelvis;
     const hipsParent = hips?.parent as TransformNode | null | undefined;
@@ -2455,6 +2921,7 @@ export class CharacterAnimator {
     const chest = this.chestFix(rootRot, hipTurn);
     // The shoulders also turn toward a third-person aim point off to the side (aimYaw).
     const twist = hipTurn - this.blade - this.aimYaw - chest;
+    const tipIn = this.climbW > 0 ? this.climbTip() : 0;
     for (const [i, bone] of this.spine.entries()) {
       const parent = bone.parent as TransformNode | null;
       if (!parent || !bone.rotationQuaternion) continue;
@@ -2464,7 +2931,7 @@ export class CharacterAnimator {
       const hunch = i === 0 ? -this.rollLean.hunch : i === this.spine.length - 1 ? this.rollLean.hunch : 0;
       // About the world's right a positive turn tips the top forward: aiming up (and a roll's forward tip) leans back.
       // (A slide's backward tip is taken back the same way, so the gun stays on the aim.)
-      const pitch = -((this.pitch * (this.fp ? FP_BODY_PITCH : 1) + this.rollLean.fwd + this.slideTip) * share + hunch);
+      const pitch = -((this.pitch * (this.fp ? FP_BODY_PITCH : 1) + this.rollLean.fwd + this.slideTip - tipIn) * share + hunch);
       // Both about world axes (worldTurn): the spine's joint frames are mirrored by the glTF import, and turning
       // about the up axis read through a rotation-only inverse wound the shoulders the same way as the hips (a
       // strafe turned the chest 140 degrees off the aim instead of keeping it square to the gun).
@@ -2473,6 +2940,11 @@ export class CharacterAnimator {
       if (this.leanNow) q = worldTurn(parent, forward, -this.leanNow * LEAN_SPINE_ROLL * share).multiply(q);
       // In place (the joint keeps its own quaternion: see putRot).
       q.multiplyToRef(bone.rotationQuaternion, bone.rotationQuaternion);
+    }
+    // (On a ladder the neck takes a tipped back back, and more: the face looks up along the rungs, the head stays over the feet.)
+    if (this.climbW > 0) {
+      this.climbNeck(right, tipIn);
+      this.climbHeadIn(up);
     }
     this.applySit(right, up);
     this.hoverFeet(right, up, forward);
@@ -2493,7 +2965,16 @@ export class CharacterAnimator {
     }
     // (The perf overlay's `hands`: the rest of the pose is the aim's spine and the reactions.)
     const t0 = perfProbe.on ? performance.now() : 0;
-    this.placeHands(root, rootRot);
+    if (this.climbW > 0) this.climbLimbs(root);
+    // (The chest is done and stays: but for a pair of guns, whose shoulders are squared as they are placed.)
+    const chestTop = this.weapon2 ? undefined : this.spine[this.spine.length - 1];
+    if (chestTop) settledUnder(chestTop, () => this.placeHands(root, rootRot));
+    else this.placeHands(root, rootRot);
+    if (this.climbW > 0) {
+      const slung = this.climbHands();
+      this.climbSling(root, rootRot, this.weapon, slung, 1);
+      this.climbSling(root, rootRot, this.weapon2, slung, -1);
+    }
     if (t0) perfProbe.add(SYS.hands, t0);
   }
 
@@ -2537,7 +3018,7 @@ export class CharacterAnimator {
     const pos = at.subtract(new Vector3(g[0], g[1], g[2]).scale(scale).applyRotationQuaternion(rot));
     const node = shield.node;
     node.position.copyFrom(Vector3.TransformCoordinates(pos, root.getWorldMatrix().clone().invert()));
-    node.rotationQuaternion = Quaternion.Inverse(rootRot).multiply(rot);
+    putRot(node, Quaternion.Inverse(rootRot).multiply(rot));
     freshWorld(node);
     const pole = shoulder.add(right.scale(-0.4 * scale)).add(new Vector3(0, -0.3 * scale, 0));
     viewMirrored = true;
@@ -2552,7 +3033,9 @@ export class CharacterAnimator {
   /**
    * Third-person long gun: where the support hand went on the last full grip (model m): how far it slid back from the
    * support point, how far back the handguard runs (null: the gun's model wasn't measured), the handguard's underside
-   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e).
+   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e). In first
+   * person `back` is how far it may slide clear of the magazine, the rest not told. A
+   * spear's front hand on its shaft too (`back` and `under` null).
    */
   supportHold: { slid: number; back: number | null; under: number | null; short: number } | null = null;
 
@@ -2642,7 +3125,7 @@ export class CharacterAnimator {
       const rotC = hand.rot.multiply(this.inHand.rot);
       const atC = hand.pos.add(this.inHand.pos.scale(scaleC).applyRotationQuaternion(hand.rot));
       weapon.position.copyFrom(Vector3.TransformCoordinates(atC, root.getWorldMatrix().clone().invert()));
-      weapon.rotationQuaternion = Quaternion.Inverse(rootRot).multiply(rotC);
+      putRot(weapon, Quaternion.Inverse(rootRot).multiply(rotC));
       if (this.unplaced) {
         this.unplaced = false;
         weapon.setEnabled(true);
@@ -2673,14 +3156,15 @@ export class CharacterAnimator {
       const aimM = Matrix.FromQuaternionToRef(kicked, new Matrix());
       gripHand(space, arms.r, aimM, 'grip', this.ik);
       if (grip.support && arms.l.frame) {
-        if (grip.style === 'long') cupHand(space, arms.l, aimM, this.ik);
-        else gripHand(space, arms.l, aimM, 'support', this.ik);
+        if (grip.style === 'long' && !grip.foregrip) cupHand(space, arms.l, aimM, this.ik);
+        else if (!grip.foregrip) gripHand(space, arms.l, aimM, 'support', this.ik);
       }
       // This look's own turn of each hand about its fingers (the look's `whole.grip`): a hand whose measured frame
       // leaves it standing on its edge on the gun.
       const tune = this.ch.grip;
       if (tune?.rollR) rollHand(space, arms.r, tune.rollR, this.ik);
-      if (tune?.rollL && grip.support) rollHand(space, arms.l, tune.rollL, this.ik);
+      if (tune?.rollL && grip.support && !grip.foregrip) rollHand(space, arms.l, tune.rollL, this.ik);
+      if (grip.foregrip) fistHand(space, arms.l, aimM, grip.foregrip, this.ik);
     }
     // Where the weapon goes when gripped (world space).
     let gripped: { pos: Vector3; rot: Quaternion } | null = null;
@@ -2735,9 +3219,23 @@ export class CharacterAnimator {
       // Carried, not aimed: the body's facing with only a little of the aim's pitch.
       const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
       // (The hold itself in shieldArm3p, loaded with the holds: kept out of the menu's first JS, docs/LOADING.md.)
-      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon);
+      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon, this.ch.look, this.haftSwing());
       ({ gripped, thumb } = held);
       if (!held.support) support = undefined;
+      else if (held.slides) {
+        // A spear's front hand takes the shaft as it takes a long gun's handguard: its shoulder comes forward, then the
+        // hand slides back along the shaft as far as the arm still needs.
+        const at = point(gripped.pos, gripped.rot, grip.support!);
+        const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * SUPPORT_BEND;
+        this.reachShoulder(arms.l, at, reachL, SUPPORT_SHOULDER_REACH * scale, this.ik);
+        const shoulderL = pos(arms.l.upper);
+        const room = Math.max(0, grip.support![2] - grip.grip[2] - SUPPORT_MIN_AHEAD);
+        const slid = shieldArm3p.slideBack(shoulderL, at, new Vector3(0, 0, 1).applyRotationQuaternion(gripped.rot), reachL, room, scale);
+        support = [grip.support![0], grip.support![1], grip.support![2] - slid];
+        this.supportHold = { slid, back: null, under: null, short: Math.max(0, Vector3.Distance(shoulderL, point(gripped.pos, gripped.rot, support)) - reachL) / scale };
+        // (Turned once the shoulder is where it stays.)
+        if (grip.haft) this.haftHand(space, arms.l, Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), 'l', this.ik);
+      }
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
       const inward = pos(this.spine[this.spine.length - 1]!).subtract(shoulder);
@@ -2812,9 +3310,11 @@ export class CharacterAnimator {
         // The slide stays on the handguard (as far back as its underside runs on at its height, measured off the gun);
         // a gun still out of reach there comes back into the shoulder, the stock deeper, by up to STOCK_PULL_MOST.
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * SUPPORT_BEND;
-        this.reachShoulder(arms.l, on(grip.support), reachL, SUPPORT_SHOULDER_REACH * scale, this.ik);
-        const guard = guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD);
-        const most = guard ? Math.min(room, guard.back) : room;
+        const pull = grip.foregrip ? STOCK_PULL_HANDLE : STOCK_PULL_MOST;
+        this.reachShoulder(arms.l, on(grip.support), reachL, (grip.foregrip ? SUPPORT_HANDLE_REACH : SUPPORT_SHOULDER_REACH) * scale, this.ik);
+        // (A front handle is held where it is: the hand doesn't slide off it, the gun comes back into the shoulder.)
+        const guard = grip.foregrip ? null : guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD);
+        const most = grip.foregrip ? 0 : guard ? Math.min(room, guard.back) : room;
         const shoulderL = pos(arms.l.upper);
         let shift = Math.min(most, guard?.from ?? 0);
         // (Through a shot's kick the hand stays where it was on the handguard: the slide goes in centimetre steps, and
@@ -2822,15 +3322,44 @@ export class CharacterAnimator {
         const kept = this.slideKept;
         if (kickSize && kept.grip === grip) shift = Math.max(shift, Math.min(most, kept.shift));
         else {
-          while (shift < most && Vector3.Distance(shoulderL, on(slid(shift))) > reachL) shift = Math.min(most, shift + 0.01);
+          // (First only as far as the whole hand stays clear of the magazine; on toward it when the gun, pulled back
+          // into the shoulder as far as it goes, would still be out of reach.)
+          const clear = guard ? Math.min(most, Math.max(shift, guard.clear)) : most;
+          const away = () => Vector3.Distance(shoulderL, on(slid(shift)));
+          while (shift < clear && away() > reachL) shift = Math.min(clear, shift + 0.01);
+          while (shift < most && away() > reachL + pull * scale) shift = Math.min(most, shift + 0.01);
           kept.grip = grip;
           kept.shift = shift;
         }
         const short = Vector3.Distance(shoulderL, on(slid(shift))) - reachL;
-        if (short > 0) pocket.subtractInPlace(barrel.scale(Math.min(short, STOCK_PULL_MOST * scale)));
+        // (A fist on a handle stands the hand square to the arm, so its wrist is what has to get there: an arm whose palm
+        // seemed to reach left the Axolotl's fist 6 cm beside the Submachine Gun's handle; lane B, 2026-12-30. The hand is
+        // turned again first: the collarbone's roll carried it off.)
+        const post = grip.foregrip;
+        let drawn = Math.max(0, short);
+        if (post) {
+          const kickM = Matrix.FromQuaternionToRef(kicked, new Matrix());
+          fistHand(space, arms.l, kickM, post, this.ik);
+          const by = gunAxes(kickM);
+          const palmTo = fistPalm(arms.l, post, (d) => on(grip.support!).add(by.right.scale(d[0]! * gs)).add(by.up.scale(d[1]! * gs)).add(by.ahead.scale(d[2]! * gs)), scale);
+          const wristTo = palmTo.subtract(palmWorld(arms.l).subtract(pos(arms.l.hand)));
+          const lower = pos(arms.l.lower);
+          const reach = (Vector3.Distance(shoulderL, lower) + Vector3.Distance(lower, pos(arms.l.hand))) * HANDLE_STRAIGHT;
+          // (Arms shorter than the chest is wide don't get there however far back the gun comes: it comes in toward them.)
+          const to = wristTo.subtract(shoulderL);
+          const beside = to.subtract(barrel.scale(Vector3.Dot(to, barrel)));
+          const inBy = Math.min(beside.length() - reach * HANDLE_BESIDE, STOCK_IN_HANDLE * scale);
+          if (inBy > 0) {
+            const by = beside.normalize().scale(-inBy);
+            pocket.addInPlace(by);
+            wristTo.addInPlace(by);
+          }
+          drawn = Math.max(0, Vector3.Distance(shoulderL, on(slid(shift))) - reachL, backToReach(shoulderL, wristTo, barrel, reach));
+        }
+        if (drawn > 0) pocket.subtractInPlace(barrel.scale(Math.min(drawn, pull * scale)));
         support = slid(shift);
         if (guard) guardY = guard.at(shift);
-        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - STOCK_PULL_MOST * scale) / scale };
+        this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, drawn - pull * scale) / scale };
       }
       gripped = { rot: aim, pos: pocket.subtract(new Vector3(...grip.shoulder).scale(gs).applyRotationQuaternion(aim)) };
       // (A long gun's muzzle rises about the stock in the shoulder's pocket.)
@@ -2845,7 +3374,7 @@ export class CharacterAnimator {
       const tune = this.ch.grip;
       const shift = (p: ModelPoint, by: readonly [number, number, number] | undefined): ModelPoint => (by ? [p[0] + by[0], p[1] + by[1], p[2] + by[2]] : p);
       const gripAt = grip.style === 'long' ? shift(grip.grip, tune?.gripLong) : grip.grip;
-      if (support) support = shift(support, grip.style === 'long' ? tune?.supportLong : tune?.supportPistol);
+      if (support && !grip.foregrip) support = shift(support, grip.style === 'long' ? tune?.supportLong : tune?.supportPistol);
       if (grip.style === 'long') {
         const pole = pos(arms.r.upper)
           .add(outward.scale(ELBOW_POLE_OUT + (tune?.elbowOut ?? 0) * scale))
@@ -2862,14 +3391,27 @@ export class CharacterAnimator {
         // A long gun's support palm lies on the handguard's underside (measured off the gun below its support point),
         // the hand half its thickness below it, fingers up round the guard.
         // (This look's own `supportLong` still moves it: its height corrects how the hand's model was measured.)
-        const supportPalm =
-          guardY === null
+        const post = grip.foregrip;
+        const by = gunAxes(Matrix.FromQuaternionToRef(gripped.rot, new Matrix()));
+        const offGun = (d: readonly number[]) =>
+          point(gripped!.pos, gripped!.rot, support!).add(by.right.scale(d[0]! * gs)).add(by.up.scale(d[1]! * gs)).add(by.ahead.scale(d[2]! * gs));
+        const supportPalm = post
+          ? fistPalm(arms.l, post, offGun, scale)
+          : guardY === null
             ? palmOnGrip(arms.l, point(gripped.pos, gripped.rot, support), scale, grip.style === 'long')
             : palmUnder(arms.l, point(gripped.pos, gripped.rot, [support[0], guardY + (tune?.supportLong?.[1] ?? 0), support[2]]), scale);
-        solveArm(space, arms.l, supportPalm, pos(arms.l.upper).subtract(outward.scale(0.1)).add(down.scale(0.4)), w);
+        const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1)).add(down.scale(0.4));
+        const eased = post ? fistArm(space, arms.l, by, post, offGun, scale, supportPalm, elbowL, w) : FIST_SQUARE;
+        if (!post) solveArm(space, arms.l, supportPalm, elbowL, w);
         if (grip.style === 'long') shareTwist(arms.l, w);
         const at = support;
-        this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+        if (post) {
+          this.curl(space, arms.l, w * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at), () => fistWrap(post, by, offGun, eased));
+          pointThumb(space, arms.l, gunDir(by, spun(FIST.thumb, eased.spin)), w);
+        } else {
+          this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+          if (grip.haft) pointThumb(space, arms.l, haftFist(by, 'l').thumb, w);
+        }
       }
     }
 
@@ -2907,7 +3449,7 @@ export class CharacterAnimator {
 
     // Into the root's space.
     weapon.position.copyFrom(Vector3.TransformCoordinates(at, root.getWorldMatrix().clone().invert()));
-    weapon.rotationQuaternion = Quaternion.Inverse(rootRot).multiply(rot);
+    putRot(weapon, Quaternion.Inverse(rootRot).multiply(rot));
     if (this.unplaced) {
       this.unplaced = false;
       weapon.setEnabled(true);
@@ -2955,7 +3497,7 @@ export class CharacterAnimator {
       const rot = aim.multiply(Quaternion.RotationAxis(Vector3.Forward(), -side * h.roll)).multiply(Quaternion.RotationAxis(Vector3.Right(), -h.pitch));
       const gripped = { rot, pos: at.subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale * heldScaleOf(gun)).applyRotationQuaternion(rot)) };
       gun.position.copyFrom(Vector3.TransformCoordinates(gripped.pos, toRoot));
-      gun.rotationQuaternion = invRoot.multiply(gripped.rot);
+      putRot(gun, invRoot.multiply(gripped.rot));
       freshWorld(gun);
       if (w > 0) {
         const pole = shoulder.add(outward.scale(side * 0.35 * scale)).add(new Vector3(0, -0.3 * scale, 0));
@@ -2977,7 +3519,7 @@ export class CharacterAnimator {
       if (w < 0.999 && kept.valid) {
         const carried = { rot: hand.rot.multiply(kept.rot), pos: hand.pos.add(kept.pos.scale(scale).applyRotationQuaternion(hand.rot)) };
         gun.position.copyFrom(Vector3.TransformCoordinates(Vector3.Lerp(carried.pos, gripped.pos, w), toRoot));
-        gun.rotationQuaternion = invRoot.multiply(Quaternion.Slerp(carried.rot, gripped.rot, w));
+        putRot(gun, invRoot.multiply(Quaternion.Slerp(carried.rot, gripped.rot, w)));
       }
     }
     if (this.unplaced) {
@@ -3260,9 +3802,14 @@ export class CharacterAnimator {
    * A hand's fingers and thumb posed by `pose`, or, with `keep` or away from the full detail (animation LOD's `cached`
    * and `coarse`), put back as the last full pose of the same grip and weight left them (as `curl` keeps a closed
    * hand's fingers). Returns whether they were posed afresh.
+   *
+   * On the hands' way to the gun or off it the weight differs at every evaluation, and each closed both hands' fingers
+   * afresh, 1.4 ms a hand, at every detail (lane B, docs/coordination/2026-12-29-slow-hands). A body in a match goes from
+   * the clip's fingers to the held gun's by the weight instead: the held pose is found once. A body that has not held this
+   * gun yet takes what the first of its character found (heldFingers). `?perfoff=handway`: as before.
    */
   private closeKept(arm: Arm, weight: number, keep: boolean, pose: () => void): boolean {
-    const kept = this.fingerPose.get(arm);
+    let kept = this.fingerPose.get(arm);
     let n = arm.thumbs.length;
     for (const chain of arm.fingers) n += chain.length;
     // (Each joint in turn, the fingers then the thumb: the order keepFingers reads them in.)
@@ -3271,8 +3818,22 @@ export class CharacterAnimator {
       for (const chain of arm.fingers) for (const j of chain) f(j, i++);
       for (const j of arm.thumbs) f(j, i++);
     };
-    if ((keep || this.detail !== 'full') && kept && kept.grip === this.grip && Math.abs(kept.weight - weight) < 1e-3 && kept.rots.length === n) {
-      each((j, i) => putRot(j, kept.rots[i]!));
+    const held = weight >= 0.999;
+    const share = !this.closeUp && perfOn('handway');
+    if (share && (kept?.grip !== this.grip || kept.weight < 0.999)) {
+      const found = this.heldFingers(arm);
+      if (found?.length === n) this.fingerPose.set(arm, (kept = { grip: this.grip, weight: 1, rots: found.map((q) => q.clone()) }));
+    }
+    const own = kept && kept.grip === this.grip && kept.rots.length === n ? kept : null;
+    if (own && (keep || this.detail !== 'full') && Math.abs(own.weight - weight) < 1e-3) {
+      each((j, i) => putRot(j, own.rots[i]!));
+      return false;
+    }
+    if (own && share && !held && own.weight >= 0.999) {
+      each((j, i) => {
+        Quaternion.SlerpToRef(j.rotationQuaternion ?? NO_TURN, own.rots[i]!, weight, WAY_TURN);
+        putRot(j, WAY_TURN);
+      });
       return false;
     }
     pose();
@@ -3280,7 +3841,25 @@ export class CharacterAnimator {
     rots.length = n;
     each((j, i) => (rots[i] ??= new Quaternion()).copyFrom(j.rotationQuaternion ?? Quaternion.Identity()));
     this.fingerPose.set(arm, { grip: this.grip, weight, rots });
+    if (share && held) this.heldFingers(arm, rots);
     return true;
+  }
+
+  /**
+   * The fingers the first body of this character found on this gun, held fully (or, with `rots`, these kept if there are
+   * none yet): the hand is turned onto the gun the same way on every body of a character, so they fit the next one too.
+   * Null where the body has no skinned hand to know its character by.
+   */
+  private heldFingers(arm: Arm, rots?: readonly Quaternion[]): readonly Quaternion[] | null {
+    const side = arm === this.arms?.l ? 'l' : 'r';
+    const geometry = (handMesh(this.ch.meshes, side) as (AbstractMesh & { geometry?: object | null }) | null)?.geometry;
+    if (!geometry || !this.grip) return null;
+    let guns = HELD_FINGERS[side].get(geometry);
+    if (!guns) HELD_FINGERS[side].set(geometry, (guns = new WeakMap()));
+    const found = guns.get(this.grip);
+    if (found || !rots) return found ?? null;
+    guns.set(this.grip, rots.map((q) => q.clone()));
+    return null;
   }
 
   /**
@@ -3330,7 +3909,7 @@ export class CharacterAnimator {
     const set = (t: number) =>
       chains.forEach((c, i) =>
         c.forEach((j, k) => {
-          j.rotationQuaternion = Quaternion.Slerp(open[i]![k]!, closed[i]![k]!, t);
+          giveTurn(j, Quaternion.Slerp(open[i]![k]!, closed[i]![k]!, t));
           j.markAsDirty();
         }),
       );
@@ -3383,7 +3962,7 @@ export class CharacterAnimator {
     }
   }
 
-  private curl(space: SkeletonSpace, arm: Arm, weight: number, onto?: () => Vector3): void {
+  private curl(space: SkeletonSpace, arm: Arm, weight: number, onto?: () => Vector3, wrap?: () => HandWrap): void {
     const kept = this.fingerPose.get(arm);
     if (this.detail !== 'full' && kept && kept.grip === this.grip && Math.abs(kept.weight - weight) < 1e-3) {
       let i = 0;
@@ -3396,7 +3975,7 @@ export class CharacterAnimator {
       }
       return;
     }
-    closeHand(space, arm, weight, onto?.());
+    closeHand(space, arm, weight, onto?.(), wrap?.());
     const rots = kept?.rots ?? [];
     let i = 0;
     for (const chain of arm.fingers) for (const joint of chain) (rots[i++] ??= new Quaternion()).copyFrom(joint.rotationQuaternion ?? Quaternion.Identity());
@@ -3459,7 +4038,10 @@ export class CharacterAnimator {
     };
     const w = this.ik;
     // A long gun's handguard rests in the support hand palm up, fingers round its far side (the clip's hand points at the sky).
-    if (grip.style === 'long' && grip.support) cupHand(space, arms.l, world, w);
+    // (Round a front handle, a foregrip's or the gun's own, it is a fist: fistHand.)
+    const post = grip.style === 'long' && grip.support ? grip.foregrip : undefined;
+    if (post) fistHand(space, arms.l, world, post, w);
+    else if (grip.style === 'long' && grip.support) cupHand(space, arms.l, world, w);
     // In first person the shooting hand is turned onto the grip whatever its rig: the clips' hold is made for a
     // body aiming level, and the view's gun points where you look (a rig's hand looking down lay across the grip).
     gripHand(space, arms.r, world, 'grip', w, true);
@@ -3470,6 +4052,8 @@ export class CharacterAnimator {
       const f = meleeFist(gunAxes(world), grip);
       turnHand(space, arms.r, f.fingers, f.palm, w);
     }
+    // (A two-handed haft: a fist of each.)
+    if (grip.haft) for (const side of ['r', 'l'] as const) this.haftHand(space, arms[side], world, side, w);
     // ...and a pistol's support hand, whatever its rig: it wraps the shooting hand. (The pistol hold below is a
     // two-handed one, for a gun's pistol grip: a one-handed hold, the Spear's shaft or the Medkit's handle, keeps the
     // close it had before it; turned and closed as a raked grip, their fingers stood straight off the shaft and the
@@ -3509,7 +4093,28 @@ export class CharacterAnimator {
     const cups = pistol && !!grip.support;
     let supportAt = grip.support ? palmOnGrip(arms.l, cups ? off(grip.support, PISTOL.supportShift) : point(grip.support), scale, grip.style === 'long') : null;
     if (cups && supportAt && grip.support) supportAt = seated(arms.l, supportAt, off(grip.support, PISTOL.supportKnuckles));
+    const offPost = (d: readonly number[]) => off(grip.support!, d);
+    if (post) supportAt = fistPalm(arms.l, post, offPost, scale);
+    const off2 = this.offHandTo;
+    /** The off hand's point, on its way off the gun (offHand). */
+    const working = (on: Vector3): Vector3 => (off2 ? Vector3.Lerp(on, off(grip.grip, off2.hand), off2.away) : on);
     const view = this.ch.root.parent as TransformNode | null;
+    /** How much further (world) than FP_SHOULDER_REACH the support shoulder comes, for an arm still short of the handguard (slide). */
+    let further = 0;
+    /** The support palm slid back along the handguard for a short arm, never onto the magazine (owner, 2026-12-30: full body, it held the Assault Rifle's). */
+    const slide = (at: Vector3, shoulder: Vector3, reach: number): Vector3 => {
+      const guard = grip.style === 'long' ? guardOf(weapon, grip, grip.grip[2] + SUPPORT_MIN_AHEAD) : null;
+      const most = guard ? Math.max(0, guard.clear < guard.back ? Math.min(guard.clear, FP_SLIDE_MOST) : guard.clear) : Infinity;
+      let to = slideSupport(arms.l, grip, grip.support!, at, shoulder, reach, point, scale, most);
+      // (Further than FP_SLIDE_MOST only when the straight arm, its shoulder as far forward as it goes, still falls short; and
+      // where a magazine is behind the handguard the hand stops before it all the same, the shoulder making up the rest:
+      // Axolotl's, Space Marine's, Octobuddy's and Croakley's still lay on it, full body; lane B, 2026-12-30.)
+      const furthest = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_STRAIGHT + FP_SHOULDER_REACH * (this.fp ? 1 : (view?.absoluteScaling.x ?? 1));
+      if (Vector3.Distance(shoulder, to) > furthest) to = slideSupport(arms.l, grip, grip.support!, at, shoulder, furthest, point, scale, guard && guard.clear < guard.back ? Math.max(0, guard.clear) : Infinity);
+      further = Math.max(0, Vector3.Distance(shoulder, to) - furthest);
+      this.supportHold = { slid: Vector3.Dot(at.subtract(to), gun.ahead) / unit, back: guard ? most : null, under: null, short: 0 };
+      return to;
+    };
     if (this.fp) {
       // Full body: each shoulder starts from its own place on the body and comes forward toward the gun only as
       // far as the arm needs (the arms-only view sets them beside the eye instead, its body being out of view).
@@ -3522,7 +4127,7 @@ export class CharacterAnimator {
       if (grip.support && supportAt) {
         const s = pos(arms.l.upper);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY;
-        supportAt = slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale);
+        supportAt = working(post ? supportAt : slide(supportAt, s, reachL));
       }
       // Shoulders come forward by rolling the collarbone first (a shrug toward the gun bends the skin as a body
       // does); only what is still out of reach moves the shoulder joint, which stretches the skin round it, and
@@ -3534,7 +4139,7 @@ export class CharacterAnimator {
         const d = Vector3.Distance(s0, target);
         const want = armReach(arm.upper, arm.lower, arm.hand, arm.palm) * FP_BEND;
         if (!clav || d <= want) continue;
-        const desired = s0.add(target.subtract(s0).normalize().scale(Math.min(d - want, shift)));
+        const desired = s0.add(target.subtract(s0).normalize().scale(Math.min(d - want, arm === arms.l ? shift + further : shift)));
         const c = pos(clav);
         const v0 = s0.subtract(c);
         const v1 = desired.subtract(c);
@@ -3552,7 +4157,7 @@ export class CharacterAnimator {
         if (Vector3.Distance(pos(arm.upper), desired) > Vector3.Distance(s0, desired)) turn(-2 * angle);
       }
       placeShoulder(arms.r, pos(arms.r.upper), gripAt, shift);
-      if (supportAt) placeShoulder(arms.l, pos(arms.l.upper), supportAt, shift);
+      if (supportAt) placeShoulder(arms.l, pos(arms.l.upper), supportAt, shift + further);
     } else if (view) {
       freshWorld(view);
       const vm = view.getWorldMatrix();
@@ -3564,10 +4169,10 @@ export class CharacterAnimator {
         // shoulder only comes forward a little, so the upper arm stays out of view), then the shoulder comes further.
         const s = anchor(-1);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY * view.absoluteScaling.x;
-        supportAt = slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale);
+        supportAt = working(post ? supportAt : slide(supportAt, s, reachL));
       }
       placeShoulder(arms.r, anchor(1), gripAt, shift);
-      placeShoulder(arms.l, anchor(-1), supportAt, shift);
+      placeShoulder(arms.l, anchor(-1), supportAt, shift + further);
     }
     space.setRot(arms.r.hand, handsOn.r, 1);
     if (grip.support) space.setRot(arms.l.hand, handsOn.l, 1);
@@ -3585,26 +4190,31 @@ export class CharacterAnimator {
     // hand whose fingertips are one surface it goes only as far from the middle finger as their skin allows.
     if (pistol && grip.support && arms.r.fingers[0]) this.unTorn(true, arms.r, 'r', () => layChain(space, arms.r.fingers[0]!, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
     if (fist) pointThumb(space, arms.r, meleeFist(gun, grip).thumb, w);
+    else if (grip.haft) pointThumb(space, arms.r, haftFist(gun, 'r').thumb, w);
     if (supportAt && grip.support) {
       const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
-      solveArm(space, arms.l, supportAt, elbowL, w);
+      const eased = post ? fistArm(space, arms.l, gun, post, offPost, scale, supportAt, elbowL, w, working) : null;
+      if (eased) supportAt = eased.at;
+      if (!post) solveArm(space, arms.l, supportAt, elbowL, w);
       // The support palm's skin on the shooting fingers' tips, wherever that hand's size closed them round the grip:
       // left short of them, they poked out between the palm and the grip as jagged shards (owner, 2026-12-06).
-      if (cups) {
+      if (cups && (off2?.away ?? 0) < 1) {
         const by = this.palmOnTips(gun.right, point(grip.grip), PISTOL.supportOnTips * unit);
         if (by) {
-          supportAt = supportAt.add(gun.right.scale(by));
+          supportAt = supportAt.add(gun.right.scale(by * (1 - (off2?.away ?? 0))));
           solveArm(space, arms.l, supportAt, elbowL, w);
         }
       }
-      if (grip.style === 'long') shareTwist(arms.l, w);
+      if (grip.style === 'long') shareTwist(arms.l, w, this.ch.grip?.forearmL);
       // A pistol's support fingers close round the front of the shooting hand's, no further, its thumb forward along
       // the frame.
-      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : undefined;
+      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : post ? fistWrap(post, gun, offPost, eased ?? FIST_SQUARE) : undefined;
       const palmAt = supportAt;
       this.unTorn(pistol, arms.l, 'l', () => {
         closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
         if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
+        else if (post) pointThumb(space, arms.l, gunDir(gun, spun(FIST.thumb, eased?.spin ?? 0)), w);
+        else if (grip.haft) pointThumb(space, arms.l, haftFist(gun, 'l').thumb, w);
       });
     } else if (this.fp && solo) {
       // Full body, one gun of a pair: the other hand's gun and arm are the view's.
@@ -3618,6 +4228,20 @@ export class CharacterAnimator {
       solveArm(space, arms.l, hang, s.add(new Vector3(0, -reach * 0.5, 0)).subtract(fwd.scale(reach * 0.5)), w);
     }
     this.gripMiss ={ r: Vector3.Distance(palmWorld(arms.r), gripAt) / scale, l: supportAt ? Vector3.Distance(palmWorld(arms.l), supportAt) / scale : 0 };
+  }
+
+  /** How far (0..1) a two-handed haft's swing is; null: none. */
+  private haftSwing(): number | null {
+    if (this.haftSwingAt === null) return null;
+    const u = (performance.now() - this.haftSwingAt) / 1000 / HAFT_SWING_SECONDS;
+    if (u >= 1) this.haftSwingAt = null;
+    return u < 1 ? u : null;
+  }
+
+  /** One fist turned onto a two-handed haft (haftFist). `weapon`: its world matrix. */
+  private haftHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, side: 'l' | 'r', weight: number): void {
+    const f = haftFist(gunAxes(weapon), side);
+    turnHand(space, arm, f.fingers, f.palm, weight);
   }
 
   /** How far (model m) each palm ended up from where it was sent on the last external grip (tests and the grip tool). */
@@ -3638,6 +4262,7 @@ export class CharacterAnimator {
     if (this.observer) this.scene.onAfterAnimationsObservable.remove(this.observer);
     this.observer = null;
     this.disposed = true;
+    for (const g of [...this.shelf, ...this.slept]) this.halt(g);
     this.aimUpper?.dispose();
     this.clipGait?.fwdUpper?.dispose();
     this.clipGait?.runUpper?.dispose();
@@ -3648,6 +4273,25 @@ export class CharacterAnimator {
   }
 }
 
+
+/** What a turn is worked out in, written over each time: a pose reads some hundred of them, and each was a matrix and turns thrown away. */
+const IN_SPACE = new Matrix();
+const TURN = new Quaternion();
+const NO_TURN = Quaternion.Identity();
+
+/** The object in which each joint keeps the turn a pose gives it. */
+const OWN_TURN = new WeakMap<TransformNode, Quaternion>();
+
+/**
+ * Turn a joint, in an object of its own that is used again each time: a new one for every joint of every pose lives just long
+ * enough to end up in the memory's old part. (Not written into the object found there: that one may be a clip's.)
+ */
+function giveTurn(n: TransformNode, q: Quaternion): void {
+  let own = OWN_TURN.get(n);
+  if (!own) OWN_TURN.set(n, (own = new Quaternion()));
+  own.copyFrom(q);
+  if (n.rotationQuaternion !== own) n.rotationQuaternion = own;
+}
 
 /**
  * The skeleton's own space (its root joint's). The glTF import mirrors the
@@ -3671,25 +4315,30 @@ export class SkeletonSpace {
     return this.point(n.getAbsolutePosition());
   }
 
-  rot(n: TransformNode): Quaternion {
-    if (n === this.rootJoint) return Quaternion.Identity();
+  /** A joint's turn in this space (in `to`, or in an object of the caller's own). */
+  rot(n: TransformNode, to = new Quaternion()): Quaternion {
+    if (n === this.rootJoint) return to.copyFromFloats(0, 0, 0, 1);
     freshWorld(n);
-    const m = n.getWorldMatrix().multiply(this.toSpace);
-    const q = new Quaternion();
-    m.decompose(undefined, q);
-    return q;
+    n.getWorldMatrix().multiplyToRef(this.toSpace, IN_SPACE).decompose(undefined, to);
+    return to;
+  }
+
+  /** A world direction in this space (unit), written into `to`. */
+  way(world: Vector3, to: Vector3): Vector3 {
+    return Vector3.TransformNormalToRef(world, this.toSpace, to).normalize();
   }
 
   /** Set a joint's rotation in this space (blended by `weight` from its current pose). */
   setRot(n: TransformNode, rot: Quaternion, weight: number): void {
-    const parent = n.parent as TransformNode;
-    const local = Quaternion.Inverse(this.rot(parent)).multiply(rot);
-    n.rotationQuaternion = weight >= 1 ? local : Quaternion.Slerp(n.rotationQuaternion ?? Quaternion.Identity(), local, weight);
+    this.rot(n.parent as TransformNode, TURN);
+    Quaternion.InverseToRef(TURN, TURN).multiplyToRef(rot, TURN);
+    if (weight < 1) Quaternion.SlerpToRef(n.rotationQuaternion ?? NO_TURN, TURN, weight, TURN);
+    giveTurn(n, TURN);
     freshWorld(n);
   }
 }
 
-const refreshArm = (arm: Arm) => {
+export const refreshArm = (arm: Arm) => {
   freshWorld(arm.upper);
   freshWorld(arm.lower);
   freshWorld(arm.hand);
@@ -4280,11 +4929,12 @@ function palmOnGripBy(arm: Arm, scale: number, cup = false): (gripPoint: Vector3
 
 /**
  * First person: a support point out of the arm's reach (from the shoulder at `shoulder`) slides back along the handguard
- * toward the grip, a centimetre at a time, until the arm reaches it or it is SUPPORT_MIN_AHEAD ahead of the grip.
+ * toward the grip, a centimetre at a time, until the arm reaches it or it is SUPPORT_MIN_AHEAD ahead of the grip, or
+ * `most` (model m) back: the whole hand stays clear of the magazine (Guard.clear; the shoulder comes further instead).
  * `at`: the palm's place for the support point itself; `point`: model to world. Returns the palm's place.
  */
-export function slideSupport(arm: Arm, grip: WeaponHold, support: ModelPoint, at: Vector3, shoulder: Vector3, reach: number, point: (p: ModelPoint) => Vector3, scale: number): Vector3 {
-  const room = Math.max(0, support[2] - grip.grip[2] - SUPPORT_MIN_AHEAD);
+export function slideSupport(arm: Arm, grip: WeaponHold, support: ModelPoint, at: Vector3, shoulder: Vector3, reach: number, point: (p: ModelPoint) => Vector3, scale: number, most = Infinity): Vector3 {
+  const room = Math.min(most, Math.max(0, support[2] - grip.grip[2] - SUPPORT_MIN_AHEAD));
   const cup = grip.style === 'long';
   // (Nothing moves while it slides: the hand's offsets are read once, at its first step.)
   // (`?perfoff=gripfit`: read afresh at every step, as before 2026-11-23.)
@@ -4377,7 +5027,7 @@ export interface ShieldArm3p {
    * where the weapon goes: a one-handed `blade` (or axe), alone or beside a shield, or a `spear` (two-handed low; one
    * hand beside a shield).
    */
-  guard(space: SkeletonSpace, arm: Arm, shoulder: Vector3, grip: ModelPoint, facing: Quaternion, scale: number, ik: number, kind: MeleeGuardKind, edgeY?: boolean): { pos: Vector3; rot: Quaternion };
+  guard(space: SkeletonSpace, arm: Arm, shoulder: Vector3, grip: ModelPoint, facing: Quaternion, scale: number, ik: number, kind: MeleeGuardKind, edgeY?: boolean, swing?: number | null): { pos: Vector3; rot: Quaternion };
   /** The free left arm beside a one-handed blade with no shield: down by the side (from its `shoulder`). */
   rest(space: SkeletonSpace, arm: Arm, shoulder: Vector3, facing: Quaternion, scale: number, ik: number): void;
   /** A one-handed blade's fist round its handle (meleeFist) for the weapon's world matrix; `edgeY`: its edge along y. */
@@ -4387,14 +5037,23 @@ export interface ShieldArm3p {
   /**
    * A melee weapon held in its guard (owner 2026-11-30, "Melee weapons held like guns"): the right arm `r` posed to it
    * (and, for a blade with no shield, the free left arm `l` at rest), from the shoulders `rAt` and `lAt`; `shield`: one
-   * worn; `weapon`: the model held (which way a blade's edge runs: edgeY, measured once). Returns where the weapon goes, whether the hold keeps its support hand (a spear's, with no shield), and a
+   * worn; `weapon`: the model held (which way a blade's edge runs: edgeY, measured once); `look`: the character (some keep
+   * the spear's older guard: SPEAR_KEPT). Returns where the weapon goes, whether the hold keeps its support hand (a
+   * spear's, with no shield), whether that hand slides back along the shaft to where its arm reaches (slideBack), and a
    * blade's thumb (meleeFist: over the front of the fingers).
    */
-  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, weapon: TransformNode | null): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean; thumb?: Vector3 };
+  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, weapon: TransformNode | null, look: string | undefined, swing?: number | null): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean; slides: boolean; thumb?: Vector3 };
+  /** How far (model m, at most `most`) a spear's front hand slides back along the shaft (`along`) from `at` for an arm held at `reach` from `shoulder`. */
+  slideBack(shoulder: Vector3, at: Vector3, along: Vector3, reach: number, most: number, scale: number): number;
 }
 /** Which melee guard (ShieldArm3p.guard). */
-export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearShield';
+export type MeleeGuardKind = 'haft' | 'blade' | 'bladeShield' | 'spear' | 'spearKept' | 'spearShield';
 let shieldArm3p: ShieldArm3p | null = null;
+/** The hands and feet on a ladder's rungs (ladderPose.ts), installed by the match's view: out of the menu's first load. */
+let climbParts: ClimbParts | null = null;
+export function useClimbPose(parts: ClimbParts): void {
+  climbParts = parts;
+}
 export function useShieldArm3p(parts: ShieldArm3p): void {
   shieldArm3p = parts;
 }
@@ -4500,6 +5159,236 @@ function cupHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, weight: number)
   space.setRot(arm.hand, turnBy.multiply(space.rot(arm.hand)), weight);
 }
 
+/** How long (s) an axe's swing takes in both hands, third person (first person's: meleeView SWING_SECONDS). */
+export const HAFT_SWING_SECONDS = 0.5;
+
+/** What a hand closes round (closeHand): until the middle fingertip is past the plane through `at` facing `out`, and no further ahead than `front`; the fingers no further off square to `line` than FIST_HANG. */
+type HandWrap = { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 }; line?: Vector3 };
+
+/**
+ * A support hand round a long gun's front handle (WeaponHold.foregrip; owner, 2026-12-30: the hand cupped the handguard
+ * behind a fitted foregrip, by the magazine, and hung under the Submachine Gun's own): a fist from the gun's left, as
+ * the shooting hand holds its grip. Numbers in the gun's axes (right, up, ahead), m.
+ */
+const FIST = {
+  fingers: [0.1, 0.1, 0.95] as readonly number[],
+  palm: [1, 0, 0.1] as readonly number[],
+  /** The knuckles at the handle's front left corner: this share of its half thickness ahead of its middle. */
+  ahead: 0.6,
+  /** A finger's half thickness: how far off the handle's side the knuckles and the wrapped fingertips stand. */
+  finger: 0.009,
+  thumb: [0.6, 0.1, 0.8] as readonly number[],
+};
+
+/** How far (world) a point at `to` has to come back along `barrel` to be within `reach` of `from` (as near as it gets, where it never is). */
+export function backToReach(from: Vector3, to: Vector3, barrel: Vector3, reach: number): number {
+  const d = to.subtract(from);
+  const along = Vector3.Dot(d, barrel);
+  const beside = d.lengthSquared() - along * along;
+  return Math.max(0, along - Math.sqrt(Math.max(0, reach * reach - beside)));
+}
+
+/** A fist on a front handle turned toward its forearm: round the handle, and tipped in the palm's plane (radians). */
+interface FistTurn {
+  spin: number;
+  tip: number;
+}
+const FIST_SQUARE: FistTurn = { spin: 0, tip: 0 };
+/** The turn a fist has (`next`: the one its forearm asks for, `then`: when it was last turned, ms), the handle it is for, and where its palm went. */
+interface FistHeld extends FistTurn {
+  post: Foregrip;
+  next: FistTurn;
+  then: number;
+  at: Vector3;
+}
+/**
+ * Its wrist bends this far off the forearm (radians) before the fist turns, and how far it turns at most: round the
+ * handle either way (a fist holds a post from any side), and tipped up or down on it.
+ */
+const FIST_EASY = 0.85;
+const FIST_SPIN = [-0.35, 1.05] as const;
+const FIST_TIP = [-0.4, 0.5] as const;
+
+/** A direction or offset in the gun's axes, turned `spin` round its up. */
+function spun(v: readonly number[], spin: number): readonly number[] {
+  if (!spin) return v;
+  const c = Math.cos(spin);
+  const s = Math.sin(spin);
+  return [v[0]! * c + v[2]! * s, v[1]!, v[2]! * c - v[0]! * s];
+}
+
+/** The handle's half thickness across and along a fist turned `spin` round it. */
+const fistHalf = (post: Foregrip, spin: number): [number, number] => [
+  Math.hypot(post.half[0] * Math.cos(spin), post.half[1] * Math.sin(spin)),
+  Math.hypot(post.half[1] * Math.cos(spin), post.half[0] * Math.sin(spin)),
+];
+
+/** Turn a support hand onto a front handle: palm in from the gun's left, the knuckle line down the handle's lean. */
+function fistHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, post: Foregrip, weight: number): void {
+  const gun = gunAxes(weapon);
+  turnHand(space, arm, gunDir(gun, FIST.fingers), gunDir(gun, FIST.palm), weight);
+  alignKnuckles(space, arm, rakedLine(gun, post.lean), weight);
+}
+
+const NO_OFF: readonly number[] = [0, 0, 0];
+/** Where its palm goes: off the handle's middle by the hand's thickness, its knuckles at the front left corner. `off`: a point (right, up, ahead; m) from the handle's middle. */
+function fistPalm(arm: Arm, post: Foregrip, off: (by: readonly number[]) => Vector3, scale: number, by: FistTurn = FIST_SQUARE): Vector3 {
+  const half = fistHalf(post, by.spin);
+  const knuckles = off(spun([-half[0] - FIST.finger, 0, half[1] * FIST.ahead], by.spin));
+  return seated(arm, palmOnGrip(arm, off(NO_OFF), scale), knuckles, true);
+}
+
+/** ...and what its fingers close round: the handle's front, to its right side. */
+function fistWrap(post: Foregrip, gun: { right: Vector3; up: Vector3; ahead: Vector3 }, off: (by: readonly number[]) => Vector3, by: FistTurn = FIST_SQUARE): HandWrap {
+  const half = fistHalf(post, by.spin);
+  return {
+    at: off(spun([half[0], 0, 0], by.spin)),
+    out: gunDir(gun, spun([1, 0, 0], by.spin)),
+    front: { at: off(spun([0, 0, half[1] + FIST.finger], by.spin)), dir: gunDir(gun, spun([0, 0, 1], by.spin)) },
+    line: rakedLine(gun, post.lean),
+  };
+}
+
+/**
+ * How far a fist on a handle turns toward its forearm: a wrist bent past FIST_EASY gives up the rest. Held square to
+ * the gun whatever way the arm came, a short, thick or low arm's wrist broke over it: bent past 70 degrees on 56 of 246
+ * looks with the Submachine Gun, 110 on the worst (docs/verify/2026-12-31-grips-roster). `along`: the hand's line, held
+ * square. Written into `to`.
+ */
+export function fistToward(along: Vector3, forearm: Vector3, gun: { right: Vector3; up: Vector3; ahead: Vector3 }, to: FistTurn = { spin: 0, tip: 0 }): FistTurn {
+  to.spin = to.tip = 0;
+  const la = along.length();
+  const lf = forearm.length();
+  if (la < 1e-6 || lf < 1e-6) return to;
+  const bent = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(along, forearm) / (la * lf))));
+  if (bent <= FIST_EASY) return to;
+  const a = Math.sin(FIST_EASY) / la;
+  const f = Math.sin(bent - FIST_EASY) / lf;
+  const [ax, ay, az] = [Vector3.Dot(along, gun.right), Vector3.Dot(along, gun.up), Vector3.Dot(along, gun.ahead)];
+  const x = ax * a + Vector3.Dot(forearm, gun.right) * f;
+  const y = ay * a + Vector3.Dot(forearm, gun.up) * f;
+  const z = az * a + Vector3.Dot(forearm, gun.ahead) * f;
+  to.spin = Math.max(FIST_SPIN[0], Math.min(FIST_SPIN[1], Math.atan2(x, z) - Math.atan2(ax, az)));
+  to.tip = Math.max(FIST_TIP[0], Math.min(FIST_TIP[1], Math.atan2(y, Math.hypot(x, z)) - Math.atan2(ay, Math.hypot(ax, az))));
+  return to;
+}
+
+/** A fist's frame turned `by` (palm, fingers), in the skeleton's space. */
+function fistFrame(space: SkeletonSpace, gun: { right: Vector3; up: Vector3; ahead: Vector3 }, by: FistTurn, to: Quaternion): Quaternion {
+  const c = Math.cos(by.spin);
+  const s = Math.sin(by.spin);
+  const ct = Math.cos(by.tip);
+  const y = gun.right.scaleToRef(c, FIST_V[0]!);
+  gun.ahead.scaleAndAddToRef(-s, y);
+  const z = gun.up.scaleToRef(Math.sin(by.tip), FIST_V[1]!);
+  gun.right.scaleAndAddToRef(ct * s, z);
+  gun.ahead.scaleAndAddToRef(ct * c, z);
+  space.way(y, y);
+  space.way(z, z);
+  return Quaternion.RotationQuaternionFromAxisToRef(Vector3.CrossToRef(y, z, FIST_V[2]!), y, z, to);
+}
+/** What a fist's turn is worked out in, written over each time (as TURN). */
+const FIST_V = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+const FIST_Q = [new Quaternion(), new Quaternion(), new Quaternion(), new Quaternion(), new Quaternion()];
+
+/**
+ * An arm whose hand is a fist for a front handle (fistHand) brought to it (`palmAt`, by fistPalm; the elbow toward
+ * `pole`), the fist turned on it as far as its wrist needs (fistToward). The turn is the arm's own, kept from pose to
+ * pose: each pose eases it toward the one the last pose's forearm asked for (easeTurn), and solves the arm once, as a
+ * hand that needs none does. Only a handle just taken hold of is solved a few times over, till the turn and the forearm agree (the wrist
+ * goes round the handle with the fist). `moved`: where a hand on its way off the gun is, for its place on it.
+ */
+function fistArm(
+  space: SkeletonSpace,
+  arm: Arm,
+  gun: { right: Vector3; up: Vector3; ahead: Vector3 },
+  post: Foregrip,
+  off: (by: readonly number[]) => Vector3,
+  scale: number,
+  palmAt: Vector3,
+  pole: Vector3,
+  weight: number,
+  moved?: (on: Vector3) => Vector3,
+): FistHeld {
+  const fresh = arm.fist?.post !== post;
+  const held = fresh ? (arm.fist = { post, spin: 0, tip: 0, next: { spin: 0, tip: 0 }, then: 0, at: palmAt }) : arm.fist!;
+  const along = FIST_V[3]!.copyFrom(handAxes(arm).along);
+  const [upper, lower, square, turned, back] = FIST_Q as [Quaternion, Quaternion, Quaternion, Quaternion, Quaternion];
+  if (fresh) {
+    space.rot(arm.upper, upper);
+    space.rot(arm.lower, lower);
+  }
+  space.rot(arm.hand, square);
+  const now = performance.now();
+  const dt = Math.max(0, Math.min(0.1, (now - held.then) / 1000));
+  held.then = now;
+  for (let k = fresh ? 0 : FIST_ROUNDS; k <= FIST_ROUNDS; k++) {
+    if (fresh && k > 0) {
+      if (!held.next.spin && !held.next.tip && !held.spin && !held.tip) break;
+      space.setRot(arm.upper, upper, 1);
+      space.setRot(arm.lower, lower, 1);
+      space.setRot(arm.hand, square, 1);
+    }
+    held.spin = fresh ? held.next.spin : easeTurn(held.spin, held.next.spin, dt);
+    held.tip = fresh ? held.next.tip : easeTurn(held.tip, held.next.tip, dt);
+    held.at = palmAt;
+    if (held.spin || held.tip) {
+      fistFrame(space, gun, held, turned).multiplyToRef(Quaternion.InverseToRef(fistFrame(space, gun, FIST_SQUARE, back), back), turned);
+      // (Sooner gone than the hand leaves the gun: its way off it, a reload's, is no quicker than a square fist's.)
+      if (weight < 1) Quaternion.SlerpToRef(NO_TURN, turned, weight * weight * weight, turned);
+      space.setRot(arm.hand, turned.multiplyToRef(square, turned), 1);
+      held.at = fistPalm(arm, post, off, scale, held);
+      if (moved) held.at = moved(held.at);
+    }
+    solveArm(space, arm, held.at, pole, weight);
+    // (A hand let go of the gun, a reload's, keeps its fist's turn for when it comes back.)
+    if (weight < 0.5 && !fresh) break;
+    freshWorld(arm.lower);
+    freshWorld(arm.hand);
+    fistToward(along, arm.hand.getAbsolutePosition().subtractToRef(arm.lower.getAbsolutePosition(), FIST_V[0]!), gun, held.next);
+  }
+  return held;
+}
+/**
+ * A fist's turn eased toward `to`: the forearm swings with every step, crouch and shot, and a fist that followed it at
+ * once twitched on the handle, up to 17 degrees in a frame.
+ */
+function easeTurn(from: number, to: number, dt: number): number {
+  const by = (to - from) * (1 - Math.exp(-dt * FIST_EASE));
+  const most = FIST_RATE * dt;
+  return Math.abs(to - from) < 1e-3 ? to : from + Math.max(-most, Math.min(most, by));
+}
+/** How quickly it eases (per second), and the fastest it turns (radians a second). */
+const FIST_EASE = 10;
+const FIST_RATE = 1.2;
+/** How often a fist's turn and its arm are worked out over again when it takes hold of a handle. */
+const FIST_ROUNDS = 4;
+
+/** The furthest a finger round a handle hangs down (or stands up) it (radians)... */
+const FIST_HANG = 0.35;
+/** ...a closed finger past that levelled at its knuckle: some rigs' ring and little fingers bend sideways, and hung open beside the handle. */
+function levelFingers(space: SkeletonSpace, arm: Arm, line: Vector3, weight: number): void {
+  const way = FIST_V[0]!;
+  let down: Vector3 | null = null;
+  for (const c of arm.fingers) {
+    if (c.length < 2) continue;
+    // (Most hang square enough: seen in the world, without anything made.)
+    freshWorld(c[0]!);
+    freshWorld(c[c.length - 1]!);
+    c[c.length - 1]!.getAbsolutePosition().subtractToRef(c[0]!.getAbsolutePosition(), way);
+    if (Math.abs(Vector3.Dot(way, line)) <= Math.sin(FIST_HANG) * way.length() * line.length()) continue;
+    down ??= space.way(line, new Vector3());
+    const d = space.pos(c[c.length - 1]!).subtract(space.pos(c[0]!));
+    if (d.lengthSquared() < 1e-12) continue;
+    d.normalize();
+    const hang = Math.asin(Math.max(-1, Math.min(1, Vector3.Dot(d, down))));
+    const flat = d.subtract(down.scale(Vector3.Dot(d, down)));
+    if (Math.abs(hang) <= FIST_HANG || flat.lengthSquared() < 1e-6) continue;
+    const to = flat.normalize().scale(Math.cos(FIST_HANG)).add(down.scale(Math.sin(FIST_HANG) * Math.sign(hang)));
+    space.setRot(c[0]!, turn(d, to).multiply(space.rot(c[0]!)), weight);
+  }
+}
+
 /** A proper (unmirrored) world frame for a hand, from its knuckles: +Z along the fingers. */
 function handFrame(arm: Arm): { pos: Vector3; rot: Quaternion } {
   for (const n of [arm.hand, arm.knuckle, arm.index, arm.pinky]) freshWorld(n);
@@ -4554,7 +5443,7 @@ export function solveArm(space: SkeletonSpace, arm: Arm, palmTarget: Vector3, po
  */
 const LONG_SUPPORT_CURL = 0.6;
 function supportCurl(grip: WeaponHold): number {
-  return grip.style === 'long' ? LONG_SUPPORT_CURL : 0.7;
+  return grip.style === 'long' ? LONG_SUPPORT_CURL : grip.haft ? 1 : 0.7;
 }
 
 /** The standing pass's share (1; the limb audit's before/after sets 0: `__grips.standLegs`). */
@@ -4577,10 +5466,11 @@ export function setCurlShare(share: number): void {
  * shooting hands curled their fingers up off the grip: an open palm on the gun); closing onto the gun is right
  * either way.
  */
-function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector3, wrap?: { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 } }): void {
+function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector3, wrap?: HandWrap): void {
   // A measured hand closes as far as it was found able to (not at all if it is rigid or already a fist).
   weight *= arm.curl * curlShare;
   if (weight <= 0) return;
+  const asked = Math.min(1, weight);
   const wrist = space.pos(arm.hand);
   const forward = space.pos(arm.knuckle).subtract(wrist).normalize();
   const across = space.pos(arm.index).subtract(space.pos(arm.pinky)).normalize();
@@ -4609,7 +5499,10 @@ function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector
     const best = wrapClose(middle.map((j) => space.pos(j)), across, curl, { at, out, front }, sign, weight);
     sign = best.s;
     weight = best.t;
-    if (weight <= 0) return;
+    if (weight <= 0) {
+      if (wrap.line) levelFingers(space, arm, wrap.line, asked);
+      return;
+    }
   } else if (onto && middle && middle.length) {
     const target = space.point(onto);
     const knuckle = space.pos(middle[0]!);
@@ -4624,6 +5517,7 @@ function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector
         space.setRot(joint, q.multiply(space.rot(joint)), 1);
       });
     }
+    if (wrap.line) levelFingers(space, arm, wrap.line, asked);
     return;
   }
   // Round a handguard or a long gun's grip: each joint closes TO its share of the curl, counted from straight, not by
@@ -4766,12 +5660,17 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
   const gripPoint = grip.style === 'long' ? shift(grip.grip, tune?.gripLong) : grip.grip;
   const supportPoint = grip.support ? shift(grip.support, grip.style === 'long' ? tune?.supportLong : tune?.supportPistol) : undefined;
   gripHand(space, arms.r, world, 'grip', weight, true);
-  if (grip.support && grip.style === 'long') cupHand(space, arms.l, world, weight);
+  const post = grip.style === 'long' && supportPoint ? grip.foregrip : undefined;
+  if (post) fistHand(space, arms.l, world, post, weight);
+  else if (grip.support && grip.style === 'long') cupHand(space, arms.l, world, weight);
   else if (grip.support) gripHand(space, arms.l, world, 'support', weight, true);
   if (tune?.rollR) rollHand(space, arms.r, tune.rollR, weight);
-  if (tune?.rollL && grip.support) rollHand(space, arms.l, tune.rollL, weight);
+  if (tune?.rollL && grip.support && !post) rollHand(space, arms.l, tune.rollL, weight);
   const gripAt = palmOnGrip(arms.r, point(gripPoint), scale);
-  const supportAt = supportPoint ? palmOnGrip(arms.l, point(supportPoint), scale, grip.style === 'long') : null;
+  const gun = gunAxes(world);
+  const unit = Vector3.TransformNormal(new Vector3(0, 0, 1), world).length();
+  const offPost = (d: readonly number[]) => point(grip.support!).add(gun.right.scale(d[0]! * unit)).add(gun.up.scale(d[1]! * unit)).add(gun.ahead.scale(d[2]! * unit));
+  const supportAt = post ? fistPalm(arms.l, post, offPost, scale) : supportPoint ? palmOnGrip(arms.l, point(supportPoint), scale, grip.style === 'long') : null;
   refreshArm(arms.r);
   refreshArm(arms.l);
   const outward = arms.r.upper.getAbsolutePosition().subtract(arms.l.upper.getAbsolutePosition()).normalize();
@@ -4781,9 +5680,14 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
   solveArm(space, arms.r, gripAt, arms.r.upper.getAbsolutePosition().add(outward.scale((0.35 + out) * scale)).add(down.scale((0.3 + drop) * scale)), weight);
   closeHand(space, arms.r, weight * (tune?.curlR ?? 1), point(gripPoint));
   if (supportAt && supportPoint) {
-    solveArm(space, arms.l, supportAt, arms.l.upper.getAbsolutePosition().subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale)), weight);
+    const elbowL = arms.l.upper.getAbsolutePosition().subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
+    const eased = post ? fistArm(space, arms.l, gun, post, offPost, scale, supportAt, elbowL, weight) : FIST_SQUARE;
+    if (!post) solveArm(space, arms.l, supportAt, elbowL, weight);
     if (grip.style === 'long') shareTwist(arms.l, weight);
-    closeHand(space, arms.l, weight * supportCurl(grip) * (tune?.curlL ?? 1), point(supportPoint));
+    if (post) {
+      closeHand(space, arms.l, weight * (tune?.curlL ?? 1), point(supportPoint), fistWrap(post, gun, offPost, eased));
+      pointThumb(space, arms.l, gunDir(gun, spun(FIST.thumb, eased.spin)), weight);
+    } else closeHand(space, arms.l, weight * supportCurl(grip) * (tune?.curlL ?? 1), point(supportPoint));
   }
 }
 
@@ -4795,9 +5699,9 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
  * share of the hand's twist off its rest, turned about its own line; the hand is then set back as it was (on the gun).
  */
 const FOREARM_TWIST_SHARE = 0.4;
-function shareTwist(arm: Arm, weight: number): void {
+function shareTwist(arm: Arm, weight: number, share = FOREARM_TWIST_SHARE): void {
   if (standShare <= 0 || !limbPass) return;
-  limbPass.shareWristTwist(arm.lower, arm.hand, arm.handRest, FOREARM_TWIST_SHARE * weight);
+  limbPass.shareWristTwist(arm.lower, arm.hand, arm.handRest, share * weight);
   refreshArm(arm);
 }
 

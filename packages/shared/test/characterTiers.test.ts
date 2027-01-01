@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHARACTER_TIERS,
   CHARACTER_TIER_LABELS,
+  CLIP_SET_CLIMB_CLIPS,
   CLIP_SET_CLIPS,
   CORE_LOOKS,
   DEFAULT_LOOK,
@@ -28,7 +29,7 @@ import {
 } from '../src/index.ts';
 import { RANDOM_LOOK_POOL, randomLook } from '../src/sim/randomLooks.ts';
 // @ts-expect-error: a plain .mjs tool without types
-import { CLIP_SET_CLIPS as TOOL_CLIPS, TIERS } from '../../../tools/content/character-manifests.mjs';
+import { CLIP_SET_CLIMB_CLIPS as TOOL_CLIMB_CLIPS, CLIP_SET_CLIPS as TOOL_CLIPS, TIERS } from '../../../tools/content/character-manifests.mjs';
 
 // Character tiers (docs/CHARACTERS.md, "Tier"): the same rules as for maps. A synthetic experimental character stands
 // in for one (no real manifest carries a tier yet): the roster with it added is what a build with one would give.
@@ -120,6 +121,7 @@ describe("characters' quality gates", () => {
 
   it('the tools build the same clips the gate asks for', () => {
     expect(TOOL_CLIPS).toEqual([...CLIP_SET_CLIPS]);
+    expect(TOOL_CLIMB_CLIPS).toEqual([...CLIP_SET_CLIMB_CLIPS]);
   });
 
   it('a whole-body character passes with everything recorded, and each gap fails its own gate', () => {

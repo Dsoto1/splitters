@@ -247,6 +247,9 @@ try {
       const ed = window.__editor;
       const doc = ed.doc;
       const first = doc.setPieces[doc.setPieces.length - 1];
+      // (By its ID from here on: St. Jasper's has seated buildings of its own since 26 December 2026, and until the 27th the
+      // first of those was taken for it, with one copy.)
+      window.__testHouse = first.id;
       const def = ed.pieceDef(first.piece);
       if (!def?.building) return 0;
       const b = doc.bounds ?? { min: [-200, -200], max: [200, 200] };
@@ -281,13 +284,15 @@ try {
       const ed = window.__editor;
       ed.setTool({ kind: 'build', part: 'opening', style: ['door', 'window', 'door_arched', 'window_arched'][i % 4], stair: 'straight' });
       ed.hoverPoint = { x, y: 0, z: z - 1.7 };
-      ed.setLevel(ed.placementOf(ed.doc.setPieces.find((p) => p.seat && p.ground === 'fit').id).z, true);
+      ed.setLevel(ed.placementOf(window.__testHouse).z, true);
+      // (Its first change asks whom it is for, client editor/copyScope.ts: all its copies, which is what is timed here.)
+      ed.copyScope.set(window.__testHouse, 'all');
       ed.build.update();
       ed.build.pointerDown(false);
     }, ROUNDS, spot);
     ghostMs = await page.evaluate(([sx, sz]) => {
       const ed = window.__editor;
-      const p = ed.doc.setPieces.find((q) => q.seat);
+      const p = ed.placementOf(window.__testHouse);
       ed.setTool({ kind: 'setpiece', piece: p.piece });
       const times = [];
       for (let i = 0; i < 40; i++) {
@@ -353,7 +358,7 @@ try {
     };
     const copies = await page.evaluate(() => {
       const ed = window.__editor;
-      const p = ed.doc.setPieces.find((q) => q.seat && q.ground === 'fit');
+      const p = ed.placementOf(window.__testHouse);
       ed.designer.open(ed.pieceDef(p.piece));
       return ed.doc.setPieces?.length ?? 0;
     });
@@ -381,7 +386,7 @@ try {
     const saveCmdMs = await page.evaluate(() => window.__editor.designer.saveMs);
     const after = await page.evaluate(() => {
       const ed = window.__editor;
-      const p = ed.doc.setPieces.find((q) => q.seat && q.ground === 'fit');
+      const p = ed.placementOf(window.__testHouse);
       const def = ed.pieceDef(p.piece);
       return { copies: ed.doc.setPieces.filter((q) => q.piece === p.piece).length, storeys: def.building.storeys.length, rev: def.building.rev, undo: ed.history.undoLabel ?? '' };
     });

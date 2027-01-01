@@ -6,13 +6,13 @@
       "id": "kit.fence.rail",
       "displayName": "Wooden Fence",
       "category": "Medieval",
-      "assetVersion": 1,
-      "notes": { "1": "First version: a post-and-rail fence panel the size of the Kenney wooden fence (1.159 × 1.2 × 0.099 m). It collides as its two posts and three rails, so rounds pass between the rails as they did through that piece's." },
+      "assetVersion": 2,
+      "notes": { "1": "First version: a post-and-rail fence panel the size of the Kenney wooden fence (1.159 × 1.2 × 0.099 m). It collides as its two posts and three rails, so rounds pass between the rails as they did through that piece's.", "2": "Drawn again (look only): rails that run on over the posts from end to end, bolted; posts with cut edges and a pointed or slanting head. By look: sawn, split or half-round rails. Size, solids, looks and breaking as before." },
       "size": [1.159, 1.2, 0.099],
       "surface": "thin_wood",
       "detail": "wood",
       "breakable": { "health": 40, "debris": "#8a5a32" },
-      "generator": { "kind": "fence", "style": "rail", "posts": 2, "post": 0.09, "rails": 3, "rail": 0.1, "board": 0.13, "lean": 0.02 },
+      "generator": { "kind": "railpanel", "post": 0.09, "rails": 3, "rail": 0.1, "cut": "sawn", "head": "ridge", "boxes": [[-0.5795, 0, -0.0495, -0.4895, 1.2, 0.0495], [0.4895, 0, -0.0495, 0.5795, 1.2, 0.0495], [-0.5345, 0.286, 0.01449, 0.5345, 0.386, 0.0495], [-0.5345, 0.622, 0.01449, 0.5345, 0.722, 0.0495], [-0.5345, 0.958, 0.01449, 0.5345, 1.058, 0.0495]] },
       "lods": [
         { "distance": 0 },
         { "distance": 14 },
@@ -20,8 +20,8 @@
       ],
       "variants": [
         { "index": 0, "name": "rail", "seed": 4101, "look": { "wood": "#8a6a45", "post": "#765735", "jitter": 0.1, "grime": 0.35 } },
-        { "index": 1, "name": "weathered", "seed": 4102, "look": { "wood": "#8d877a", "post": "#77726a", "jitter": 0.12, "grime": 0.4, "moss": "#5d6b3a" } },
-        { "index": 2, "name": "dark", "seed": 4105, "look": { "wood": "#4f3a26", "post": "#42301f", "jitter": 0.1, "grime": 0.3 } }
+        { "index": 1, "name": "weathered", "seed": 4102, "set": { "cut": "split", "head": "slant" }, "look": { "wood": "#8d877a", "post": "#77726a", "jitter": 0.12, "grime": 0.4, "moss": "#5d6b3a" } },
+        { "index": 2, "name": "dark", "seed": 4105, "set": { "cut": "pole" }, "look": { "wood": "#4f3a26", "post": "#42301f", "jitter": 0.1, "grime": 0.3 } }
       ]
     },
     {
@@ -51,9 +51,9 @@
       "displayName": "Palisade",
       "category": "Medieval",
       "assetVersion": 1,
-      "notes": { "1": "First version: a wall of pointed stakes the size of the Kenney palisade (1.739 × 1.8 × 0.184 m). It stops rounds as that piece did (the catalogue played it as structural cover, the surface type `concrete`), so maps keep their cover; its wood is only how it is drawn." },
+      "notes": { "1": "First version: a wall of pointed stakes the size of the Kenney palisade (1.739 × 1.8 × 0.184 m). It stops rounds as that piece did (the catalogue played it as structural cover, the surface type `concrete`), so maps keep their cover; its wood is only how it is drawn. A shot at it splinters and knocks like wood, and steps on it are steps on wood (surface planks_as_concrete, 2026-12-28); what it does to a round stays concrete's. Model and boxes unchanged." },
       "size": [1.739, 1.8, 0.184],
-      "surface": "concrete",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "breakable": { "health": 100, "debris": "#8a5a32" },
       "generator": { "kind": "fence", "style": "palisade", "post": 0.18, "rail": 0.07, "board": 0.2, "lean": 0.09 },
@@ -92,8 +92,8 @@
       "id": "kit.fence.iron",
       "displayName": "Iron Fence",
       "category": "Gothic",
-      "assetVersion": 1,
-      "notes": { "1": "First version: spear-pointed iron railings on a stone kerb, the size of the Kenney iron fence (1.82 × 1.6 × 0.2 m). It collides as its kerb, posts, rails and each bar." },
+      "assetVersion": 2,
+      "notes": { "1": "First version: spear-pointed iron railings on a stone kerb, the size of the Kenney iron fence (1.82 × 1.6 × 0.2 m). It collides as its kerb, posts, rails and each bar.", "2": "The campus refresh (2026-12-30): collars and cast spear heads on the bars, posts with a cast cap; the bars as thick to a shot as before. Same size and boxes." },
       "size": [1.82, 1.6, 0.2],
       "surface": "sheet_metal",
       "detail": "metal",
@@ -113,8 +113,8 @@
       "id": "kit.fence.iron_broken",
       "displayName": "Broken Iron Fence",
       "category": "Gothic",
-      "assetVersion": 1,
-      "notes": { "1": "First version: the iron railings with one end torn open, bars bent out of line and two on the ground, the size of the Kenney broken iron fence (1.817 × 1.6 × 0.59 m). It collides as what still stands: nothing stops you or a round in the gap above the low rail." },
+      "assetVersion": 2,
+      "notes": { "1": "First version: the iron railings with one end torn open, bars bent out of line and two on the ground, the size of the Kenney broken iron fence (1.817 × 1.6 × 0.59 m). It collides as what still stands: nothing stops you or a round in the gap above the low rail.", "2": "The campus refresh (2026-12-30): the bars, heads and caps of kit.fence.iron's version 2. Same size and boxes." },
       "size": [1.817, 1.6, 0.59],
       "surface": "sheet_metal",
       "detail": "metal",
@@ -186,7 +186,7 @@
       "displayName": "Stair Railing",
       "category": "Gothic",
       "assetVersion": 1,
-      "notes": { "1": "First version (St. John's step 7c: the dormitory stairwells' black metal railings): a railing 3.5 m long and 1 m high for a stair or a landing's edge, slim square bars between a low rail and a flat handrail the piece's depth wide, a post at each end, no kerb and no points. The size of the Stair End Bays' wooden rail (their Stair rails option). It collides as its posts, rails and each bar." },
+      "notes": { "1": "First version (St. Jasper's step 7c: the dormitory stairwells' black metal railings): a railing 3.5 m long and 1 m high for a stair or a landing's edge, slim square bars between a low rail and a flat handrail the piece's depth wide, a post at each end, no kerb and no points. The size of the Stair End Bays' wooden rail (their Stair rails option). It collides as its posts, rails and each bar." },
       "size": [3.5, 1.0, 0.1],
       "surface": "sheet_metal",
       "detail": "metal",
@@ -199,6 +199,30 @@
       "variants": [
         { "index": 0, "name": "black", "seed": 4421, "look": { "iron": "#1b1c1e", "rust": "#3a2a20", "stone": "#7b786f", "rusty": 0.06 } },
         { "index": 1, "name": "steel", "seed": 4422, "look": { "iron": "#5c6066", "rust": "#5f3a26", "stone": "#7b786f", "rusty": 0.05 } }
+      ]
+    },
+    {
+      "id": "kit.fence.tennis_court",
+      "displayName": "Tennis Court Fence and Net",
+      "category": "Fences & Walls",
+      "assetVersion": 1,
+      "notes": { "1": "First version: the fence round a whole tennis court and its net as one piece, 16.6 × 29.3 m and 3 m high. Dark green posts every 3 m or so, three rails, fine diamond mesh; a gateway 2.6 m wide and 2.4 m high near two opposite corners, its two leaves open, flat against the fence; the net 0.91 m high in the middle, with a white band and a strap. It collides as its posts, its rails, the net's band and an upright bar every 0.25 m: nobody gets through, most rounds do, and it does not block sight. Lay it on a flat court." },
+      "size": [16.604, 3.05, 29.28],
+      "surface": "sheet_metal",
+      "detail": "metal",
+      "generator": {
+        "kind": "tenniscourt", "fence": [16.4, 29.2], "top": 2.97, "mid": 1.75, "post": 0.08, "rail": 0.05, "bays": [5, 8],
+        "gate": { "from": 3, "clear": 2.6, "high": 2.4 },
+        "mesh": [[0.15, 0.013], [0.42, 0.034]], "cords": [[0.12, 0.013], [0.3, 0.026]],
+        "net": { "span": 12, "ends": 1.07, "middle": 0.914, "post": 0.08 },
+        "bars": 0.25
+      },
+      "lods": [
+        { "distance": 0 },
+        { "distance": 60 }
+      ],
+      "variants": [
+        { "index": 0, "name": "green", "seed": 12661, "look": { "iron": "#2d5e40", "cord": "#1b1d1f", "band": "#efede6", "grime": 0.2 } }
       ]
     }
   ]

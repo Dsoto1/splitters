@@ -20,6 +20,9 @@ export type ResolvedEdge = Exclude<EdgeStyle, 'auto' | 'open'> | 'none';
 /** The shape of a built edge style (content/tiles/edges.json); none for `none`. */
 export const shapeOf = (style: ResolvedEdge): EdgeShape | undefined => (style === 'none' ? undefined : EDGE_SHAPES[style]);
 
+/** The arches of a style: its openings with a curved head, whose collision climbs along the curve in steps. */
+export const edgeArches = (style: ResolvedEdge): EdgeArch[] => (shapeOf(style)?.trim ?? []).flatMap((t) => ('arch' in t ? [t.arch] : []));
+
 /** The surface a style's segments and trim are drawn in instead of the walls' and trim's: `metal` (bars, gates, railings). */
 export const edgePaint = (style: ResolvedEdge): 'metal' | undefined => shapeOf(style)?.paint;
 
@@ -96,40 +99,127 @@ export interface SideTrim {
 const ARCH_SOFFIT = 0.2;
 /** The joint between two voussoirs, along the curve. */
 const ARCH_JOINT = 0.025;
+/**
+ * How far below its curve an arch's stones are drawn. They are straight and the wall behind them steps along the curve:
+ * with their undersides on the curve's chords, this much lower, none of the wall's steps shows through them (the one at
+ * the crown lay in one plane with the keystone, corners of others stuck out by up to 2 cm).
+ */
+const ARCH_COVER = 0.01;
+/** How far the plates of an arch's underside reach past their joints, behind the next plate (touching, they left hairlines). */
+const ARCH_LAP = 0.004;
+/** How much farther back every other stone of a ring without joints stands: they overlap towards the curve. (The plates that bed the joints too.) */
+const ARCH_STAGGER = 0.005;
+/**
+ * How deep the joints between an arch's stones are: the plates of its underside go on that near to the stones' faces and
+ * up behind the stones. Open down to the wall, a joint showed from below as a lit tab at the arch's edge.
+ */
+const ARCH_BED = 0.015;
+
+/** What archTrim is told beside the arch itself. */
+export interface ArchOptions {
+  /** A ring without joints (brick): each stone reaches the next at the ring's outer edge. */
+  closed?: boolean;
+  /** The wall's other face carries the same stones: the plates of the underside bed their joints too. */
+  both?: boolean;
+  /** Whether a piece with its middle there is drawn (a block leaves out what lies past its ends or its top): the plate of a stone that isn't is the underside alone. */
+  drawn?: (u: number, y: number) => boolean;
+}
 
 /**
  * A segmental arch's dressing on one face: its voussoirs (the keystone `key` m taller in the middle of an odd count)
  * on the circle through the springing points and the crown, each standing off the face from `v0` by its depth (the
  * keystone `keyDepth` more, 0.04 m unless the style says), and (`soffit`) the arch's underside through the wall's
- * thickness `t`, tangent to the curve; all of `surface`, when the style gives the arch a material of its own.
+ * thickness `t`; the stones' corners a centimetre under the curve (ARCH_COVER), so that no step of the wall shows; all of
+ * `surface`, when the style gives the arch a material of its own. The underside's plates go on behind the stones and
+ * close their joints but for ARCH_BED.
  */
-function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'> = {}): SideTrim[] {
+export function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'> = {}, { closed = false, both = false, drawn }: ArchOptions = {}): SideTrim[] {
   const [u0, u1] = a.u;
   const [spring, crown] = a.y;
   const c = (u1 - u0) / 2;
   const rise = crown - spring;
   if (!(c > 0 && rise > 0 && a.count >= 1)) return [];
   const mid = (u0 + u1) / 2;
+  if (a.pointed) return pointedTrim(a, v0, outward, soffit, surface);
+  closed ||= !!a.closed;
   const r = (c * c + rise * rise) / (2 * rise);
   const centre = crown - r;
   const sweep = Math.asin(Math.min(1, c / r));
   const step = (2 * sweep) / a.count;
-  const halfLen = r * Math.tan(step / 2);
+  const inner = r * Math.cos(step / 2) - ARCH_COVER;
+  const halfLen = inner * Math.tan(step / 2);
   const depth = a.depth ?? 0.06;
   const out: SideTrim[] = [];
-  const piece = (at: number, radius: number, along: number, band: number, va: number, vb: number, depth?: number) => {
-    const u = mid + (radius + band / 2) * Math.sin(at);
-    const y = centre + (radius + band / 2) * Math.cos(at);
+  // (`left`, `right`: how far it reaches from its middle, along the curve.)
+  const piece = (at: number, radius: number, left: number, right: number, band: number, va: number, vb: number, depth?: number) => {
+    const along = (left + right) / 2;
+    const u = mid + (radius + band / 2) * Math.sin(at) + ((right - left) / 2) * Math.cos(at);
+    const y = centre + (radius + band / 2) * Math.cos(at) - ((right - left) / 2) * Math.sin(at);
     out.push({ u0: u - along, u1: u + along, y0: y - band / 2, y1: y + band / 2, v0: va, v1: vb, ...(at ? { tilt: -at } : {}), ...(depth !== undefined ? { depth } : {}), ...surface });
   };
+  const angle = (i: number) => -sweep + (i + 0.5) * step;
+  const isKey = (i: number) => a.count % 2 === 1 && i === (a.count - 1) / 2;
+  const bandOf = (i: number) => a.band + (isKey(i) ? (a.key ?? 0) : 0);
+  const stands = (i: number) => {
+    const out = inner + bandOf(i) / 2;
+    return i >= 0 && i < a.count && (!drawn || drawn(mid + out * Math.sin(angle(i)), centre + out * Math.cos(angle(i))));
+  };
   for (let i = 0; i < a.count; i++) {
-    const at = -sweep + (i + 0.5) * step;
-    const key = a.count % 2 === 1 && i === (a.count - 1) / 2;
-    const band = a.band + (key ? (a.key ?? 0) : 0);
-    const d = key ? depth + (a.keyDepth ?? 0.04) : depth;
-    piece(at, r, halfLen - ARCH_JOINT / 2, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
-    if (soffit > 0) piece(at, r, halfLen, ARCH_SOFFIT, 0, soffit);
+    const at = angle(i);
+    const key = isKey(i);
+    const band = bandOf(i);
+    const d = key ? depth + (a.keyDepth ?? 0.04) : closed && i % 2 ? depth - ARCH_STAGGER : depth;
+    const along = closed ? halfLen + a.band * Math.tan(step / 2) : halfLen - ARCH_JOINT / 2;
+    piece(at, inner, along, along, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
+    if (!(soffit > 0)) continue;
+    const bed = depth - ARCH_BED - (i % 2 ? ARCH_STAGGER : 0);
+    if (closed || bed <= 0 || !stands(i)) {
+      piece(at, inner, halfLen + ARCH_LAP, halfLen + ARCH_LAP, ARCH_SOFFIT, 0, soffit);
+      continue;
+    }
+    // As tall as the stones but for the joint's depth, and past each joint so far that the next plate meets it at the top too
+    // (they are straight and fan out); not past the ring's ends.
+    const tall = Math.max(ARCH_SOFFIT, a.band - ARCH_BED);
+    const wide = halfLen + tall * Math.tan(step / 2) + ARCH_LAP;
+    piece(at, inner, stands(i - 1) ? wide : halfLen + ARCH_LAP, stands(i + 1) ? wide : halfLen + ARCH_LAP, tall, outward || both ? -bed : 0, outward ? soffit : soffit + (soffit === v0 ? bed : 0));
   }
+  return out;
+}
+
+/**
+ * A pointed arch's dressing on one face, as archTrim's: two arcs from the springing points to the point, each about a centre
+ * on the springing line past the middle, a closed ring of stones along both and a keystone standing over the point.
+ */
+function pointedTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'>): SideTrim[] {
+  const c = (a.u[1] - a.u[0]) / 2;
+  const mid = (a.u[0] + a.u[1]) / 2;
+  const [spring, crown] = a.y;
+  const past = ((crown - spring) ** 2 - c * c) / (2 * c);
+  const r = c + past;
+  const top = Math.asin(past / r);
+  const n = Math.max(1, Math.round(a.count / 2));
+  const step = (Math.PI / 2 - top) / n;
+  const inner = r * Math.cos(step / 2) - ARCH_COVER;
+  const half = inner * Math.tan(step / 2);
+  const depth = a.depth ?? 0.06;
+  const out: SideTrim[] = [];
+  const put = (u: number, y: number, along: number, band: number, d: number, tilt: number) =>
+    out.push({ u0: u - along, u1: u + along, y0: y - band / 2, y1: y + band / 2, v0: outward ? v0 - d : v0, v1: outward ? v0 : v0 + d, ...(tilt ? { tilt } : {}), ...(outward ? {} : { depth: d }), ...surface });
+  for (const side of [-1, 1])
+    for (let k = 0; k < n; k++) {
+      // (From the left springing point over the point to the right one.)
+      const i = side < 0 ? n - 1 - k : k;
+      const at = top + (i + 0.5) * step;
+      const place = (band: number) => [mid + side * ((inner + band / 2) * Math.sin(at) - past), spring + (inner + band / 2) * Math.cos(at)] as const;
+      const [u, y] = place(a.band);
+      put(u, y, half + a.band * Math.tan(step / 2), a.band, (i + (side > 0 ? 1 : 0)) % 2 ? depth - ARCH_STAGGER : depth, -side * at);
+      if (soffit <= 0) continue;
+      const [su, sy] = place(ARCH_SOFFIT);
+      out.push({ u0: su - half - ARCH_LAP, u1: su + half + ARCH_LAP, y0: sy - ARCH_SOFFIT / 2, y1: sy + ARCH_SOFFIT / 2, v0: 0, v1: soffit, tilt: -side * at, ...surface });
+    }
+  // (It closes the wedge the two topmost stones leave between them.)
+  const band = a.band + (a.key ?? 0);
+  put(mid, crown + band / 2, a.band * Math.sin(top) + 0.03, band, depth + (a.keyDepth ?? 0.04), 0);
   return out;
 }
 
@@ -144,6 +234,8 @@ export interface EdgeTrimOptions {
    * in a free block: the same frame on both its faces), false none (a facade frames the openings itself).
    */
   frames?: boolean | 'both';
+  /** Whether a piece with its middle there is drawn, where the wall leaves some out (map/blockDoorways.ts): see ArchOptions. */
+  drawn?: (u: number, y: number) => boolean;
 }
 
 /**
@@ -188,7 +280,7 @@ export function edgeTrimBoxes(style: ResolvedEdge, half: number, height: number,
       at(u0 - 0.1, u0, y0, y1, 0.05);
       at(u1, u1 + 0.1, y0, y1, 0.05);
     } else if ('arch' in p) {
-      out.push(...archTrim(p.arch, from, false, Math.min(from, thickest), own(p)));
+      out.push(...archTrim(p.arch, from, false, Math.min(from, thickest), own(p), { both: outer && !!p.outside, drawn: opts.drawn }));
       if (outer && p.outside) out.push(...archTrim(p.arch, 0, true, 0, own(p)));
     } else if ('v' in p) {
       // Set in the wall itself (a sash's bars by the glass): no face to stand off, so no `depth`.

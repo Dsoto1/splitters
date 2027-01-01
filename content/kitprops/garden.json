@@ -1,0 +1,3394 @@
+{
+  "$comment": "Garden and ruins, pieces of our own (docs/coordination/2026-12-28-garden-ruins.md): two statues, five walls and an arch of large blocks, a column, a wall pier, a rock spire, a timber support and a signpost.",
+  "type": "garden",
+  "props": [
+    {
+      "id": "kit.garden.statue_stag",
+      "displayName": "Statue of a Rearing Stag",
+      "category": "Garage & Garden",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a stag carved in broad planes, rearing over a panelled plinth 1 m high and looking up to +x, its fore hooves in the air beyond the slab. The size, the front and the bullet class (concrete) of the old Stag Statue (`prop.rn_statue_stag`)."
+      },
+      "size": [
+        1.294,
+        2.6,
+        0.714
+      ],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "stag",
+        "plinth": [
+          0.334,
+          0.334,
+          1.0,
+          -0.313,
+          0.0
+        ],
+        "boxes": [
+          [
+            -0.647,
+            0,
+            -0.334,
+            0.021,
+            1,
+            0.334
+          ],
+          [
+            -0.3,
+            1,
+            -0.13,
+            -0.05,
+            1.45,
+            -0.04
+          ],
+          [
+            -0.62,
+            1,
+            0.04,
+            -0.4,
+            1.45,
+            0.14
+          ],
+          [
+            -0.53,
+            1.42,
+            -0.16,
+            -0.1,
+            1.85,
+            0.16
+          ],
+          [
+            -0.25,
+            1.68,
+            -0.14,
+            0.3,
+            2.12,
+            0.14
+          ],
+          [
+            0.3,
+            1.52,
+            -0.13,
+            0.647,
+            1.98,
+            0.13
+          ],
+          [
+            0.04,
+            2.05,
+            -0.1,
+            0.3,
+            2.36,
+            0.1
+          ],
+          [
+            0.1,
+            2.32,
+            -0.08,
+            0.48,
+            2.48,
+            0.08
+          ],
+          [
+            -0.374,
+            2.42,
+            -0.357,
+            0.2,
+            2.6,
+            -0.05
+          ],
+          [
+            -0.374,
+            2.42,
+            0.05,
+            0.2,
+            2.6,
+            0.357
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68501,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68502,
+          "look": {
+            "stone": "#8f918b",
+            "moss": "#66704a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "pale",
+          "seed": 68503,
+          "look": {
+            "stone": "#c9c5b8",
+            "moss": "#9a9a78"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.statue_fox",
+      "displayName": "Statue of a Sitting Fox",
+      "category": "Garage & Garden",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a fox carved in broad planes, sitting on a panelled plinth 1.1 m high, looking up to +z, its brush laid round its feet to −x. The size, the front and the bullet class (concrete) of the old Fox Statue (`prop.rn_statue_fox`)."
+      },
+      "size": [
+        0.792,
+        2.2,
+        0.984
+      ],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "fox",
+        "plinth": [
+          0.345,
+          0.345,
+          1.1,
+          0.03,
+          0.04
+        ],
+        "boxes": [
+          [
+            -0.315,
+            0,
+            -0.305,
+            0.375,
+            1.1,
+            0.385
+          ],
+          [
+            -0.2,
+            1.1,
+            -0.35,
+            0.27,
+            1.62,
+            0.2
+          ],
+          [
+            -0.396,
+            1.1,
+            -0.44,
+            -0.1,
+            1.28,
+            0.3
+          ],
+          [
+            -0.11,
+            1.55,
+            -0.12,
+            0.17,
+            2.05,
+            0.3
+          ],
+          [
+            -0.08,
+            1.1,
+            0.1,
+            0.17,
+            1.6,
+            0.42
+          ],
+          [
+            -0.08,
+            1.98,
+            0.2,
+            0.14,
+            2.17,
+            0.492
+          ],
+          [
+            -0.09,
+            2.0,
+            0.05,
+            0.15,
+            2.2,
+            0.2
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68511,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68512,
+          "look": {
+            "stone": "#8f918b",
+            "moss": "#66704a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "pale",
+          "seed": 68513,
+          "look": {
+            "stone": "#c9c5b8",
+            "moss": "#9a9a78"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.wall_broken",
+      "displayName": "Broken Wall of Large Blocks",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): three whole courses of large blocks and what is left of three more, a gap in the fourth that one looks and shoots through. The size, the front and the bullet class (concrete) of the old Broken Wall (`prop.rn_wall_broken`)."
+      },
+      "size": [
+        4.088,
+        4,
+        0.587
+      ],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "blockwall",
+        "blocks": [
+          [
+            -2.04,
+            -0.98,
+            0,
+            0.7
+          ],
+          [
+            -0.98,
+            -0.36,
+            0,
+            0.7
+          ],
+          [
+            -0.36,
+            0.86,
+            0,
+            0.7
+          ],
+          [
+            0.86,
+            2.04,
+            0,
+            0.7
+          ],
+          [
+            -2.04,
+            -1.42,
+            0.7,
+            1.4
+          ],
+          [
+            -1.42,
+            -0.2,
+            0.7,
+            1.4
+          ],
+          [
+            -0.2,
+            0.98,
+            0.7,
+            1.4
+          ],
+          [
+            0.98,
+            2.04,
+            0.7,
+            1.4
+          ],
+          [
+            -2.04,
+            -0.86,
+            1.4,
+            2.1
+          ],
+          [
+            -0.86,
+            -0.1,
+            1.4,
+            2.1
+          ],
+          [
+            -0.1,
+            0.5,
+            1.4,
+            2.1
+          ],
+          [
+            0.5,
+            2.04,
+            1.4,
+            2.1
+          ],
+          [
+            -1.5,
+            -0.42,
+            2.1,
+            2.7
+          ],
+          [
+            -0.42,
+            0.45,
+            2.1,
+            2.7
+          ],
+          [
+            1.05,
+            2.0,
+            2.1,
+            2.7
+          ],
+          [
+            -1.26,
+            0.02,
+            2.7,
+            3.37
+          ],
+          [
+            0.02,
+            1.25,
+            2.7,
+            3.37
+          ],
+          [
+            -0.67,
+            0.38,
+            3.37,
+            3.99
+          ]
+        ],
+        "boxes": [
+          [
+            -2.044,
+            0,
+            -0.294,
+            2.044,
+            2.1,
+            0.294
+          ],
+          [
+            -1.5,
+            2.1,
+            -0.29,
+            0.45,
+            2.7,
+            0.29
+          ],
+          [
+            1.05,
+            2.1,
+            -0.29,
+            2.0,
+            2.7,
+            0.29
+          ],
+          [
+            -1.26,
+            2.7,
+            -0.29,
+            1.25,
+            3.37,
+            0.29
+          ],
+          [
+            -0.67,
+            3.37,
+            -0.29,
+            0.38,
+            4,
+            0.29
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68521,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68522,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68523,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.signpost",
+      "displayName": "Signpost with Two Arrows",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a post with two blank boards cut to arrows, one each way, on its front (+z); nothing is written on them. The size, the health and the bullet class (concrete) of the old Signpost (`prop.signpost`), the sound and the splinters of wood."
+      },
+      "size": [0.931, 2, 0.187],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "breakable": {
+        "health": 25,
+        "debris": "#8a5a32"
+      },
+      "generator": {
+        "kind": "signpost",
+        "boxes": [
+          [
+            -0.09,
+            0,
+            -0.0935,
+            0.09,
+            2,
+            0.05
+          ],
+          [
+            -0.4655,
+            1.0,
+            -0.005,
+            0.4655,
+            1.92,
+            0.0935
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 68531,
+          "look": {
+            "wood": "#7a5636",
+            "dark": "#3f2b1c",
+            "board": "#94683f",
+            "iron": "#3a3a3a"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68532,
+          "look": {
+            "wood": "#7d7466",
+            "dark": "#443d34",
+            "board": "#988d7b",
+            "iron": "#3a3a3a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "white",
+          "seed": 68533,
+          "look": {
+            "wood": "#6d5238",
+            "dark": "#5b5346",
+            "board": "#cfc8b6",
+            "iron": "#3a3a3a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.column_round",
+      "displayName": "Tall Round Column",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a round column on a panelled base, its shaft in five drums, a moulded head under a square slab. The size, the front and the bullet class (concrete) of the old Round Column (`prop.rn_column_round`)."
+      },
+      "size": [
+        0.823,
+        5,
+        0.823
+      ],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "tallcolumn",
+        "boxes": [
+          [
+            -0.4115,
+            0,
+            -0.4115,
+            0.4115,
+            0.17,
+            0.4115
+          ],
+          [
+            -0.35,
+            0.17,
+            -0.35,
+            0.35,
+            1.08,
+            0.35
+          ],
+          [
+            -0.4115,
+            0.98,
+            -0.4115,
+            0.4115,
+            1.08,
+            0.4115
+          ],
+          [
+            -0.36,
+            1.08,
+            -0.15,
+            0.36,
+            1.24,
+            0.15
+          ],
+          [
+            -0.15,
+            1.08,
+            -0.36,
+            0.15,
+            1.24,
+            0.36
+          ],
+          [
+            -0.26,
+            1.08,
+            -0.26,
+            0.26,
+            1.24,
+            0.26
+          ],
+          [
+            -0.3,
+            1.24,
+            -0.15,
+            0.3,
+            4.62,
+            0.15
+          ],
+          [
+            -0.15,
+            1.24,
+            -0.3,
+            0.15,
+            4.62,
+            0.3
+          ],
+          [
+            -0.235,
+            1.24,
+            -0.235,
+            0.235,
+            4.62,
+            0.235
+          ],
+          [
+            -0.3,
+            4.6,
+            -0.3,
+            0.3,
+            4.84,
+            0.3
+          ],
+          [
+            -0.385,
+            4.82,
+            -0.385,
+            0.385,
+            5,
+            0.385
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68541,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68542,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68543,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.buttress",
+      "displayName": "Wall Pier with a Corbel",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a pier with its flat back (+x) to a wall, canted at the front, that carries what is over it on a corbel stepping out to −x. The size, the front and the bullet class (concrete) of the old Buttress (`prop.rn_buttress`)."
+      },
+      "size": [
+        0.964,
+        5,
+        0.794
+      ],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "wallpier",
+        "boxes": [
+          [
+            -0.235,
+            0,
+            -0.2,
+            0.365,
+            0.5,
+            0.2
+          ],
+          [
+            -0.17,
+            0,
+            -0.25,
+            0.365,
+            0.5,
+            0.25
+          ],
+          [
+            -0.08,
+            0,
+            -0.325,
+            0.365,
+            0.5,
+            0.325
+          ],
+          [
+            -0.21,
+            0.5,
+            -0.185,
+            0.34,
+            4.55,
+            0.185
+          ],
+          [
+            -0.16,
+            0.5,
+            -0.225,
+            0.34,
+            4.55,
+            0.225
+          ],
+          [
+            -0.1,
+            0.5,
+            -0.26,
+            0.34,
+            4.55,
+            0.26
+          ],
+          [
+            -0.04,
+            0.5,
+            -0.3,
+            0.34,
+            4.55,
+            0.3
+          ],
+          [
+            -0.3,
+            4.38,
+            -0.31,
+            0.35,
+            4.6,
+            0.31
+          ],
+          [
+            -0.45,
+            4.46,
+            -0.2,
+            -0.2,
+            4.8,
+            0.2
+          ],
+          [
+            -0.3,
+            4.55,
+            -0.375,
+            0.41,
+            4.8,
+            0.375
+          ],
+          [
+            -0.482,
+            4.74,
+            -0.397,
+            0.482,
+            5,
+            0.397
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68551,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68552,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68553,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.rock_spire",
+      "displayName": "Rock Spire",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a rock spire that broke off in steps, ledges round its foot. The size and the bullet class (stone) of the old Stone Pillar (`prop.stone_pillar`), which was a rock as well, and its two boxes: a step 0.7 m high that one can stand on and a core that nobody climbs."
+      },
+      "size": [3.455, 3.5, 2.401],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "rockspire",
+        "prisms": [
+          [
+            [
+              [
+                1.064,
+                0.167
+              ],
+              [
+                0.577,
+                0.579
+              ],
+              [
+                -0.113,
+                0.584
+              ],
+              [
+                -0.467,
+                0.061
+              ],
+              [
+                -0.298,
+                -0.526
+              ],
+              [
+                0.357,
+                -0.696
+              ],
+              [
+                0.968,
+                -0.438
+              ]
+            ],
+            3.5,
+            0.42,
+            0.05,
+            -0.03
+          ],
+          [
+            [
+              [
+                0.573,
+                0.514
+              ],
+              [
+                -0.122,
+                0.734
+              ],
+              [
+                -0.824,
+                0.497
+              ],
+              [
+                -0.927,
+                -0.124
+              ],
+              [
+                -0.468,
+                -0.62
+              ],
+              [
+                0.279,
+                -0.552
+              ],
+              [
+                0.772,
+                -0.093
+              ]
+            ],
+            2.42,
+            0.24,
+            0.04,
+            -0.02
+          ],
+          [
+            [
+              [
+                0.257,
+                0.046
+              ],
+              [
+                -0.079,
+                0.507
+              ],
+              [
+                -0.67,
+                0.624
+              ],
+              [
+                -1.078,
+                0.199
+              ],
+              [
+                -1.049,
+                -0.371
+              ],
+              [
+                -0.522,
+                -0.636
+              ],
+              [
+                0.054,
+                -0.497
+              ]
+            ],
+            1.6,
+            0.2,
+            0.04,
+            0.0
+          ],
+          [
+            [
+              [
+                -0.351,
+                0.593
+              ],
+              [
+                -0.879,
+                0.967
+              ],
+              [
+                -1.505,
+                0.833
+              ],
+              [
+                -1.717,
+                0.159
+              ],
+              [
+                -1.44,
+                -0.48
+              ],
+              [
+                -0.811,
+                -0.542
+              ],
+              [
+                -0.311,
+                -0.121
+              ]
+            ],
+            0.72,
+            0.26,
+            0.02,
+            -0.03
+          ],
+          [
+            [
+              [
+                1.725,
+                0.511
+              ],
+              [
+                1.32,
+                1.003
+              ],
+              [
+                0.686,
+                1.073
+              ],
+              [
+                0.304,
+                0.542
+              ],
+              [
+                0.399,
+                -0.108
+              ],
+              [
+                0.983,
+                -0.354
+              ],
+              [
+                1.573,
+                -0.133
+              ]
+            ],
+            0.64,
+            0.26,
+            -0.03,
+            -0.03
+          ],
+          [
+            [
+              [
+                0.627,
+                1.09
+              ],
+              [
+                -0.108,
+                1.175
+              ],
+              [
+                -0.738,
+                0.887
+              ],
+              [
+                -0.688,
+                0.366
+              ],
+              [
+                -0.118,
+                0.023
+              ],
+              [
+                0.597,
+                0.18
+              ],
+              [
+                0.969,
+                0.621
+              ]
+            ],
+            0.7,
+            0.24,
+            0.02,
+            -0.03
+          ],
+          [
+            [
+              [
+                0.603,
+                -0.446
+              ],
+              [
+                -0.049,
+                -0.157
+              ],
+              [
+                -0.89,
+                -0.2
+              ],
+              [
+                -1.249,
+                -0.634
+              ],
+              [
+                -0.961,
+                -1.081
+              ],
+              [
+                -0.139,
+                -1.169
+              ],
+              [
+                0.57,
+                -0.925
+              ]
+            ],
+            0.58,
+            0.24,
+            0.02,
+            0.03
+          ],
+          [
+            [
+              [
+                1.522,
+                0.038
+              ],
+              [
+                0.933,
+                0.191
+              ],
+              [
+                0.386,
+                -0.086
+              ],
+              [
+                0.364,
+                -0.677
+              ],
+              [
+                0.788,
+                -1.108
+              ],
+              [
+                1.388,
+                -0.986
+              ],
+              [
+                1.744,
+                -0.517
+              ]
+            ],
+            0.74,
+            0.27,
+            -0.04,
+            0.02
+          ],
+          [
+            [
+              [
+                -0.518,
+                -0.294
+              ],
+              [
+                -0.913,
+                0.04
+              ],
+              [
+                -1.447,
+                0.019
+              ],
+              [
+                -1.698,
+                -0.443
+              ],
+              [
+                -1.541,
+                -0.939
+              ],
+              [
+                -1.027,
+                -1.06
+              ],
+              [
+                -0.565,
+                -0.816
+              ]
+            ],
+            0.46,
+            0.18,
+            0.02,
+            0.02
+          ]
+        ],
+        "boxes": [
+          [
+            -1.7275,
+            0,
+            -1.2,
+            1.7275,
+            0.3,
+            1.2
+          ],
+          [
+            -1.468,
+            0,
+            -1.02,
+            1.468,
+            0.7,
+            1.02
+          ],
+          [
+            -0.95,
+            0.7,
+            -0.66,
+            0.95,
+            3.22,
+            0.66
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 70
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "slate",
+          "seed": 68561,
+          "look": {
+            "rock": "#6d7a7c",
+            "moss": "#5a6a44"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68562,
+          "look": {
+            "rock": "#85837c",
+            "moss": "#66704a"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68563,
+          "look": {
+            "rock": "#b0946a",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.timber_support",
+      "displayName": "Timber Support with Braces",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): two posts, a beam between them held by head blocks, a brace in each corner; 2.5 m clear between the posts. The size, the health and the bullet class (wood) of the old Timber Support (`prop.wood_support`)."
+      },
+      "size": [3.482, 3.2, 0.762],
+      "surface": "wood",
+      "detail": "wood",
+      "breakable": {
+        "health": 120,
+        "debris": "#8a5a32"
+      },
+      "generator": {
+        "kind": "timbersupport",
+        "boxes": [
+          [
+            1.24,
+            0,
+            -0.23,
+            1.6,
+            3.2,
+            0.23
+          ],
+          [
+            -1.6,
+            0,
+            -0.23,
+            -1.24,
+            3.2,
+            0.23
+          ],
+          [
+            1.02,
+            2.42,
+            -0.38,
+            1.74,
+            2.98,
+            0.38
+          ],
+          [
+            -1.74,
+            2.42,
+            -0.38,
+            -1.02,
+            2.98,
+            0.38
+          ],
+          [
+            -1.02,
+            2.51,
+            -0.16,
+            1.02,
+            2.89,
+            0.16
+          ],
+          [
+            0.98,
+            1.85,
+            -0.12,
+            1.24,
+            2.25,
+            0.12
+          ],
+          [
+            -1.24,
+            1.85,
+            -0.12,
+            -0.98,
+            2.25,
+            0.12
+          ],
+          [
+            0.72,
+            2.1,
+            -0.12,
+            1.0,
+            2.51,
+            0.12
+          ],
+          [
+            -1.0,
+            2.1,
+            -0.12,
+            -0.72,
+            2.51,
+            0.12
+          ],
+          [
+            0.44,
+            2.35,
+            -0.12,
+            0.74,
+            2.51,
+            0.12
+          ],
+          [
+            -0.74,
+            2.35,
+            -0.12,
+            -0.44,
+            2.51,
+            0.12
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 18
+        },
+        {
+          "distance": 50
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 68571,
+          "look": {
+            "wood": "#7f5a38",
+            "dark": "#41301f",
+            "iron": "#35332f"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68572,
+          "look": {
+            "wood": "#847a6b",
+            "dark": "#4a4238",
+            "iron": "#35332f"
+          }
+        },
+        {
+          "index": 2,
+          "name": "dark",
+          "seed": 68573,
+          "look": {
+            "wood": "#5b4230",
+            "dark": "#2c2018",
+            "iron": "#35332f"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.wall_whole",
+      "displayName": "Wall of Large Blocks",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): six whole courses of large blocks. Stands in a row with the other walls of its kind. The size, the front and the bullet class (concrete) of the old Ruined Wall (`prop.rn_wall`)."
+      },
+      "size": [
+        3.995,
+        4,
+        0.572
+      ],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "blockwall",
+        "blocks": [
+          [
+            -1.99,
+            -1.05,
+            0,
+            0.67
+          ],
+          [
+            -1.05,
+            -0.45,
+            0,
+            0.67
+          ],
+          [
+            -0.45,
+            0.75,
+            0,
+            0.67
+          ],
+          [
+            0.75,
+            1.99,
+            0,
+            0.67
+          ],
+          [
+            -1.99,
+            -1.4,
+            0.67,
+            1.34
+          ],
+          [
+            -1.4,
+            -0.2,
+            0.67,
+            1.34
+          ],
+          [
+            -0.2,
+            0.95,
+            0.67,
+            1.34
+          ],
+          [
+            0.95,
+            1.99,
+            0.67,
+            1.34
+          ],
+          [
+            -1.99,
+            -0.8,
+            1.34,
+            2.0
+          ],
+          [
+            -0.8,
+            -0.1,
+            1.34,
+            2.0
+          ],
+          [
+            -0.1,
+            0.55,
+            1.34,
+            2.0
+          ],
+          [
+            0.55,
+            1.99,
+            1.34,
+            2.0
+          ],
+          [
+            -1.99,
+            -1.25,
+            2.0,
+            2.67
+          ],
+          [
+            -1.25,
+            0.1,
+            2.0,
+            2.67
+          ],
+          [
+            0.1,
+            1.1,
+            2.0,
+            2.67
+          ],
+          [
+            1.1,
+            1.99,
+            2.0,
+            2.67
+          ],
+          [
+            -1.99,
+            -0.55,
+            2.67,
+            3.34
+          ],
+          [
+            -0.55,
+            0.6,
+            2.67,
+            3.34
+          ],
+          [
+            0.6,
+            1.35,
+            2.67,
+            3.34
+          ],
+          [
+            1.35,
+            1.99,
+            2.67,
+            3.34
+          ],
+          [
+            -1.99,
+            -1.2,
+            3.34,
+            4.0
+          ],
+          [
+            -1.2,
+            -0.1,
+            3.34,
+            4.0
+          ],
+          [
+            -0.1,
+            0.9,
+            3.34,
+            4.0
+          ],
+          [
+            0.9,
+            1.99,
+            3.34,
+            4.0
+          ]
+        ],
+        "boxes": [
+          [
+            -1.9975,
+            0,
+            -0.286,
+            1.9975,
+            4,
+            0.286
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68581,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68582,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68583,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.wall_half",
+      "displayName": "Short Wall of Blocks",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): half as high as the Wall of Large Blocks and a quarter as wide, its blocks half as large. The size, the front and the bullet class (concrete) of the old Half Wall (`prop.rn_wall_half`)."
+      },
+      "size": [
+        0.996,
+        2,
+        0.285
+      ],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "blockwall",
+        "blocks": [
+          [
+            -0.498,
+            -0.12,
+            0,
+            0.33
+          ],
+          [
+            -0.12,
+            0.498,
+            0,
+            0.33
+          ],
+          [
+            -0.498,
+            0.14,
+            0.33,
+            0.67
+          ],
+          [
+            0.14,
+            0.498,
+            0.33,
+            0.67
+          ],
+          [
+            -0.498,
+            -0.2,
+            0.67,
+            1.0
+          ],
+          [
+            -0.2,
+            0.498,
+            0.67,
+            1.0
+          ],
+          [
+            -0.498,
+            0.06,
+            1.0,
+            1.34
+          ],
+          [
+            0.06,
+            0.498,
+            1.0,
+            1.34
+          ],
+          [
+            -0.498,
+            -0.08,
+            1.34,
+            1.67
+          ],
+          [
+            -0.08,
+            0.498,
+            1.34,
+            1.67
+          ],
+          [
+            -0.498,
+            0.16,
+            1.67,
+            2.0
+          ],
+          [
+            0.16,
+            0.498,
+            1.67,
+            2.0
+          ]
+        ],
+        "boxes": [
+          [
+            -0.498,
+            0,
+            -0.1425,
+            0.498,
+            2,
+            0.1425
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68585,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68586,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68587,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.wall_hole",
+      "displayName": "Wall with a Hole",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a wall of large blocks with a hole broken through it, 0.7 to 3.3 m up and up to 2.2 m wide: one steps, looks and shoots through. The size, the front and the bullet class (concrete) of the old Holed Wall (`prop.rn_wall_hole`)."
+      },
+      "size": [3.995, 4, 0.571],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "blockwall",
+        "blocks": [
+          [
+            -1.99,
+            -1.1,
+            0,
+            0.7
+          ],
+          [
+            -1.1,
+            -0.05,
+            0,
+            0.7
+          ],
+          [
+            -0.05,
+            0.95,
+            0,
+            0.7
+          ],
+          [
+            0.95,
+            1.99,
+            0,
+            0.7
+          ],
+          [
+            -1.99,
+            -1.03,
+            0.7,
+            1.4
+          ],
+          [
+            0.73,
+            1.99,
+            0.7,
+            1.4
+          ],
+          [
+            -1.99,
+            -1.2,
+            1.4,
+            1.99
+          ],
+          [
+            1.0,
+            1.99,
+            1.4,
+            1.99
+          ],
+          [
+            -1.99,
+            -1.0,
+            1.99,
+            2.67
+          ],
+          [
+            0.6,
+            1.99,
+            1.99,
+            2.67
+          ],
+          [
+            -1.99,
+            -1.25,
+            2.67,
+            3.33
+          ],
+          [
+            -1.25,
+            -0.5,
+            2.67,
+            3.33
+          ],
+          [
+            0.4,
+            1.15,
+            2.67,
+            3.33
+          ],
+          [
+            1.15,
+            1.99,
+            2.67,
+            3.33
+          ],
+          [
+            -1.99,
+            -0.95,
+            3.33,
+            4.0
+          ],
+          [
+            -0.95,
+            0.1,
+            3.33,
+            4.0
+          ],
+          [
+            0.1,
+            1.05,
+            3.33,
+            4.0
+          ],
+          [
+            1.05,
+            1.99,
+            3.33,
+            4.0
+          ]
+        ],
+        "boxes": [
+          [
+            -1.998,
+            0,
+            -0.285,
+            1.998,
+            0.7,
+            0.285
+          ],
+          [
+            -1.998,
+            0.7,
+            -0.285,
+            -1.03,
+            1.4,
+            0.285
+          ],
+          [
+            0.73,
+            0.7,
+            -0.285,
+            1.998,
+            1.4,
+            0.285
+          ],
+          [
+            -1.998,
+            1.4,
+            -0.285,
+            -1.2,
+            1.99,
+            0.285
+          ],
+          [
+            1.0,
+            1.4,
+            -0.285,
+            1.998,
+            1.99,
+            0.285
+          ],
+          [
+            -1.998,
+            1.99,
+            -0.285,
+            -1.0,
+            2.67,
+            0.285
+          ],
+          [
+            0.6,
+            1.99,
+            -0.285,
+            1.998,
+            2.67,
+            0.285
+          ],
+          [
+            -1.998,
+            2.67,
+            -0.285,
+            -0.5,
+            3.33,
+            0.285
+          ],
+          [
+            0.4,
+            2.67,
+            -0.285,
+            1.998,
+            3.33,
+            0.285
+          ],
+          [
+            -1.998,
+            3.33,
+            -0.285,
+            1.998,
+            4,
+            0.285
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68589,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68590,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68591,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.wall_arched",
+      "displayName": "Block Wall with an Arch",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a wall of blocks with a round arch cut through it, 2.9 m wide and 3.5 m high. The size, the opening and the bullet class (concrete) of the old Ivy Arch Wall (`prop.rn_wall_arch_ivy`), which showed no ivy either."
+      },
+      "size": [4.01, 4, 0.317],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "blockwall",
+        "blocks": [
+          [
+            1.47,
+            2.0,
+            0,
+            0.4
+          ],
+          [
+            -2.0,
+            -1.47,
+            0,
+            0.4
+          ],
+          [
+            1.47,
+            2.0,
+            0.4,
+            0.8
+          ],
+          [
+            -2.0,
+            -1.47,
+            0.4,
+            0.8
+          ],
+          [
+            1.47,
+            2.0,
+            0.8,
+            1.2
+          ],
+          [
+            -2.0,
+            -1.47,
+            0.8,
+            1.2
+          ],
+          [
+            1.47,
+            2.0,
+            1.2,
+            1.6
+          ],
+          [
+            -2.0,
+            -1.47,
+            1.2,
+            1.6
+          ],
+          [
+            1.5,
+            2.0,
+            1.6,
+            2.0
+          ],
+          [
+            -2.0,
+            -1.5,
+            1.6,
+            2.0
+          ],
+          [
+            -2.0,
+            -1.3,
+            3.6,
+            4.0
+          ],
+          [
+            -1.3,
+            -0.62,
+            3.6,
+            4.0
+          ],
+          [
+            0.62,
+            1.25,
+            3.6,
+            4.0
+          ],
+          [
+            1.25,
+            2.0,
+            3.6,
+            4.0
+          ]
+        ],
+        "stones": [
+          [
+            [
+              2.0,
+              2.4
+            ],
+            [
+              2.0,
+              2.0
+            ],
+            [
+              1.53,
+              2.0
+            ],
+            [
+              1.517,
+              2.202
+            ],
+            [
+              1.477,
+              2.4
+            ]
+          ],
+          [
+            [
+              -2.0,
+              2.4
+            ],
+            [
+              -2.0,
+              2.0
+            ],
+            [
+              -1.53,
+              2.0
+            ],
+            [
+              -1.517,
+              2.202
+            ],
+            [
+              -1.477,
+              2.4
+            ]
+          ],
+          [
+            [
+              2.0,
+              2.8
+            ],
+            [
+              2.0,
+              2.4
+            ],
+            [
+              1.477,
+              2.4
+            ],
+            [
+              1.405,
+              2.606
+            ],
+            [
+              1.304,
+              2.8
+            ]
+          ],
+          [
+            [
+              -2.0,
+              2.8
+            ],
+            [
+              -2.0,
+              2.4
+            ],
+            [
+              -1.477,
+              2.4
+            ],
+            [
+              -1.405,
+              2.606
+            ],
+            [
+              -1.304,
+              2.8
+            ]
+          ],
+          [
+            [
+              2.0,
+              3.2
+            ],
+            [
+              2.0,
+              2.8
+            ],
+            [
+              1.62,
+              2.8
+            ],
+            [
+              1.62,
+              3.2
+            ]
+          ],
+          [
+            [
+              1.62,
+              3.2
+            ],
+            [
+              1.62,
+              2.8
+            ],
+            [
+              1.304,
+              2.8
+            ],
+            [
+              1.144,
+              3.016
+            ],
+            [
+              0.949,
+              3.2
+            ]
+          ],
+          [
+            [
+              -2.0,
+              3.2
+            ],
+            [
+              -2.0,
+              2.8
+            ],
+            [
+              -1.62,
+              2.8
+            ],
+            [
+              -1.62,
+              3.2
+            ]
+          ],
+          [
+            [
+              -1.62,
+              3.2
+            ],
+            [
+              -1.62,
+              2.8
+            ],
+            [
+              -1.304,
+              2.8
+            ],
+            [
+              -1.144,
+              3.016
+            ],
+            [
+              -0.949,
+              3.2
+            ]
+          ],
+          [
+            [
+              2.0,
+              3.6
+            ],
+            [
+              2.0,
+              3.2
+            ],
+            [
+              1.35,
+              3.2
+            ],
+            [
+              1.35,
+              3.6
+            ]
+          ],
+          [
+            [
+              1.35,
+              3.6
+            ],
+            [
+              1.35,
+              3.2
+            ],
+            [
+              0.949,
+              3.2
+            ],
+            [
+              0.791,
+              3.31
+            ],
+            [
+              0.62,
+              3.399
+            ],
+            [
+              0.62,
+              3.6
+            ]
+          ],
+          [
+            [
+              -2.0,
+              3.6
+            ],
+            [
+              -2.0,
+              3.2
+            ],
+            [
+              -1.35,
+              3.2
+            ],
+            [
+              -1.35,
+              3.6
+            ]
+          ],
+          [
+            [
+              -1.35,
+              3.6
+            ],
+            [
+              -1.35,
+              3.2
+            ],
+            [
+              -0.949,
+              3.2
+            ],
+            [
+              -0.791,
+              3.31
+            ],
+            [
+              -0.62,
+              3.399
+            ],
+            [
+              -0.62,
+              3.6
+            ]
+          ],
+          [
+            [
+              0,
+              4.0
+            ],
+            [
+              0.62,
+              4.0
+            ],
+            [
+              0.62,
+              3.399
+            ],
+            [
+              0.317,
+              3.497
+            ],
+            [
+              0.0,
+              3.53
+            ],
+            [
+              -0.317,
+              3.497
+            ],
+            [
+              -0.62,
+              3.399
+            ],
+            [
+              -0.62,
+              4.0
+            ]
+          ]
+        ],
+        "far": [
+          [
+            [
+              2.0,
+              2.8
+            ],
+            [
+              2.0,
+              2.0
+            ],
+            [
+              1.53,
+              2.0
+            ],
+            [
+              1.304,
+              2.8
+            ]
+          ],
+          [
+            [
+              -2.0,
+              2.8
+            ],
+            [
+              -2.0,
+              2.0
+            ],
+            [
+              -1.53,
+              2.0
+            ],
+            [
+              -1.304,
+              2.8
+            ]
+          ],
+          [
+            [
+              2.0,
+              3.6
+            ],
+            [
+              2.0,
+              2.8
+            ],
+            [
+              1.304,
+              2.8
+            ],
+            [
+              0.62,
+              3.399
+            ],
+            [
+              0.62,
+              3.6
+            ]
+          ],
+          [
+            [
+              -2.0,
+              3.6
+            ],
+            [
+              -2.0,
+              2.8
+            ],
+            [
+              -1.304,
+              2.8
+            ],
+            [
+              -0.62,
+              3.399
+            ],
+            [
+              -0.62,
+              3.6
+            ]
+          ],
+          [
+            [
+              0,
+              4.0
+            ],
+            [
+              0.62,
+              4.0
+            ],
+            [
+              0.62,
+              3.399
+            ],
+            [
+              0.0,
+              3.53
+            ],
+            [
+              -0.62,
+              3.399
+            ],
+            [
+              -0.62,
+              4.0
+            ]
+          ]
+        ],
+        "boxes": [
+          [
+            1.47,
+            0,
+            -0.158,
+            2.005,
+            2.0,
+            0.158
+          ],
+          [
+            -2.005,
+            0,
+            -0.158,
+            -1.47,
+            2.0,
+            0.158
+          ],
+          [
+            1.517,
+            2.0,
+            -0.158,
+            2.005,
+            2.396,
+            0.158
+          ],
+          [
+            -2.005,
+            2.0,
+            -0.158,
+            -1.517,
+            2.396,
+            0.158
+          ],
+          [
+            1.416,
+            2.396,
+            -0.158,
+            2.005,
+            2.765,
+            0.158
+          ],
+          [
+            -2.005,
+            2.396,
+            -0.158,
+            -1.416,
+            2.765,
+            0.158
+          ],
+          [
+            1.22,
+            2.765,
+            -0.158,
+            2.005,
+            3.082,
+            0.158
+          ],
+          [
+            -2.005,
+            2.765,
+            -0.158,
+            -1.22,
+            3.082,
+            0.158
+          ],
+          [
+            0.945,
+            3.082,
+            -0.158,
+            2.005,
+            3.325,
+            0.158
+          ],
+          [
+            -2.005,
+            3.082,
+            -0.158,
+            -0.945,
+            3.325,
+            0.158
+          ],
+          [
+            0.614,
+            3.325,
+            -0.158,
+            2.005,
+            3.478,
+            0.158
+          ],
+          [
+            -2.005,
+            3.325,
+            -0.158,
+            -0.614,
+            3.478,
+            0.158
+          ],
+          [
+            0.281,
+            3.478,
+            -0.158,
+            2.005,
+            3.53,
+            0.158
+          ],
+          [
+            -2.005,
+            3.478,
+            -0.158,
+            -0.281,
+            3.53,
+            0.158
+          ],
+          [
+            -2.005,
+            3.53,
+            -0.158,
+            2.005,
+            4.0,
+            0.158
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68593,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68594,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68595,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.arch_round",
+      "displayName": "Round Arch on Piers",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (28 December 2026): a round arch of nine cut stones on two piers with corbels and an impost slab, 3.1 m wide and 4.2 m high inside. The size, the front and the bullet class (concrete) of the old Round Arch (`prop.rn_arch_round`)."
+      },
+      "size": [4.376, 5, 0.695],
+      "bounds": "within",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {
+        "kind": "roundarch",
+        "stones": [
+          [
+            [
+              2.117,
+              3.223
+            ],
+            [
+              2.02,
+              3.585
+            ],
+            [
+              1.269,
+              3.312
+            ],
+            [
+              1.329,
+              3.084
+            ],
+            [
+              1.35,
+              2.85
+            ],
+            [
+              2.15,
+              2.85
+            ]
+          ],
+          [
+            [
+              1.862,
+              3.925
+            ],
+            [
+              1.647,
+              4.232
+            ],
+            [
+              1.034,
+              3.718
+            ],
+            [
+              1.169,
+              3.525
+            ],
+            [
+              1.269,
+              3.312
+            ],
+            [
+              2.02,
+              3.585
+            ]
+          ],
+          [
+            [
+              1.382,
+              4.497
+            ],
+            [
+              1.075,
+              4.712
+            ],
+            [
+              0.675,
+              4.019
+            ],
+            [
+              0.868,
+              3.884
+            ],
+            [
+              1.034,
+              3.718
+            ],
+            [
+              1.647,
+              4.232
+            ]
+          ],
+          [
+            [
+              0.735,
+              4.87
+            ],
+            [
+              0.373,
+              4.967
+            ],
+            [
+              0.234,
+              4.179
+            ],
+            [
+              0.462,
+              4.119
+            ],
+            [
+              0.675,
+              4.019
+            ],
+            [
+              1.075,
+              4.712
+            ]
+          ],
+          [
+            [
+              0.0,
+              5.0
+            ],
+            [
+              -0.373,
+              4.967
+            ],
+            [
+              -0.234,
+              4.179
+            ],
+            [
+              0.0,
+              4.2
+            ],
+            [
+              0.234,
+              4.179
+            ],
+            [
+              0.373,
+              4.967
+            ]
+          ],
+          [
+            [
+              -0.735,
+              4.87
+            ],
+            [
+              -1.075,
+              4.712
+            ],
+            [
+              -0.675,
+              4.019
+            ],
+            [
+              -0.462,
+              4.119
+            ],
+            [
+              -0.234,
+              4.179
+            ],
+            [
+              -0.373,
+              4.967
+            ]
+          ],
+          [
+            [
+              -1.382,
+              4.497
+            ],
+            [
+              -1.647,
+              4.232
+            ],
+            [
+              -1.034,
+              3.718
+            ],
+            [
+              -0.868,
+              3.884
+            ],
+            [
+              -0.675,
+              4.019
+            ],
+            [
+              -1.075,
+              4.712
+            ]
+          ],
+          [
+            [
+              -1.862,
+              3.925
+            ],
+            [
+              -2.02,
+              3.585
+            ],
+            [
+              -1.269,
+              3.312
+            ],
+            [
+              -1.169,
+              3.525
+            ],
+            [
+              -1.034,
+              3.718
+            ],
+            [
+              -1.647,
+              4.232
+            ]
+          ],
+          [
+            [
+              -2.117,
+              3.223
+            ],
+            [
+              -2.15,
+              2.85
+            ],
+            [
+              -1.35,
+              2.85
+            ],
+            [
+              -1.329,
+              3.084
+            ],
+            [
+              -1.269,
+              3.312
+            ],
+            [
+              -2.02,
+              3.585
+            ]
+          ]
+        ],
+        "far": [
+          [
+            [
+              2.045,
+              3.514
+            ],
+            [
+              1.739,
+              4.114
+            ],
+            [
+              1.092,
+              3.644
+            ],
+            [
+              1.284,
+              3.267
+            ],
+            [
+              1.35,
+              2.85
+            ],
+            [
+              2.15,
+              2.85
+            ]
+          ],
+          [
+            [
+              1.264,
+              4.589
+            ],
+            [
+              0.664,
+              4.895
+            ],
+            [
+              0.417,
+              4.134
+            ],
+            [
+              0.794,
+              3.942
+            ],
+            [
+              1.092,
+              3.644
+            ],
+            [
+              1.739,
+              4.114
+            ]
+          ],
+          [
+            [
+              0.0,
+              5.0
+            ],
+            [
+              -0.664,
+              4.895
+            ],
+            [
+              -0.417,
+              4.134
+            ],
+            [
+              0.0,
+              4.2
+            ],
+            [
+              0.417,
+              4.134
+            ],
+            [
+              0.664,
+              4.895
+            ]
+          ],
+          [
+            [
+              -1.264,
+              4.589
+            ],
+            [
+              -1.739,
+              4.114
+            ],
+            [
+              -1.092,
+              3.644
+            ],
+            [
+              -0.794,
+              3.942
+            ],
+            [
+              -0.417,
+              4.134
+            ],
+            [
+              -0.664,
+              4.895
+            ]
+          ],
+          [
+            [
+              -2.045,
+              3.514
+            ],
+            [
+              -2.15,
+              2.85
+            ],
+            [
+              -1.35,
+              2.85
+            ],
+            [
+              -1.284,
+              3.267
+            ],
+            [
+              -1.092,
+              3.644
+            ],
+            [
+              -1.739,
+              4.114
+            ]
+          ]
+        ],
+        "pier": [
+          1.58,
+          2.06,
+          0.26,
+          2.85,
+          1.35
+        ],
+        "boxes": [
+          [
+            1.56,
+            0,
+            -0.28,
+            2.08,
+            2.8,
+            0.28
+          ],
+          [
+            -2.08,
+            0,
+            -0.28,
+            -1.56,
+            2.8,
+            0.28
+          ],
+          [
+            1.4,
+            2.22,
+            -0.26,
+            2.08,
+            2.8,
+            0.26
+          ],
+          [
+            -2.08,
+            2.22,
+            -0.26,
+            -1.4,
+            2.8,
+            0.26
+          ],
+          [
+            1.345,
+            2.56,
+            -0.347,
+            2.188,
+            2.85,
+            0.347
+          ],
+          [
+            -2.188,
+            2.56,
+            -0.347,
+            -1.345,
+            2.85,
+            0.347
+          ],
+          [
+            1.344,
+            2.85,
+            -0.25,
+            2.146,
+            3.1,
+            0.25
+          ],
+          [
+            -2.146,
+            2.85,
+            -0.25,
+            -1.344,
+            3.1,
+            0.25
+          ],
+          [
+            1.297,
+            3.1,
+            -0.25,
+            2.117,
+            3.35,
+            0.25
+          ],
+          [
+            -2.117,
+            3.1,
+            -0.25,
+            -1.297,
+            3.35,
+            0.25
+          ],
+          [
+            1.197,
+            3.35,
+            -0.25,
+            2.057,
+            3.6,
+            0.25
+          ],
+          [
+            -2.057,
+            3.35,
+            -0.25,
+            -1.197,
+            3.6,
+            0.25
+          ],
+          [
+            1.049,
+            3.6,
+            -0.25,
+            1.975,
+            3.8,
+            0.25
+          ],
+          [
+            -1.975,
+            3.6,
+            -0.25,
+            -1.049,
+            3.8,
+            0.25
+          ],
+          [
+            0.861,
+            3.8,
+            -0.25,
+            1.882,
+            3.98,
+            0.25
+          ],
+          [
+            -1.882,
+            3.8,
+            -0.25,
+            -0.861,
+            3.98,
+            0.25
+          ],
+          [
+            0.618,
+            3.98,
+            -0.25,
+            1.784,
+            4.12,
+            0.25
+          ],
+          [
+            -1.784,
+            3.98,
+            -0.25,
+            -0.618,
+            4.12,
+            0.25
+          ],
+          [
+            0.305,
+            4.12,
+            -0.25,
+            1.701,
+            4.21,
+            0.25
+          ],
+          [
+            -1.701,
+            4.12,
+            -0.25,
+            -0.305,
+            4.21,
+            0.25
+          ],
+          [
+            -1.587,
+            4.2,
+            -0.25,
+            1.587,
+            4.4,
+            0.25
+          ],
+          [
+            -1.378,
+            4.4,
+            -0.25,
+            1.378,
+            4.6,
+            0.25
+          ],
+          [
+            -1.137,
+            4.6,
+            -0.25,
+            1.137,
+            4.75,
+            0.25
+          ],
+          [
+            -0.873,
+            4.75,
+            -0.25,
+            0.873,
+            4.88,
+            0.25
+          ],
+          [
+            -0.504,
+            4.88,
+            -0.25,
+            0.504,
+            5.0,
+            0.25
+          ]
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 68597,
+          "look": {
+            "stone": "#55564f",
+            "moss": "#4f5a38"
+          }
+        },
+        {
+          "index": 1,
+          "name": "grey",
+          "seed": 68598,
+          "look": {
+            "stone": "#8b8d88",
+            "moss": "#5f6b40"
+          }
+        },
+        {
+          "index": 2,
+          "name": "sand",
+          "seed": 68599,
+          "look": {
+            "stone": "#bfa67c",
+            "moss": "#8a8450"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.garden.rubble",
+      "displayName": "Rubble",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): broken stone in a low heap, small bits round it. The size of the old Rubble (`prop.debris`); walked through, as that is."},
+      "size": [1.005, 0.3, 1.026],
+      "collide": "none",
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": {"kind": "rubble", "bits": 10, "lumps": [[-0.24, 0.075, -0.2, 0.17, 0.08, 0.13, 0.3, 0.08, -0.1], [0.21, 0.075, 0.12, 0.17, 0.08, 0.12, -0.7, -0.05, 0.12], [-0.06, 0.08, 0.3, 0.16, 0.08, 0.11, 0.35, 0.1, 0.05], [0.22, 0.075, -0.22, 0.14, 0.075, 0.12, 1.1, 0.1, 0.05], [0, 0.2, 0.02, 0.16, 0.075, 0.13, 0.55, 0.16, -0.2], [-0.27, 0.07, 0.12, 0.11, 0.07, 0.1, -0.5, -0.1, 0.16], [-0.02, 0.07, -0.36, 0.1, 0.06, 0.09, 0.9, 0.12, -0.1]]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "blue_grey", "seed": 82001, "look": {"stone": "#a0a3b8", "moss": "#6f7a5c", "fresh": "#c2c4d2"}},
+        {"index": 1, "name": "sandstone", "seed": 82002, "look": {"stone": "#a8977a", "moss": "#7d7a4c", "fresh": "#cdbd9c"}},
+        {"index": 2, "name": "mossy", "seed": 82003, "look": {"stone": "#77786f", "moss": "#4f6a34", "much": 0.8, "fresh": "#9a9b90"}}
+      ]
+    },
+    {
+      "id": "kit.garden.rubble_brick",
+      "displayName": "Brick Rubble",
+      "category": "Military",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): bricks from a fallen wall, two lumps of it still in one piece, loose ones on and round them. The size of the old Brick Rubble (`prop.brick_rubble`); walked through, as that is."},
+      "size": [1.45, 0.45, 0.958],
+      "collide": "none",
+      "surface": "brick",
+      "detail": "concrete",
+      "generator": {"kind": "brickrubble", "far": [0, 4, 6, 8, 2, 1], "walls": [[-0.17, 0.21, 0.02, 3, 2, 0.45, -0.5, 0.18], [0.26, 0.13, 0.12, 2, 2, -0.75, 0.35, -0.16]], "bricks": [[0.02, 0.3, 0.2, 0.3, 0.35, 0.3], [0.56, 0.05, -0.2, 0.9, 0.05, 0.1], [-0.55, 0.05, -0.24, -0.5, 0.1, 0.05], [0.12, 0.06, -0.32, 0.2, 0.3, 0.1], [-0.5, 0.06, 0.2, 0.8, -0.1, 0.2], [0.44, 0.22, 0.04, -0.3, 0.3, -0.25], [0.56, 0.045, 0.2, -0.2, 0, 0.02], [-0.2, 0.06, 0.36, 1.3, 0.2, 0.1], [0.2, 0.05, 0.4, 0.15, 0.05, -0.1], [-0.28, 0.08, -0.33, 1.0, 0.3, 0.2], [-0.6, 0.045, 0, 1.4, 0, 0.05], [0.36, 0.07, -0.37, -0.6, 0.5, 0.1], [-0.05, 0.12, -0.22, 0.6, 0.4, 0.3], [0.03, 0.36, 0.02, -0.5, 0.2, 0.1], [-0.38, 0.16, 0.18, 0.2, 0.4, -0.3], [0.62, 0.04, 0.03, 1.2, 0.05, 0]]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "tan", "seed": 82011, "look": {"brick": "#aaa693", "dark": "#827e6e", "mortar": "#b7b2a4"}},
+        {"index": 1, "name": "red", "seed": 82012, "look": {"brick": "#9c4f38", "dark": "#5f2f26", "mortar": "#b3aa9a"}},
+        {"index": 2, "name": "soot", "seed": 82013, "look": {"brick": "#6b4a40", "dark": "#2f2a28", "mortar": "#8b867c"}}
+      ]
+    },
+    {
+      "id": "kit.garden.moss_hanging",
+      "displayName": "Hanging Moss",
+      "category": "Plants & Flowers",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): strands of moss of many lengths out of a mat that sits under a beam or a ledge. The size of the old Hanging Moss (`prop.hanging_moss`); walked through, as that is."},
+      "size": [0.501, 1.5, 0.11],
+      "collide": "none",
+      "surface": "foliage",
+      "detail": "plastic",
+      "generator": {"kind": "hangingmoss", "strands": [22, 5, 3], "hang": [[-0.25, 0.95], [-0.18, 0.9], [-0.12, 0.5], [-0.04, 0.42], [0.02, 0.06], [0.1, 0], [0.17, 0.12], [0.25, 1.15]]},
+      "lods": [{"distance": 0}, {"distance": 12}, {"distance": 35}],
+      "variants": [
+        {"index": 0, "name": "sea_green", "seed": 82071, "look": {"moss": "#2c8a72", "dark": "#123f36", "tip": "#58b094"}},
+        {"index": 1, "name": "olive", "seed": 82072, "look": {"moss": "#5f7434", "dark": "#29361a", "tip": "#93a355"}},
+        {"index": 2, "name": "dry", "seed": 82073, "look": {"moss": "#83866a", "dark": "#45483a", "tip": "#b1b193"}}
+      ]
+    }
+  ]
+}

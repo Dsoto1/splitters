@@ -1,12 +1,13 @@
-// Fences, walls and barriers (kit-prop families `fence`, `wall`, `barrier`; docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6
+// Fences (kit-prop family `fence`; docs/PROCEDURAL_ENVIRONMENT.md §11 Phase 6
 // part 2): wooden fences (post and rail, planks, pickets, a palisade of pointed stakes), iron railings on a stone
-// kerb, drystone walls and concrete road barriers. Each stays inside its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]:
+// kerb and chain-link (the stone walls are in kit/laidstone.mjs, the concrete barriers in kit/cargo.mjs). Each stays inside its bounds, [-w/2, w/2] × [0, h] × [-d/2, d/2]:
 // collision is the box, as the pieces they replace had it (a fence stops you and a round like a thin wall).
 //
 // A piece runs along its longer ground axis (x, or z when it is deeper than wide: the Town Fence). Structure comes
 // from the variant's seed and settings, the look from its `look`. Level 1 drops the small parts (tips, seams, caps);
 // level 2 is a few boxes with the same outline, so a fence far off is still a fence and not a slab.
 
+import { castHead, postCap } from './fittings.mjs';
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { Mesh, bar, box, clamp01, cyl, groundShade, hex, mix3, quadN, ribbon, scale3, triN, wirePanel } from './geom.mjs';
@@ -15,7 +16,7 @@ import { woodTone } from './crate.mjs';
 /**
  * The piece's own axes: u along its run (−L/2 … L/2), y up, v across (−T/2 … T/2). `P` maps a point, `bx` a box.
  */
-function frame(size) {
+export function frame(size) {
   const [w, h, d] = size;
   const alongZ = d > w;
   const L = alongZ ? d : w;
@@ -141,7 +142,7 @@ export function fenceMesh(seed, size, g, look, level) {
       const y = railY(k, rails) + (level === 0 ? r.jitter(0.012) : 0);
       const col = tone(wood, 20 + k);
       // Between the posts, set into their front (from the first lighter level on, without the ends hidden in them).
-      f.bx(m, -L / 2 + pw * 0.5, y - rh / 2, pd - rt, L / 2 - pw * 0.5, y + rh / 2, pd, col, level > 0 ? f.ends : []);
+      f.bx(m, -L / 2 + pw * 0.5, y - rh / 2, pd - rt, L / 2 - pw * 0.5, y + rh / 2, pd - 0.004, col, level > 0 ? f.ends : []);
     }
     return m;
   }
@@ -209,8 +210,8 @@ export function railingMesh(seed, size, g, look, level) {
   for (const s of [-1, 1]) {
     const u = s * (L / 2 - pw / 2);
     // (Under a handrail a post's top is never seen: left out at every level.)
-    f.bx(m, u - pw / 2, kerb, -pw / 2, u + pw / 2, postTop, pw / 2, metal, level === 0 || HAND ? ['ny', 'py'] : ['ny']);
-    if (level === 0 && !HAND) point(m, f, u, postTop, 0, pw / 2, pw * 1.1, metal);
+    f.bx(m, u - pw / 2, kerb, -pw / 2, u + pw / 2, postTop, pw / 2, metal, HAND ? ['ny', 'py'] : ['ny']);
+    if (level === 0 && !HAND) postCap(m, u, postTop, h, pw / 2, metal);
   }
   const railT = g.bar * 1.3;
   const yLow = kerb + (h - kerb) * 0.1;
@@ -218,7 +219,8 @@ export function railingMesh(seed, size, g, look, level) {
   // The top rail's half thickness and half depth (the handrail is the piece's depth wide and runs over the posts).
   const [topT, topD, topFrom, topTo] = HAND ? [HAND / 2, T / 2, -L / 2, L / 2] : [railT / 2, railT / 2, -L / 2 + pw, null];
   // Collision: the kerb, the posts, the rails and each standing bar (rounds pass between the bars; you don't).
-  m.boxes = f.solids;
+  // (`whole`: as one sheet instead. Bars far apart let a bot's rays through, and it then looks for a way up over the rail.)
+  if (!g.whole) m.boxes = f.solids;
   if (kerb > 0) f.solid(-L / 2, 0, -kd, L / 2, kerb, kd);
   for (const s of [-1, 1]) f.solid(s * (L / 2 - pw), kerb, -pw / 2, (s * L) / 2, h, pw / 2);
   // Where the fence is broken the top rail stops short of one end.
@@ -268,186 +270,12 @@ export function railingMesh(seed, size, g, look, level) {
       continue;
     }
     const top = HAND ? h - HAND : h - tip - (i % 2 ? g.bar * 1.5 : 0);
+    // (The bar stays square and as thick as it was: a round one let a third more rounds by. A collar on every other, a cast head on all.)
     f.bx(m, u - a, yLow, -a, u + a, top, a, metal, tip ? ['ny', 'py'] : ['ny']);
-    if (tip) point(m, f, u, top, 0, a * 1.7, tip, metal);
+    if (tip) castHead(m, u, top, a, tip, i % 2 || broken ? null : yLow + (yHigh - yLow) * 0.62, metal);
   }
   return m;
 }
-
-// ---------------------------------------------------------------- drystone walls
-
-/**
- * A drystone wall: courses of stones of uneven length, each a block through the wall set a little in or out, and a
- * course of flat capstones. Settings `g`: `courses`, `stone` [min, max] (a stone's length, m), `cap` (the capstones'
- * height, m), `inset` (how far a stone may sit back from the face, m), `broken` (0–1: the top courses fall away
- * towards one end, with fallen stones at the foot). `look`: `stone`, `dark` (hex: the gaps), `moss` (hex), `jitter`.
- */
-export function stoneWallMesh(seed, size, g, look, level) {
-  const f = frame(size);
-  const { L, T, h } = f;
-  const r = rng(seed);
-  const m = new Mesh();
-  const n = noise3(seed);
-  const stone = hex(look.stone);
-  const moss = look.moss ? hex(look.moss) : null;
-  const broken = g.broken ?? 0;
-  const tint = (base) => {
-    const c = scale3(base, 1 + r.jitter(look.jitter ?? 0.12));
-    const warm = r.jitter(0.03);
-    const s = [c[0] * (1 + warm), c[1], c[2] * (1 - warm)];
-    return (p, nn) => {
-      let col = scale3(s, groundShade(p[1], 0.2, 0.75) * (1 - 0.14 * clamp01(n(p[0] * 7, p[1] * 7, p[2] * 7))));
-      if (moss && nn && nn[1] > 0.5) col = mix3(col, moss, 0.5 * clamp01(n(p[0] * 3, 1, p[2] * 3) * 0.5 + 0.5));
-      return col;
-    };
-  };
-  // How high the wall stands at u: whole, or falling away towards +u when broken.
-  const heightAt = (u) => (broken > 0 ? h * (1 - broken * clamp01((u + L * 0.12) / (L * 0.5))) : h);
-  if (broken > 0) {
-    // Collision: the wall as it stands, in four steps down to its low end.
-    m.boxes = f.solids;
-    for (let i = 0; i < 4; i++) {
-      const u0 = -L / 2 + (L * i) / 4;
-      const u1 = u0 + L / 4;
-      f.solid(u0, 0, -T / 2, u1, Math.max((h - g.cap) / g.courses, Math.round(heightAt((u0 + u1) / 2) * 100) / 100), T / 2);
-    }
-  }
-  if (level >= 2) {
-    const steps = broken > 0 ? 3 : 1;
-    for (let i = 0; i < steps; i++) {
-      const u0 = -L / 2 + (L * i) / steps;
-      const u1 = u0 + L / steps;
-      f.bx(m, u0, 0, -T / 2, u1, Math.max(h * 0.25, heightAt((u0 + u1) / 2)), T / 2, tint(stone), ['ny']);
-    }
-    return m;
-  }
-  const capH = g.cap;
-  // From the first lighter level on: two courses of two or three long stones under one cap (no heavier than the piece replaced).
-  const courses = level === 1 ? 2 : g.courses;
-  const ch = (h - capH) / courses;
-  const inset = level === 0 ? g.inset : 0;
-  // The dark heart behind the stones' faces, so the gaps between them read as shadow.
-  const dark = hex(look.dark ?? '#2b2a27');
-  for (let c = 0; c < courses; c++) {
-    const y0 = c * ch;
-    const y1 = y0 + ch;
-    let u = -L / 2;
-    // Alternate courses start with a half stone, so the joints don't line up.
-    let first = c % 2 ? r.range(g.stone[0] * 0.4, g.stone[0] * 0.7) : r.range(g.stone[0], g.stone[1]);
-    while (u < L / 2 - 0.001) {
-      let len = level === 1 ? L / 2 + (c ? L * 0.12 : -L * 0.1) * (first === null ? -1 : 1) : (first ?? r.range(g.stone[0], g.stone[1]));
-      first = null;
-      if (L / 2 - (u + len) < g.stone[0] * 0.5) len = L / 2 - u;
-      const mid = u + len / 2;
-      if (y1 <= heightAt(mid) - capH * (broken > 0 ? 0 : 1) + 0.0001 || c === 0) {
-        const seam = level === 0 ? 0.006 : 0;
-        const back = r.range(0, inset);
-        const front = r.range(0, inset);
-        // (No seam at the wall's own ends, and the first stone of the bottom course out to the faces: the piece fills its bounds.)
-        const s0 = u <= -L / 2 + 0.0001 ? 0 : seam;
-        const s1 = u + len >= L / 2 - 0.0001 ? 0 : seam;
-        const flush = c === 0 && s0 === 0;
-        f.bx(m, u + s0, y0 + (c ? seam : 0), -T / 2 + (flush ? 0 : back), u + len - s1, y1 - seam, T / 2 - (flush ? 0 : front), tint(stone), c ? [] : ['ny']);
-      }
-      u += len;
-    }
-    if (level === 0) f.bx(m, -L / 2 + 0.01, y0, -T / 2 + inset + 0.004, Math.min(L / 2 - 0.01, broken > 0 ? L / 2 : L / 2 - 0.01), Math.min(y1, heightAt(0)), T / 2 - inset - 0.004, dark, ['ny', 'py']);
-  }
-  // Capstones: flat, the full depth, where the wall still stands whole.
-  let u = -L / 2;
-  let caps = 0;
-  while (u < L / 2 - 0.001) {
-    let len = level === 1 ? L : r.range(g.stone[0] * 1.2, g.stone[1] * 1.5);
-    if (level === 1 && broken > 0) len = L * 0.3;
-    if (L / 2 - (u + len) < g.stone[0]) len = L / 2 - u;
-    // (The first capstone is level with the top and reaches the end: the piece fills its bounds.)
-    const whole = heightAt(u + len) >= h - 0.0001 || caps === 0;
-    if (whole) f.bx(m, u + (caps ? 0.004 : 0), h - capH, -T / 2, u + len - (u + len >= L / 2 - 0.0001 ? 0 : 0.004), h - (caps ? Math.abs(r.jitter(level === 0 ? 0.012 : 0)) : 0), T / 2, tint(scale3(stone, 0.92)));
-    caps++;
-    u += len;
-    if (level === 1 && broken > 0) break;
-  }
-  if (broken > 0 && level === 0) {
-    // Fallen stones at the foot of the low end, inside the bounds.
-    for (let i = 0; i < 4; i++) {
-      const s = r.range(0.1, 0.17);
-      const uu = r.range(L * 0.05, L / 2 - s);
-      const side = i % 2 ? 1 : -1;
-      const top = Math.min(h * 0.5, heightAt(uu) + s * 0.6);
-      f.bx(m, uu - s / 2, Math.max(0, top - s * 0.7), side * (T / 2 - s * 0.55) - s * 0.25, uu + s / 2, top, side * (T / 2 - s * 0.55) + s * 0.25, tint(stone), ['ny']);
-    }
-  }
-  return m;
-}
-
-// ---------------------------------------------------------------- concrete road barriers
-
-/**
- * A concrete road barrier (the "Jersey" profile): a wide foot, a sloped toe and a tall narrow stem, cut along its run
- * into bays so stripes can be painted on. Settings `g`: `foot` (the foot's height, m), `toe` (where the stem starts,
- * m), `stem` (the top's width, m), `waist` (the width where the stem starts), `bays` (stripes along the run), `slots`
- * (two lifting slots under it). `look`: `concrete`, `stripeA`, `stripeB` (hex: alternate bays painted on the upper
- * faces), `stripeFrom` (0–1 of the height the paint starts at), `grime`, `chips` (0–1: darker chipped patches).
- */
-export function barrierMesh(seed, size, g, look, level) {
-  const f = frame(size);
-  const { L, T, h } = f;
-  const m = new Mesh();
-  const n = noise3(seed);
-  const concrete = hex(look.concrete);
-  const grime = look.grime ?? 0.3;
-  const chips = look.chips ?? 0.2;
-  const base = (c) => (p) => {
-    const worn = 1 - chips * 0.4 * clamp01(n(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3) - 0.25) * 2;
-    return scale3(c, groundShade(p[1], 0.28, 1 - grime * 0.6) * worn * (1 - 0.08 * clamp01(n(p[0] * 11, p[1] * 11, p[2] * 11))));
-  };
-  const a = look.stripeA ? hex(look.stripeA) : null;
-  const b = look.stripeB ? hex(look.stripeB) : null;
-  // Half the profile, bottom to top: [half-width, height].
-  const prof = level >= 1 ? [[T / 2, 0], [g.waist / 2, g.toe], [g.stem / 2, h]] : [[T / 2, 0], [T / 2, g.foot], [g.waist / 2, g.toe], [g.stem / 2, h]];
-  // (The farthest level is bare concrete: the stripes are a metre wide and gone by then.)
-  const bays = level === 0 && a ? Math.max(2, g.bays ?? 6) : 1;
-  const from = h * (look.stripeFrom ?? 0.45);
-  for (let i = 0; i < bays; i++) {
-    const u0 = -L / 2 + (L * i) / bays;
-    const u1 = u0 + L / bays;
-    const paint = a && level < 2 ? (i % 2 ? (b ?? concrete) : a) : null;
-    for (let k = 0; k + 1 < prof.length; k++) {
-      const [w0, y0] = prof[k];
-      const [w1, y1] = prof[k + 1];
-      for (const s of [-1, 1]) {
-        // The paint covers the stem above `from`: the face is cut there when it crosses it.
-        const cut = paint && y0 < from && y1 > from ? [[y0, lerp(w0, w1, (from - y0) / (y1 - y0)), from]] : null;
-        const parts = cut ? [[w0, y0, cut[0][1], from, false], [cut[0][1], from, w1, y1, true]] : [[w0, y0, w1, y1, !!paint && y0 >= from]];
-        for (const [wa, ya, wb, yb, painted] of parts) {
-          quadN(m, f.P(u0, ya, s * wa), f.P(u1, ya, s * wa), f.P(u1, yb, s * wb), f.P(u0, yb, s * wb), f.D(0, 0.3, s), base(painted ? paint : concrete));
-        }
-      }
-    }
-    // The top.
-    quadN(m, f.P(u0, h, -g.stem / 2), f.P(u1, h, -g.stem / 2), f.P(u1, h, g.stem / 2), f.P(u0, h, g.stem / 2), f.D(0, 1, 0), base(paint ?? scale3(concrete, 1.05)));
-  }
-  // The ends: the profile as a fan of quads, mirrored.
-  for (const s of [-1, 1]) {
-    const u = (s * L) / 2;
-    for (let k = 0; k + 1 < prof.length; k++) {
-      const [w0, y0] = prof[k];
-      const [w1, y1] = prof[k + 1];
-      quadN(m, f.P(u, y0, -w0), f.P(u, y0, w0), f.P(u, y1, w1), f.P(u, y1, -w1), f.D(s, 0, 0), base(scale3(concrete, 0.94)));
-    }
-  }
-  if (level === 0 && g.slots) {
-    // Lifting slots: two dark recesses under the foot on each side (drawn as dark panels just proud of the face).
-    const dark = scale3(concrete, 0.18);
-    for (const s of [-1, 1])
-      for (const uc of [-L * 0.27, L * 0.27]) {
-        quadN(m, f.P(uc - 0.11, 0, s * (T / 2 + 0.001)), f.P(uc + 0.11, 0, s * (T / 2 + 0.001)), f.P(uc + 0.11, g.foot * 0.75, s * (T / 2 + 0.001)), f.P(uc - 0.11, g.foot * 0.75, s * (T / 2 + 0.001)), f.D(0, 0, s), dark);
-      }
-  }
-  return m;
-}
-
-const lerp = (p, q, t) => p + (q - p) * t;
 
 // ---------------------------------------------------------------- chain-link (Tileset 11, Urban & Civilian: plan step C7)
 
@@ -494,7 +322,7 @@ export function chainlinkMesh(seed, size, g, look, level) {
         const ya = s > 0 ? Math.max(y0, u0 - c) : Math.max(y0, c - u1);
         const yb = s > 0 ? Math.min(y1, u1 - c) : Math.min(y1, c - u0);
         if (yb - ya < 0.02) continue;
-        ribbon(m, f.P(c + s * ya, ya, 0), f.P(c + s * yb, yb, 0), f.D(Math.SQRT1_2, -s * Math.SQRT1_2, 0), wd, wireC);
+        ribbon(m, f.P(c + s * ya, ya, s * 0.002), f.P(c + s * yb, yb, s * 0.002), f.D(Math.SQRT1_2, -s * Math.SQRT1_2, 0), wd, wireC);
       }
     }
   };
@@ -559,8 +387,8 @@ export function chainlinkMesh(seed, size, g, look, level) {
       const [u0, u1] = [Math.min(hinge, meet), Math.max(hinge, meet)];
       tube(u0, y0, u1, y0);
       tube(u0, y1, u1, y1);
-      tube(u0 + rt / 2, y0, u0 + rt / 2, y1);
-      tube(u1 - rt / 2, y0, u1 - rt / 2, y1);
+      tube(u0 + rt / 2, y0 + rt / 2, u0 + rt / 2, y1 - rt / 2);
+      tube(u1 - rt / 2, y0 + rt / 2, u1 - rt / 2, y1 - rt / 2);
       if (level < 2) tube(hinge - s * rt, y0 + rt, meet + s * rt, y1 - rt, rt * 0.7);
       diamond(u0 + rt, y0 + rt / 2, u1 - rt, y1 - rt / 2);
       f.solid(u0, y0 - rt / 2, -rt / 2, u1, y0 + rt / 2, rt / 2);

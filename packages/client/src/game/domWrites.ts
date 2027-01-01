@@ -5,9 +5,13 @@
  * is ever late.
  */
 
+import { perfOn } from './perfSwitches.ts';
+
 /** Anything with a text (an element, or a stand-in in tests). */
 interface HasText {
   textContent: string | null;
+  firstChild?: unknown;
+  lastChild?: unknown;
 }
 
 /** Anything with an inline style (an element, or a stand-in in tests). */
@@ -15,9 +19,17 @@ interface HasStyle {
   style: { getPropertyValue(name: string): string; setProperty(name: string, value: string): void };
 }
 
-/** `el`'s text set to `text`, unless it already is. */
+/**
+ * `el`'s text set to `text`, unless it already is. Written into the text node that is there: a node put in or taken
+ * out anywhere in the HUD has the page work out its `:has()` rules again and restyle the whole HUD (some 215
+ * elements), at once if a canvas then draws text (the minimap's signs, every picture of a match with bases). A text
+ * coming up or going out is still put in or taken out (`:empty` rules go by it).
+ */
 export function setText(el: HasText, text: string): void {
-  if (el.textContent !== text) el.textContent = text;
+  if (el.textContent === text) return;
+  const node = el.firstChild as { nodeType: number; data: string } | null | undefined;
+  if (text && node?.nodeType === 3 && node === el.lastChild && perfOn('hudtext')) node.data = text;
+  else el.textContent = text;
 }
 
 /** `el` hidden or shown, unless it already is (setting `hidden` to what it is still writes the attribute). */

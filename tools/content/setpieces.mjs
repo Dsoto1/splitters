@@ -157,9 +157,11 @@ export function build(content, root = ROOT, opts = {}) {
       ids.add(p.id);
       if (p.family !== undefined && p.family !== family) problems.push(`${where}: family is ${family} (its file; leave it out)`);
       for (const pack of p.packs ?? []) if (!packIds.has(pack)) problems.push(`${where}: packs: ${pack} is not a role pack (${ROLES})`);
+      if (p.pictured !== undefined && p.pictured !== 'back') problems.push(`${where}: pictured is "back" (its best side lies at +z, behind), or left out`);
       // The family is the file's: given after the identity, before the rest, in the generated table.
-      const { $comment: _c, notes: n, id, displayName, family: _f, ...rest } = p;
-      pieces.push({ where, def: { id, displayName, family, ...rest }, notes: n });
+      // (`pictured` is the palette's business, and stays out of the definition: maps carry definitions of their own.)
+      const { $comment: _c, notes: n, id, displayName, family: _f, pictured, ...rest } = p;
+      pieces.push({ where, def: { id, displayName, family, ...rest }, notes: n, pictured });
     }
   }
 
@@ -233,6 +235,12 @@ export function render(out) {
     L.push('  },');
   }
   L.push('];');
+  L.push('');
+  L.push('/**');
+  L.push(' * The pieces known by their side at +z, away from where the palette pictures look at one from (`pictured: "back"` in their');
+  L.push(" * file, as a tile's: map/catalog.ts): pictured turned half round.");
+  L.push(' */');
+  L.push(`export const SET_PIECES_FROM_BEHIND: readonly string[] = ${tsInline(out.pieces.filter((p) => p.pictured === 'back').map((p) => p.def.id))};`);
   L.push('');
   L.push('/** The role packs (content/styles/<id>.json): what each role is in one look, and the themes it is the default for. */');
   L.push('export const SET_PIECE_PACKS: readonly SetPieceRolePackInput[] = [');

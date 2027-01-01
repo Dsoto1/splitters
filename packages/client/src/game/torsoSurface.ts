@@ -1,9 +1,10 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
-import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { CharacterInstance } from '../content/characters.ts';
 import { freshWorld } from './freshWorld.ts';
+import { perfOn } from './perfSwitches.ts';
 
 /** Joints that carry the chest and shoulders (not the arms or head): their skin is what a rifle stock rests against. */
 const TORSO = new Set(['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'clavicle_l', 'clavicle_r']);
@@ -92,28 +93,18 @@ export class TorsoSurface {
     const pb = new Vector3();
     const pc = new Vector3();
     for (const mesh of ch.meshes) {
-      if (mesh.isDisposed() || !mesh.isEnabled() || /_lod/.test(mesh.name) || !mesh.getTotalVertices()) continue;
-      const torso = torsoWeights(mesh);
-      if (!torso) continue;
+      if (!countsAsTorso(mesh) || !mesh.isEnabled()) continue;
+      const skin = torsoSkin(mesh);
+      if (!skin) continue;
       mesh.skeleton?.prepare(true);
-      const pos = mesh.getPositionData(!!mesh.skeleton);
-      if (!pos) continue;
+      const pos = skin.posed(mesh);
       mesh.computeWorldMatrix(true);
       const toLocal = mesh.getWorldMatrix().multiply(toChest);
       const at = (i: number, out: Vector3) => Vector3.TransformCoordinatesFromFloatsToRef(pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!, toLocal, out);
-      const n = pos.length / 3;
-      const on = (i: number) => torso === 'all' || torso[i]! >= 0.5;
-      for (let i = 0; i < n; i++) if (on(i)) keep(at(i, pa));
+      for (let i = 0; i < pos.length / 3; i++) keep(at(i, pa));
       // Triangle centres too: low-poly armour has big flat plates with few vertices on them.
-      const tris = mesh.getIndices();
-      if (tris) {
-        for (let t = 0; t + 2 < tris.length; t += 3) {
-          const a = tris[t]!;
-          const b = tris[t + 1]!;
-          const c = tris[t + 2]!;
-          if (on(a) && on(b) && on(c)) keep(at(a, pa).addInPlace(at(b, pb)).addInPlace(at(c, pc)).scaleInPlace(1 / 3));
-        }
-      }
+      const tris = skin.triangles;
+      for (let t = 0; t < tris.length; t += 3) keep(at(tris[t]!, pa).addInPlace(at(tris[t + 1]!, pb)).addInPlace(at(tris[t + 2]!, pc)).scaleInPlace(1 / 3));
     }
     return [...cells.values()];
   }
@@ -140,31 +131,155 @@ export class TorsoSurface {
   }
 }
 
-/** Per-vertex share of a mesh's skin on torso joints ('all' for rigid gear hung on the torso, null when none). */
-function torsoWeights(mesh: AbstractMesh): Float32Array | 'all' | null {
-  const skeleton = mesh.skeleton;
-  if (!skeleton) {
-    for (let n = mesh.parent as TransformNode | null; n; n = n.parent as TransformNode | null) {
-      if (TORSO.has(n.name)) return 'all';
-      if (LIMBS.test(n.name)) return null;
-    }
-    return null;
-  }
-  const indices = mesh.getVerticesData(VertexBuffer.MatricesIndicesKind);
-  const weights = mesh.getVerticesData(VertexBuffer.MatricesWeightsKind);
-  if (!indices || !weights) return null;
-  const torsoBone: boolean[] = [];
-  for (const b of skeleton.bones) torsoBone[b.getIndex()] = TORSO.has(b.getTransformNode()?.name ?? b.name);
-  const out = new Float32Array(indices.length / 4);
-  let any = false;
-  for (let v = 0; v < out.length; v++) {
-    let w = 0;
-    for (let k = 0; k < 4; k++) if (torsoBone[indices[v * 4 + k]!]) w += weights[v * 4 + k]!;
-    out[v] = w;
-    any ||= w >= 0.5;
-  }
-  return any ? out : null;
+/** A mesh's torso alone: its points and the triangles between them, off the model, and how to pose them. */
+interface TorsoSkin {
+  /** Three indices a triangle, into the torso's own points. */
+  triangles: Uint32Array;
+  /** The torso's points (x, y, z) as `mesh` is posed now, in the mesh's own space. */
+  posed(mesh: AbstractMesh): Float32Array;
 }
+
+/**
+ * Torso skins read ahead (torsoSkinAhead), by the model's geometry, until the measurement that takes them: `torso` says
+ * which of the skeleton's bones were the torso's.
+ */
+const readAhead = new WeakMap<object, { torso: string; skin: TorsoSkin | null }>();
+/** Babylon's skinning on the processor (what getPositionData(true) runs), for an array of our own. */
+const SKIN = AbstractMesh as unknown as {
+  _ApplySkeleton(data: Float32Array, kind: string, bones: Float32Array, indices: Float32Array, weights: Float32Array, moreIndices: Float32Array | null, moreWeights: Float32Array | null): void;
+};
+/** How often a mesh's torso was read off its whole skin, and how often that was in a measurement itself (tests). */
+export const torsoWork = { read: 0, inMeasure: 0 };
+
+/** Which of a mesh's bones carry the torso. */
+function torsoBones(mesh: AbstractMesh): boolean[] {
+  const out: boolean[] = [];
+  for (const b of mesh.skeleton?.bones ?? []) out[b.getIndex()] = TORSO.has(b.getTransformNode()?.name ?? b.name);
+  return out;
+}
+
+function torsoSkin(mesh: AbstractMesh): TorsoSkin | null {
+  const geometry = (mesh as AbstractMesh & { geometry?: object | null }).geometry;
+  const known = geometry && mesh.skeleton ? readAhead.get(geometry) : undefined;
+  if (known && known.torso === torsoBones(mesh).join()) {
+    readAhead.delete(geometry!);
+    return known.skin;
+  }
+  torsoWork.inMeasure++;
+  return readTorso(mesh);
+}
+
+/** A mesh's torso: the vertices mostly on torso joints and the triangles wholly on them (null: none; rigid gear hung on the torso is all of it). */
+function readTorso(mesh: AbstractMesh): TorsoSkin | null {
+  torsoWork.read++;
+  if (!mesh.skeleton && !hungOnTorso(mesh)) return null;
+  const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
+  if (!positions) return null;
+  const count = positions.length / 3;
+  // Each vertex's place among the torso's points (-1: not one).
+  const place = new Int32Array(count).fill(-1);
+  const taken: number[] = [];
+  const indices = mesh.skeleton ? mesh.getVerticesData(VertexBuffer.MatricesIndicesKind) : null;
+  const weights = mesh.skeleton ? mesh.getVerticesData(VertexBuffer.MatricesWeightsKind) : null;
+  if (mesh.skeleton) {
+    if (!indices || !weights) return null;
+    const torso = torsoBones(mesh);
+    for (let v = 0; v < count; v++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (torso[indices[v * 4 + k]!]) w += weights[v * 4 + k]!;
+      // (In a float, as the share was kept: 0.5 is the edge.)
+      if (Math.fround(w) >= 0.5) place[v] = taken.push(v) - 1;
+    }
+    if (!taken.length) return null;
+  } else for (let v = 0; v < count; v++) place[v] = taken.push(v) - 1;
+  const pick = (from: ArrayLike<number>, each: number) => {
+    const out = new Float32Array(taken.length * each);
+    taken.forEach((v, i) => {
+      for (let k = 0; k < each; k++) out[i * each + k] = from[v * each + k]!;
+    });
+    return out;
+  };
+  const tris: number[] = [];
+  const all = mesh.getIndices() ?? [];
+  for (let t = 0; t + 2 < all.length; t += 3) {
+    const a = place[all[t]!]!;
+    const b = place[all[t + 1]!]!;
+    const c = place[all[t + 2]!]!;
+    if (a >= 0 && b >= 0 && c >= 0) tris.push(a, b, c);
+  }
+  const rest = pick(positions, 3);
+  const triangles = Uint32Array.from(tris);
+  if (!indices || !weights) return { triangles, posed: () => rest };
+  const extra = mesh.numBoneInfluencers > 4;
+  const moreIndices = extra ? mesh.getVerticesData(VertexBuffer.MatricesIndicesExtraKind) : null;
+  const moreWeights = extra ? mesh.getVerticesData(VertexBuffer.MatricesWeightsExtraKind) : null;
+  const skin = [pick(indices, 4), pick(weights, 4), moreIndices && pick(moreIndices, 4), moreWeights && pick(moreWeights, 4)] as const;
+  // Babylon's own skinning, over the torso's points alone.
+  return {
+    triangles,
+    posed: (m) => {
+      const out = rest.slice();
+      SKIN._ApplySkeleton(out, VertexBuffer.PositionKind, m.skeleton!.getTransformMatrices(m), ...skin);
+      return out;
+    },
+  };
+}
+
+/** Rigid gear hung on the torso (not on a limb or the head). */
+function hungOnTorso(mesh: AbstractMesh): boolean {
+  for (let n = mesh.parent as TransformNode | null; n; n = n.parent as TransformNode | null) {
+    if (TORSO.has(n.name)) return true;
+    if (LIMBS.test(n.name)) return false;
+  }
+  return false;
+}
+
+/** Bodies whose torso is to be read ahead (torsoSkinAhead), oldest first. */
+const ahead: { meshes: readonly AbstractMesh[]; look: string }[] = [];
+/** Between two readings ahead (ms): each a piece of work of its own, between pictures. */
+const AHEAD_MS = 60;
+
+/**
+ * A body has been built: its torso is read off its whole skin soon, one mesh at a time, unless its look has been measured.
+ * Which points and triangles are the torso's doesn't depend on the pose, so when they are read changes nothing in the
+ * measurement, which then poses those alone: reading and posing the whole body in the frame a look first aimed a long
+ * gun was most of that frame's hand placement (HAND-SPIKE, docs/perf/2026-12-29-hand-spike.md). `?perfoff=torsoahead`:
+ * read in the measurement.
+ */
+export function torsoSkinAhead(meshes: readonly AbstractMesh[], look: string): void {
+  if (!perfOn('torsoahead') || byLook.has(look)) return;
+  ahead.push({ meshes, look });
+  if (ahead.length === 1) setTimeout(nextAhead, AHEAD_MS);
+}
+
+function nextAhead(): void {
+  // (Bodies gone meanwhile, and those already known, cost nothing: on to the next.)
+  for (const was = torsoWork.read; ahead.length && torsoWork.read === was; ) {
+    const { meshes, look } = ahead[0]!;
+    const mesh = byLook.has(look) ? undefined : meshes.find((m) => countsAsTorso(m) && !!m.skeleton && !isRead(m));
+    if (!mesh) {
+      ahead.shift();
+      continue;
+    }
+    const geometry = (mesh as AbstractMesh & { geometry?: object | null }).geometry!;
+    try {
+      readAhead.set(geometry, { torso: torsoBones(mesh).join(), skin: readTorso(mesh) });
+    } catch (e) {
+      console.error(e);
+      ahead.shift();
+    }
+  }
+  if (ahead.length) setTimeout(nextAhead, AHEAD_MS);
+}
+
+/** Nothing to read ahead on this mesh: no geometry, or its torso is already read. */
+function isRead(mesh: AbstractMesh): boolean {
+  const geometry = (mesh as AbstractMesh & { geometry?: object | null }).geometry;
+  return !geometry || readAhead.get(geometry)?.torso === torsoBones(mesh).join();
+}
+
+/** Whether a body's mesh is looked at for its torso (if it's drawn): not a lighter copy for far off. */
+const countsAsTorso = (mesh: AbstractMesh): boolean => !mesh.isDisposed() && !/_lod/.test(mesh.name) && mesh.getTotalVertices() > 0;
 
 /** How far an arm reaches from its shoulder joint to the palm, nearly straight (world units). */
 export function armReach(upper: TransformNode, lower: TransformNode, hand: TransformNode, palm: Vector3): number {

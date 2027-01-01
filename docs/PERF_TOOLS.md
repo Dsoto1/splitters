@@ -154,7 +154,8 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
 `format: "tiletrigger-perf-recording"`, version 1:
 
 - `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap (and from 2026-12-15
-  `perfOff`, the savings the page's `?perfoff=` turned off: a with-and-without pair says which is which), map, mode,
+  `perfOff`, the savings the page's `?perfoff=` turned off: a with-and-without pair says which is which; from 2026-12-28 `overlay` and
+  `overlayAtEnd`, whether the F3 display was up at the start and at the end: it adds to `hud`, so leave it off), map, mode,
   players and whether it was a server.
 - `perSecond`: one row a second, fields named in `secondFields`: frames, frame avg / p95 / max, each
   system's average and slowest frame (`characters`, `charAnim`, `charSkin`, `effects`, `ragdolls`,
@@ -187,6 +188,9 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   held). Each hitch has its `frame` number and `at` (its start on the page's clock: performance.timeOrigin + at finds
   it in a Chrome trace of the same window); each long frame in it has its own `at` (one long frame seen by two hitches
   is one event), `styleStart`, its scripts by `invokers` type, `forcedMs` and `pauseMs`.
+- From 2026-12-27 (GPU-TIMES, `gpuTimes.ts`), appended: **the graphics chip's time**, where the browser offers timer
+  queries (`view.gpuTimer`), and `match.weaponSet` with `invertersArmed` and `invertersInView` (Gravity Inverters lying armed,
+  and in the camera's view; walls not asked). See the next section.
 - **Frame times before 2026-12-15:** a recording's first frame could be measured from the last frame of the previous
   time the probe was on (the gap between two recordings: 99 s, 139 s in the owner's M1 Pro files). compare.mjs leaves
   a first second over 10 s out of the averages and hitches; the histograms still hold that one frame.
@@ -199,6 +203,44 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   tasks and long animation frames over it; a long frame's **`renderStart`** is how many ms into that frame its
   rendering began (the time before it was tasks: scripts, a collection, a message's deserializing), not the render's
   length; recordings before 2026-12-15 called it `render`.
+
+## The graphics chip's time
+
+The page's clock sees how long the game takes to hand a picture over, not how long the chip draws it. While recording, and only
+then, every other picture is timed whole on the chip and each one between times one part, in turn (timer queries can't nest). Answers
+are picked up in later pictures when they are there; nothing waits for them. In the file:
+
+- each second: `gpuPictures` (how many were timed whole), `gpuMs` and `gpuMax` (their average and longest), then the parts, each an average
+  over the pictures it was timed in: `gpuShadowsMs`, `gpuDepthMs` (the second depth picture), `gpuTargetsMs` (sun shafts' mask, sky and other
+  helper pictures), `gpuMainMs` (the main picture), `gpuAoMs`, `gpuBloomMs`, `gpuAirMs` (fog and shafts), `gpuHazeMs`, `gpuLookMs`
+  (the final look). A part not drawn in its turn counts as 0; -1: not timed that second.
+- `gpuRested` 1: one second in five nothing is timed. `frameAvg` in those beside the others shows what the timing itself costs.
+- `gpu.pictures`: each picture timed whole: `at` (its start on the page's clock), `dt` (until the next one), `work` (the game's own work),
+  `gpu` (the chip's time). **The wait is `dt - work`.** The chip's time about as long as the picture: the chip is the limit. Well below it:
+  the chip stood idle for part of the picture, and the wait is the browser's.
+- `gpu.disjoint`: readings dropped because the browser said the timing was disturbed. `gpu` null: no timer in this browser.
+
+**The parts are no shares of the whole, and no order of cost.** A chip that draws in tiles (every Mac with an M chip, phones) works on several
+passes at once, and a part's clock runs on while others draw and while it waits: on the owner's M1 Pro the parts came to 108 ms in a picture of
+32, ambient occlusion alone read longer than the whole picture in 34 of 73 seconds. Trust `gpuMs`; for what a pass costs use the
+comparison below. `gpuMs` too runs from the picture's first pass to its last, so it may hold waiting for the page's next draw call.
+`compare.mjs` prints all of it.
+
+## Comparing High's passes
+
+**Esc → Settings → Advanced: performance → Compare graphics passes**, on High, one player. Close the menu and stand still for a minute and a half,
+best where a fight is in view. Then `tiletrigger-passes-<map>-<time>.json` is downloaded; opening the menu or leaving the match ends it early (the
+file then says so).
+
+One part at a time is left out for 1.25 s: ambient occlusion's passes, bloom, fog and sun shafts, drawing the shadow maps, the combat
+effects, and all of them together. Each such turn stands between two ordinary ones and is held against the two, so what the fight does
+meanwhile cancels; six rounds, each in another order, say how far the answers scatter. Every picture is timed whole. The first 0.35 s of a turn isn't
+counted. With Reduce flashing on (the default) a turn lasts 1.7 s and there are four rounds.
+
+`node tools/perf/compare.mjs <file>` prints for each part how much shorter a picture is without it, by the chip, by the game's own work and in its
+length, each with ± (the standard error), and says where that can't be told apart from nothing (95 of 100, for as many turns as there were). Not in it: the final look (without
+it the picture jumps in brightness), 4× multisampling (changing it builds the passes anew), and heat haze (there only while something burns).
+Ambient occlusion's saving leaves out what it has the scene do besides (three pictures at once): that stays on.
 
 ## Owner hardware checks
 

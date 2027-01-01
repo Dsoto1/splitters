@@ -3,7 +3,7 @@
  * T-pose) for more than a moment, or never posed since it was shown, is noticed and written down, once per body per
  * match, so the next game that shows one says which body it was and why (docs/CHARACTERS.md, "The pose check").
  *
- * The owner saw one once (St. John's, Team Deathmatch, spectating with the free camera: a green-hooded ranger standing
+ * The owner saw one once (St. Jasper's, Team Deathmatch, spectating with the free camera: a green-hooded ranger standing
  * in a T on a white ring, no gun) and it couldn't be reproduced (`wip/fix-tpose-1122`). The check is cheap: GameView
  * hands it its on-screen characters POSE_CHECK_EVERY_MS apart (a few times a second), and each body costs a comparison
  * of a few of its drawn skin matrices (CharacterAnimator.drawnBindPose) and a counter (CharacterAnimator.poses).

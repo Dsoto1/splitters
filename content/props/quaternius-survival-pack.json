@@ -25,7 +25,7 @@
       "category": "Survival",
       "height": 0.9,
       "collide": "voxel",
-      "flame": {"fx": "campfire", "at": [0.02, 0.05, -0.02], "size": 0.85, "hide": ["Fire"]}
+      "flame": {"fx": "campfire", "at": [0.02, 0.05, -0.02], "size": 0.35, "hide": ["Fire"]}
     },
     {
       "id": "sv_campfire_out",

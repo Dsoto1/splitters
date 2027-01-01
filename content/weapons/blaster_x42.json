@@ -39,7 +39,6 @@
   "view": {
     "model": "guns/blaster_x42.glb",
     "held": { "medium": "guns/blaster_x42.medium.glb", "high": "guns/blaster_x42.high.glb" },
-    "fallback": "weapons/plasma.glb",
     "viewOffset": [0.2, -0.2, 0.52],
     "tracer": "#ff8a1e",
     "hold": { "style": "long", "grip": [0, -0.06, -0.17], "support": [0, -0.01, 0.2], "shoulder": [0, 0.02, -0.35] },

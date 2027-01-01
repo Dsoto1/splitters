@@ -368,6 +368,9 @@ describe('Replace all <prop> with <prop or species>', () => {
     expect([a!.model, a!.scale, a!.yaw, a!.solid]).toEqual(['prop.ge_hedge_wall', 1.12, -3.1414, true]);
     // Past π it comes back round (1.571 + π/2 − 2π above; 3 + π/2 − 2π here).
     expect(b!.yaw).toBe(-1.7124);
+    // Fit inside, turned the same: not longer, higher or deeper than the old one (its depth, 1.467 / 1.36, would allow 1.07; its height 1).
+    const fit = applyCommand(d, replacePropsCommand(d, 'prop.hedge_large', 'prop.ge_hedge_wall', 'fit', 1)).entities[0] as PropEntity;
+    expect(fit.scale).toBe(1);
     // No turn asked: each keeps its facing.
     const kept = replacePropsCommand(d, 'prop.hedge_large', 'prop.ge_hedge_wall', 'height', 0);
     expect(kept.kind === 'updateEntities' && (kept.after[0] as PropEntity).yaw).toBe(1.571);

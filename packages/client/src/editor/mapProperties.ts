@@ -92,6 +92,7 @@ import { BOT_SET_PRESETS } from '../playlists.ts';
 import { cardShotSection, type CardShotHost } from './cardShot.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, escapeHtml, numberInput, row, small, text } from './editorDom.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { CARD_HIDDEN_KINDS, SHIPPED_IDS } from './editorParts.ts';
 import { thumbnailSection, type ThumbHost } from './makerThumb.ts';
 import { teamLayoutChoices } from './teamLayouts.ts';
@@ -107,7 +108,9 @@ export class MapProperties {
   constructor(readonly app: EditorApp) {}
 
   /** Map properties' time of day and weather (skyWeatherSection.ts). */
-  readonly skyWeatherHost: SkyWeatherHost = { current: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd), preview: (h, w) => this.app.view.previewSky(this.app.doc, h, w) };
+  private get skyWeatherHost(): SkyWeatherHost {
+    return { current: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd), preview: (h, w) => this.app.view.previewSky(this.app.doc, h, w), hear: this.app.hear };
+  }
 
   /** What the card shot (cardShot.ts) needs from the editor. */
   readonly cardHost: CardShotHost = {
@@ -463,8 +466,10 @@ export class MapProperties {
   renderSkyPane(): void {
     const el = document.getElementById('ed-sky');
     if (!el) return;
-    el.replaceChildren();
-    this.renderBackdropPanel(el);
+    rebuildKeepingEdit(el, () => {
+      el.replaceChildren();
+      this.renderBackdropPanel(el);
+    });
   }
 
   /**
@@ -562,7 +567,11 @@ export class MapProperties {
       small.textContent = sub;
       sum.append(h, small);
       d.append(sum);
-      d.addEventListener('toggle', () => keepMapCardOpen(id, d.open));
+      d.addEventListener('toggle', () => {
+        keepMapCardOpen(id, d.open);
+        // (Folded away, its ■ can't be reached.)
+        if (!d.open && d.querySelector('.ed-hear[aria-pressed="true"]')) this.app.hear.stop();
+      });
       root.append(d);
       el = d;
     };
@@ -609,6 +618,7 @@ export class MapProperties {
       'core.zombies': 'Zombies: everyone holds out against endless waves. Zombies rise from your NPC spawners (vents, hatches, burrows) first, then out-of-sight spawn points and open floor. Every map can be played this way.',
       'core.tdm': `Team Deathmatch: ${teams.map((t) => t.name).join(' against ')}. Give spawns a team in their inspector; teams without spawns of their own use the shared ones.`,
       'core.deathmatch': 'Deathmatch: everyone for themselves. NPC squads fight everyone.',
+      'core.lastman': 'Last Man Standing: everyone for themselves, one life a round; the last one alive wins it.',
       'core.ctf': `Capture the Flag: ${teams.slice(0, 2).map((t) => t.name).join(' against ')}. Place a Flag Base (Entities tab) for each team; bring the enemy flag to yours while yours is home. Other modes ignore flag bases.`,
       'core.hostage': 'Hostage Rescue: place Hostages and at least one Rescue Zone; the first team rescues.',
       'core.breakthrough': 'Breakthrough: the first team attacks through the sectors in order, the second holds each line in turn. Entities tab (Spawns & Objectives): place a Sector for each line (1, 2, 3…, facing the way the attackers push), its objectives (Capture Zones, Destroy Targets, a Final Hold in the last) and an Attackers\' and a Defenders\' Spawn group for each sector.',

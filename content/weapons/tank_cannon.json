@@ -26,7 +26,7 @@
     "impactDamage": 60
   },
   "view": {
-    "model": "vehicles/tank.glb",
+    "model": "vehicles/tank_wwii.glb",
     "viewOffset": [0, -0.9, 1.6],
     "tracer": "#ffd27a",
     "hold": { "style": "long", "grip": [0, 0, 0] },

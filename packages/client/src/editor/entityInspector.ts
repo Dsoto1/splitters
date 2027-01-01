@@ -1,6 +1,8 @@
 import { GLOW_LIGHT } from '../game/glowLightPlan.ts';
 import {
+  doorwayOf,
   isBreakableProp,
+  oneSize,
   propHealth,
   AIR_CRAFT_LABELS,
   AIR_CRAFTS,
@@ -15,13 +17,14 @@ import {
   type ItemDefinition,
   CORE_WEAPONS,
   coreMaterials,
+  dressingOf,
   DESTRUCTIBLE_MODELS,
   DESTRUCTIBLE_SPECS,
   PHYSICAL_MODELS,
   DOOR_STYLE_LABELS,
   blockTakesDoorways,
   fitDoor,
-  DOOR_STYLES,
+  openerLogicCommand,
   ELECTRIC_FENCE,
   ENCOUNTER_ENTRANCES,
   entityLabel,
@@ -69,6 +72,7 @@ import {
   WEAPON_CATEGORIES,
   WEAPON_CATEGORY_LABELS,
   yawStep,
+  type EditCommand,
   type AirCraft,
   type AirdropMode,
   type DoorStyle,
@@ -95,16 +99,22 @@ import {
   UNLOCKS,
   unlockByKey,
   unlockKey,
+  fitToPatternCommand,
+  fitWords,
+  hasMotif,
 } from '@tiletrigger/shared';
 import { envRendererOn } from '../environment/envFlag.ts';
 import { PORTAL_LOOKS } from '../game/fixtureFx.ts';
 import { keyFor } from '../game/keyBindings.ts';
 import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
-import { button, fillWhenOpened, h2, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
+import { button, fillWhenOpened, h2, idLine, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
 import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
+import { finishRows } from './finishRows.ts';
+import { doorKinds, kindChosen, kindShown, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
+import { botsMiss, sizeRow } from './wallCardPanel.ts';
 
 /** The inspector for one entity: spawns, pickups, props, doors, lights, movers, triggers, traps, NPC squads, vehicles, objectives and the rest (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class EntityInspector {
@@ -261,17 +271,29 @@ export class EntityInspector {
       }
       case 'door': {
         // Doors that fit themselves: a new look re-cuts the wall's doorway to match it, as one undo step.
-        const refit = (label: string, door: typeof e) => {
+        const refit = (label: string, door: typeof e, logic: EditCommand | null = null) => {
           const fit = fitDoor(doc, door);
           const set = { kind: 'updateEntities' as const, before: [e], after: [fit.door] };
-          return this.app.run(label, fit.commands.length ? { kind: 'batch', commands: [set, ...fit.commands] } : set);
+          const more = [...fit.commands, ...(logic ? [logic] : [])];
+          return this.app.run(label, more.length ? { kind: 'batch', commands: [set, ...more] } : set);
         };
         {
           const sel = document.createElement('select');
           sel.id = 'ed-door-look';
-          for (const s of DOOR_STYLES) sel.append(new Option(DOOR_STYLE_LABELS[s], s, false, s === (e.style ?? 'sliding')));
-          sel.addEventListener('change', () => refit('Set look', { ...e, style: sel.value === 'sliding' ? undefined : (sel.value as DoorStyle) }));
-          el.append(row('Look', sel));
+          doorKinds(sel);
+          const was = kindShown(e.style ?? 'sliding', e.auto)!;
+          sel.value = was;
+          const look = (value: string) => {
+            const { kind: s = 'sliding', opener } = kindChosen(value, was, e.auto);
+            // (Chosen for what opens it, it is a button's no more: the rule the wall's card wrote goes, and its lock, as there.)
+            const logic = opener ? openerLogicCommand(doc, e.id, null) : null;
+            refit('Set look', { ...e, ...(opener ? { auto: opener.kind === 'near', ...(logic ? { locked: false } : {}) } : {}), style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) }, logic);
+          };
+          sel.addEventListener('change', () => look(sel.value));
+          el.append(doorPictures(this.app, e.style, doorwayOf(e.style, e.size, e.parts), look));
+          el.append(row('Look', sel), sizeRow(e, 'ed-door-size', (size) => refit('Door size', { ...e, size })));
+          const parts = doorPartsRows(e, e.yaw, (next) => refit('Door parts', { ...e, parts: next }));
+          if (parts) el.append(parts);
         }
         {
           const fit = fitDoor(doc, e);
@@ -281,12 +303,13 @@ export class EntityInspector {
           b.disabled = !fit.wall || (!fit.commands.length && fit.door.position.every((v, i) => v === e.position[i]));
           b.addEventListener('click', () => refit('Fit doorway', e));
           el.append(row('Doorway', b));
-          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched' : 'A square'} doorway in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
+          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched doorway' : fit.doorway === 'door_gothic' ? 'A pointed doorway' : fit.doorway === 'door_round' ? 'A round doorway' : fit.doorway === 'door_room' ? 'A Room doorway' : 'A square doorway'} in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
         }
         toggle('Opens by itself', e.auto, (v) => ({ auto: v }));
         toggle('Locked', e.locked, (v) => ({ locked: v }));
+        if (e.locked) el.append(...botsMiss(this.app, e.id));
         toggle('Starts open', e.startOpen, (v) => ({ startOpen: v }));
-        el.append(small(e.auto ? 'Slides open when a player comes close (unless locked).' : `Players press ${keyFor('use')} to open it, or logic opens it.`));
+        el.append(small(e.auto ? 'Opens when a player comes close (unless locked).' : `Players press ${keyFor('use')} to open it, or logic opens it.`));
         teamFilter(e.team, `opens it by walking up or pressing ${keyFor('use')} (logic still opens it for everyone); bots of other teams path round it`);
         break;
       }
@@ -326,7 +349,7 @@ export class EntityInspector {
           const fill = document.createElement('button');
           fill.id = 'ed-block-fill';
           fill.textContent = e.doorways.length === 1 ? 'Fill in its doorway' : `Fill in its ${e.doorways.length} doorways`;
-          fill.addEventListener('click', () => update('Fill in doorways', { doorways: undefined }));
+          fill.addEventListener('click', () => update('Fill in doorways', { doorways: undefined, frames: undefined }));
           el.append(row('Doorways', fill));
           if (!blockTakesDoorways(e)) el.append(small('Its doorways show only on a plain solid block standing level.'));
         }
@@ -338,6 +361,29 @@ export class EntityInspector {
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
         mats.addEventListener('change', () => update('Block material', mats.value === '@solids' ? { material: null, paint: 'solids' } : { material: mats.value || null, paint: undefined }));
         el.append(row('Material', mats));
+        // (DYERS-TOOLS D) Its tint, over the material it has.
+        const finish = finishRows(this.app, [e.id], true);
+        if (finish) el.append(finish);
+        // (DYERS-TOOLS F) A finish with a motif: whole ones, none cut at the block's edges.
+        if (hasMotif(e)) {
+          const fit = button('Fit to its pattern', () => {
+            const r = fitToPatternCommand(this.app.doc, e.id);
+            if ('error' in r) return this.app.toast(r.error);
+            if (this.app.run('Fit to its pattern', r.command)) this.app.toast(fitWords(e, r.block));
+          });
+          fit.id = 'ed-block-fit-pattern';
+          fit.title = 'Moves and resizes this block a little, so that its edges lie between the motifs of its material. Its thickness, turn and tint stay';
+          el.append(row('Pattern', fit));
+        }
+        if (e.doorways?.length && blockTakesDoorways(e) && !dressingOf(e.material)) {
+          // What frames its openings: the theme's trim, or a material of their own ("Keep current look" gives them the old theme's).
+          const frames = document.createElement('select');
+          frames.id = 'ed-block-frames';
+          frames.append(new Option("The theme's trim", '', false, !e.frames));
+          for (const m of coreMaterials.all()) if (m.category !== 'Ground' || m.id === e.frames?.material) frames.append(new Option(m.displayName, m.id, false, m.id === e.frames?.material));
+          frames.addEventListener('change', () => update('Frames', { frames: frames.value ? { material: frames.value, tint: null } : undefined }));
+          el.append(row('Frames', frames));
+        }
         if (e.material && coreMaterials.get(e.material)?.emissive && e.behaviour === 'solid' && !e.field && !e.glass) glowLight(e.glowLight);
         if (e.behaviour === 'crumble' || e.behaviour === 'trapdoor') {
           choose('Set off by', [['step', 'someone standing on it'], ['logic', 'logic only (destroy action)']], e.trigger, (v) => ({ trigger: v as typeof e.trigger }));
@@ -451,7 +497,6 @@ export class EntityInspector {
         choose('Arrives by', ENCOUNTER_ENTRANCES.map((k) => [k, entranceLabels[k]] as const), e.entrance ?? 'none', (v) => ({ entrance: v as EncounterEntrance }));
         if ((e.entrance ?? 'none') === 'none') number('Spawn radius (m)', e.radius, 0.5, (v) => ({ radius: clamp(v, 1, 16) }));
         if (e.entrance === 'vent') number('Vent height (m)', e.ventHeight ?? 3.5, 0.25, (v) => ({ ventHeight: clamp(v, 2, 12) }));
-        if ((e.entrance ?? 'none') !== 'none') number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         const orderLabels: Record<(typeof SQUAD_ORDERS)[number], string> = { hold: 'hold here', attack: 'hunt the enemy', defend: 'defend the target', patrol: 'patrol a route (or to the target and back)', follow: 'follow the players (allies)', roam: 'roam the whole map (wildlife, monsters)' };
         choose('Order', SQUAD_ORDERS.map((o) => [o, orderLabels[o]] as const), e.order, (v) => ({ order: v as typeof e.order }));
         if (e.order === 'patrol') {
@@ -496,7 +541,6 @@ export class EntityInspector {
       case 'flag': {
         const teams = mapTeams(doc, 2);
         choose('Team', teams.map((t) => [t.id, t.name] as const), e.team, (v) => ({ team: v }));
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         el.append(small('Capture the Flag: this team\'s flag stands here. Players bring the enemy flag to it to score, while their own flag is home. One base per team; put it somewhere the team can defend, off its spawn points.'));
         break;
       }
@@ -524,7 +568,6 @@ export class EntityInspector {
         // An area of light on the ground under it, in its colour (docs/MAPMAKER_SCENARIO.md, "Area of Light"): optional fields.
         choose('Area', [['', 'None'], ['glow', 'Glow'], ['rim', 'Rim'], ['pillar', 'Pillar of light'], ['ripple', 'Ripples'], ['lift', 'Lift']], e.area ?? '', (v) => ({ area: v ? (v as LightArea) : undefined }));
         rows('Area radius (m)');
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         toggle('Starts off', !!e.off, (v) => ({ off: v || undefined }));
         rows('Blinks per s (0 steady)');
         el.append(small('Logic can switch it on and off, change its colour, flash it or make it blink (alarms, trap tells, a cinema dimming).'));
@@ -579,7 +622,6 @@ export class EntityInspector {
         break;
       }
       case 'hostage':
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         el.append(small(`Hostage Rescue: a hostage waits here each round. Rescuers (the first team) press ${keyFor('use')} beside it and lead it to a Rescue Zone; rescuing half of them wins the round.`));
         break;
       case 'rescue':
@@ -626,14 +668,12 @@ export class EntityInspector {
         break;
       }
       case 'ladder':
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         number('Height (m)', e.height, 0.5, (v) => ({ height: Math.max(1, Math.min(24, v)) }));
         number('Width (m)', e.width, 0.1, (v) => ({ width: Math.max(0.5, Math.min(3, v)) }));
         choose('Look', LADDER_STYLES.map((st) => [st, LADDER_STYLE_LABELS[st]] as const), e.style ?? 'rungs', (v) => ({ style: v === 'rungs' ? undefined : (v as LadderStyle) }));
         el.append(small('Put its foot against a wall, facing out (R turns it). Players and bots walk into it to climb and jump to let go. 4 m reaches the next level.'));
         break;
       case 'pad':
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         number('Launch up (m/s)', e.power, 1, (v) => ({ power: Math.max(2, Math.min(40, v)) }));
         number('Push forward (m/s)', e.push, 1, (v) => ({ push: Math.max(0, Math.min(40, v)) }));
         el.append(small(`About ${((e.power * e.power) / (2 * 20)).toFixed(1)} m high and ${((e.push * 2 * e.power) / 20).toFixed(0)} m along, landing level. The arrows point the way it throws you.`));
@@ -641,7 +681,6 @@ export class EntityInspector {
       case 'portal': {
         const partner = doc.entities.find((o) => o.kind === 'portal' && o.pair === e.pair && o.id !== e.id);
         const crowd = doc.entities.filter((o) => o.kind === 'portal' && o.pair === e.pair).length;
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         number('Width (m)', e.size[0], 0.2, (v) => ({ size: [clamp(v, 1.2, 8), e.size[1]] }));
         number('Height (m)', e.size[1], 0.2, (v) => ({ size: [e.size[0], clamp(v, 2.2, 8)] }));
         {
@@ -690,7 +729,6 @@ export class EntityInspector {
           go.title = `Every ${RETIRED_MOUNT_NAMES[retired]} on the map${uses?.paths.length ? ", and the track's cars," : ''} in one undo step`;
           el.append(go);
         }
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         const teams = mapTeams(doc, MAX_TEAMS);
         if (def.kind === 'sentry') choose('Team', [['', 'Nobody (shoots everyone)'] as const, ...teams.map((t) => [t.id, t.name] as const)], e.faction ?? '', (v) => ({ faction: v || null }));
         else {
@@ -827,7 +865,7 @@ export class EntityInspector {
             el.append(row(`${getProp(pr.model)?.displayName ?? pr.model} (${pr.id})`, c));
           }
         }
-        el.append(small('Points are metres from where the blocks are placed (point 1 is usually 0, 0, 0). Players standing on a carried block ride it; bots ride lifts that run by themselves. Props riding along are drawn only (their blocks collide); blocks moving faster than 4 m/s run over whoever is in the way. Logic: "Send mover", "Move mover to point", Enable/Disable (start, park), and the "Mover arrives" event.'));
+        el.append(small('Points are metres from where the blocks are placed (point 1 is usually 0, 0, 0). Players standing on a carried block ride it; bots ride lifts that run by themselves. Props riding along are drawn only (their blocks collide); blocks moving at 4 m/s or more run over whoever is in the way (a lift going up or down never does). Logic: "Send mover", "Move mover to point", Enable/Disable (start, park), and the "Mover arrives" event.'));
         break;
       }
       case 'spawn': {
@@ -918,6 +956,6 @@ export class EntityInspector {
       // Only where a rule can start from this piece (it fires an event, or rules act on it): never a button that does nothing.
       if (ruleStarter(e, entityLabel(doc, e), isBreakableProp(e, !!doc.metadata.destruction))) el.append(button('+ Add rule for this', () => this.app.logic.addRuleFor(e)));
     }
-    el.append(small(`ID ${e.id}`));
+    el.append(idLine(e.id));
   }
 }

@@ -48,15 +48,17 @@ const mapIds = readdirSync(MAPS).filter((f) => f.endsWith('.json')).map((f) => f
 const prop = (over: Partial<PropEntity> = {}): PropEntity => ({ kind: 'prop', id: 'p1', name: '', position: [1, 0, 2], yaw: 0.5, scale: 1, solid: true, tint: null, model: 'prop.crate_small', ...over }) as PropEntity;
 
 /** Families with no collision: the cones replace props that had none (kit props part 10); the dome kit's trims are mouldings on a wall. */
-const NO_COLLISION = new Set([
+const NO_COLLISION = new Set(['kit.manor.library_ladder', 'kit.manor.chandelier', 'kit.manor.curtains', 
   'kit.sign.cone', 'kit.sign.cone_slim',
+  // A door's hardware: parts of a door made of parts, whose leaf does the colliding (tools/content/kit/doors.mjs).
+  'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
   // St. Jasper's cairn step: the walk's post-and-chain edging is stepped over (it edges a walk; it is not cover).
   'kit.monument.chain_posts',
-  // St. John's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
+  // St. Jasper's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
   // that is stepped behind it, a lantern hung overhead, rugs lying on the floor.
   // (The library's roofs collide since step 9: as steps of slabs inside the walls' line, so a player stands on them.)
   'kit.window.leaded', 'kit.window.leaded_band', 'kit.wall.arch_parabola', 'kit.lamp.lantern_hanging', 'kit.library.rug', 'kit.library.runner',
-  // St. John's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
+  // St. Jasper's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
   // water does the colliding).
   'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
   // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
@@ -75,27 +77,55 @@ const NO_COLLISION = new Set([
   'kit.cabinet.closet_front',
   // St. Jasper's washrooms: a wall mirror hangs on the wall (the household pack's mirror it stands in for collided as nothing too).
   'kit.cabinet.mirror_wall',
-  // The two either side of a doorway as one prop (St. John's step 4: lighter dorm rooms).
+  // The two either side of a doorway as one prop (St. Jasper's step 4: lighter dorm rooms).
   'kit.cabinet.closet_front_pair',
   // Tileset 11 (Urban & Civilian): the Shop Awning hangs on a wall above head height, as the game's other awnings
   // (prop.awning, prop.mv_awning: no collision). (The doors standing open collide as their leaf since 2026-11-19.)
   'kit.shop.awning',
   // The Wall Shelf hangs on a wall above the floor, as the Quaternius piece it replaces (no collision).
   'kit.shelf.wall',
-  // St. John's step 4b: the Sand Court is walked on as the ground under it.
+  // St. Jasper's step 4b: the Sand Court is walked on as the ground under it.
   'kit.sport.court_sand',
-  // St. John's step 5: the wall boards hang on a wall, thinner than it (the wall collides).
+  // St. Jasper's step 5: the wall boards hang on a wall, thinner than it (the wall collides).
   'kit.board.chalk', 'kit.board.screen',
-  // St. John's step 5b: a pennant string hangs under the ceiling.
+  // St. Jasper's step 5b: a pennant string hangs under the ceiling.
   'kit.board.pennants',
-  // St. John's step 6: the tower's clock face hangs on its wall, thinner than the wall's dressing.
+  // St. Jasper's step 6: the tower's clock face hangs on its wall, thinner than the wall's dressing.
   'kit.sign.clock_face',
-  // St. John's step 7d (the mess hall's kit): hung pieces and pieces drawn on a wall's face.
+  // St. Jasper's step 7d (the mess hall's kit): hung pieces and pieces drawn on a wall's face.
   'kit.roof.timber_bay',
   'kit.lamp.chandelier_bowl',
   'kit.board.flags',
   'kit.wall.banner', 'kit.wall.panel_window',
   'kit.door.walk_in',
+  // St. Jasper's step 84: the iron sign between the parade field's gate piers, its lower edge 2.35 m over the ground.
+  'kit.sign.gateway',
+  // The camp and vessel kit (2026-12-27): the old pieces they are made to take over from collided with nobody either.
+  'kit.camp.fire', 'kit.camp.lantern', 'kit.camp.banner', 'kit.camp.awning', 'kit.plant.small',
+  'kit.tomb.coins', 'kit.tomb.coin_bag', 'kit.tomb.skull', 'kit.tomb.candles',
+  // The station's floors and cables (2026-12-28): walked over, as the old pieces were.
+  'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.cables_floor', 'kit.hull.cables_long', 'kit.hull.cables_hanging', 'kit.hull.viewport', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.chandelier_glass',
+  // The home interiors (2026-12-28): walked through, as the old pieces were.
+  'kit.home.candles', 'kit.home.coat_rack', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large',
+  // Its rug, its high stool and its pail, as the old ones (docs/coordination/2026-12-29-living.md).
+  'kit.house.rug_wide', 'kit.house.bar_stool_high', 'kit.house.pail',
+  // Both heaps and the moss, as the old ones (docs/coordination/2026-12-29-ruins.md).
+  'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.moss_hanging',
+  // What hangs from eaves, beams and lines (docs/coordination/2026-12-30-hangings.md): leaves, cloth and vines, walked and shot through as the old Vine Curtain is.
+  'kit.hanging.leaf_edge', 'kit.hanging.leaf_edge_wide', 'kit.hanging.cloth', 'kit.hanging.cloth_wide', 'kit.hanging.vines', 'kit.hanging.vines_wide',
+  // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
+  'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
+  // Supplies one walks through, as through the old ones.
+  'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
+  'kit.hall.wall_torch', 'kit.hall.sword_rack',
+  // What lies on a prep table (2026-12-29): the cabinets under it collide.
+  'kit.kitchen.prep_things',
+  // Oddments (2026-12-29): walked through, as the old mound, pumpkin and shield were.
+  'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
+  // What hangs on a door's leaf (2026-12-28): the leaf collides, not its straps and handles.
+  'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
+  // Scenery past a map's boundary (2026-12-30): nobody reaches it.
+  'kit.planet.far',
 ]);
 
 describe('kit families', () => {
@@ -138,6 +168,15 @@ describe('kit families', () => {
   });
 });
 
+/** Ours is fired clay where the old one was a brown jug, and its shards are that clay's colour (2026-12-28): only drawn. */
+const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638'],
+  // (2026-12-29: the stone urn's and the station chair's are their own material's too.)
+  ['prop.urn', '#6d7078'], ['prop.space_chair', '#7a8088']]);
+
+/** Why a swap is not box for box what it replaces: written beside the alias itself (content/kitprops.json, `why`). */
+const WHY = new Map(Object.entries((JSON.parse(readFileSync(new URL('../../../content/kitprops.json', import.meta.url), 'utf8')) as { aliases: Record<string, { why?: string }> }).aliases)
+  .flatMap(([from, a]) => (a.why ? [[from, a.why] as const] : [])));
+
 /** Retired props whose family is another ballistic class on purpose (owner, 2026-11-10: the iron fences are iron), and the class it has. */
 const REMATERIALLED = new Map<string, string>([
   ['prop.iron_fence', 'thin_metal'], ['prop.iron_fence_damaged', 'thin_metal'],
@@ -169,6 +208,23 @@ const REMATERIALLED = new Map<string, string>([
   // Part 11, by the same rule: the anvil (concrete by the guess, so it rang as stone) is iron on a timber block:
   // metal, hard cover as it was. (The coolant pipe and the pipe junction keep their class: metal.)
   ['prop.anvil', 'metal'],
+  // The camp, tomb and vessel pieces (2026-12-28): ten that nothing collides with, before or after, so no round ever meets their class. It was
+  // concrete by the guess; now it is what each is made of. (The fourteen that collide keep theirs: owner, 2026-12-22, "Retain current penetration".)
+  ['prop.plant_small', 'foliage'], ['prop.lantern', 'metal'], ['prop.campfire', 'stone'], ['prop.banner', 'drywall'], ['prop.awning', 'drywall'],
+  ['prop.rn_candles', 'drywall'], ['prop.dg_coin_pile', 'metal'], ['prop.dg_coin_bag', 'drywall'], ['prop.dg_skull', 'stone'], ['prop.dg_banner', 'drywall'],
+  // The big swap (2026-12-29, docs/coordination/2026-12-29-kit-swap.md): all that collide keep the old class, or stop every round where the old one did
+  // (`cast_iron`, 'energy': the station's walls), but for the obelisk, which is stone on St. Jasper's already.
+  ['prop.obelisk', 'stone'], ['prop.sf_wall_astra_tall', 'energy'], ['prop.sf_wall_cables_tall', 'energy'], ['prop.sf_wall_band_tall', 'energy'], ['prop.sf_wall_plastic_tall', 'energy'],
+  ['prop.sf_low_wall_plates', 'energy'], ['prop.sf_low_wall_triangles', 'energy'], ['prop.sf_low_wall_band', 'energy'],
+  // Of the same swap: nothing collides with these, before or after, so no round ever meets their class.
+  ['prop.rail_track', 'metal'], ['prop.hm_desk_lamp', 'metal'], ['prop.hm_floor_lamp', 'metal'], ['prop.dg_wall_torch', 'metal'],
+  ['prop.railroad', 'metal'], ['prop.floor_lamp', 'metal'], ['prop.hm_chandelier', 'metal'], ['prop.os_floor_cables', 'metal'],
+  ['prop.sf_cable_long', 'metal'], ['prop.sf_hanging_cables', 'metal'], ['prop.sf_floor_squares', 'metal'], ['prop.sf_vent', 'metal'],
+  ['prop.sv_cook_pot', 'metal'], ['prop.sv_shovel', 'metal'], ['prop.mine_rails', 'metal'], ['prop.sf_floor_center', 'metal'],
+  ['prop.hm_houseplant_tall', 'drywall'], ['prop.hm_rug', 'drywall'], ['prop.hm_potted_palm', 'drywall'], ['prop.candles', 'drywall'],
+  ['prop.sv_backpack', 'drywall'], ['prop.hm_houseplant', 'drywall'], ['prop.rug_round', 'drywall'], ['prop.sv_radio', 'drywall'],
+  ['prop.sv_medkit_case', 'drywall'], ['prop.hm_rug_round', 'drywall'], ['prop.coat_rack', 'wood'], ['prop.shield', 'wood'],
+  ['prop.dg_sword_mount', 'wood'], ['prop.grave', 'soil'], ['prop.pumpkin', 'foliage'],
 ]);
 
 describe('kit aliases', () => {
@@ -191,20 +247,29 @@ describe('kit aliases', () => {
       const now = getProp(a.model)!;
       // A family of its own size only where nothing collides, before or after (the Wall Shelf).
       if (a.ownSize) expect([was.collision, now.collision], a.from).toEqual([null, null]);
-      else expect(now.size.map((v) => v * a.scale), a.from).toEqual(was.size);
-      expect(now.collision ? now.collision.map((v) => v * a.scale) : null, a.from).toEqual(was.collision);
+      // (A swap with its reason beside it may differ by a hand; people must stand and pass as before: compare-pieces.mts.)
+      else for (let k = 0; k < 3; k++) expect(Math.abs(now.size[k]! * a.scale - was.size[k]!), a.from).toBeLessThanOrEqual(WHY.has(a.from) ? 0.2 : 0.0005);
+      expect(!!now.collision, a.from).toBe(!!was.collision);
+      if (!a.ownSize && !WHY.has(a.from)) for (let k = 0; k < 3; k++) expect(Math.abs((now.collision?.[k] ?? 0) * a.scale - (was.collision?.[k] ?? 0)), a.from).toBeLessThanOrEqual(0.0005);
       // A piece that collided as finer boxes (a fence's posts and rails) is replaced by a family with its own finer
       // boxes (owner, 2026-11-10: kit pieces collide as their own posts and rails; the gaps differ a little from the
       // Kenney ones'), inside the same bounds; a piece that was one box stays one box.
-      expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
-      for (const b of now.boxes ?? []) for (let k = 0; k < 3; k++) {
-        const half = k === 1 ? now.size[1] : now.size[k]! / 2;
-        expect(b[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
-        expect(b[k + 3]!, a.model).toBeLessThanOrEqual(half + 0.001);
+      if (!WHY.has(a.from)) expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
+      for (const b of now.boxes ?? []) {
+        // (A seventh number turns the box about its own middle: how far its corners reach then.)
+        const [cos, sin] = [Math.abs(Math.cos(b[6] ?? 0)), Math.abs(Math.sin(b[6] ?? 0))];
+        const [w, d] = [(b[3]! - b[0]!) / 2, (b[5]! - b[2]!) / 2];
+        const reach = [w * cos + d * sin, 0, w * sin + d * cos];
+        for (let k = 0; k < 3; k++) {
+          const half = k === 1 ? now.size[1] : now.size[k]! / 2;
+          const mid = (b[k]! + b[k + 3]!) / 2;
+          expect(k === 1 ? b[1]! : mid - reach[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
+          expect(k === 1 ? b[4]! : mid + reach[k]!, a.model).toBeLessThanOrEqual(half + 0.001);
+        }
       }
       expect(now.breakable?.health, a.from).toBe(was.breakable?.health);
       expect(now.breakable?.blast, a.from).toEqual(was.breakable?.blast);
-      expect(now.breakable?.debris, a.from).toBe(was.breakable?.debris);
+      expect(now.breakable?.debris, a.from).toBe(RECOLOURED_SHARDS.get(a.from) ?? was.breakable?.debris);
       expect(now.conceals, a.from).toBe(was.conceals);
       // What rounds do (gunplay's ballistic class); the impact's sound family too.
       // (The Kenney iron fences played as thin wood, by their name; ours are thin metal: REMATERIALLED.)
@@ -212,6 +277,14 @@ describe('kit aliases', () => {
       else expect(propMaterial(a.model), a.from).toBe(REMATERIALLED.get(a.from));
       expect(propSurface(a.model), a.from).toBeDefined();
     }
+  });
+
+  it('point at pieces the last version has: a page of that version can join a map played with them', () => {
+    // A family ships one version before an old id points at it, or an older page meets a piece it doesn't know (docs/CONTENT_PIPELINE.md, "Aliases"). The
+    // fixture names the aliased families version 0.13.0 has. A new alias: once its family is in a released version, add it there.
+    const has = JSON.parse(readFileSync(new URL('./fixtures/aliased-in-0.13.0.json', import.meta.url), 'utf8')) as Record<string, string[]>;
+    const known = new Set(Object.entries(has).flatMap(([type, names]) => names.map((n) => `kit.${type}.${n}`)));
+    expect(KIT_ALIASES.filter((a) => !known.has(a.model)).map((a) => `${a.from} -> ${a.model}`)).toEqual([]);
   });
 
   it('give a placement the family and variant, keeping its id, place, facing, scale, solid flag and tint', () => {
@@ -223,7 +296,8 @@ describe('kit aliases', () => {
       const before = breakableOf({ ...e, solid: true });
       const after = breakableOf({ ...out, solid: true });
       // (Its parts are the family's own finer boxes when the retired prop had finer ones.)
-      const whole = <T>(b: T): T => (getProp(a.from)!.boxes && b ? ({ ...b, parts: undefined } as T) : b);
+      // (With its reason beside the alias, its outline may differ too.)
+      const whole = <T>(b: T): T => ((getProp(a.from)!.boxes || WHY.has(a.from)) && b ? ({ ...b, parts: undefined, ...(WHY.has(a.from) ? { box: undefined } : {}) } as T) : b);
       expect(whole(after)).toEqual(whole(before));
     }
     const other = prop({ model: 'prop.sandbag_wall' });
@@ -290,7 +364,7 @@ describe('kit aliases', () => {
       expect(Math.abs(e.position[1] - b.position[1]), e.id).toBeLessThanOrEqual(0.05);
     }
     // (Placements of a prop that collided as finer boxes take the family's own, inside the same bounds: left out here.)
-    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && getProp(e.model)?.boxes && propAlias(e.model)).map((e) => e.id));
+    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && (getProp(e.model)?.boxes || WHY.has(e.model)) && propAlias(e.model)).map((e) => e.id));
     const same = (boxes: ReturnType<typeof propBoxes>) => boxes.filter((b) => !reshaped.has(b.sourceId));
     expect(same(propBoxes(after))).toEqual(same(propBoxes(before)));
     expect(same(propBoxes(after, true))).toEqual(same(propBoxes(before, true)));

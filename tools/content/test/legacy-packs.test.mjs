@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LEGACY_PACK_PROPS } from '../../../packages/shared/src/content/legacyPacks.generated.ts';
-import { makerOf, makerProblems, readLegacyPacks } from '../legacy-packs.mjs';
+import { LEGACY_PACK_PROPS, LEGACY_PACK_TILES } from '../../../packages/shared/src/content/legacyPacks.generated.ts';
+import { makerOf, makerProblems, readLegacyPacks, tilesDrawnWith } from '../legacy-packs.mjs';
 import { readLock, writeLock } from '../lockfile.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -29,6 +29,13 @@ describe("the old packs' list", () => {
 
   it("is where the game reads the props nobody places anew", () => {
     expect([...LEGACY_PACK_PROPS].sort()).toEqual(list.files.filter((f) => f.startsWith('props/')).map((f) => `prop.${f.slice(6, -4)}`).sort());
+  });
+
+  it('and the tiles: every one drawn with a model on it, and no other', () => {
+    expect([...LEGACY_PACK_TILES]).toEqual(tilesDrawnWith(list.files));
+    expect(tilesDrawnWith(['city/street.glb', 'props/crate.glb'])).toEqual(['city.street']);
+    // One whose model leaves the list is a tile like any other again.
+    expect(tilesDrawnWith(list.files.filter((f) => f !== 'city/street.glb'))).toEqual(LEGACY_PACK_TILES.filter((id) => id !== 'city.street'));
   });
 });
 

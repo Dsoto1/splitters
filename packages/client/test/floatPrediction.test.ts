@@ -21,6 +21,7 @@ describe('a Gravity Inverter in prediction', () => {
   it('floats you as the host does, up and down again, under latency', () => {
     const match = new Match(deck(), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 });
     const me = match.addHuman('me')!;
+    const foe = match.addHuman('foe')!;
     match.step();
     me.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
     match.step();
@@ -37,7 +38,10 @@ describe('a Gravity Inverter in prediction', () => {
     const host = new Map<number, number>();
     for (let t = 0; t < 5 * 60; t++) {
       // Lifted half a second in (as a mine under them would: Match.lift).
-      if (t === 30) (match as unknown as { lift(p: unknown, on: Combatant[]): void }).lift({ owner: me.slot, by: me, side: me.faction, spec: THROWABLE_DEFS.inverter.projectile, pos: { ...me.move.pos } }, [me]);
+      if (t === 30) {
+        me.shieldUntil = 0;
+        (match as unknown as { lift(p: unknown, by: Combatant): void }).lift({ owner: foe.slot, by: foe, side: foe.faction, spec: THROWABLE_DEFS.inverter.projectile, pos: { ...me.move.pos } }, foe);
+      }
       const { input } = local.tick({ forward: 0.5, right: 0, buttons: BUTTON_JUMP | BUTTON_SPRINT }, Math.PI / 2, 0, 0, 0);
       up.push({ at: t + lag, input });
       while (up.length && up[0]!.at <= t) match.queueInputs(me.slot, [up.shift()!.input as PlayerInput]);

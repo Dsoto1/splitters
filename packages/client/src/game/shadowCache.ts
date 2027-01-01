@@ -4,6 +4,10 @@ import type { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cas
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { perfOn } from './perfSwitches.ts';
+import { STILL_FRAMES, StillCasters, stillCopies, thinVersion, type CasterBall } from './stillCasters.ts';
+
+export { STILL_FRAMES };
 
 /**
  * Static shadow cache (docs/PERF_96.md, "Performance round 2"): the static casters (the shadow proxies: the level,
@@ -17,6 +21,9 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
  * has walked further than that margin, when the sun turns, when the static casters change, and at least every
  * REFRESH_FRAMES frames. The squares are snapped to their texels (stabilised cascades), so a square that
  * moves lands on the same texel grid: static shadows don't swim when it does.
+ *
+ * Casters that can move but stand still (doors, gates, parked vehicles) are kept too, for each cascade by itself: only
+ * those whose square one stands in are drawn again when it comes to rest or moves off, one a frame (stillCasters.ts).
  *
  * WebGL2 only (the copy is a depth blit between framebuffers); elsewhere the shadow map draws everything every frame as
  * before.
@@ -32,9 +39,6 @@ export const CASCADE_MARGIN = [0.25, 0.15, 0.12] as const;
 export const REFRESH_FRAMES = 240;
 /** Medium graphics' single box (half-size 45 m) moves when the camera's wanted box is this far (m) from the drawn one. */
 export const BOX_SLACK = 6;
-/** A caster that can move (a door, a gate, a lift) joins the cached ones after standing still this many frames. */
-export const STILL_FRAMES = 60;
-
 /**
  * The day cycle's light (dayCycleView.ts): the static shadows' light direction steps about once a second while the light
  * itself moves every frame. A step's redraw is spread on High: at most one cascade a frame draws its static casters
@@ -51,22 +55,19 @@ export function turnDegrees(a: { x: number; y: number; z: number }, b: { x: numb
 }
 
 /**
- * Which cascades draw their static casters this frame: those that must (`need`: moved, due, invalidated, new), and of
- * those whose kept light is `turned` degrees off the shadows' light now, every one turned past SPREAD_MAX_DEGREES and
- * the first other one (one a frame: the light's redraw spread over frames). Turned ones left out keep their square and
- * their light (their static depth still matches what they show) until their frame comes.
+ * Which cascades draw their static casters this frame: those that must (`need`: moved, due, invalidated, new), every one
+ * whose kept light is `turned` more than SPREAD_MAX_DEGREES off the shadows' light now, and one more at most. That is, in
+ * this order: the one that has shown the shadow of something gone from there the longest (`leaving`: since which frame, 0:
+ * nothing; the nearest of those that began together), the nearest turned one, the nearest with something new at rest in it
+ * (`coming`, drawn on top until then). The others keep their square, their light and their depth until their frame comes.
  */
-export function spreadRedraws(need: readonly boolean[], turned: readonly number[]): boolean[] {
-  const out = need.slice();
-  let spare = 1;
-  for (let i = 0; i < out.length; i++) {
-    const t = turned[i] ?? 0;
-    if (out[i] || !(t > 1e-6)) continue;
-    if (t > SPREAD_MAX_DEGREES || spare > 0) {
-      if (t <= SPREAD_MAX_DEGREES) spare--;
-      out[i] = true;
-    }
-  }
+export function spreadRedraws(need: readonly boolean[], turned: readonly number[], leaving: readonly number[] = [], coming: readonly boolean[] = []): boolean[] {
+  const out = need.map((n, i) => n || (turned[i] ?? 0) > SPREAD_MAX_DEGREES);
+  let next = -1;
+  for (let i = 0; i < out.length; i++) if (!out[i] && leaving[i] && (next < 0 || leaving[i]! < leaving[next]!)) next = i;
+  if (next < 0) next = out.findIndex((on, i) => !on && (turned[i] ?? 0) > 1e-6);
+  if (next < 0) next = out.findIndex((on, i) => !on && !!coming[i]);
+  if (next >= 0) out[next] = true;
   return out;
 }
 
@@ -193,6 +194,8 @@ export class DepthCopy {
   private readonly mask: number;
   /** Where Babylon's own binding is read (null: an engine that doesn't keep it; then it is asked of GL). */
   engine: Pick<EngineInternals, '_currentFramebuffer'> | null = null;
+  /** Whether its framebuffers can be copied to and from (null: not asked yet, see `copy`). */
+  private ok: boolean | null = null;
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -239,17 +242,13 @@ export class DepthCopy {
       gl.bindTexture(target, prevTex);
     }
     const copy = new DepthCopy(gl, tex, layers, size, array, stencil);
-    if (!copy.complete()) {
-      copy.dispose();
-      return null;
-    }
     copy.engine = '_currentFramebuffer' in engine ? engine : null;
     return copy;
   }
 
   private complete(): boolean {
     const gl = this.gl;
-    const prev = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    const prev = this.engine ? (this.engine._currentFramebuffer ?? null) : (gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null);
     let ok = true;
     for (const f of this.fbos) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, f);
@@ -259,11 +258,16 @@ export class DepthCopy {
     return ok;
   }
 
-  /** The bound shadow map layer's depth into the cache (`toCache`), or the cache's into it. */
-  copy(layer: number, toCache: boolean): void {
+  /**
+   * The bound shadow map layer's depth into the cache (`toCache`), or the cache's into it. False: this device can't copy
+   * it (nothing is cached then). That is asked at the first copy, not as the cache is made: GL answers only once the
+   * graphics process has worked off all it was given before, and a match is made while that still paints the loading
+   * screen and MapMaker's last frame, so the page stood still for it (docs/perf/2026-12-24-test-start.md).
+   */
+  copy(layer: number, toCache: boolean): boolean {
     const gl = this.gl;
     const fbo = this.fbos[layer];
-    if (!fbo) return;
+    if (!fbo || !(this.ok ??= this.complete())) return false;
     // The framebuffer bound now is the shadow map's layer, bound by Babylon, which keeps it in `_currentFramebuffer`:
     // put back from there, not asked of GL. Two getParameter reads per copy, every cascade every frame, were synchronous
     // queries (R03-DRAW; docs/perf/2026-12-21-saf-webgpu-feasibility.md), each also flushing the held drawBuffers
@@ -277,6 +281,7 @@ export class DepthCopy {
     gl.blitFramebuffer(0, 0, s, s, 0, 0, s, s, this.mask, gl.NEAREST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, draw);
+    return true;
   }
 
   dispose(): void {
@@ -298,11 +303,6 @@ export const isStaticCaster = (m: AbstractMesh): boolean => {
   return meta?.shadowProxy === true || meta?.staticCaster === true;
 };
 
-/**
- * Can this caster be cached while it stands still? Plain meshes only: no skeleton or morphs, no instances (one draw
- * stands for every copy) and no thin instances (destructibles change theirs without moving), unless the mesh says when
- * its copies change (`thinVersion`, counted up each time: the prop batches of breakable props, propBatches.ts).
- */
 /**
  * Mark a node whose meshes move with a character (a character's root, the head's shadow stand-in): neither it nor
  * anything under it ever joins the static cache. A character's rigid parts (head, held gun, gear) stood still for
@@ -339,49 +339,42 @@ export function neverStill(node: { metadata: unknown; parent: unknown }): boolea
   return false;
 }
 
+/**
+ * Can this caster be cached while it stands still? Plain meshes only: no skeleton or morphs, no instances (one draw
+ * stands for every copy) unless their source names its copies (`stillCopies`), and no thin instances (destructibles change
+ * theirs without moving) unless the mesh says when its copies change (`thinVersion`: propBatches.ts).
+ */
 export function stillable(m: AbstractMesh): boolean {
   const mesh = m as AbstractMesh & { hasInstances?: boolean; morphTargetManager?: unknown };
-  return !m.skeleton && !mesh.morphTargetManager && !m.isAnInstance && (!mesh.hasInstances || instancesVersion(m) !== null) && (!m.hasThinInstances || thinVersion(m) !== null) && !(m.metadata as { smallCaster?: boolean } | null)?.smallCaster && !neverStill(m);
+  return !m.skeleton && !mesh.morphTargetManager && !m.isAnInstance && (!mesh.hasInstances || stillCopies(m) !== null) && (!m.hasThinInstances || thinVersion(m) !== null) && !(m.metadata as { smallCaster?: boolean } | null)?.smallCaster && !neverStill(m);
 }
 
-/** A thin-instanced caster's count of changes to its copies (null: it doesn't say). */
-const thinVersion = (m: AbstractMesh): number | null => {
-  const v = (m.metadata as { thinVersion?: number } | null)?.thinVersion;
-  return typeof v === 'number' ? v : null;
-};
-
-/**
- * An instance source that says where its instances are (`instancesVersion`, a hash of their places and whether they show:
- * the doors' shared parts, scenarioVisuals.ts instanceRigidParts): cached while none of them moves (null: it doesn't say).
- */
-const instancesVersion = (m: AbstractMesh): number | null => {
-  const f = (m.metadata as { instancesVersion?: () => number } | null)?.instancesVersion;
-  return typeof f === 'function' ? f() : null;
-};
-
-/** The version watchStill compares: a thin-instanced batch's count, or an instance source's hash. */
-const copiesVersion = (m: AbstractMesh): number | null => thinVersion(m) ?? instancesVersion(m);
-
 export class ShadowCache {
-  /** Per layer: draw the static casters this frame. */
   /** Casters marked never still (markNeverStill), found once. */
   private readonly moving = new WeakMap<AbstractMesh, number>();
+  /** Per layer: draw the static casters this frame. */
   private readonly redraw: boolean[];
   /** Per layer: the static casters were drawn and copied this frame. */
   private readonly copied: boolean[];
+  /** Per layer: things came to rest there and nothing else changed: this frame its kept depth takes them in, them alone (`shadowadd`). */
+  private readonly adds: boolean[];
+  private readonly adding = perfOn('shadowadd');
   private readonly states: (CascadeState | null)[];
   private frame = 0;
   private dirtyAll = true;
-  /** No depth copy (it couldn't be made again after a lost context): every layer draws its static casters each frame. */
+  /** No depth copy (this device can't, or it couldn't be made again after a lost context): every layer draws its static casters each frame. */
   private off = false;
-  /** Static draws this run (the perf probe): how many layer redraws, of how many layer renders. */
-  readonly stats = { redraws: 0, renders: 0, turns: 0, missed: 0 };
+  /** Static draws this run (the perf probe): how many layer redraws, of how many layer renders; of them only because the light turned, or because a caster came to rest or left it. `adds`: times a kept depth took in what came to rest without a redraw. */
+  readonly stats = { redraws: 0, renders: 0, turns: 0, movers: 0, missed: 0, adds: 0 };
   /** A static caster wasn't ready while the static casters were drawn this layer (they are drawn again next frame). */
   private staticMissed = false;
   private readonly lists = { s: [emptyList(), emptyList(), emptyList(), emptyList()], d: [emptyList(), emptyList(), emptyList(), emptyList()] };
   private readonly disposers: (() => void)[] = [];
-  /** Casters that can move, watched: their world matrix's update flag, the frame it last changed, and whether cached now. */
-  private readonly still = new Map<AbstractMesh, { flag: number; since: number; cached: boolean; at: Float32Array; version: number | null }>();
+  /**
+   * Casters that can move, watched. (One watched before it hung under a character, a pooled corpse's body back in play
+   * under a new avatar, leaves the watch instead of being kept: markNeverStill.)
+   */
+  private readonly still: StillCasters;
 
   private constructor(
     private readonly scene: Scene,
@@ -392,7 +385,9 @@ export class ShadowCache {
   ) {
     this.redraw = new Array<boolean>(layers).fill(true);
     this.copied = new Array<boolean>(layers).fill(false);
+    this.adds = new Array<boolean>(layers).fill(false);
     this.states = new Array<CascadeState | null>(layers).fill(null);
+    this.still = new StillCasters(layers, (layer, ball) => this.reaches(layer, ball), neverStill);
     this.install();
   }
 
@@ -412,62 +407,50 @@ export class ShadowCache {
     return this.csm ? (this.csm._currentLayer ?? 0) : 0;
   }
 
+  /** Does a ball touch the square whose depth layer `layer` keeps? (Its light's own direction left out: whatever stands over or under the square casts into it or not at all.) */
+  private reaches(layer: number, ball: CasterBall): boolean {
+    const m = (this.csm ? this.states[layer]?.transform : this.gen.getTransformMatrix())?.m;
+    if (!m) return true;
+    const x = ball.x * m[0]! + ball.y * m[4]! + ball.z * m[8]! + m[12]!;
+    const y = ball.x * m[1]! + ball.y * m[5]! + ball.z * m[9]! + m[13]!;
+    // (The square is -1..1 across; a metre is this much of it.)
+    return Math.abs(x) <= 1 + ball.r * Math.hypot(m[0]!, m[4]!, m[8]!) && Math.abs(y) <= 1 + ball.r * Math.hypot(m[1]!, m[5]!, m[9]!);
+  }
+
   /**
-   * Is `m` drawn into the cache (a shadow proxy, or a movable caster standing still for STILL_FRAMES)? A movable caster
-   * is watched from its first ask on.
+   * Is `m` in the kept depth of layer `layer` as it stands (a shadow proxy, or a movable caster standing still), so that a
+   * frame that starts from that depth needn't draw it? Without a layer: of every layer. A movable caster is watched from
+   * its first ask on.
    */
-  isStatic(m: AbstractMesh): boolean {
+  isStatic(m: AbstractMesh, layer?: number): boolean {
     if (isStaticCaster(m)) return true;
-    // An instance is drawn with its source: cached when its source is (one whose instances say where they are).
+    // An instance is drawn with its source: kept when its source is (one that names its copies).
     if (m.isAnInstance) {
       const src = (m as AbstractMesh & { sourceMesh?: AbstractMesh }).sourceMesh;
-      return src && instancesVersion(src) !== null ? this.isStatic(src) : false;
+      return src && stillCopies(src) ? this.isStatic(src, layer) : false;
     }
-    const r = this.still.get(m);
-    if (r) return r.cached;
+    const kept = this.still.kept(m, layer);
+    if (kept !== undefined) return kept;
     // (A character's part asks every frame: its walk up the parents once an epoch.)
     if (this.moving.get(m) === neverStillEpoch) return false;
-    if (stillable(m)) {
-      const w = m.getWorldMatrix();
-      this.still.set(m, { flag: w.updateFlag, since: this.frame, cached: false, at: Float32Array.from(w.m), version: copiesVersion(m) });
-    } else if (neverStill(m)) this.moving.set(m, neverStillEpoch);
+    if (stillable(m)) this.still.add(m);
+    else if (neverStill(m)) this.moving.set(m, neverStillEpoch);
     return false;
   }
 
-  /** Each frame first: movable casters that moved, went or hid leave the cache (all layers redraw), still ones join it. */
-  private watchStill(): void {
-    for (const [m, r] of this.still) {
-      if (m.isDisposed()) {
-        this.still.delete(m);
-        if (r.cached) this.dirtyAll = true;
-        continue;
-      }
-      const w = m.getWorldMatrix();
-      const flag = w.updateFlag;
-      // Worked out again isn't moved: a door whose logic sets its turn every frame keeps the same matrix.
-      if (flag !== r.flag && sameMatrix(r.at, w.m)) r.flag = flag;
-      // A batch whose copies changed (a prop broken, back at a new round, or at another level of detail) moved too.
-      const version = copiesVersion(m);
-      if (flag !== r.flag || version !== r.version || !m.isEnabled() || !m.isVisible) {
-        r.flag = flag;
-        r.version = version;
-        r.at.set(w.m);
-        r.since = this.frame;
-        if (r.cached) {
-          r.cached = false;
-          this.dirtyAll = true;
-        }
-      } else if (!r.cached && this.frame - r.since >= STILL_FRAMES) {
-        // Watched before it hung under a character (a pooled corpse's body back in play under a new avatar): it leaves
-        // the watch instead of joining (markNeverStill).
-        if (neverStill(m)) {
-          this.still.delete(m);
-          continue;
-        }
-        r.cached = true;
-        this.dirtyAll = true;
-      }
-    }
+  /**
+   * Does layer `layer`'s kept depth take `m` in this frame, drawn on top of what it has? It stays there while the view
+   * turns, so it is drawn whether or not this picture sees its shadow (atmosphere.ts `castsIn`).
+   */
+  takesIn(m: AbstractMesh, layer: number): boolean {
+    if (!this.adds[layer]) return false;
+    const src = m.isAnInstance ? (m as AbstractMesh & { sourceMesh?: AbstractMesh }).sourceMesh : m;
+    return !!src && this.still.comes(src, layer);
+  }
+
+  /** Can it keep depth (this device can copy it, and nothing was lost for good)? */
+  get works(): boolean {
+    return !this.off;
   }
 
   /** Whether layer `layer` draws its static casters this frame (else they come from the cache). */
@@ -478,15 +461,16 @@ export class ShadowCache {
   /**
    * A lost WebGL context came back (Atmosphere): the cached depth copy's texture and framebuffers were the old
    * context's (binding them failed: "object does not belong to this context"), so it is made again on the shadow
-   * map's rebuilt depth, and every layer draws its static casters again. Left off (static casters drawn every frame)
-   * when it can't be made.
+   * map's rebuilt depth, and every layer draws its static casters again. Off (static casters drawn every frame) only
+   * when it can't be made now: a lost context answers "no" to everything, so a first copy asked in the frames before
+   * the loss was noticed says nothing about the device.
    */
   restored(): void {
     const map = this.gen.getShadowMap();
     const rt = map?.renderTarget as unknown as RenderTargetInternals | null;
     const depth = map && rt ? DepthCopy.create(this.scene.getEngine() as unknown as EngineInternals, rt, this.layers, map.getSize().width) : null;
     if (depth) this.depth = depth;
-    else this.off = true;
+    this.off = !depth;
     this.dirtyAll = true;
   }
 
@@ -498,6 +482,19 @@ export class ShadowCache {
   /** Medium graphics: the box moved this frame (its static casters are drawn again). */
   moved(): void {
     this.dirtyAll = true;
+  }
+
+  /** The layer's static casters are drawn: their depth into the cache. */
+  private keep(layer: number): void {
+    if (!this.depth.copy(layer, true)) this.off = true;
+    this.copied[layer] = true;
+  }
+
+  /** What came to rest in the layer's square is drawn on top of its kept depth: the whole of it into the cache. */
+  private took(layer: number): void {
+    this.keep(layer);
+    this.still.taken(layer);
+    this.stats.adds++;
   }
 
   private install(): void {
@@ -529,9 +526,9 @@ export class ShadowCache {
     const render = gen._renderForShadowMap.bind(gen);
     gen._renderForShadowMap = (opaque, alphaTest, transparent, depthOnly) => {
       const L = this.layer;
-      if (!this.redraw[L] || this.copied[L]) return render(opaque, alphaTest, transparent, depthOnly);
+      if (!(this.redraw[L] || this.adds[L]) || this.copied[L]) return render(opaque, alphaTest, transparent, depthOnly);
       const { s, d } = this.lists;
-      const isStatic = (m: AbstractMesh) => this.isStatic(m);
+      const isStatic = this.redraw[L] ? (m: AbstractMesh) => this.isStatic(m, L) : (m: AbstractMesh) => this.takesIn(m, L);
       split(opaque, s[0]!, d[0]!, isStatic);
       split(alphaTest, s[1]!, d[1]!, isStatic);
       split(transparent, s[2]!, d[2]!, isStatic);
@@ -542,13 +539,14 @@ export class ShadowCache {
       } finally {
         drawingStatic = false;
       }
-      if (this.staticMissed) {
-        this.staticMissed = false;
-        this.dirtyAll = true;
-        this.stats.missed++;
-      }
-      this.depth.copy(L, true);
-      this.copied[L] = true;
+      const missed = this.staticMissed;
+      this.staticMissed = false;
+      if (missed) this.stats.missed++;
+      if (this.redraw[L]) {
+        this.dirtyAll ||= missed;
+        this.keep(L);
+      } else if (missed) this.copied[L] = true; // (Not kept: they come again next frame.)
+      else this.took(L);
       render(d[0]!, d[1]!, d[2]!, d[3]!);
       for (const l of [...s, ...d]) {
         l.data.length = 0;
@@ -558,10 +556,9 @@ export class ShadowCache {
     // A redrawn layer that had nothing to draw at all: its (empty) depth is still the cache's.
     const after = map.onAfterRenderObservable.add(() => {
       const L = this.layer;
-      if (this.redraw[L] && !this.copied[L]) {
-        this.depth.copy(L, true);
-        this.copied[L] = true;
-      }
+      if (this.copied[L]) return;
+      if (this.redraw[L]) this.keep(L);
+      else if (this.adds[L]) this.still.taken(L); // (Too small for a texel there, or out of the lights' reach: nothing to keep.)
     });
     this.disposers.push(() => {
       map.onBeforeBindObservable.remove(bind);
@@ -604,13 +601,17 @@ export class ShadowCache {
   private beginFrame(): void {
     if (this.csm) return; // keepSquares (inside the cascades' matrices update, just before this) decides per cascade.
     this.frame++;
-    this.watchStill();
+    this.still.watch();
     const st = this.states[0];
-    const due = this.off || this.dirtyAll || !st || refreshDue(this.frame, 0, st.drawn);
+    const must = this.off || this.dirtyAll || !st || refreshDue(this.frame, 0, st.drawn);
+    const due = must || this.still.leaving[0]! > 0 || (!this.adding && this.still.coming[0]!);
     this.redraw[0] = due;
+    this.adds[0] = !due && this.still.coming[0]!;
     if (due) {
+      if (!must) this.stats.movers++;
       this.dirtyAll = false;
       this.states[0] = { ...(st ?? blankState()), drawn: this.frame };
+      this.still.take(0);
     }
   }
 
@@ -618,7 +619,7 @@ export class ShadowCache {
   private keepSquares(): void {
     const csm = this.csm!;
     this.frame++;
-    this.watchStill();
+    this.still.watch();
     const all = this.dirtyAll || this.off;
     this.dirtyAll = false;
     const need = this.need;
@@ -638,16 +639,18 @@ export class ShadowCache {
       // The light turned (the day cycle's shadow step): spread over frames (spreadRedraws).
       turned[i] = st && Vector3.DistanceSquared(st.light, csm._lightDirection) >= 1e-10 ? turnDegrees(st.light, csm._lightDirection) : 0;
     }
-    const redraw = spreadRedraws(need, turned);
+    const redraw = spreadRedraws(need, turned, this.still.leaving, this.adding ? [] : this.still.coming);
     for (let i = 0; i < this.layers; i++) {
       const st = this.states[i];
       this.redraw[i] = redraw[i]!;
-      if (redraw[i] && !need[i]) this.stats.turns++;
+      this.adds[i] = !redraw[i] && !!st && !this.still.leaving[i] && this.still.coming[i]!;
+      if (redraw[i] && !need[i]) this.stats[turned[i]! > 1e-6 ? 'turns' : 'movers']++;
       if (!redraw[i] && st) this.restore(i, st);
       else {
         const f = fresh[i]!;
         const grown = csm._cascadeMaxExtents[i]!.x;
         this.states[i] = this.snapshot(i, { x: f.x, y: f.y, z: f.z, r: grown }, st ?? null);
+        this.still.take(i);
       }
     }
   }
@@ -707,11 +710,6 @@ function blankState(): CascadeState {
     light: new Vector3(),
     drawn: 0,
   };
-}
-
-function sameMatrix(a: Float32Array, b: ArrayLike<number>): boolean {
-  for (let i = 0; i < 16; i++) if (Math.abs(a[i]! - b[i]!) > 1e-6) return false;
-  return true;
 }
 
 /** Sort a rendering list's submeshes into static casters (`s`) and the rest (`d`). */

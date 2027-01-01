@@ -8,7 +8,9 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { mergeRigidParts } from '../src/game/scenarioVisuals.ts';
-import { mergePathMeshes, PATH_MERGE_SQUARE } from '../src/pathMeshes.ts';
+import { mergePathMeshes, pathLightLimit, PATH_LIGHT_TRIANGLES, PATH_MERGE_SQUARE } from '../src/pathMeshes.ts';
+import { LIGHT_TRIANGLES_LOW } from '../src/lightSquares.ts';
+import { copiesOf } from '../src/game/sideCopies.ts';
 import { coversSun, sunInView } from '../src/game/skyEffects.ts';
 import { sectorSize } from '../src/environment/environmentVisuals.ts';
 
@@ -91,6 +93,35 @@ describe('draw merges', () => {
     expect(corners(out)).toEqual(before);
   });
 
+  it('a kind of path there is little of is one mesh wherever it runs; a heavy one, and one in two squares, keep theirs', () => {
+    const s = scene();
+    const mats = ['cobble', 'gravel', 'asphalt'].map((n) => new StandardMaterial(n, s));
+    const strip = (x: number, mat: StandardMaterial, parts = 1) => {
+      const b = CreateBox(`${mat.name}${x}`, { width: 4, height: 0.05, depth: 20 }, s);
+      if (parts > 1) b.setIndices(Array.from({ length: parts }, () => [...b.getIndices()!]).flat());
+      b.position.set(x, 0, 0);
+      b.material = mat;
+      b.freezeWorldMatrix();
+      return b;
+    };
+    const at = [10, 30, PATH_MERGE_SQUARE + 10, 2 * PATH_MERGE_SQUARE + 10];
+    const list = () => [...at.map((x) => strip(x, mats[0]!)), ...at.slice(0, 3).map((x) => strip(x, mats[1]!)), ...at.map((x) => strip(x, mats[2]!, 10))];
+    const count = (out: Mesh[]) => mats.map((m) => out.filter((x) => x.material === m).length);
+    const [plain, few] = [list(), list()];
+    const before = corners(few);
+    // (12 triangles a strip: 48 of cobble, 480 of asphalt.)
+    const out = mergePathMeshes(few, 100);
+    expect(count(out)).toEqual([1, 2, 3]);
+    expect(corners(out)).toEqual(before);
+    expect(count(mergePathMeshes(plain))).toEqual([3, 2, 3]);
+    // Each ribbon's own place is known, for the sun's shafts and the water's depth map.
+    const one = out.find((m) => m.material === mats[0])!;
+    expect([...copiesOf(one)!.now].filter((_, i) => i % 6 === 0)).toEqual(at.map((x) => x - 2));
+  });
+  it('how light a path is by setting', () => {
+    expect([pathLightLimit('high'), pathLightLimit('medium'), pathLightLimit('low')]).toEqual([PATH_LIGHT_TRIANGLES, PATH_LIGHT_TRIANGLES, LIGHT_TRIANGLES_LOW]);
+  });
+
   it('counts the sun in view only within the corner of the view and a margin', () => {
     const s = scene();
     const cam = new FreeCamera('c', new Vector3(0, 0, 0), s);
@@ -104,6 +135,7 @@ describe('draw merges', () => {
 
   it('batches far environment copies by wider squares', () => {
     expect([0, 1, 2, 3, 4].map((l) => sectorSize(64, l))).toEqual([64, 128, 256, 512, 512]);
+    expect([0, 1, 2, 3, 4].map((l) => sectorSize(64, l, true))).toEqual([64, 128, 512, 512, 512]);
   });
   it('lets only what reaches the cone toward the sun hide its disc', () => {
     const s = scene();

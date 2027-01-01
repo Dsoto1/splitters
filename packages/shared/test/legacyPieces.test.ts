@@ -2,7 +2,8 @@
  * A piece of the two old asset packs (Kenney and Quaternius, content/legacy-packs.json) that stands on a map is a piece
  * like any other. MapMaker offers none of them for a new placement (packages/client/test/retiredProps.test.ts), and a map
  * that has one opens, is edited, undone, saved, played and sent to a joining player as it always was: here with one of
- * each on it, and with a saved Steam Train, whose card left the palette with the three old models it is made of.
+ * each on it, props and tiles, and with a Steam Train saved before its card put down our own locomotive and wagons
+ * (2026-12-28).
  *
  * Copy, paste, duplicate and a player's own set piece still put down another one of a piece that is there already. That is
  * meant, a known exception until each has a piece of ours in its place ("Explode to tiles" of the stock set pieces that
@@ -12,12 +13,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   EditHistory,
   LEGACY_PACK_PROPS,
+  LEGACY_PACK_TILES,
   NATURE_PLAYED_AS,
   TICK_RATE,
   addSetPieceDefCommand,
   applyCommand,
   buildMapGeometry,
   builtInSetPieces,
+  coreCatalog,
   copySelection,
   deleteCommand,
   duplicateCommand,
@@ -32,6 +35,7 @@ import {
   propAlias,
   serializeMap,
   setPieceFromSelection,
+  tileModels,
   transformCommand,
   type EditCommand,
   type MapDocument,
@@ -85,7 +89,8 @@ describe('a map with one of each piece of the two old packs', () => {
     // As played each is itself, where nothing of ours took its place before (kit families, species of the environment).
     const host = read(text);
     const own = LEGACY_PACK_PROPS.filter((m) => !propAlias(m) && !NATURE_PLAYED_AS.has(m));
-    expect(own.length).toBeGreaterThan(400);
+    // (251 since 29 December 2026, when 192 more played as ours: docs/coordination/2026-12-29-kit-swap.md.)
+    expect(own.length).toBeGreaterThan(200);
     const playedAs = new Map(props(host).map((e) => [e.id, e.model]));
     LEGACY_PACK_PROPS.forEach((m, i) => expect(playedAs.get(`old_${i}`), m).toBe(propAlias(m)?.model ?? (NATURE_PLAYED_AS.has(m) ? playedAs.get(`old_${i}`) : m)));
   });
@@ -155,11 +160,59 @@ describe('a map with one of each piece of the two old packs', () => {
   });
 });
 
+describe('a map with one of each tile drawn with a model of theirs', () => {
+  /** Each in a row of its own, 6 cells apart (the largest is 4 × 4), as the palette put it down. */
+  const text = serializeMap(read(makeMap(LEGACY_PACK_TILES.map((tile, i) => ({ id: `old_${i}`, tile, x: (i % 4) * 6, y: Math.floor(i / 4) * 6, z: 0, rotation: 0 as const })), [[-8, 0, -8]]), { forEditing: true, openWithErrors: true }));
+  const tiles = (m: MapDocument) => m.classicStructure.tiles;
+  const every = (m: MapDocument) => ({ tiles: tiles(m).map((t) => t.id), entities: [] });
+
+  it('opens and saves to the same bytes; played and joined, the same models over the same boxes', () => {
+    const map = open(text);
+    expect(tiles(map).map((t) => t.tile)).toEqual([...LEGACY_PACK_TILES]);
+    expect(serializeMap(map)).toBe(text);
+    const host = read(text);
+    const page = joined(host);
+    expect(tiles(host)).toEqual(tiles(map));
+    expect(tileModels(host).map((m) => m.file)).toEqual(LEGACY_PACK_TILES.map((id) => coreCatalog.get(id)!.model!.file));
+    expect(tileModels(page)).toEqual(tileModels(host));
+    expect(buildMapGeometry(page)).toEqual(buildMapGeometry(host));
+  });
+
+  it('can be moved, turned, duplicated, copied and pasted, deleted, and undone', () => {
+    const h = new EditHistory(open(text));
+    h.execute('Move', ok(transformCommand(h.doc, every(h.doc), { by: { cells: [1, 0, 0] } })));
+    expect(tiles(h.doc).map((t) => t.x)).toEqual(tiles(open(text)).map((t) => t.x + 1));
+    h.execute('Turn', ok(transformCommand(h.doc, { tiles: ['old_0'], entities: [] }, { turn: Math.PI / 2 })));
+    expect(tiles(h.doc)[0]!.rotation).not.toBe(0);
+    const saved = serializeMap(h.doc);
+    expect(tiles(open(saved))).toEqual(tiles(h.doc));
+    h.undo();
+    h.undo();
+    expect(serializeMap(h.doc)).toBe(text);
+
+    const map = h.doc;
+    const clip = ok(copySelection(map, every(map)));
+    const pasted = ok(pasteCommand(map, clip, [clip.anchor[0] + 40, clip.anchor[1]], clip.anchor[2]));
+    const doc = open(serializeMap(applyCommand(map, pasted.command)));
+    expect(tiles(doc).map((t) => t.tile).sort()).toEqual([...LEGACY_PACK_TILES, ...LEGACY_PACK_TILES].sort());
+    expect(tiles(applyCommand(map, deleteCommand(map, every(map))))).toEqual([]);
+  });
+});
+
 describe('a saved Steam Train', () => {
   beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-  // As its card put it down: a locomotive and two flatbed wagons on four blocks, 60 m along the facing (here +X) and back.
-  const train = () => newScenarioEntities('mover:train', [-40, 0, 0], Math.PI / 2, makeMap([]));
+  // As its card put it down until then: the old pack's locomotive and two flatbed wagons on four blocks, 60 m along the
+  // facing (here +X) and back.
+  const train = (): MapEntity[] => {
+    const yaw = Math.PI / 2;
+    const block = (n: number, d: number, y: number, size: [number, number, number], material: string, tint: string | null): Extract<MapEntity, { kind: 'block' }> => ({ id: `block_t${n}`, kind: 'block', position: [-40 + d, y, 0], yaw, size, material, tint, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    const prop = (n: number, d: number, model: string, turn = 0): Prop => ({ id: `prop_t${n}`, kind: 'prop', model, position: [-40 + d, 0, 0], yaw: yaw + turn, scale: 1, solid: false, tint: null });
+    const blocks = [block(1, 1.5, 0.6, [2, 2, 3.6], 'core.pbr_steel', '#2e2c2a'), block(2, -1.8, 0.6, [2.9, 3.1, 2.8], 'core.pbr_steel', '#2e2c2a'), block(3, -7.4, 0.55, [2.7, 0.35, 6.6], 'core.pbr_weathered_planks', null), block(4, -14.9, 0.55, [2.7, 0.35, 6.6], 'core.pbr_weathered_planks', null)];
+    const drawn = [prop(1, 0, 'prop.locomotive_red', Math.PI), prop(2, -7.4, 'prop.flatbed_wagon'), prop(3, -14.9, 'prop.flatbed_wagon')];
+    const card = newScenarioEntities('mover:train', [-40, 0, 0], yaw, makeMap([])).find((e): e is MoverEntity => e.kind === 'mover')!;
+    return [...blocks, ...drawn, { ...card, id: 'mover_t1', blocks: blocks.map((b) => b.id), props: drawn.map((p) => p.id) }];
+  };
   const mover = (m: MapDocument) => m.entities.find((e): e is MoverEntity => e.kind === 'mover')!;
   const parts = (m: MapDocument) => moverGroupOf(m, mover(m).id)!;
   const models = (m: MapDocument) => props(m).map((e) => e.model);

@@ -1,8 +1,4 @@
-import type { Scene } from '@babylonjs/core/scene';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { SKIES, presetDirection, sunAt, type RenderFace } from '@tiletrigger/shared';
-import { shadowProxyMaterial } from './shadowProxy.ts';
 
 /**
  * TRIM-SUN-SLIT: the lines of sun that came in through solid walls on High and Medium.
@@ -479,25 +475,4 @@ class Strips {
 /** The skirts of a level's faces (`corners` clockwise from outside), in world space. `ground`: the terrain's vertices. */
 export function sunSkirts(faces: readonly Face[], ground: Iterable<V> = []): Skirts {
   return new Strips(faces, new Edges(faces, new Sides(faces), lowest(faces, ground))).made;
-}
-
-/** The skirts as a mesh only the shadow map draws (atmosphere.ts sorts it in with the level); null when there are none. `like`: a level mesh, for which winding is its front. */
-export function sunSkirtMesh(scene: Scene, faces: readonly RenderFace[], name: string, like: Mesh, ground: Iterable<V> = []): Mesh | null {
-  const t = performance.now();
-  const s = sunSkirts(faces, ground);
-  if (!s.indices.length) return null;
-  const mesh = new Mesh(name, scene);
-  const vd = new VertexData();
-  vd.positions = s.positions;
-  vd.normals = s.normals;
-  vd.indices = s.positions.length / 3 > 65535 ? new Uint32Array(s.indices) : s.indices;
-  vd.applyToMesh(mesh);
-  const front = (like.material as { _getEffectiveOrientation?: (mesh: Mesh) => number } | null)?._getEffectiveOrientation?.(like) ?? 0;
-  mesh.material = shadowProxyMaterial(scene, 'cull', front);
-  mesh.isPickable = false;
-  mesh.layerMask = 0;
-  mesh.freezeWorldMatrix();
-  // (`ms`: how long they took to find, for the perf tools.)
-  mesh.metadata = { shadowOnly: true, ms: performance.now() - t };
-  return mesh;
 }

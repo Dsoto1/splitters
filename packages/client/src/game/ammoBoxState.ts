@@ -3,6 +3,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { AMMO_BOX_HALF, AMMO_BOX_MODEL, AMMO_BOX_REACH, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
 import { madeLater } from '../content/retryLoad.ts';
+import { noMarks } from './splatPlace.ts';
 
 interface ClientBox {
   node: TransformNode;
@@ -54,7 +55,7 @@ export class AmmoBoxState {
 
   /** The crate model, standing on the ground point, turned to the box's yaw. */
   private build(id: number, pos: Vec3, yaw: number): TransformNode {
-    const node = new TransformNode(`ammobox_${id}`, this.scene);
+    const node = noMarks(new TransformNode(`ammobox_${id}`, this.scene));
     node.position.set(pos.x, pos.y, pos.z);
     node.rotation.y = yaw;
     void madeLater(() => this.models.instantiate(AMMO_BOX_MODEL, `ammobox_${id}_model`), () => !node.isDisposed()).then((m) => {

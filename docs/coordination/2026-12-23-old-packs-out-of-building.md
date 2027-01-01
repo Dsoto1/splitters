@@ -63,7 +63,7 @@ in a list. None of ours left one. *(old)* is the number of old entries among the
 | Pack | Props (old) → now | Came in from what we have | Went without one of ours (wanted) |
 |---|---|---|---|
 | 01 Military Compound | 50 (18) → 39 | Cargo Crate and Stack, Double Street Lamp, Urban Dumpster, Tarp Tent, Radio Console, Fuel Can | Broken barrier, brick rubble, fuel and storage tank, steel water tower, pallet, supply and flatbed truck |
-| 02 Frontier Dust | 71 (24) → 56 | Rail, Barrel A, Bucket, Cart A, Chair, Gold Bar (Wild West set), Straw Bale, Timber Stack, Tall Headstone | The locomotives, cars and wagons, and the *Steam Train* card with them; broken track, signpost, coffin, powder keg |
+| 02 Frontier Dust | 71 (24) → 56 | Rail, Barrel A, Bucket, Cart A, Chair, Gold Bar (Wild West set), Straw Bale, Timber Stack, Tall Headstone | The locomotives, cars and wagons, and the *Steam Train* card with them (ours since 28 December: section 1); broken track, signpost, coffin, powder keg |
 | 03 Imperial Arena | 32 (12) → 24 | Stone Arcade, Broken Column, Ruined Stone Stair, Cart A | Ruined walls, buttress |
 | **04 Orbital Station** | 37 (29) → **21** | Hospital Wall, Wall with Window, Doorway, Pillar and Bed (white wall sections with a dark foot), Control Console, Control Cabinet, Heavy Machine, Rooftop AC Unit, Satellite Dish, Sci-Fi Cargo Crate, Office Chair, Strip Light | Corridor frames, hull sections, machines, floors: the station kit below |
 | 05 Gothic Estate | 44 (23) → 31 | Stone Coffin, Coffin Lid, Dungeon Door Arched, Clay Pot, Lantern, Stone Fireplace, Oak Door, Chest of Drawers, Tiered Fountain, Dead Tree | Three gravestones, grave mound, wooden coffins, candles, pumpkin, skull |
@@ -83,7 +83,8 @@ Village's town wall, gate, stairs and watchtower; Jungle Ruins' cliffs).
 
 - **Neon Megacity and Orbital Station lose most**, because their streets and hulls were Kenney's: of the pieces made for the
   pack (props of its own category and its tiles) Neon keeps 14 of 29, the Station 18 of 35. The tests that asked for 25
-  ask these two for what is left, with the reason beside the number; the lists aren't padded.
+  ask these two for what is left, with the reason beside the number; the lists aren't padded. (Since 25 December Neon
+  keeps 8: its six towers and shops were an old pack's too, below.)
 - **Three blurbs** no longer promise what isn't offered: Frontier Dust's moving train, Neon Megacity's elevated skytrain,
   Urban & Civilian's traffic lights.
 - **New in a pack's list:** species of the environment (the harbour's rocks and cliff, the estate's dead tree), and pieces
@@ -98,6 +99,14 @@ missed first. The size is the old piece's: a piece of ours in that size can take
 maps* counts the old piece's own placements in the 90 map files, not those inside set pieces.
 
 ### 1. A steam locomotive and a flatbed wagon
+
+**Done, 28 December 2026** ([verify/2026-12-28-steam-train](../verify/2026-12-28-steam-train/README.md)): `kit.train.locomotive`
+and `kit.train.flatcar`, in the old ones' sizes, and the card is on the palette again; `RETIRED_CARDS` is gone. The
+passenger car, the hopper, ore and timber wagons and the whole track came with them (`kit.train.passenger_car`, `hopper_wagon`,
+`ore_wagon`, `timber_wagon`, `track`), a narrow track and bare rails for the old ones that stand on five maps, and the working
+stock: `coal_tub`, `log_wagon`, `flat_trolley`, `container_wagon`, `tank_wagon`, `diesel_shunter`, `metro_car`, `tram`. Style Packs
+show them again (Frontier Dust, Industrial Factory, Coastal Harbor, Urban & Civilian). Still wanted from the table: a broken
+track. What follows is how the card built its train until then (trains on maps still are that).
 
 First, because a gameplay piece went with them: the **Steam Train** card is off the palette until we have both, and a test
 says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.test.ts). How the card builds a train
@@ -122,6 +131,11 @@ says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.t
 
 ### 2. City streets and signs (Neon Megacity first, then Urban & Civilian)
 
+**Done, 28 December 2026** ([verify/2026-12-28-streets-and-yards](../verify/2026-12-28-streets-and-yards/README.md)):
+`kit.street.light`, `light_double`, `traffic_light`, `traffic_light_hanging`, `name_sign`, `sign_gantry` and `power_line`, and for the
+square barriers `kit.depot.guard_frame` and `guard_frame_high`, in the old ones' sizes; the elevated line is
+`kit.skytrain.cab`, `car`, `tail`, `beam`, `pylon` and `pier`.
+
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|
 | Traffic light on a post, and one hanging over the road | 0.9 × 4.0 × 0.7; 1.3 × 5.5 × 3.2 (walked through) | 4 on 1 | packs: Neon Megacity, Urban & Civilian |
@@ -133,7 +147,23 @@ says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.t
 | High barrier (a square frame of four posts) | 2.4 × 2.2 × 2.4 | 23 on 13 | packs: Neon Megacity |
 | Power pole | 9.9 × 9.0 × 3.7 | 2 on 1 | packs: Neon Megacity, Urban & Civilian |
 
+**And the buildings and streets themselves** (25 December). Phase 0 looked at the props only: eleven tiles wear a model of
+the two as well, and MapMaker went on offering them, their cards a bare grey slab. They are out of the offer now, maps
+keep theirs. Until there are buildings of ours a city is built from rooms with a facade, our Street and our Intersection.
+
+| Tile | The old one, w × h × d (m) | On today's maps (the coverage map aside) | Missed by |
+|---|---|---|---|
+| City Street (one cell along the road, two across; the core Street is one cell wide, 8 m) | 16 across, a road with two pavements | 71 on 4 | packs: Neon Megacity, Urban & Civilian |
+| City Crossroads | 32 × 32 | 0 | packs: Neon Megacity, Urban & Civilian |
+| Brownstone, Midrise | 16.0 × 22.7 × 16.0; 16.0 × 28.6 × 13.7 | 12 on 2 | packs: Urban & Civilian |
+| Office Block | 24.0 × 33.6 × 19.2 | 4 on 1 | packs: Urban & Civilian |
+| Neon's towers: Glass, Spire, Stepped, Twin-Block | 15.2 × 31.3, 49.2, 39.4 and 47.0 × 15.2 | 5 on 2 | packs: Neon Megacity |
+| Corner Shop Block, Apartment Block | 7.4 × 9.5 × 7.4; 15.2 × 13.1 × 15.2 | 5 on 2 | packs: Neon Megacity, Urban & Civilian |
+
 ### 3. The station kit: hull and corridor first, then machines (Orbital Station; the lab and the server room)
+
+**Machines and stores drawn (28 December 2026, `kit.station.*`, 17 pieces: [page](../verify/2026-12-28-station/README.md)):** the terminals, consoles, the computer bank, the
+tables, the power unit, canisters and the barrel of the rows below. The hull rows are with the hull family (Helper 1).
 
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|
@@ -169,6 +199,9 @@ Low; it should be see-through. Dress leaves it out of the lab until then; the pa
 | First aid case | 0.4 × 0.30 × 0.16 (walked through) | 5 on 5 | Dress: Armoury |
 
 ### 5. Yards, docks and depots
+
+**Done, 28 December 2026** (the same page): `kit.depot.pallet`, `fuel_tank`, `storage_tank`, `floodlight_mast`, `yard_lamp`,
+`supply_truck`, `flatbed_truck` and `water_tower`, in the old ones' sizes.
 
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|

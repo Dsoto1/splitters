@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOUNT_DEFS, builtInSetPieces, coreCatalog, getKitFamily, getProp } from '../../packages/shared/src/index.ts';
+import { MOUNT_DEFS, builtInSetPieces, coreCatalog, getKitFamily, getProp, picturedFromBehind } from '../../packages/shared/src/index.ts';
 import { atlasGroup, pictureKeys } from '../../packages/client/src/editor/paletteCatalog.ts';
 import { loadPropManifest } from './props-manifest.mjs';
 
@@ -30,7 +30,7 @@ function setPieceHash(id: string): string {
   const pack = full?.building?.trim ? (({ building: _b, ...rest }) => (Object.keys(building!).length ? { ...rest, building } : rest))(full) : full;
   const tiles = [...new Set(def.parts.flatMap((p) => (p.kind === 'tile' ? [p.tile] : [])))].sort().map((t) => coreCatalog.get(t));
   const models = [...new Set(def.parts.flatMap((p) => (p.kind === 'prop' ? [p.model] : [])))].sort().map((m) => sha(modelBytes(getProp(m)!.file)));
-  return sha(JSON.stringify({ def, pack, tiles, models }));
+  return sha(JSON.stringify({ def, pack, tiles, models, ...(picturedFromBehind.has(id) ? { pictured: 'back' } : {}) }));
 }
 const items = pictureKeys().map(({ key, tile, file, setPiece }) => {
   // A part of a larger build (a kit family with `within`) is framed by its own outline (modelThumbs.ts `mesh` fit):

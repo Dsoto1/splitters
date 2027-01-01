@@ -1,0 +1,6 @@
+{"steps":[
+{"op": "note", "text": "Three shade trees of step 107 stood beside DeVarne, not Aldergrove as the owner asked (the hall north of the gate): they move to Aldergrove's own lawns, two on the road side and one on the side of the central lawn"},
+{"op": "move", "find": {"model": "env.broadleaf.maple", "near": [59.8, -31.5], "r": 1.5}, "to": [66.6, -0.38, 23.6], "what": "Aldergrove's east lawn"},
+{"op": "move", "find": {"model": "env.broadleaf.oak", "near": [59.8, -42.5], "r": 1.5}, "to": [66.4, 0.48, 40.2]},
+{"op": "move", "find": {"model": "env.broadleaf.maple", "near": [71.6, -41.5], "r": 1.5}, "to": [21.8, -0.08, 33.4], "what": "west of it, beside the walk"}
+]}

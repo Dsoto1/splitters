@@ -1,0 +1,4 @@
+{"steps": [
+  {"op": "note", "text": "The avenue runs on through the gate since the visitor road (step 105). Bots at the wheel follow a road that runs their way, so one on the way west followed it north in between the parking rows and stood at the wall for 2 to 7 seconds. One-way in the direction of its points (south), it leads nobody in there. Nothing of it shows."},
+  {"op": "pathoneway", "id": "osm_21640287_4", "on": true}
+]}

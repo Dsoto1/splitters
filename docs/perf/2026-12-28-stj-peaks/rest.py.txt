@@ -1,0 +1,32 @@
+import json,sys,collections,bisect
+exec(open('/tmp/claude-0/s/635851531484/scratchpad/peaks/read.py').read().split("def show(")[0])
+for f in fr: f['rest']=f['js']-sum(f['sys'][i] for i in(0,3,4,5,6))
+v=[f['rest'] for f in fr]; print('rest mean %.2f p50 %.2f p99 %.1f max %.1f'%(sum(v)/len(v),pct(v,.5),pct(v,.99),max(v)))
+fn=lambda i:nodes[i]['callFrame']['functionName'] or '(anon)'
+SK={'updateAvatars','drain','updateEffects','stepWorld','flush'}; memo={}
+def key(s):
+    if s in memo: return memo[s]
+    ns=[fn(j) for j in st(s)]
+    if ns and ns[-1]=='(garbage collector)': k='GC'
+    elif 'drawFrame' not in ns: k=None
+    else:
+        r=ns[ns.index('drawFrame')+1:]
+        k=None if (r and r[0]=='render') or SK&set(r) else '>'.join(r[:5])
+    memo[s]=k; return k
+t0=fr[0]['s']; allc=collections.Counter(); N=int(sys.argv[2]) if len(sys.argv)>2 else 14
+for n,f in enumerate(sorted(fr,key=lambda f:-f['rest'])[:40]):
+    a,b=f['s'],f['s']+f['js']+f['msg']+f['r']; c=collections.Counter()
+    for k in slot(a,b):
+        q=key(S[k])
+        if q: c[q]+=ms(k)
+    for q,x in c.items(): allc['>'.join(q.split('>')[:3])]+=x
+    if n<N: print('%.1fs rest %.1f (js %.1f msg %.1f)'%((a-t0)/1000,f['rest'],f['js'],f['msg']),' | '.join('%s %.1f'%x for x in c.most_common(5)))
+print('\nthe 40 longest together:',' | '.join('%s %.0f'%x for x in allc.most_common(14)))
+print('\nmessages, the 12 longest')
+for a,b in sorted(g['msgs'],key=lambda x:x[0]-x[1])[:12]:
+    c=collections.Counter()
+    for k in slot(a,b):
+        ns=[fn(j) for j in st(S[k])]
+        if ns and ns[-1]=='(garbage collector)': c['GC']+=ms(k);continue
+        idx=[i for i,n in enumerate(ns) if n=='onMessage']; c['>'.join(ns[idx[-1]+1:][:4]) if idx else 'before the handler: '+(ns[-1] if ns else '?')]+=ms(k)
+    print('  %.1fs %.1f ms: '%((a-t0)/1000,b-a),' | '.join('%s %.1f'%x for x in c.most_common(6)))

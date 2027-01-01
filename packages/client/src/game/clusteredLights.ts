@@ -3,6 +3,8 @@ import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/cluste
 import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
 import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
 import '@babylonjs/core/Shaders/lightProxy.vertex';
+import type { ShadowLight } from '@babylonjs/core/Lights/shadowLight';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { isTouchDevice } from '../touchDevice.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -123,7 +125,7 @@ export function makeLightContainer(scene: Scene, lamps: number): { container: Cl
 /**
  * Babylon asks every lit material, for every mesh it draws, whether the container is ready, and the container answers by
  * checking its light proxy mesh in full (its material, every shadow generator of every light) each time: about 3 % of a
- * 63-player St. John's frame on the owner's M1 (docs/PERF_DRAWS_2026-11-23.md). Once it has said yes, the answer holds
+ * 63-player St. Jasper's frame on the owner's M1 (docs/PERF_DRAWS_2026-11-23.md). Once it has said yes, the answer holds
  * for the rest of that render (Babylon's render id: each frame and each render target pass has its own); the first ask
  * of every render still does the full check, so nothing it would catch (a light added, the batches grown) is missed.
  */
@@ -137,6 +139,31 @@ export function readyOncePerRender(c: ClusteredLightContainer, scene: Scene): vo
     const ok = full();
     readyAt = ok ? id : -1;
     return ok;
+  };
+}
+
+/** What Babylon notes on a node whose place was set since its matrix was last worked out. */
+interface Placed {
+  _isDirty: boolean;
+  _position: { _isDirty: boolean };
+  _rotation: { _isDirty: boolean };
+  _scaling: { _isDirty: boolean };
+}
+
+/**
+ * A map lamp hangs where it was put for the whole match, but the container asks each lamp for its place in the world twice in
+ * every picture, each time through its fixture's matrix: two thirds of what sorting St. Jasper's 225 lamps costs. Now its
+ * place is worked out once, and again only after its fixture was moved.
+ */
+export function hangStill(light: ShadowLight): void {
+  const fixture = light.parent as TransformNode | null;
+  if (!fixture) return;
+  const set = fixture as unknown as Placed;
+  const workOut = light.computeTransformedInformation.bind(light);
+  let known = false;
+  light.computeTransformedInformation = () => {
+    if (known && light.parent === fixture && !fixture.parent && !fixture.rotationQuaternion && !set._isDirty && !set._position._isDirty && !set._rotation._isDirty && !set._scaling._isDirty) return true;
+    return (known = workOut());
   };
 }
 

@@ -7,7 +7,7 @@
  * this, the death recap (and the Loadout… panel, the range picker) showed unstyled for the rest of the page's life.
  *
  * One capture-phase `error` listener on the document, added once when the module loads, records stylesheet links that
- * failed. Before a lazy chunk loads (game/lazyChunks.ts), each recorded link still in the page is swapped for a fresh
+ * failed. Before a lazy chunk loads (game/lazyChunks.ts; the menu's pages: frontend/menuAgain.ts), each recorded link still in the page is swapped for a fresh
  * one with the same address. The load waits only for its own chunk's (GPT's review: another panel's stalled retry must
  * not hold it): a link is the chunk's own when its file is `<chunk>-<hash>.css`, Vite's name for a chunk's stylesheet
  * (each loader names its chunk); any other (the page's own index or vendor sheet, a name it can't tell) is asked for
@@ -91,9 +91,10 @@ export function styleRetry(doc: StyleDocument, waitMs = STYLE_RETRY_WAIT_MS, isL
   return {
     /**
      * Before the lazy chunk `chunks` names loads: every recorded link swapped; null when none of its own is being asked
-     * for (the load goes ahead as it would), else the end of its own swaps.
+     * for (the load goes ahead as it would), else the end of its own swaps. `chunks` null (a page of the menu, whose sheets are shared among
+     * several): every one is its own.
      */
-    retry(chunks: readonly string[]): Promise<void> | null {
+    retry(chunks: readonly string[] | null): Promise<void> | null {
       prune();
       if (!failed.size && !swapping.size) return null;
       for (const link of [...failed]) {
@@ -103,7 +104,7 @@ export function styleRetry(doc: StyleDocument, waitMs = STYLE_RETRY_WAIT_MS, isL
         const p = swap(link, href).finally(() => swapping.delete(href));
         swapping.set(href, p);
       }
-      const own = [...swapping].filter(([href]) => ownSheet(href, chunks)).map(([, p]) => p);
+      const own = [...swapping].filter(([href]) => !chunks || ownSheet(href, chunks)).map(([, p]) => p);
       return own.length ? Promise.all(own).then(() => undefined) : null;
     },
     /** How many failed links are recorded (tests). */
@@ -112,3 +113,6 @@ export function styleRetry(doc: StyleDocument, waitMs = STYLE_RETRY_WAIT_MS, isL
     listener: onError,
   };
 }
+
+/** The page's one record, made when this module loads (with the menu); none without a document (tests that import session code). */
+export const pageStyles = typeof document === 'undefined' ? null : styleRetry(document as unknown as StyleDocument);

@@ -13,7 +13,8 @@
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import type { BuildingData, MapDocument, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
-import { BAY, bayKey, definitionWithout, edgeAt, gridEdgeKey, gridEdgeOf, nextAlong, parseBay, type GridEdge } from './building.ts';
+import { BAY, bayKey, edgeAt, gridEdgeKey, gridEdgeOf, nextAlong, parseBay, type GridEdge } from './building.ts';
+import { ownBuilding, pieceWith } from './ownChanges.ts';
 
 const CELL = 2 * BAY;
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
@@ -26,7 +27,7 @@ function bayOnMap(p: SetPiecePlacement, fx: number, fy: number): [number, number
 }
 
 /** What stands on an edge of a storey, as this weighs it: nothing, a plain wall, or an opening (both halves of a corner one). */
-function edgeKind(st: BuildingData['storeys'][number], bays: ReadonlySet<string>, e: GridEdge): 'none' | 'wall' | 'opening' {
+export function edgeKind(st: BuildingData['storeys'][number], e: GridEdge, bays: ReadonlySet<string> = new Set(st.bays)): 'none' | 'wall' | 'opening' {
   const here = edgeAt(st, bays, e);
   if (here.style === 'none') return 'none';
   if (here.style !== 'wall') return 'opening';
@@ -54,8 +55,10 @@ export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], 
   const owners = new Map<string, Owner>();
   const buildings: { index: number; p: SetPiecePlacement; b: BuildingData }[] = [];
   placements.forEach((p, index) => {
-    const b = pieces.get(p.piece)?.building;
-    if (!b || p.mirror) return;
+    const shared = pieces.get(p.piece)?.building;
+    if (!shared || p.mirror) return;
+    // (With the walls and openings this copy has of its own.)
+    const b = ownBuilding(shared, p);
     buildings.push({ index, p, b });
     for (const st of b.storeys) {
       const bays = new Set(st.bays);
@@ -81,7 +84,7 @@ export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], 
           const n = owners.get(`${mx + SIDE_DIRS[ms][0]},${my + SIDE_DIRS[ms][1]},${p.z + st.z}`);
           if (!n || n.p.id === p.id) continue;
           const e = gridEdgeOf(x, y, s);
-          const mine = edgeKind(st, bays, e);
+          const mine = edgeKind(st, e, bays);
           if (mine === 'none') continue;
           // (MapMaker 3b) `shared`: every outline edge with another building beyond, whoever draws its wall (no outside trim there).
           if (shared) {
@@ -91,7 +94,7 @@ export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], 
           // The same edge in the neighbour's frame: its bay there, the side facing back.
           const [nx, ny] = parseBay(n.frame);
           const back = rotateSide(rotateSide(ms, 2), (4 - n.p.rotation) % 4);
-          const theirs = edgeKind(n.st, n.bays, gridEdgeOf(nx, ny, back));
+          const theirs = edgeKind(n.st, gridEdgeOf(nx, ny, back), n.bays);
           const leave = theirs === 'none' ? false : mine === theirs ? n.index < index : theirs === 'opening';
           if (!leave) continue;
           const byZ = out.get(p.id) ?? out.set(p.id, new Map()).get(p.id)!;
@@ -103,33 +106,17 @@ export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], 
   return out;
 }
 
-/** Definitions derived again with some outline walls left out, by definition and the edges left. */
-const leftCache = new WeakMap<SetPieceDefinition, Map<string, SetPieceDefinition>>();
-
-/** A building's definition with the walls it leaves to its neighbours left out (the same object for the same edges). */
-export function withEdgesLeft<D extends SetPieceDefinition>(def: D, left: ReadonlyMap<number, ReadonlySet<string>> | undefined): D {
-  if (!left?.size || !def.building) return def;
-  const key = [...left]
-    .sort(([a], [b]) => a - b)
-    .map(([z, s]) => `${z}:${[...s].sort().join(';')}`)
-    .join('|');
-  let byKey = leftCache.get(def);
-  if (!byKey) leftCache.set(def, (byKey = new Map()));
-  let hit = byKey.get(key);
-  if (!hit) byKey.set(key, (hit = definitionWithout(def, def.building, left)));
-  return hit as D;
-}
-
 /** What the copies on a map leave to one another, worked out once for its list of placements (the tools ask on every pointer move), with the pieces it was worked out from. */
 const leftOnMap = new WeakMap<object, { pieces: ReadonlyMap<string, SetPieceDefinition | undefined>; left: ReturnType<typeof edgesLeftToNeighbours> }>();
 
 /**
  * A set piece as this copy of it stands: the parts the map as played draws for it (map/setPieces.ts expandSetPieces),
- * numbered as there (`sp_<copy>_<n>`) and as the copy's own `overrides.paint` and `overrides.hide` count them. A tool
- * that is given a part of a copy by its number, or makes a copy's parts, asks here and never reads the piece's own
- * list: a copy that leaves a wall to its neighbour has other numbers (a click with Paint landed on another part, and
- * Explode put the shared wall there twice). The piece itself, the same object, where the copy leaves nothing: one
- * standing alone, a mirrored one, a kit piece. Undefined: a piece the map doesn't know.
+ * numbered as there (`sp_<copy>_<n>`) and as the numbers in the copy's own `overrides.paint` and `overrides.hide` count
+ * them; its `building` with what the copy holds of its own (ownChanges.ts). A tool that is given a part of a copy by its
+ * number, or makes a copy's parts, asks here and never reads the piece's own list: a copy that leaves a wall to its
+ * neighbour, or has a window of its own, has other numbers (a click with Paint landed on another part, and Explode put
+ * the shared wall there twice). The piece itself, the same object, where the copy leaves nothing and holds nothing of
+ * its own: one standing alone, a mirrored one, a kit piece. Undefined: a piece the map doesn't know.
  *
  * `map`: the copies that stand together (the document; or some of its copies, to have them as they'd stand without the
  * rest). `pieces`: the pieces it can name (map/setPieces.ts piecesFor).
@@ -142,5 +129,5 @@ export function pieceAsItStands(map: Pick<MapDocument, 'setPieces'>, pieces: Rea
   if (!hit || [...hit.pieces].some(([id, d]) => pieces.get(id) !== d)) {
     leftOnMap.set(placed, (hit = { pieces: new Map(placed.map((q) => [q.piece, pieces.get(q.piece)])), left: edgesLeftToNeighbours(placed, pieces) }));
   }
-  return withEdgesLeft(def, hit.left.get(p.id));
+  return pieceWith(def, p, hit.left.get(p.id));
 }

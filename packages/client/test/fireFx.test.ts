@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRE_FX, ballPlace, ringPlace } from '../src/game/fireFx.ts';
+import { FIRE_FX, ballPlace, ringPlace, straightDown } from '../src/game/fireFx.ts';
 
 /** Fire in flight and burning rings (docs/LOOK.md): one lasting effect per round in flight or zone. */
 describe('fire in flight (fireFx.ts)', () => {
@@ -12,6 +12,16 @@ describe('fire in flight (fireFx.ts)', () => {
     expect(calm.up).toBeUndefined();
     expect(calm.steady).toBe(true);
     expect(calm.level).toBeLessThan(FIRE_FX.ball.level);
+  });
+
+  it('fire falling from a burst high up is drawn larger; a flare that drops as it flies is not', () => {
+    expect(ballPlace({ x: 0, y: -0.2, z: 0 }, false, true).size).toBe(FIRE_FX.ball.falling);
+    expect(ballPlace({ x: 0, y: -0.2, z: 0 }, true, true)).toMatchObject({ size: FIRE_FX.ball.falling, steady: true, level: FIRE_FX.ball.calmLevel });
+    expect(ballPlace({ x: 0, y: -0.2, z: 0 }, false).size).toBeUndefined();
+    expect(straightDown({ x: 0, y: -0.2, z: 0 })).toBe(true);
+    expect(straightDown({ x: 0, y: 0.2, z: 0 })).toBe(false);
+    expect(straightDown({ x: 0, y: 0, z: 0 })).toBe(false);
+    expect(straightDown({ x: 0.05, y: -0.4, z: 0 })).toBe(false);
   });
 
   it('a burning ring fits its zone and fades with it', () => {

@@ -1,0 +1,40 @@
+import { appendFileSync } from 'node:fs';
+import { beforeAll, it } from 'vitest';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_ELIM_RULES, DOOR_STYLES, TICK_RATE, applyCommand, fitDoor, initPhysics, type MapDocument, type MapEntity } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+import { EAST, twoRooms } from './kit20.ts';
+type Any = any;
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+const at = (x: number, z = 0) => ({ x, y: 0, z });
+const fitted = (style: Any, parts?: Any): MapDocument => {
+  const e = { id: 'door_1', kind: 'door', position: [4, 0, 0], yaw: EAST, startOpen: false, locked: false, auto: false, style, ...(parts ? { parts } : {}) } as Extract<MapEntity, { kind: 'door' }>;
+  const doc = twoRooms([]) as MapDocument; const fit = fitDoor(doc, e);
+  return applyCommand(doc, { kind: 'batch', commands: [{ kind: 'addEntities', entities: [fit.door] }, ...fit.commands] });
+};
+it('two squads, one from each side', () => {
+  for (const [name, style, parts] of [...DOOR_STYLES.map((s) => [s, s, undefined]), ['chapel, pointed', 'chapel', { top: 'pointed' }]] as Any[]) {
+    let line = `${name}:`;
+    for (const seed of [3, 4, 5]) {
+      const m = new Match(fitted(style, parts), { ...DEFAULT_ELIM_RULES, startingWeapons: ['core.knife'], startingGrenades: 0 }, seed) as Any;
+      const team = m.mode.host.teams[0].id;
+      const from = [at(-2), at(-2, 1.5), at(-2, -1.5), at(0, 0.8), at(10), at(10, 1.5), at(10, -1.5), at(8, -0.8)];
+      from.forEach((_, i) => m.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true, { team }));
+      const bots = m.combatants();
+      const goal = (i: number) => (i < 4 ? at(10) : at(-2));
+      const g = new Map(bots.map((c: Any, i: number) => [c.slot, goal(i)]));
+      m.mode.botGoal = (s: Any) => ({ pos: g.get(typeof s === 'number' ? s : s.slot), radius: 1, push: true });
+      for (let t = 0; t < 10 && bots.some((c: Any) => !c.alive); t++) m.step();
+      bots.forEach((c: Any, i: number) => Object.assign(c.move.pos, from[i]));
+      let opened = 0, shut = 0, last = 0, use = 0, wait = 0; const there = new Set(); const u = m.scenario.use.bind(m.scenario); m.scenario.use = (...a: Any[]) => { use++; u(...a); };
+      const slow = new Map<number, number>();
+      for (let t = 1; t <= 25 * TICK_RATE && there.size < 8; t++) {
+        const was = bots.map((c: Any) => ({ ...c.move.pos }));
+        for (const e of m.step()) if (e.e === 'door') e.open ? opened++ : shut++;
+        bots.forEach((c: Any, i: number) => { const p = c.move.pos, to = goal(i); if (!there.has(i) && Math.hypot(p.x - to.x, p.z - to.z) < 2) { there.add(i); last = t / TICK_RATE; } if (!there.has(i) && Math.hypot(p.x - was[i].x, p.z - was[i].z) < 0.01) { const n = (slow.get(i) ?? 0) + 1; slow.set(i, n); wait = Math.max(wait, n / TICK_RATE); } else slow.set(i, 0); });
+      }
+      line += ` ${there.size}/8 in ${last.toFixed(1)} s, opened ${opened} shut ${shut} presses ${use} longest stop ${wait.toFixed(1)};`;
+      m.destroy();
+    }
+    appendFileSync(process.env.OUT!, line + '\n');
+  }
+}, 300000);

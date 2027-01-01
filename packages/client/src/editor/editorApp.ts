@@ -1,5 +1,5 @@
 import { toastMs } from './toastTime';
-import { playTestBots } from './playTestBots.ts';
+import { testRules } from './playTestSize.ts';
 import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
@@ -27,13 +27,14 @@ import {
   deckPartLevels,
   FLY_KEYS,
   FLY_PAUSE_KEYS,
+  ADD_POINT_KEYS,
+  FREE_PATH_KEYS,
   FREE_PLACE_KEYS,
   getItem,
   getProp,
   isTeamMode,
   levelName,
   loadMap,
-  handPackedFaces,
   mapAsPlayed,
   mapTeams,
   mirroredWords,
@@ -58,6 +59,7 @@ import {
   type Transform,
   withGroupsTidied,
   withStructuresReseated,
+  pushedIntoWords,
   commandWithTerrainRules,
   withDesignJoined,
   withStructureGround,
@@ -70,6 +72,7 @@ import {
   type EditCommand,
   type GlassKind,
   type MapDocument,
+  type MatchRules,
   type PlacementCheck,
   type Rotation,
   type Selection,
@@ -94,6 +97,7 @@ import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
 import { BuildTool } from './buildTool.ts';
+import { CopyScope } from './copyScope.ts';
 import { EditorView, type PieceOutline } from './editorView.ts';
 import { StructureOutlines } from './structureOutlines.ts';
 import { StructureDesigner } from './structureDesigner.ts';
@@ -122,10 +126,14 @@ import { PathTool } from './pathTool.ts';
 import { Placing } from './placing.ts';
 import { PlanView } from './planView.ts';
 import { PropPlaceOptions } from './propPlaceOptions.ts';
+import { WallHangs } from './wallHangs.ts';
 import { type BoxHit } from './raycast.ts';
 import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
+import { PropGroupTools } from './propGroupTools.ts';
+import { BreakWallTool } from './breakWallTool.ts';
+import { DressTool } from './dressTool.ts';
 import { SetPieceTools } from './setPieceTools.ts';
 import { StyleTools } from './styleTools.ts';
 import { listDrafts } from './storage.ts';
@@ -135,6 +143,7 @@ import { TerrainTools } from './terrainTools.ts';
 import { TopBar } from './topBar.ts';
 import { LeftRail } from './leftRail.ts';
 import { MapSettingsView } from './mapSettingsView.ts';
+import { HearSound, type HearHost } from './hearSound.ts';
 import { RightDock } from './rightDock.ts';
 import { MinimapPanel } from './minimapPanel.ts';
 import { TileViewPanel } from './tileViewPanel.ts';
@@ -147,6 +156,7 @@ import { EditorTour } from './tour.ts';
 import type { PrebuiltNav } from '@tiletrigger/shared/match';
 import { keyFor } from '../game/keyBindings.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { handLevel } from '../levelDrawing.ts';
 
 /** A level's name as the map counts it (renderLevels names the levels of a structure edited in place from its datum). */
 const baseLevelName = levelName;
@@ -155,6 +165,8 @@ export interface TestRequest {
   map: MapDocument;
   botFill: number;
   difficulty: 'easy' | 'normal' | 'hard';
+  /** A size of this test's own (playTestSize.ts); absent: the map's rules. */
+  rules?: MatchRules;
   /** Play from here: you start at this spot (feet), facing this way, not at a spawn point. */
   startAt?: { pos: [number, number, number]; yaw: number; pitch: number };
   /** The navigation check's navmesh (MapChecks.prebuilt): the match takes it if it was built from this map. */
@@ -168,6 +180,8 @@ export interface EditorHost {
   goHome(): void;
   /** File → Play with friends… (MapMaker 2a): the menu's Match Setup on this saved map, set to Host online. */
   playWithFriends?(mapId: string): void;
+  /** Hearing a sound where it is chosen (hearSound.ts). */
+  hear: HearHost;
 }
 
 /**
@@ -195,10 +209,17 @@ export class EditorApp {
   readonly paint: PaintTools;
   /** The Build tool (MapMaker phase 1: Room, Floor, Wall, Opening, Stair, Erase on the 4 m bay grid; buildTool.ts). */
   readonly build: BuildTool;
+  /** Whom a change to a linked copy is for: all copies, or this one (copyScope.ts). */
+  readonly copyScope: CopyScope;
   /** The Terrain tool (terrainTools.ts). */
   readonly terrain: TerrainTools;
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
   readonly pieces: SetPieceTools;
+  readonly propGroups: PropGroupTools;
+  readonly wallHangs: WallHangs;
+  /** Dress room: its card, and the tool that picks or draws a room (dressTool.ts). */
+  readonly dress: DressTool;
+  readonly breakWalls: BreakWallTool;
   /** (MapMaker 3.2) Dress → Styles: the style cards and Change style. */
   readonly styles: StyleTools;
   /** The palette's contents and pictures (paletteBuilder.ts). */
@@ -222,6 +243,8 @@ export class EditorApp {
   /** MapMaker UI spec Phase 4a: Tile View, in the dock in the minimap's place while open (tileViewPanel.ts). */
   readonly tileView: TileViewPanel;
   readonly mapSettings: MapSettingsView;
+  /** The ambience heard in Map settings. */
+  readonly hear: HearSound;
   readonly rail: LeftRail;
   readonly toolBar: ToolBar;
   readonly viewMenu: ViewMenu;
@@ -397,14 +420,20 @@ export class EditorApp {
   hoverFace: BoxHit | null = null;
 
   constructor(readonly host: EditorHost) {
+    this.hear = new HearSound(host.hear);
     this.input = new EditorInput(this);
     this.hover = new Hover(this);
     this.placing = new Placing(this);
     this.edits = new SelectionEdits(this);
     this.paint = new PaintTools(this);
     this.build = new BuildTool(this);
+    this.copyScope = new CopyScope(this);
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
+    this.propGroups = new PropGroupTools(this);
+    this.wallHangs = new WallHangs(this);
+    this.dress = new DressTool(this);
+    this.breakWalls = new BreakWallTool(this);
     this.styles = new StyleTools(this);
     this.palettes = new PaletteBuilder(this);
     this.inspector = new Inspector(this);
@@ -450,6 +479,8 @@ export class EditorApp {
       ground: () => this.view.ground,
       screen: (p) => this.view.projectInView(p),
       pointer: () => this.pointerAt,
+      free: () => FREE_PATH_KEYS.some((k) => this.keys.has(k)),
+      adding: () => ADD_POINT_KEYS.some((k) => this.keys.has(k)),
       blend: () => this.groundBlend,
       setBlend: (v) => (this.groundBlend = v),
     });
@@ -458,7 +489,7 @@ export class EditorApp {
     this.mapTest = new MapTestPanel({ doc: () => this.doc, played: () => {
         const r = loadMap(this.doc);
         return r.ok ? r.map : this.doc;
-      }, errors: () => this.checks.allIssues().filter((i) => i.severity === 'error').length, issuesChanged: () => this.checks.renderIssues(), toast: (t, bad) => this.toast(t, bad), root: $('editor'), overlay: { scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor') } });
+      }, errors: (again) => this.errorsFor(again)?.length ?? null, issuesChanged: () => this.checks.renderIssues(), toast: (t, bad) => this.toast(t, bad), root: $('editor'), overlay: { scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor') } });
     this.env = new EnvTools({
       doc: () => this.doc,
       run: (label, cmd) => this.run(label, cmd),
@@ -708,9 +739,13 @@ export class EditorApp {
 
   show(): void {
     this.active = true;
+    this.mapHeld = true;
     unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
+    // A key may be another one since (Options, or the account's own): what names one is written again (the inspector was, just now).
+    this.palette?.renewNotes();
+    this.sayTool();
     // Working without the maps library (no IndexedDB here, or it would not open): said once.
     this.saving.sayIfNoLibrary();
     // A navigation check stopped (or held) while a Test ran.
@@ -737,8 +772,28 @@ export class EditorApp {
     this.keys.clear();
     this.input.drag = null;
     this.looking = null;
+    this.hear.stop();
     $('editor').hidden = true;
     if (park) parkEditor($('editor'));
+  }
+
+  /** A map has been shown since the last `leave`: there is something to let go. */
+  private mapHeld = false;
+
+  /**
+   * MapMaker left for the menu. Coming back begins on a blank map or another one (main.ts openEditorNow), so the map goes
+   * now: its meshes and models, its Undo steps, its navmesh, and a navigation check still running. Kept, a big map stayed
+   * in memory behind every later match. Unsaved work is kept as a draft first, as `startFresh` keeps it.
+   */
+  leave(): void {
+    this.hide();
+    if (!this.mapHeld) return;
+    this.mapHeld = false;
+    this.checks.leave();
+    if (this.saving.autosaveTimer !== undefined) this.saving.flushDraft();
+    // (Nothing at all, not the starter map: that draws grass, and `dropLoaded` wants every copy of a model gone.)
+    this.saving.replaceDocument(starterMap(null, undefined, 'empty'));
+    this.view.dropLoaded();
   }
 
   // ---------------------------------------------------------------- frame
@@ -764,6 +819,7 @@ export class EditorApp {
     this.notes.frame();
     this.hints.frame();
     this.structOutlines.frame();
+    this.copyScope.frame();
     this.designer.frame();
     this.plan.update();
     this.minimap.frame();
@@ -791,7 +847,8 @@ export class EditorApp {
       this.renderedLevel = this.level;
       this.renderedShowAll = this.showAll;
       this.renderedFlags = this.outliner.flagsRev;
-      this.updateSelectionVisuals();
+      // (After an edit it follows below, once the selection is put right: a walk over all the map's things.)
+      if (!docChanged) this.updateSelectionVisuals();
       this.topBar.updateCounts();
       this.renderLevels();
       this.statusBar.update();
@@ -801,6 +858,7 @@ export class EditorApp {
       // What the edit removed leaves the selection (the rest stays selected); the panels below are redrawn anyway.
       if (this.adoptSelection(pruneSelection(this.doc, this.selection))) this.outliner.draw(true);
       this.pieces.renderMyPieces();
+      this.propGroups.render();
       this.updateSelectionVisuals();
       this.topBar.syncToolbar();
       this.checks.validate();
@@ -848,9 +906,13 @@ export class EditorApp {
       // In the Structure Designer everything built is one structure: a part drawn apart joins it (structureDesign.ts).
       // Auto-paint follows sculpting: ground an edit moved is repainted by the terrain's rules in the same undo step.
       const c = withStructuresReseated(this.doc, this.terrain.autoPaint ? commandWithTerrainRules(cmd) : cmd, this.placeLib);
+      const before = this.doc;
       this.history.execute(label, withGroupsTidied(this.doc, this.designer.on ? withDesignJoined(this.doc, c, this.placeLib) : c));
       // (A part picked with Alt-click names the building as it was: let go after any edit.)
       this.setPartPick(null);
+      // (After what the tool itself says of its edit.)
+      const into = c === cmd ? null : pushedIntoWords(before, this.doc, this.placeLib);
+      if (into) queueMicrotask(() => this.toast(into, true));
       return true;
     } catch (e) {
       this.toast(refusalWords(label, (e as Error).message), true);
@@ -858,16 +920,23 @@ export class EditorApp {
     }
   }
 
-  undo(): void {
+  /** One step back, and its label; a picked part and an answer given for that very change (copyScope.ts) go with it. */
+  undoStep(): string | undefined {
     this.setPartPick(null);
     const label = this.history.undo();
-    this.toast(label ? `Undo: ${label}` : 'Nothing to undo');
+    this.copyScope.undone();
+    return label;
+  }
+
+  undo(): void {
+    const label = this.undoStep();
+    this.toast(label ? [`Undo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to undo');
   }
 
   redo(): void {
     this.setPartPick(null);
     const label = this.history.redo();
-    this.toast(label ? `Redo: ${label}` : 'Nothing to redo');
+    this.toast(label ? [`Redo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to redo');
   }
 
   setTool(tool: Tool): void {
@@ -885,6 +954,7 @@ export class EditorApp {
       if (this.pieceMirror && def && setPieceMirrorRefusal(def)) this.pieceMirror = false;
     }
     this.pieces.renderPieceInfo();
+    this.propGroups.render();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
     // (Ground: the sculpt brushes and shapes are on Shape, the pane `terrain`; Ground paint and the grass brush on Cover.)
@@ -894,6 +964,8 @@ export class EditorApp {
     this.paths.setActive(tool.kind === 'path');
     this.routes.setActive(tool.kind === 'route');
     this.measure.setActive(tool.kind === 'measure');
+    this.dress.setActive(tool.kind === 'dressroom');
+    this.breakWalls.setActive(tool.kind === 'breakwalls');
     this.hints.setActive(tool.kind === 'bothint');
     if (tool.kind === 'bothint') this.lastHint = tool.hint;
     // The pane holding the tool's card (props sit in Props, Nature or Vehicles; scenario pieces in several tabs).
@@ -916,6 +988,7 @@ export class EditorApp {
           (tool.kind === 'scenario' && t === `scenario:${tool.key}`) ||
           (tool.kind === 'edge' && t === `edge:${tool.style}`) ||
           (tool.kind === 'prop' && t === `prop:${tool.model}`) ||
+          (tool.kind === 'propgroup' && t === toolKey(tool)) ||
           (tool.kind === 'mount' && t === `mount:${tool.model}`) ||
           (tool.kind === 'terrain' && t === `terrain:${this.terrain.shape ?? this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
@@ -928,6 +1001,15 @@ export class EditorApp {
     }
     this.palette?.syncActive();
     $('ed-tb-place-what').textContent = this.lastPlace ? this.toolName(this.lastPlace) : '';
+    this.sayTool();
+    this.toolBar.syncTool();
+    this.styles.render();
+    this.hover.updateHover();
+  }
+
+  /** The line on the tool in hand: its name, and what the mouse and the keys do. */
+  private sayTool(): void {
+    const tool = this.tool;
     const hints: Record<Tool['kind'], [string, string]> = {
       // One line per tool, in the same order: left-click · right-click (takes back what the tool does) · R · modifiers.
       select: ['Select', 'Click picks (a road or path opens in Paths) · right-click: menu · drag moves · Ctrl+drag (⌘ on a Mac) draws a selection box anywhere, over tiles and floors too · R turns (Shift+R a little), or drag the ring round it · Shift+click adds · Alt+click one piece of a build · Del deletes'],
@@ -939,17 +1021,20 @@ export class EditorApp {
       scenario: ['Place', 'Click places it (doors, walls and lasers snap to doorways) · right-click removes an object · R turns it 90° (Shift+R 15°) · L opens Logic'],
       npc: ['Place', 'Click drops the NPCs here · right-click removes them · R turns them 90° (Shift+R 15°) · soldiers, faction and orders in the inspector'],
       paint: ['Paint', "Click or drag paints tiles, blocks, bars and set pieces by hand, over their style (never the ground: Shift+B is Ground paint) · on a set piece: across the piece, or this part only · right-click (Shift+drag) resets to the style or theme · Alt+click or I picks a material up"],
-      style: ['Change style', "Click a building or set piece: it takes the style in hand (a building's every linked copy; its walls, openings and roof stay) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
+      style: ['Change style', "Click a building or set piece: it takes the style in hand (its walls, openings and roof stay; a linked copy asks: all copies, or only this one) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in Dress → Props'],
+      propgroup: ['Place', 'Click puts the group down, its back to the wall you point at (Ctrl: no wall, no snap) · R turns it 90° (Shift+R 15°) · right-click removes a group · on the map it is ordinary things in a group'],
       mount: ['Place', `Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with ${keyFor('use')}`],
       terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
-      path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it'],
+      path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it · an end by another path joins it (Alt: no snap)'],
       route: ['Route', 'Click adds a point after the selected one · right-click or Del removes one · drag a point to move it · Shift+click a stretch inserts one · Esc when done'],
       note: ['Note pins', 'Click the map to pin a note for its makers (shown in MapMaker only, never in play) · click a pin to edit or delete it · drag a pin to move it · Map properties lists every note'],
       bothint: ['Bot hints', "Click the map to mark a spot for bots (a jump link: its start, then its landing) · it faces the way you look · click a pin to edit it in the inspector · drag a pin to move it · R turns the selected one · Del deletes · What bots know shows bots' own spots"],
       build: ['Build', 'Room and Floor: drag a rectangle of bays · Wall: drag along bay edges · Opening: click a wall (near a bay corner: on the corner) · Stair: click a bay, R turns it · Shift+click or right-click takes it out · PgUp/PgDn storey'],
+      dressroom: ['Dress a room', 'Click a room, or drag a rectangle on any floor · its card in Properties furnishes it (Dress room, Re-roll, Clear) · right-click clears a room · Esc lets it go'],
+      breakwalls: ['Breakable walls', 'Click or tap a wall: a blast opens it (orange), click again: solid · its windows and doorways count as the wall · right-click: solid again · Esc when done'],
       measure: ['Measure', "Click two points: distance, height and slope · a third click chains a path with its total · snaps to the grid, surfaces and objects' tops (Ctrl or Alt: no snap) · right-click takes a point back · Esc clears"],
     };
     // A zipline's ends go where you click (the Route tool's hands, two points only).
@@ -958,16 +1043,13 @@ export class EditorApp {
     if (tool.kind === 'terrain' && this.terrain.shape) hints.terrain = this.terrain.shape === 'ramp' ? ['Ramp', 'Press at the foot, drag to the top: a straight grade as wide as the ring, banked into the ground · [ ] width · the status line says how long and steep, and whether it can be walked'] : ['Plateau', 'Drag corner to corner: a level pad on bay lines at a storey level, banked into the ground · a height typed in "Flatten to" is used instead'];
     else if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Paint, B, in Dress, paints them) · [ ] brush size · the ground list in the Terrain tab · Alt-click takes the ground under the pointer'];
     const [name, hint] = hints[tool.kind];
-    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'style' ? `: ${styleName(tool.style, this.doc, this.pieces.pickLib)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
+    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'style' ? `: ${styleName(tool.style, this.doc, this.pieces.pickLib)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${tool.stair === 'roof' ? 'Roof access' : tool.stair === 'porch' ? 'Porch steps' : STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
     const hintEl = $('ed-toolhint');
     hintEl.className = `tool-${tool.kind === 'erase' ? 'erase' : PLACING.has(tool.kind) ? 'place' : 'other'}`;
     // Three items at most on the line (MapMaker phase 0); the whole hint in its tooltip and the ? key list.
     const parts = hint.split(' · ');
     hintEl.innerHTML = `<b>${escapeHtml(name + what)}</b> ${escapeHtml(parts.slice(0, TOOL_HINT_ITEMS).join(' · '))}${parts.length > TOOL_HINT_ITEMS ? ' <span class="more" aria-hidden="true">…</span>' : ''}`;
     hintEl.title = parts.length > TOOL_HINT_ITEMS ? hint : '';
-    this.toolBar.syncTool();
-    this.styles.render();
-    this.hover.updateHover();
   }
 
   /**
@@ -996,11 +1078,10 @@ export class EditorApp {
     this.view.seeThroughKey = id;
     this.levelsShown = '';
     this.refresh(true);
-    const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
     this.setSelection({ tiles: [], entities: [], setPieces: [id] });
     this.setLevel(p.z, true);
     this.buildTool();
-    this.toast(`Editing in place: ${def.displayName} · every change goes to all ${n} linked cop${n === 1 ? 'y' : 'ies'} · Done (Esc)`);
+    this.toast(this.inPlaceHint());
     this.inspector.renderInspector();
   }
 
@@ -1032,13 +1113,13 @@ export class EditorApp {
     if (p) this.toast(`Done editing in place: ${mirroredWords(this.doc, this.pieceDef(p.piece)?.displayName ?? p.piece)}`, true);
   }
 
-  /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)", or '' when not. */
+  /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)" (one alone: "the only copy"), or '' when not. */
   inPlaceHint(): string {
     const p = this.inPlace ? this.placementOf(this.inPlace) : undefined;
     const def = p && this.pieceDef(p.piece);
     if (!p || !def) return '';
     const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
-    return `Editing in place: ${def.displayName} · every change goes to all ${n} linked cop${n === 1 ? 'y' : 'ies'} · Done (Esc)`;
+    return `Editing in place: ${def.displayName} · ${n === 1 ? 'the only copy' : `every change goes to all ${n} linked copies`} · Done (Esc)`;
   }
 
   /** The Build tool's last part (Shift+O and the Parts tab start from it). */
@@ -1063,6 +1144,8 @@ export class EditorApp {
         return SCENARIO_PALETTE.find((x) => x.key === tool.key)?.label ?? 'Object';
       case 'prop':
         return getProp(tool.model)?.displayName ?? 'Prop';
+      case 'propgroup':
+        return this.propGroups.def(tool.id)?.displayName ?? 'Prop group';
       case 'mount':
         return MOUNT_DEFS[tool.model].displayName;
       case 'npc':
@@ -1094,6 +1177,7 @@ export class EditorApp {
     // Made whole wherever the pick came from (groups, moving builds; Alt: `single`); locked things (the outliner's
     // padlock, editor-only) can't be selected, and ids the map doesn't have (a stale pick) are left out.
     const changed = this.adoptSelection(pruneSelection(this.doc, wholeSelection(this.doc, sel, { single, blocked: this.outliner.locked })));
+    this.copyScope.picked(this.selection);
     // Something selected: the dock shows it (Map settings step aside). A hidden or compact dock stays as it is.
     if (this.selCount()) this.mapSettings.close();
     this.updateSelectionVisuals();
@@ -1115,11 +1199,13 @@ export class EditorApp {
   }
 
   updateSelectionVisuals(offset?: [number, number, number], bad = false): void {
-    this.view.setOutlines(this.doc, this.selection.tiles, offset, bad, this.selectedPieceOutlines());
+    // (Choosing breakable walls, the wall under the pointer and the orange marks are what one looks at: no glow, arrows or ring over them.)
+    const choosing = this.tool.kind === 'breakwalls';
+    this.view.setOutlines(this.doc, choosing ? [] : this.selection.tiles, offset, bad, choosing ? [] : this.selectedPieceOutlines());
     this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities));
     const parts = !!this.partPick || this.boxParts.length > 0;
-    this.view.setGizmo(offset || parts ? null : this.selectionCenter());
-    if (offset || parts) this.view.setRing(null, null);
+    this.view.setGizmo(offset || parts || choosing ? null : this.selectionCenter());
+    if (offset || parts || choosing) this.view.setRing(null, null);
     else this.ring.redraw();
   }
 
@@ -1333,18 +1419,29 @@ export class EditorApp {
     this.test({ pos: spot.position, yaw: spot.yaw, pitch: spot.pitch });
   }
 
-  test(startAt?: TestRequest['startAt']): void {
+  /**
+   * The map's errors, for what a map with errors can't do: Test, a bot test run, Play with friends. Null: the only ones
+   * are the navigation check's of the map before the last edit; it is checked now, and `again` is called with the answer.
+   */
+  errorsFor(again: () => void): ValidationIssue[] | null {
     const errors = this.checks.allIssues().filter((i) => i.severity === 'error');
+    if (!this.checks.askAgain(errors, again)) return errors;
+    this.toast('Checking your last edit first…');
+    return null;
+  }
+
+  test(startAt?: TestRequest['startAt']): void {
+    const errors = this.errorsFor(() => this.test(startAt));
+    if (!errors) return;
     if (errors.length) {
       this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${this.checks.say(errors[0]!)}`, true);
       return;
     }
-    const botCount = playTestBots($<HTMLSelectElement>('ed-bots').value, this.doc.entities.filter((e) => e.kind === 'spawn').length);
     const difficulty = $<HTMLSelectElement>('ed-skill').value as TestRequest['difficulty'];
-    // Team maps fill every team to its size; otherwise the bots chosen in the top bar.
-    const main = this.doc.metadata.supportedModes[0] ?? '';
-    const teams = isTeamMode(main) ? (main === 'core.ctf' ? (this.doc.teamSetup?.sizes.slice(0, 2) ?? [4, 4]) : this.doc.teamSetup?.sizes) : undefined;
-    const fill = teams ? Math.min(32, teams.reduce((a, b) => a + b, 0)) : botCount + 1;
+    // Team maps fill every team to its size; otherwise the bots chosen in the top bar. Or the size set for this test alone.
+    const size = this.topBar.testSize();
+    const rules = this.topBar.sizeCustom ? testRules(this.doc, size) : undefined;
+    this.topBar.sizeUsed();
     // As played: paths laid into the ground, terrain under the floors (what loadMap gives every match). Not loadMap
     // itself: the checks validated the map after the edit (a map with errors isn't tested) and the match validates it
     // again as it loads; and without its release block, whose check hashes the whole map (twice once edited): a Test
@@ -1360,10 +1457,9 @@ export class EditorApp {
     const nav = perfOn('navhandoff') ? this.checks.prebuilt : null;
     // The navigation check stops while the Test builds its own navmesh and loads (back in MapMaker it runs again).
     this.checks.pause();
-    // The faces the check's worker worked out for this very map: the match draws from them (facesUpdate.ts).
-    const faces = this.checks.faces;
-    handPackedFaces(faces?.print ?? 0, faces && faces.doc === this.doc ? faces.data : null);
-    this.host.startTest({ map: played, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
+    // The level the check's worker drew of this very map: the match takes it (levelDrawing.ts).
+    handLevel(this.checks.level?.doc === this.doc ? this.checks.level : null);
+    this.host.startTest({ map: played, botFill: size.players, difficulty, ...(rules ? { rules } : {}), ...(startAt ? { startAt } : {}), nav });
   }
 
   /**

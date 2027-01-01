@@ -1,0 +1,5 @@
+{"steps":[
+{"op": "note", "text": "Brennock's west stair goes on to the roof (owner, 28 Dec): one more flight from the spare landing on the top floor, up into a low open well behind the battlements by the corner tower. No room stands on the roof. The tower's ladder and lookout stay"},
+{"op": "spdelete", "id": "setpiece_w2p496421w", "what": "the three-floor stair bay beside the corner tower"},
+{"op": "piece", "what": "the same bay with the roof stair in its place, the same front, rails and stone", "piece": "setpiece.stair_end_bay_roof", "x": -5, "y": -10, "z": 0, "rot": 0, "options": {"rails": "metal", "front": "over_door", "head": "open"}, "roles": {"facade": "collegiate_fieldstone"}}
+]}

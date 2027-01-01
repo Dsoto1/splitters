@@ -1,0 +1,6 @@
+{
+ "steps": [
+  {"op": "note", "text": "SEED=1156. Aldergrove Hall, upper hall (owner, 30 December): one working dorm door in the 2.30 m opening to the TAC officer's flat, dark oak, brass knob and plate, a small plaque beside it; shut at the start, not locked, opened by hand"},
+  {"op": "option", "id": "setpiece_b82kjakudf", "name": "upperDoor", "value": "door", "what": "Officer's End Bay"}
+ ]
+}

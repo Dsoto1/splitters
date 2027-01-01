@@ -1,0 +1,52 @@
+// node kept.mjs <dist> x: what the pool's kept bodies cost a picture, and in memory. One match, minute 2 on; each measurement inside one task of the page, so the match cannot move in between: the scene's walk over its meshes and over its running clips, with the kept bodies on its lists and taken off, in turn; then a full clean-up, the kept bodies let go, another.
+import { spawn } from 'node:child_process'; import { setTimeout as sleep } from 'node:timers/promises'; import { writeFileSync } from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire('/home/user/wt-peaks/package.json')('playwright');
+const [DIST, OUT] = process.argv.slice(2), SECS = +(process.env.SECS ?? 150), LONG = +(process.env.LONG ?? 8), SEED = process.env.SEED ?? '1', Q = process.env.Q ? '&' + process.env.Q : '', PORT = String(5300 + Math.floor(Math.random() * 90));
+const server = spawn('npx', ['vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { cwd: '/home/user/wt-peaks/packages/client', stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] }); const ctx = await b.newContext({ viewport: { width: 480, height: 270 } });
+await ctx.addInitScript(() => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); const st = (self.__nd = { on: false, n: 0 }); for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const o = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { if (!st.on) return o.apply(this, a); st.n++; }; } });
+if (process.env.POOL) await ctx.addInitScript((n) => { globalThis.__bodyPoolTotal = n; }, +process.env.POOL);
+const page = await ctx.newPage(); page.setDefaultTimeout(0); page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200), (e.stack ?? '').split('\n').slice(1, 5).join(' | ').slice(0, 300))); const cdp = await ctx.newCDPSession(page);
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&gamemode=core.ctf&seed=${SEED}&bots=64&weapons=chaos&fxbudget=auto${Q}`);
+await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && __cs.phase() === 'playing', null, { polling: 500 }); const t0 = Date.now();
+await page.evaluate(() => { __nd.on = true; let n = 0; const t = performance.now(); setInterval(() => { const c = __cs; if (!c.input) return; const s = (performance.now() - t) / 1000; c.input.yaw = s * 0.9; c.input.pitch = 0.05; }, 16);
+  // Set beside another living player every 5 s (their own death and respawn left as they are): in the fight, as the owner was.
+  setInterval(() => window.__sim?.eval(((m, me, k) => {
+              const others = m.combatants().filter((c) => c.alive && c !== me && !c.mount);
+              const o = others[k % Math.max(1, others.length)];
+              if (!o) return 0;
+              const a = k * 2.4;
+              const p = m.nav.closestPoint({ x: o.move.pos.x + Math.cos(a) * 5, y: o.move.pos.y, z: o.move.pos.z + Math.sin(a) * 5 }, { x: 4, y: 10, z: 4 });
+              if (!p) return 0;
+              me.move = { ...me.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, grounded: true };
+              return 1;
+            }).toString(), n++).then((r) => (window.__roam = (window.__roam ?? 0) + (r === 1 ? 1 : 0)), (e) => (window.__roamErr = String(e).slice(0, 200))), 5000); });
+await page.waitForTimeout(6000);
+
+
+await page.waitForTimeout(114000);
+for (let i = 0; i < 4; i++) {
+  console.log(JSON.stringify(await page.evaluate(() => {
+    const V = __cs.view, S = V.scene, was = [...V.pooled.keys()], set = new Set();
+    for (const a of was) { const r = a.ch.root; set.add(r); for (const n of r.getDescendants(false)) { set.add(n); if (n.skeleton) set.add(n.skeleton); } for (const g of a.groups()) for (const x of g.animatables) set.add(x); }
+    const L = [S.meshes, S.skeletons, S._activeAnimatables], full = L.map((l) => l.slice()), less = full.map((l) => l.filter((x) => !set.has(x)));
+    const put = (from) => L.forEach((l, i) => { l.length = 0; for (const x of from[i]) l.push(x); });
+    const time = (f, n) => { const t = performance.now(); for (let i = 0; i < n; i++) f(); return (performance.now() - t) / n; };
+    const walk = () => S._evaluateActiveMeshes(), clips = () => S._animate(0);
+    const r = { walk: [[], []], clips: [[], []] };
+    for (let k = 0; k < 30; k++) for (const j of k % 2 ? [0, 1] : [1, 0]) { put(j ? less : full); r.walk[j].push(time(walk, 5)); r.clips[j].push(time(clips, 5)); }
+    put(full);
+    const med = (v) => +v.sort((a, b) => a - b)[v.length >> 1].toFixed(3);
+    return { kept: was.length, meshes: [full[0].length, less[0].length], clips: [full[2].length, less[2].length], walkMs: r.walk.map(med), clipsMs: r.clips.map(med) };
+  })));
+  await page.waitForTimeout(20000);
+}
+for (let i = 0; i < 3; i++) {
+  console.log(JSON.stringify(await page.evaluate(() => {
+    const V = __cs.view, mb = () => { gc(); gc(); return performance.memory.usedJSHeapSize / 1048576; };
+    const a = mb(), b = mb(); let n = 0; for (const x of [...V.pooled.keys()]) { x.dispose(); n++; } V.pooled.clear(); V.bodyPool.clear(); const c = mb();
+    return { letGo: n, before: +a.toFixed(1), again: +b.toFixed(1), after: +c.toFixed(1), each: +((b - c) / n).toFixed(2) };
+  }))); await page.waitForTimeout(60000);
+}
+await b.close(); process.exit(0);

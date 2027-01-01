@@ -58,6 +58,12 @@ function facing(m, a, b, c, dir) {
   else m.tri(a, c, b);
 }
 
+/**
+ * How often the bark's strip lies round the log (its sides must divide by it). A trunk stands metres off and wears it
+ * once; one looks down on a log from arm's length, where a single time round drew plates as long as an arm.
+ */
+const WRAPS = 2;
+
 /** One level of detail of the log: { bark: Mesh, wood: Mesh }. */
 export function logMesh(seed, sk, g, lod, look) {
   const bark = new Mesh();
@@ -107,16 +113,19 @@ export function logMesh(seed, sk, g, lod, look) {
   for (let j = 0; j <= lod.segments; j++) {
     const t = j / lod.segments;
     const ring = [];
-    for (let k = 0; k <= S; k++) {
-      const a = (k / S) * Math.PI * 2;
-      const p = at(a, t);
-      const n = normalAt(a, t);
-      ring.push(bark.vertex(p, n, [strip.u0 + (strip.u1 - strip.u0) * (k / S), (t * L) / (2 * circ)], barkColour(p, n)));
-    }
+    for (let half = 0; half < WRAPS; half++)
+      for (let k = 0; k <= S / WRAPS; k++) {
+        const a = ((half * S) / WRAPS + k) * ((Math.PI * 2) / S);
+        const p = at(a, t);
+        const n = normalAt(a, t);
+        ring.push(bark.vertex(p, n, [strip.u0 + (strip.u1 - strip.u0) * ((k * WRAPS) / S), (t * L * WRAPS) / (2 * circ)], barkColour(p, n)));
+      }
     rings.push(ring);
   }
   for (let j = 0; j + 1 < rings.length; j++)
-    for (let k = 0; k < S; k++) {
+    for (let k = 0; k + 1 < rings[j].length; k++) {
+      // Between one time round and the next lie two vertices in one place.
+      if ((k + 1) % (S / WRAPS + 1) === 0) continue;
       bark.tri(rings[j][k], rings[j][k + 1], rings[j + 1][k + 1]);
       bark.tri(rings[j][k], rings[j + 1][k + 1], rings[j + 1][k]);
     }

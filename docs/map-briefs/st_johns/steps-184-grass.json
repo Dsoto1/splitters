@@ -1,0 +1,2434 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1184. Grass (GROUND-GRASS, owner, 31 December): one placed tuft in four goes, and any before a door or an inscription; the rest stand fuller, at walls, trees and stones. The parade field and the paving kept free at Wexcombe (x 19 to 37.5, z -77 to -58) as they were"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_u315mwo4r4",
+    "prop_misqbwdlq5",
+    "prop_3u51eb0wph",
+    "prop_a9egk2spof",
+    "prop_3t9k1brnxt",
+    "prop_8gj3sxx63l",
+    "prop_skcjbo3f4i",
+    "prop_wf2cpavn0i",
+    "prop_vks2wvr6jl",
+    "prop_tln73t6fmc",
+    "prop_3xdaxjftyx",
+    "prop_02g6w1aioz",
+    "prop_k75qvl4rke",
+    "prop_l04zxboimp",
+    "prop_4t2o7zstrq",
+    "prop_gyou91jf1a",
+    "prop_6roadesilu",
+    "prop_cyau6ftnxe",
+    "prop_o0p97zs63h",
+    "prop_2eh1gqpxl8",
+    "prop_6pcxv9vdvb",
+    "prop_z6aklcsw2p",
+    "prop_uuyzzvg82q",
+    "prop_aehawy7c20",
+    "prop_lop4kicwyw",
+    "prop_5okipazm52",
+    "prop_h65ldgrv7q",
+    "prop_f7h4utz8sk",
+    "prop_bdjjtedwj2",
+    "prop_j8opggaabi",
+    "prop_v562py51jq",
+    "prop_fl6m0pjl2a",
+    "prop_74bormnyhd",
+    "prop_px47yum4ob",
+    "prop_lpaxu538wv",
+    "prop_eq7384hmwe",
+    "prop_2xz26l0jee",
+    "prop_urvshx514e",
+    "prop_6338buiqi8",
+    "prop_vgfookzko4",
+    "prop_ykkygpt0ts",
+    "prop_pvns66j77a",
+    "prop_8kydwi9uz5",
+    "prop_peenqtxb9y",
+    "prop_j0x8swd6j3",
+    "prop_xis6ybri16",
+    "prop_snzvn2qxwn",
+    "prop_rvpzinqhib",
+    "prop_n6aoj6daj0",
+    "prop_ajony93c0g",
+    "prop_po9y76hx1l",
+    "prop_cj52ljrgug",
+    "prop_76lxa5myxc",
+    "prop_jahnqog0kb",
+    "prop_9lyh32xmr7",
+    "prop_i4v67lmvfj",
+    "prop_ol0akjhy42",
+    "prop_s7m460vhdq",
+    "prop_vi4878hvac",
+    "prop_jzzrxcz01p",
+    "prop_q8ipmh9t5p",
+    "prop_xtgf9jqcgd",
+    "prop_1kb5jfydpc",
+    "prop_0576h2q095",
+    "prop_j8maqq88qn",
+    "prop_ta681jre8f",
+    "prop_qs83az0pwc",
+    "prop_nl2n16p05r",
+    "prop_zoar509kye",
+    "prop_9clt4hmrae",
+    "prop_2qqu3fq21m",
+    "prop_rjhs69yrt7",
+    "prop_0cvdm8ps2y",
+    "prop_g9pw6mu3gy",
+    "prop_xk1eczu4zu",
+    "prop_2auf4055q9",
+    "prop_ct549agln7",
+    "prop_4f52inxqdi",
+    "prop_r5ge3sosc0",
+    "prop_4qrpx07wts",
+    "prop_276h9usar2",
+    "prop_xsicw18yv7",
+    "prop_a1n546294e",
+    "prop_bo3rnzpn7a",
+    "prop_t8j494n2jh",
+    "prop_30nn2bnrtn",
+    "prop_y7dy7tqldm"
+   ],
+   "what": "one tuft in four, and any before a door or an inscription"
+  },
+  {
+   "op": "set",
+   "id": "prop_kyl8im24on",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cxex51jbf7",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_1zifr1k67d",
+   "fields": {
+    "Scale": 1.53
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_32r3hm3cpk",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_aihfsua3od",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_tn74hqve93",
+   "fields": {
+    "Scale": 1.32
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_p0f0c3oq08",
+   "fields": {
+    "Scale": 1.43
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_wb4dea83il",
+   "fields": {
+    "Scale": 1.53
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_g0f4hmlrq7",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_w5u0ty0o86",
+   "fields": {
+    "Scale": 1.46
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_u2wws4dpv0",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_vo244w0mso",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xl03sr76qf",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_iv1cojoims",
+   "fields": {
+    "Scale": 1.26
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_bohz41zgh8",
+   "fields": {
+    "Scale": 1.41
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_r7kzcuzssn",
+   "fields": {
+    "Scale": 1.56
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_gg7ragysp4",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_fcyrec2119",
+   "fields": {
+    "Scale": 1.29
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_rwb4awg4fr",
+   "fields": {
+    "Scale": 1.41
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_du0w6i4feg",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cflnopqa6p",
+   "fields": {
+    "Scale": 1.29
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_9zefwu470o",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xugju3iq2w",
+   "fields": {
+    "Scale": 1.36
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_knhgtbnnkl",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_0br6v8dnim",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_2u6h258rd5",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_f8y7lrbq9p",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_tnviijtnce",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_w0vwire42u",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5lykywcrly",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_thgabhy04l",
+   "fields": {
+    "Scale": 1.42
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_bmohe59bkj",
+   "fields": {
+    "Scale": 1.56
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_vg2d9acwes",
+   "fields": {
+    "Scale": 1.47
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_pnmv3f3czq",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_nsjm63gaz8",
+   "fields": {
+    "Scale": 1.26
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cb2w41rrr5",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5npj6ul5rh",
+   "fields": {
+    "Scale": 1.55
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xleloo6ftr",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_uoekif0n37",
+   "fields": {
+    "Scale": 1.49
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_7wzokh5l21",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mmhwmao20p",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_85nncm3fn3",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_8ng9p08afv",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_836n3kl6zw",
+   "fields": {
+    "Scale": 1.49
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_a38568qvys",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_01jl8k9ndp",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_nt6h3luuii",
+   "fields": {
+    "Scale": 1.55
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_0qfeuy8klb",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_wj34xb147o",
+   "fields": {
+    "Scale": 1.5
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_w5np7vcpw2",
+   "fields": {
+    "Scale": 1.36
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_or0xaojx8o",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_t1hrcy0k0e",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_dro0g4s9nc",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_qwqlkovz7b",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_dlrtnlxsyy",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_t96r00m40g",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_m1f91i17t0",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5cpew4my6p",
+   "fields": {
+    "Scale": 1.59
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_dfv2x9sfau",
+   "fields": {
+    "Scale": 1.53
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_bk7ahug0xq",
+   "fields": {
+    "Scale": 1.48
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_yti9qmd6cc",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xl7zww9lc2",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_jzumfon704",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_dx0zgg4fxr",
+   "fields": {
+    "Scale": 1.32
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_9f1i1p3bh2",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_gvlf4tbw0k",
+   "fields": {
+    "Scale": 1.48
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_0bmrf4mzbw",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_we63jiizhc",
+   "fields": {
+    "Scale": 1.18
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_c0tla47bd1",
+   "fields": {
+    "Scale": 1.38
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_v0evrbkv3d",
+   "fields": {
+    "Scale": 1.19
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_lrxndjkd9f",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_h4whw2qiz0",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_f89ovpnq75",
+   "fields": {
+    "Scale": 1.59
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_w6qbcbugt8",
+   "fields": {
+    "Scale": 1.36
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_7wr82mwycr",
+   "fields": {
+    "Scale": 1.55
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_8iibh5aamx",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_nyyfzm861z",
+   "fields": {
+    "Scale": 1.55
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_no5s8djr3s",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mii1kq1d70",
+   "fields": {
+    "Scale": 1.49
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_pof8ui8l6f",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_e12uq2i9v5",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_tnlj0gezz1",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_gekmamnyqo",
+   "fields": {
+    "Scale": 1.51
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_3351",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_tx7ttqe8yo",
+   "fields": {
+    "Scale": 1.37
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_6ytggo590p",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_yyarn4bv3f",
+   "fields": {
+    "Scale": 1.53
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_yrlv5mwugc",
+   "fields": {
+    "Scale": 1.55
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_glzn9vnq2l",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_7xcyqpegaj",
+   "fields": {
+    "Scale": 1.49
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_50rwwrkuam",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_id93zyw0hf",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_oj1kg6vdqm",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_8bdhzouf13",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ie7c4lyte4",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_70zg8wpjt2",
+   "fields": {
+    "Scale": 1.28
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xgvi3uco6z",
+   "fields": {
+    "Scale": 1.2
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_d7ih90o93v",
+   "fields": {
+    "Scale": 1.55
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_6y6j8nqtag",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_6w3nmcckf4",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_chulzexxa7",
+   "fields": {
+    "Scale": 1.31
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cjrztruvck",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ploj8k7szl",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_t4c8k32jyr",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cci8ur5952",
+   "fields": {
+    "Scale": 1.46
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_yj1b3mmhbm",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_0okqh9up0c",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_h4xy2xhi0v",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_71sdkiam1o",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_e3hccs0r01",
+   "fields": {
+    "Scale": 1.59
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_juv2xvbnf0",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5ijghiza34",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_gakvrw7gk7",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_28vf8ch93o",
+   "fields": {
+    "Scale": 1.41
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_7gh06dw6j8",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_22tqkm2jy4",
+   "fields": {
+    "Scale": 1.32
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_fkscsvk3c8",
+   "fields": {
+    "Scale": 1.49
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_1bkbcx2yf3",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_hdnykd028w",
+   "fields": {
+    "Scale": 1.52
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_n9adr5tpnf",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ce3k0ro4kt",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_q8g237l8s1",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_yz8b2gbxud",
+   "fields": {
+    "Scale": 1.56
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_z53npilsfy",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mijs9q9t4v",
+   "fields": {
+    "Scale": 1.45
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_uw0awf823i",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ykgxcunj2b",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_dng7lgn6j2",
+   "fields": {
+    "Scale": 1.51
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mxu8r68nxw",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_gi2u7u96fn",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ybqb0geq38",
+   "fields": {
+    "Scale": 1.56
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_vlxoohveeg",
+   "fields": {
+    "Scale": 1.53
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_c5iq2husiu",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_t9z8p7znt0",
+   "fields": {
+    "Scale": 1.58
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_l35ll3r5hw",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_chxs4edata",
+   "fields": {
+    "Scale": 1.58
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_do3fjiu67p",
+   "fields": {
+    "Scale": 1.58
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_7lyl3kcnbq",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_tj7tkgdo6f",
+   "fields": {
+    "Scale": 1.38
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_giowc5tzz5",
+   "fields": {
+    "Scale": 1.46
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_q0e8apijkm",
+   "fields": {
+    "Scale": 1.43
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_zwdeswgeh2",
+   "fields": {
+    "Scale": 1.52
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_eczqiy6xw6",
+   "fields": {
+    "Scale": 1.45
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_0mh26gawc7",
+   "fields": {
+    "Scale": 1.44
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_6ue1mv2c2p",
+   "fields": {
+    "Scale": 1.51
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_2ufmec7tu6",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_qg75b2nzxy",
+   "fields": {
+    "Scale": 1.27
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_pu5subcqv3",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_s5cfums8of",
+   "fields": {
+    "Scale": 1.35
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_bhery11qbs",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_kw39ccochr",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_elx5z0fbeu",
+   "fields": {
+    "Scale": 1.45
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_wjx49cn6dz",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_gjhslxtwzw",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_qkonfvtind",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_3329",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mmumhyy3w9",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_q7wgk1w2i9",
+   "fields": {
+    "Scale": 1.4
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_00uqcq23gs",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_4fhfe6uh0q",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_fomvbdkggn",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_qeft5nhpid",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_wv5kz75juh",
+   "fields": {
+    "Scale": 1.29
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_02lqx2na43",
+   "fields": {
+    "Scale": 1.48
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_j5c2kk6osy",
+   "fields": {
+    "Scale": 1.41
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_t44o4khsv1",
+   "fields": {
+    "Scale": 1.43
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ynaz4r2x7d",
+   "fields": {
+    "Scale": 1.53
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_g9dfp8efxt",
+   "fields": {
+    "Scale": 1.4
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_59g0lwjhuz",
+   "fields": {
+    "Scale": 1.31
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_v2zawxpsw4",
+   "fields": {
+    "Scale": 1.28
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ou78uhk4v4",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ivd3ruufq7",
+   "fields": {
+    "Scale": 1.5
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_x6lairrqsk",
+   "fields": {
+    "Scale": 1.32
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_q67tkmrjml",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_me7ggc6z0e",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_n64yr445ki",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_qndk6stmr3",
+   "fields": {
+    "Scale": 1.43
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_khuds3gykn",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ux97yj1l1g",
+   "fields": {
+    "Scale": 1.46
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mwpl9rd9nh",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_c2i53ryruh",
+   "fields": {
+    "Scale": 1.33
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_h5nvm23foz",
+   "fields": {
+    "Scale": 1.44
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_opkf8vtvpq",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_suefapb59l",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_vw4pigc673",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_vwybo9im81",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_6e589kb58e",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xbqfkwofw1",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5sf93mrtlr",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ucr7conc58",
+   "fields": {
+    "Scale": 1.51
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cgdf92x7wz",
+   "fields": {
+    "Scale": 1.43
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_tefk3t4qn6",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_2jujiv4bt5",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_km10was8g4",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_0wu3wfrr6t",
+   "fields": {
+    "Scale": 1.41
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_h9ra6najcn",
+   "fields": {
+    "Scale": 1.45
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_fg22svk85d",
+   "fields": {
+    "Scale": 1.42
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xvukcdfy7r",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_edy469bhqa",
+   "fields": {
+    "Scale": 1.55
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_xnz3odokwj",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_2ultnruefd",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_q8c84g8yx8",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_0eexnhqplt",
+   "fields": {
+    "Scale": 1.49
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_s2iphjrcwu",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_2bzgcwzo14",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_d8myiyb8du",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_8v5y0csbar",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_tb9rh2l714",
+   "fields": {
+    "Scale": 1.5
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mg15iokfj5",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ckyklf813v",
+   "fields": {
+    "Scale": 1.47
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_nfu826ae9i",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_547g9wmlk6",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cpgt2c7yxa",
+   "fields": {
+    "Scale": 1.58
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5r1t9syhbr",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_g0i90i6ctu",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_8yglwswe16",
+   "fields": {
+    "Scale": 1.37
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_llvdhgsbwe",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_r22amkrtz1",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_udc0cwfzzq",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_986x2gzmiz",
+   "fields": {
+    "Scale": 1.38
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ns6s5nll33",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_oi51195x5j",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_cnvh4jvp96",
+   "fields": {
+    "Scale": 1.58
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ebx74zmfdn",
+   "fields": {
+    "Scale": 1.51
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_4ulz7rn3h6",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_y2xiueqw0d",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_57f8wz5sti",
+   "fields": {
+    "Scale": 1.47
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_bu8szmsdlj",
+   "fields": {
+    "Scale": 1.51
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_vidvdsids0",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_57e8op1dw8",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_2sg6ywprvg",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mvg72wxakb",
+   "fields": {
+    "Scale": 1.17
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_6k1ty1ersy",
+   "fields": {
+    "Scale": 1.23
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_rbnuaw74m1",
+   "fields": {
+    "Scale": 1.43
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_x3p0o1c8sb",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_qt3zpzvu1w",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_1t3vdid6q7",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_979tvsnv7g",
+   "fields": {
+    "Scale": 1.56
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_f9r0zbmmt5",
+   "fields": {
+    "Scale": 1.5
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_7p82mg3442",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_e7uacmmjdk",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_4of0f4y0z1",
+   "fields": {
+    "Scale": 1.33
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_9gwbpigceo",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5r3adyokzv",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_bslbmcwu2j",
+   "fields": {
+    "Scale": 1.27
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_9hlg8ueraf",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_75jgmlkri4",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_4od9wf3nsi",
+   "fields": {
+    "Scale": 1.53
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_maf4depqaa",
+   "fields": {
+    "Scale": 1.59
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_z0wx25xlgq",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_duyqyzlx9s",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_3331",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_zxxt7fppmh",
+   "fields": {
+    "Scale": 1.17
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_mhx9z60ooc",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_5qxp1f75j2",
+   "fields": {
+    "Scale": 1.15
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_sdbz0fe9c7",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_8zaqyxxmee",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_9qopdoaxxc",
+   "fields": {
+    "Scale": 1.41
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ilt6cbtexa",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_fawwynuipe",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_zhekiutzw7",
+   "fields": {
+    "Scale": 1.39
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_w8tnz1wsko",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_ihwnyq8svr",
+   "fields": {
+    "Scale": 1.57
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "set",
+   "id": "prop_zlo96orqrn",
+   "fields": {
+    "Scale": 1.6
+   },
+   "what": "fuller"
+  },
+  {
+   "op": "plants",
+   "level": 0,
+   "radius": 2,
+   "hold": 50,
+   "points": [
+    [
+     -31.25,
+     8.75
+    ],
+    [
+     -31.25,
+     11.25
+    ],
+    [
+     -28.75,
+     -18.75
+    ],
+    [
+     -28.75,
+     -16.25
+    ],
+    [
+     -28.75,
+     8.75
+    ],
+    [
+     -28.75,
+     11.25
+    ],
+    [
+     -26.25,
+     -18.75
+    ],
+    [
+     -23.75,
+     -8.75
+    ],
+    [
+     -23.75,
+     -6.25
+    ],
+    [
+     -23.75,
+     -1.25
+    ],
+    [
+     -23.75,
+     1.25
+    ],
+    [
+     -18.75,
+     -13.75
+    ],
+    [
+     -16.25,
+     -13.75
+    ],
+    [
+     -16.25,
+     -11.25
+    ],
+    [
+     -13.75,
+     -13.75
+    ],
+    [
+     -8.75,
+     -8.75
+    ],
+    [
+     -8.75,
+     -6.25
+    ],
+    [
+     -8.75,
+     -1.25
+    ],
+    [
+     -8.75,
+     1.25
+    ],
+    [
+     -6.25,
+     -8.75
+    ],
+    [
+     -6.25,
+     -6.25
+    ],
+    [
+     -6.25,
+     -1.25
+    ],
+    [
+     -6.25,
+     1.25
+    ],
+    [
+     6.25,
+     -31.25
+    ],
+    [
+     8.75,
+     -31.25
+    ],
+    [
+     8.75,
+     -28.75
+    ],
+    [
+     8.75,
+     -8.75
+    ],
+    [
+     8.75,
+     -6.25
+    ],
+    [
+     8.75,
+     -3.75
+    ],
+    [
+     8.75,
+     -1.25
+    ],
+    [
+     8.75,
+     1.25
+    ],
+    [
+     8.75,
+     3.75
+    ],
+    [
+     11.25,
+     -8.75
+    ],
+    [
+     11.25,
+     -6.25
+    ],
+    [
+     11.25,
+     -3.75
+    ],
+    [
+     11.25,
+     -1.25
+    ],
+    [
+     11.25,
+     1.25
+    ],
+    [
+     11.25,
+     3.75
+    ],
+    [
+     11.25,
+     8.75
+    ],
+    [
+     11.25,
+     11.25
+    ],
+    [
+     13.75,
+     8.75
+    ],
+    [
+     13.75,
+     11.25
+    ],
+    [
+     26.25,
+     -21.25
+    ],
+    [
+     26.25,
+     -18.75
+    ],
+    [
+     26.25,
+     -8.75
+    ],
+    [
+     26.25,
+     -6.25
+    ],
+    [
+     26.25,
+     -1.25
+    ],
+    [
+     26.25,
+     1.25
+    ],
+    [
+     28.75,
+     -21.25
+    ],
+    [
+     28.75,
+     -18.75
+    ],
+    [
+     28.75,
+     -8.75
+    ],
+    [
+     28.75,
+     -6.25
+    ],
+    [
+     28.75,
+     1.25
+    ]
+   ],
+   "what": "no tufts before the memorials' faces"
+  }
+ ]
+}

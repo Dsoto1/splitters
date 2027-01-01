@@ -1,4 +1,4 @@
-import { EARLY_QUIT_MINUTES, MAX_REPORTED_PLAYERS, type PlayReport } from '@tiletrigger/shared';
+import { EARLY_QUIT_MINUTES, MAX_REPORTED_PLAYERS, loadMap, mapIdentity, type MapDocument, type PlayReport } from '@tiletrigger/shared';
 
 /**
  * Who played a hosted match, for the host's end-of-match report on a community map (docs/COMMUNITY_MAPS.md, "Play
@@ -50,4 +50,24 @@ export class PlayTracker {
     this.done.clear();
     return { code, contentHash, players };
   }
+}
+
+/**
+ * The map's file for Community Picks: the text the hub will read as the very version that was listed (`contentHash`), or
+ * null. First the file the map was read from. A map as played won't do where it has set pieces or basements: what its
+ * parts were cut and trimmed by isn't in the map format, so the hub read another version and refused it each time. Where
+ * there is no file (a match taken over from its host) or it isn't what was listed (a track's cars join as it starts), the
+ * map as played, in one line: indented it was up to twice as long, and the hub takes 3 MiB (RESOURCE_BUDGETS.mapBytes).
+ */
+export function pickFile(contentHash: string, file: string | undefined, played: MapDocument): string | null {
+  // As the hub looks (communityCheck.ts): the version as played, or as written.
+  const reads = (text: string, forEditing: boolean): boolean => {
+    const r = loadMap(text, undefined, { forEditing });
+    return r.ok && mapIdentity(r.map).contentHash === contentHash;
+  };
+  for (const form of [() => file, () => JSON.stringify(played)]) {
+    const text = form();
+    if (text !== undefined && (reads(text, false) || reads(text, true))) return text;
+  }
+  return null;
 }

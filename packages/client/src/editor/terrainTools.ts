@@ -40,6 +40,7 @@ import { openResizeTerrainDialog } from './resizeTerrainDialog.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $, plural } from './editorDom.ts';
 import { groundThemeLabel } from './editorParts.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { type TraceImage } from './editorView.ts';
 
 /** The Terrain tab's tools laid by a drag (terrain T2). */
@@ -359,6 +360,10 @@ export class TerrainTools {
     if (key === this.rulesShown) return;
     this.rulesShown = key;
     const box = $('ed-tr-rules');
+    rebuildKeepingEdit(box, () => this.buildRules(box, t, rules, theme));
+  }
+
+  private buildRules(box: HTMLElement, t: TerrainData, rules: TerrainRule[], theme: ReturnType<typeof terrainGroundTheme>): void {
     box.textContent = '';
     if (!rules.length) {
       const note = document.createElement('div');

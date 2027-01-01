@@ -105,14 +105,19 @@ export const derivedVersionId = (hash: string): string => `v_${hexToBase32(hash.
  * and the next revision. Returns a new document; the input is untouched.
  */
 export function stampMapRelease(map: MapDocument, now: Date = new Date()): MapDocument {
-  const prev = map.metadata.release;
-  if (prev && releaseCurrent(map)) return map;
-  const contentHash = mapContentHash(map);
+  return map.metadata.release && releaseCurrent(map) ? map : stampAfter(map, map.metadata.release, now);
+}
+
+/**
+ * The map stamped as the version after `prev` (none: the first of a new map), whatever its own release block says:
+ * `prev` is its own (stampMapRelease), or that of the official map whose place it takes (slot.ts intoSlot).
+ */
+export function stampAfter(map: MapDocument, prev: Pick<MapRelease, 'mapId' | 'revision'> | undefined, now: Date = new Date()): MapDocument {
   const release: MapRelease = {
     mapId: prev?.mapId ?? `m_${randomBase32(16)}`,
     versionId: `v_${randomBase32(16)}`,
     revision: (prev?.revision ?? 0) + 1,
-    contentHash,
+    contentHash: mapContentHash(map),
     schemaVersion: MAP_FORMAT_VERSION,
     releasedAt: now.toISOString(),
   };

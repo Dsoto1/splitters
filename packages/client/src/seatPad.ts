@@ -78,3 +78,29 @@ export function padNameAt(index: number): string | null {
     return null;
   }
 }
+
+/** Whose names the buttons carry: Xbox's, which the game's own hints are written in, PlayStation's or Nintendo's. */
+export type PadLayout = 'xbox' | 'playstation' | 'nintendo';
+
+/** The layout of a controller by the browser's `Gamepad.id` (its maker's number, else its name); Xbox's for any other. */
+export function padLayout(id: string | null | undefined): PadLayout {
+  const vendor = (/Vendor:\s*([0-9a-f]{4})/i.exec(id ?? '')?.[1] ?? /^([0-9a-f]{4})-[0-9a-f]{4}-/i.exec(id ?? '')?.[1])?.toLowerCase();
+  if (vendor === '054c' || /dualsense|dualshock|playstation/i.test(id ?? '')) return 'playstation';
+  if (vendor === '057e' || /nintendo|joy-con|switch pro|^pro controller/i.test(id ?? '')) return 'nintendo';
+  return 'xbox';
+}
+
+/** Each button by its place on the controller. (Nintendo's A and B, and X and Y, stand the other way round.) */
+const PAD_WORDS: Record<Exclude<PadLayout, 'xbox'>, Readonly<Record<string, string>>> = {
+  playstation: { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Share', Menu: 'Options' },
+  nintendo: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R', LT: 'ZL', RT: 'ZR', View: '−', Menu: '+' },
+};
+
+/** A hint's button in the words of the controller `id` ("LT + B" on a PlayStation controller: "L2 + Circle"). `hint` holds buttons only, no sentence. */
+export function padWords(hint: string, id: string | null | undefined): string {
+  const layout = padLayout(id);
+  if (layout === 'xbox') return hint;
+  // (The DualSense calls the same button Create.)
+  const words = layout === 'playstation' && /dualsense|0ce6|0df2/i.test(id ?? '') ? { ...PAD_WORDS.playstation, View: 'Create' } : PAD_WORDS[layout];
+  return hint.replace(/\b(LB|RB|LT|RT|View|Menu|[ABXY])\b/g, (b) => words[b] ?? b);
+}

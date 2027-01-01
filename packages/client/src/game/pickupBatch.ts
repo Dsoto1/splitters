@@ -5,8 +5,15 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
+import type { Plane } from '@babylonjs/core/Maths/math.plane';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { perfOn } from './perfSwitches.ts';
+import { pickPropLevel, reachDistance, viewZoom } from './propLod.ts';
 import { smallCasts } from './shadowCasters.ts';
+import { copiesChanged, placedBox, tellCopies } from './sideCopies.ts';
+import { PICKUP_BOB } from './pickupVisuals.ts';
 
 /**
  * The game's pickups as thin instances (docs/PERF_96.md, "Performance round 3", next; done 2026-11-18): every pickup's
@@ -23,6 +30,16 @@ import { smallCasts } from './shadowCasters.ts';
  * Shadows: a batch's copies lie all over the map, so as one caster it was always near the camera and drew every copy into
  * every cascade. It casts through a second mesh instead, seen by no camera, that holds the copies near a player only (the
  * band small clutter casts in: shadowCasters.ts smallCasts); `?perfoff=pickupshadows`: the batch casts whole, as before.
+ *
+ * What a view draws (docs/perf/2026-12-28-lying-about; `drawFor`, asked by each camera just before it draws): the batch was one mesh at the
+ * model's full detail, every copy on the map in it, wherever it lay: 138k triangles of medkits, ammo boxes and guns in St. Jasper's
+ * mean picture. Now a far copy draws its model's lighter level (`?perfoff=pickuplod`), through a second mesh, chosen as the guns in
+ * others' hands choose theirs (propLod.ts: the model's own distance, 12 m, a band of 15 % so that nothing flickers at the line,
+ * farther through a scope). And a copy the camera can't see isn't in the buffer at all (`?perfoff=pickupview`), nor in the passes beside
+ * the picture, the sun's shafts and the water's depth map, unless it stands before the sun or in water (sideCopies.ts): they went by
+ * the batch's bounds, which reach over the whole map. The box told for a copy holds it at every turn and all the way up and down its
+ * bob (`hold`), so it stands still while the pickup turns and nobody who goes by it can lose an end that swings out. Until its shader is in, and once more after that, a batch is drawn whole
+ * whichever way one looks: the match warms it before the start, not at the first look at a medkit.
  */
 /** Within this of a camera a pickup's place is copied every frame (m, at no zoom). */
 export const FULL_RATE_M = 40;
@@ -30,6 +47,20 @@ export const FULL_RATE_M = 40;
 export const SLOW_RATE_M = 120;
 /** Frames between measurements of a batch's bounds while its copies only spin and bob. */
 const BOUNDS_EVERY = 30;
+/** A copy this near (m) outside a camera's view is drawn all the same: a step of its bob, and the camera's own shake. */
+const VIEW_MARGIN = 0.3;
+const LOW = new Vector3();
+const HIGH = new Vector3();
+const CORNER = new Vector3();
+const AT = new Matrix();
+const BOX = new Float32Array(6);
+/** A copy's box for the passes beside the picture is this much (m) wider than its turns and its bob ask for: numbers of 32 bits. */
+const HOLD_PAD = 0.01;
+/** Whether two places (16 numbers) are the same. */
+function same(a: Float32Array, i: number, b: Float32Array, j: number): boolean {
+  for (let k = 0; k < 16; k++) if (a[i + k] !== b[j + k]) return false;
+  return true;
+}
 /** What the depth needs of a model: where it is, which way it faces (the normal bias) and its picture's cut-outs. */
 const CASTER_KINDS = [VertexBuffer.PositionKind, VertexBuffer.NormalKind, VertexBuffer.UVKind];
 
@@ -60,7 +91,12 @@ export class PickupBatch {
   private readonly batches = new Map<Mesh, Batch>();
   private disposed = false;
 
-  constructor(private readonly scene: Scene) {}
+  private readonly stop: () => void;
+
+  constructor(private readonly scene: Scene) {
+    const drawn = scene.onBeforeCameraRenderObservable.add((cam) => this.drawFor(cam, scene.frustumPlanes));
+    this.stop = () => void scene.onBeforeCameraRenderObservable.remove(drawn);
+  }
 
   private readonly waiting: TransformNode[] = [];
 
@@ -72,8 +108,12 @@ export class PickupBatch {
     if (!this.disposed) this.waiting.push(node);
   }
 
+  /** The models under pickups that move on a skeleton (the sheep grenade): copies of their own, not in the batch (fallenBodies.ts layThing). */
+  readonly skinned = new Set<TransformNode>();
+
   private take(node: TransformNode): void {
     for (const m of node.getChildMeshes(false)) {
+      if (m.skeleton) this.skinned.add(node);
       if (!(m instanceof InstancedMesh)) continue;
       const stand = new TransformNode(m.name, this.scene);
       stand.parent = m.parent;
@@ -109,10 +149,54 @@ export class PickupBatch {
       mesh.metadata = { ...(mesh.metadata as object | null), smallCaster: true, pickupBatch: true };
       mesh.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
       mesh.thinInstanceCount = 0;
-      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true, caster: this.casterOf(source, mesh) };
+      const caster = this.casterOf(source, mesh);
+      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), held: new Float32Array(6), moved: 0, dirty: true, caster, picks: this.picksOf(source, mesh, !!caster) };
       this.batches.set(source, b);
     }
     return b;
+  }
+
+  /** What each view picks out of a batch (null: every view draws every copy at full detail, straight from its places). */
+  private picksOf(source: Mesh, mesh: Mesh, castsApart: boolean): Picks | null {
+    // (Babylon keeps a mesh's levels farthest first. Picture cards, plants', are never pickups'.)
+    const levels = perfOn('pickuplod') ? [...source.getLODLevels()].reverse().filter((l) => l.mesh && !l.mesh.billboardMode) : [];
+    // (A batch that casts its own shadow must hold the copies behind you too.)
+    const byView = perfOn('pickupview') && (castsApart || !!(mesh.metadata as { castsNoShadow?: boolean } | null)?.castsNoShadow);
+    if (!levels.length && !byView) return null;
+    const draws = [mesh, ...levels.map((l, i) => {
+      const far = l.mesh!.clone(`${mesh.name}_lod${i + 1}`, null, true, false)!;
+      far.parent = null;
+      far.position.setAll(0);
+      far.rotationQuaternion = null;
+      far.rotation.setAll(0);
+      far.scaling.setAll(1);
+      far.unfreezeWorldMatrix();
+      far.computeWorldMatrix(true);
+      far.freezeWorldMatrix();
+      far.isPickable = false;
+      far.layerMask = mesh.layerMask;
+      // (Its shadow is the full model's, whichever level is drawn.)
+      far.metadata = { ...(mesh.metadata as object | null), pickupBatch: true, castsNoShadow: true };
+      far.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
+      far.setEnabled(true);
+      far.isVisible = false;
+      return far;
+    })].map((m) => ({ mesh: m, matrices: new Float32Array(16), slots: new Int32Array(1), count: 0, shown: 0, dirty: true, changed: false, told: -1 }));
+    const s = source.getRawBoundingInfo().boundingSphere;
+    const box = source.getRawBoundingInfo().boundingBox;
+    const p: Picks = { draws, edges: [0, ...levels.map((l) => l.distanceOrScreenCoverage)], byView, middle: s.center.clone(), radius: s.radius, corners: box.vectors.map((v) => v.clone()), low: box.minimum.asArray(), high: box.maximum.asArray(), was: new WeakMap(), asked: false, warm: 2 };
+    // Where each copy it draws stands, for the passes beside the picture.
+    if (byView) {
+      for (const d of draws) {
+        tellCopies(d.mesh, () => {
+          const held = this.batches.get(source)!.held;
+          const boxes = new Float32Array(d.count * 6);
+          for (let i = 0; i < d.count; i++) for (let k = 0, at = 6 * d.slots[i]!; k < 6; k++) boxes[6 * i + k] = held[at + k]!;
+          return boxes;
+        });
+      }
+    }
+    return p;
   }
 
   /** A batch's shadow-only mesh (null: it casts nothing, or whole). Its own geometry: a mesh's copies are kept with it. */
@@ -135,10 +219,145 @@ export class PickupBatch {
     return { mesh: caster, matrices, near: new Set(), radius: s.center.length() + s.radius, shown: 0, measured: 0 };
   }
 
-  /** A batch's shadow goes with its mesh, whose buffers it draws from. */
+  /** A batch's shadow and its lighter levels go with its mesh, whose buffers they draw from. */
   private dropCaster(b: Batch): void {
     b.caster?.mesh.dispose(false, false);
     b.caster = null;
+    for (const d of b.picks?.draws.slice(1) ?? []) d.mesh.dispose(false, false);
+    b.picks = null;
+  }
+
+  /** The frame a camera last asked for its copies (drawFor), so `update` knows whether one will. */
+  private askedIn = -2;
+
+  /** What `cam` draws, just before it does (every camera asks for itself: scene.onBeforeCameraRenderObservable): each copy it can see, at the level it is far enough off for. `planes`: its frustum. */
+  drawFor(cam: Camera, planes: readonly Plane[]): void {
+    this.askedIn = this.frame;
+    const zoom = viewZoom(cam);
+    for (const b of this.batches.values()) if (b.picks && !b.mesh.isDisposed()) this.pick(b, b.picks, cam, zoom, planes);
+  }
+
+  private pick(b: Batch, p: Picks, cam: Camera, zoom: number, planes: readonly Plane[]): void {
+    const eye = cam.globalPosition;
+    const n = b.slots.length;
+    let measure = !p.asked;
+    p.asked = true;
+    if (p.warm > 0 && b.mesh.isReady(true)) p.warm--;
+    const seen = p.byView && !p.warm ? planes : null;
+    let was = p.was.get(cam);
+    // (The copies moved up in the list: the plain choice, once.)
+    if (!was || was.length !== n) p.was.set(cam, (was = new Int8Array(n).fill(-1)));
+    for (const d of p.draws) {
+      d.count = 0;
+      if (d.slots.length < n) d.slots = new Int32Array(n * 2).fill(-1);
+      if (d.matrices.length < Math.max(1, n) * 16) {
+        d.matrices = new Float32Array(Math.max(4, n * 2) * 16);
+        d.dirty = true;
+      }
+    }
+    const m = b.matrices;
+    for (let i = 0; i < n; i++) {
+      if (!b.on[i]) {
+        was[i] = -1;
+        continue;
+      }
+      const o = i * 16;
+      // The middle of the copy, and how far it reaches from there.
+      const { x: cx, y: cy, z: cz } = p.middle;
+      const x = m[o]! * cx + m[o + 4]! * cy + m[o + 8]! * cz + m[o + 12]!;
+      const y = m[o + 1]! * cx + m[o + 5]! * cy + m[o + 9]! * cz + m[o + 13]!;
+      const z = m[o + 2]! * cx + m[o + 6]! * cy + m[o + 10]! * cz + m[o + 14]!;
+      if (seen) {
+        const size = Math.max(Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!), Math.hypot(m[o + 4]!, m[o + 5]!, m[o + 6]!), Math.hypot(m[o + 8]!, m[o + 9]!, m[o + 10]!));
+        const reach = -(p.radius * size + VIEW_MARGIN);
+        let out = false;
+        for (const q of seen) if (q.normal.x * x + q.normal.y * y + q.normal.z * z + q.d < reach) out = true;
+        if (out) continue;
+      }
+      const level = p.draws.length > 1 ? pickPropLevel(reachDistance(Math.hypot(x - eye.x, y - eye.y, z - eye.z), zoom), p.edges, was[i]!) : 0;
+      was[i] = level;
+      const d = p.draws[level]!;
+      if (d.slots[d.count] !== i) {
+        d.slots[d.count] = i;
+        d.told = -1;
+      }
+      const to = d.count++ * 16;
+      if (!d.changed && !same(d.matrices, to, m, o)) d.changed = true;
+      if (d.changed) for (let k = 0; k < 16; k++) d.matrices[to + k] = m[o + k]!;
+    }
+    for (const d of p.draws) {
+      // (Kept at its last count while hidden: an empty thin-instanced mesh would check its shaders as a plain one. Not switched
+      // off: a match looks up once a picture what is on, for every camera, and the next one may see some: meshSelection.ts.)
+      d.mesh.isVisible = d.count > 0;
+      // (Not as they turn: the boxes hold that.)
+      if (p.byView && (d.told !== b.moved || d.count !== d.shown)) {
+        copiesChanged(d.mesh);
+        d.told = b.moved;
+      }
+      if (!d.count) {
+        d.shown = 0;
+        continue;
+      }
+      if (d.dirty) {
+        d.mesh.thinInstanceSetBuffer('matrix', d.matrices, 16, false);
+        measure = true;
+      } else if (d.changed || d.count > d.shown) d.mesh.thinInstanceBufferUpdated('matrix');
+      d.mesh.thinInstanceCount = d.count;
+      d.shown = d.count;
+      d.dirty = d.changed = false;
+    }
+    // (A buffer set anew measures its own copies alone.)
+    if (measure) this.boundsOf(b, p);
+  }
+
+  /**
+   * See that the box kept for a copy still holds it, and make it anew if not (it was put somewhere else): the box holds the copy at every
+   * turn about its pickup's upright axis, and at every height of its bob, wherever in it the pickup is now.
+   */
+  private hold(b: Batch, p: Picks, i: number, node: TransformNode): void {
+    const { held } = b;
+    const at = 6 * i;
+    placedBox(b.matrices, 16 * i, p.low, p.high, 0, BOX, 0);
+    // (Asked this way round, one never made, NaN, holds nothing.)
+    let holds = true;
+    for (let a = 0; a < 3; a++) if (!(BOX[a]! >= held[at + a]! && BOX[3 + a]! <= held[at + 3 + a]!)) holds = false;
+    if (holds) return;
+    let root = node;
+    while (root.parent) root = root.parent as TransformNode;
+    const { x, z } = root.absolutePosition;
+    Matrix.FromArrayToRef(b.matrices, i * 16, AT);
+    let reach = 0;
+    for (const c of p.corners) {
+      Vector3.TransformCoordinatesToRef(c, AT, CORNER);
+      reach = Math.max(reach, Math.hypot(CORNER.x - x, CORNER.z - z));
+    }
+    reach += HOLD_PAD;
+    const bob = 2 * PICKUP_BOB + HOLD_PAD;
+    held[at] = x - reach;
+    held[at + 1] = BOX[1]! - bob;
+    held[at + 2] = z - reach;
+    held[at + 3] = x + reach;
+    held[at + 4] = BOX[4]! + bob;
+    held[at + 5] = z + reach;
+    b.moved++;
+  }
+
+  /** The bounds of every copy on every mesh that draws some of them: which lamps reach a batch goes by them, as ever. */
+  private boundsOf(b: Batch, p: Picks): void {
+    LOW.setAll(Infinity);
+    HIGH.setAll(-Infinity);
+    let any = false;
+    for (let i = 0; i < b.slots.length; i++) {
+      if (!b.on[i]) continue;
+      any = true;
+      Matrix.FromArrayToRef(b.matrices, i * 16, AT);
+      for (const c of p.corners) {
+        Vector3.TransformCoordinatesToRef(c, AT, CORNER);
+        LOW.minimizeInPlace(CORNER);
+        HIGH.maximizeInPlace(CORNER);
+      }
+    }
+    if (any) for (const d of p.draws) d.mesh.setBoundingInfo(new BoundingInfo(LOW, HIGH));
   }
 
   /** The copies near a player into the batch's shadow-only mesh (their matrices as `update` last copied them). */
@@ -217,6 +436,12 @@ export class PickupBatch {
         b.on = new Uint8Array(Math.max(4, n * 2));
         all = true;
       }
+      const hold = b.picks?.byView ? b.picks : null;
+      if (hold && (b.dirty || n !== before || b.held.length < 6 * n)) {
+        // (The copies moved up in the list: every box anew.)
+        if (b.held.length < 6 * n) b.held = new Float32Array(12 * n);
+        b.held.fill(NaN);
+      }
       let copied = 0;
       let switched = false;
       for (let i = 0; i < n; i++) {
@@ -236,11 +461,30 @@ export class PickupBatch {
         }
         if (on !== b.on[i]) switched = true;
         b.on[i] = on;
-        if (on) node.computeWorldMatrix(true).copyToArray(b.matrices, o);
-        else b.matrices.fill(0, o, o + 16);
+        if (on) {
+          node.computeWorldMatrix(true).copyToArray(b.matrices, o);
+          if (hold) this.hold(b, hold, i, node);
+        } else b.matrices.fill(0, o, o + 16);
         copied++;
       }
       const measure = all || switched || frame % BOUNDS_EVERY === 0;
+      const p = b.picks;
+      if (p) for (const d of p.draws) if (d.mesh.isEnabled(false) !== n > 0) d.mesh.setEnabled(n > 0);
+      if (p && this.askedIn >= frame - 1) {
+        // Each camera fills the meshes as it draws (drawFor).
+        b.dirty = false;
+        if (n && measure) this.boundsOf(b, p);
+        if (b.caster) this.fillCaster(b, eyes);
+        continue;
+      }
+      // (No camera has drawn since: every copy, whole, straight from its place.)
+      if (p) {
+        if (p.asked) b.dirty = true;
+        p.asked = false;
+        p.draws[0]!.dirty = true;
+        p.draws[0]!.mesh.isVisible = true;
+        for (const d of p.draws.slice(1)) d.mesh.isVisible = false;
+      }
       if (b.dirty) {
         b.mesh.thinInstanceSetBuffer('matrix', b.matrices, 16, false);
         b.dirty = false;
@@ -276,7 +520,9 @@ export class PickupBatch {
 
   dispose(): void {
     this.disposed = true;
+    this.stop();
     this.waiting.length = 0;
+    this.skinned.clear();
     for (const b of this.batches.values()) {
       b.mesh.dispose(false, false);
       this.dropCaster(b);
@@ -285,14 +531,51 @@ export class PickupBatch {
   }
 }
 
+/** What a view draws of a batch: a mesh a level of detail (the first is the batch's own), each with the copies it draws. */
+interface Picks {
+  draws: {
+    mesh: Mesh;
+    matrices: Float32Array;
+    /** Which copies those are. */
+    slots: Int32Array;
+    count: number;
+    shown: number;
+    dirty: boolean;
+    changed: boolean;
+    /** The batch's `moved` when the passes beside the picture were last told where they stand (-1: tell them). */
+    told: number;
+  }[];
+  /** From how far (m) each level is drawn. */
+  edges: number[];
+  /** Whether copies out of a camera's view are left out. */
+  byView: boolean;
+  /** The model's middle, how far it reaches from there and its box's corners (m, at its own size). */
+  middle: Vector3;
+  radius: number;
+  corners: Vector3[];
+  low: number[];
+  high: number[];
+  /** Views it is still to be drawn whole in, once its shader is in. */
+  warm: number;
+  /** Whether its meshes hold what the cameras picked (else every copy, straight from its place). */
+  asked: boolean;
+  /** Each copy's level as each camera last drew it (no flicker at the line). */
+  was: WeakMap<object, Int8Array>;
+}
+
 interface Batch {
   mesh: Mesh;
+  /** Its lighter levels and what a view sees of it; null: one mesh, every copy, straight from `matrices`. */
+  picks: Picks | null;
   /** The nodes standing where each copy draws. */
   slots: TransformNode[];
   matrices: Float32Array;
-  /** The buffer must be set again (its size or the copies changed). */
   /** Each slot as last copied: 1 drawn, 0 switched off. */
   on: Uint8Array;
+  /** A box a slot that holds it at every turn and height of its bob (six numbers: `hold`), and how many were made. */
+  held: Float32Array;
+  moved: number;
+  /** The buffer must be set again (its size or the copies changed). */
   dirty: boolean;
   caster: Caster | null;
 }

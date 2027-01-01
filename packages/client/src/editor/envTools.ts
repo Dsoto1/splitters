@@ -42,6 +42,7 @@ import {
   type TerrainData,
   type TerrainMaterial,
 } from '@tiletrigger/shared';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 
 /**
  * Environment Phase 3 in MapMaker (docs/PROCEDURAL_ENVIRONMENT.md §8): the Nature tab's Environment group (our species
@@ -129,20 +130,11 @@ export class EnvTools {
 
   /** The brush's settings, under the Environment group's cards. */
   renderPane(el: HTMLElement = this.pane!): void {
-    // Clearing the pane blurs a focused input, whose change event would render it again from inside replaceChildren.
-    if (this.rendering) return;
-    this.rendering = true;
-    try {
-      this.buildPane(el);
-    } finally {
-      this.rendering = false;
-    }
+    this.pane = el;
+    rebuildKeepingEdit(el, () => this.buildPane(el));
   }
 
-  private rendering = false;
-
   private buildPane(el: HTMLElement): void {
-    this.pane = el;
     el.replaceChildren();
     const b = this.brush;
     const add = <T extends HTMLElement>(node: T): T => (el.append(node), node);

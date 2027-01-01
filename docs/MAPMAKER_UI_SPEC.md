@@ -193,7 +193,7 @@ layout". Files are under `packages/client/src/editor/`.
   unified selection, numeric transforms, Tile View.
 - **Tests:**
   - unit `client/test/editorLayout.test.ts`;
-  - e2e: `openMapSettings` and `viewItem` helpers in `e2e/run.mjs`, and `editorLayoutChecks` in `editorux`;
+  - e2e: `openMapSettings` and `viewItem` helpers in `e2e/run.mjs`, and `editorLayoutChecks` in `editorpanels`;
   - `coverage` is now in the editor's flow mapping.
 
 ### Phase 2 — Unified selection + Outliner/Inspector
@@ -221,6 +221,12 @@ Implement selection controller and synchronized highlight across 3D viewport, ou
   its red preview, now with the same set-piece library), the arrow-key nudges, the rotate ring, the quick facings, and
   the inspector's X / Height / Z, Facing (things) and X / Y / Level (tiles, set pieces), ids `ed-insp-x|y|z|facing`.
   Behaviour change: things carried by a tile drag are re-bedded on the terrain like a drag of things alone.
+  **One rule for where things stand** (27 December 2026; shared `editor/moveThings.ts`), for moving, turning several,
+  mirroring, Duplicate, Repeat and Paste on a map with ground: a prop near the ground is bedded where it lands, or stands
+  on the floor there; a pickup, a player start and the like keep their height over the ground, a sunk rock its depth; what
+  stands on, hangs on or lights something that goes along goes up or down with that. Blocks, liquids, movers, doors,
+  buttons, ladders and portals keep the height they have, and so does what hangs in the air or stands on what stays. A
+  copy to the clipboard notes how each thing stood (`stood`), so it stands so on the map it is pasted into.
 - **The QUEUE bug, confirmed then fixed**: on the base build the e2e check typed X = 10.123456 and kept it unrounded, left
   a crate on a 1-in-10 slope 1 m into the ground (5.82 where a nudge gives 6.82), and moved a mover without its lift and
   barrel. All three now behave like the nudge.
@@ -229,7 +235,7 @@ Implement selection controller and synchronized highlight across 3D viewport, ou
 - **Not done (later phases):** breadcrumbs, `focus`/`child` selection (Tile View, Phase 4), the minimap (Phase 3).
 - **Tests:** shared `test/transform.test.ts` (rounding, re-bedding, a mover with its parts, Facing on a build, cells and
   the layout check, undo as one step each, the selection rules); e2e `editorTransformChecks` (`editortools`) and
-  `editorSelectionSyncChecks` (`editorux`). No baseline moved.
+  `editorSelectionSyncChecks` (`editorpanels`). No baseline moved.
 
 ### Phase 3 — Live minimap
 Implement level-aware overhead projection, camera marker, selection highlighting, navigation, fit/zoom/pan, and layer toggles. Keep the minimap independently usable in compact mode.
@@ -274,17 +280,17 @@ drawing and the pointer), `minimap.css`, and the dock (`rightDock.ts`, `dockPref
   The canvas is a copy of that picture plus the icons, the selection and the camera, drawn when the selection, the
   picture or the frame change, and at most 20 times a second while only the camera moves. Its size comes from a size
   watcher: it reads nothing from the page while drawing.
-- **Measured** (`tools/perf/editor-edit.mjs "St. John's"`, software rendering on a loaded 4-core box, so the totals
+- **Measured** (`tools/perf/editor-edit.mjs "St. Jasper's"`, software rendering on a loaded 4-core box, so the totals
   swing ±30 % run to run; `EDIT_DOCK=minimap` shows the Minimap tab): an edit's own `refresh` is unchanged (move a
   block 1 m: 426 ms on main, 397 ms here with the Outliner tab, 327 ms with the Minimap tab; undo 261 / 267 / 295 ms;
-  the minimap is not in it). The minimap's picture, once per edit after the pause: 18-29 ms on St. John's (2,670
+  the minimap is not in it). The minimap's picture, once per edit after the pause: 18-29 ms on St. Jasper's (2,670
   things, 19,481 ground points); its per-frame check: about 0.2 ms. Opening Flavius Rule: 36 ms, its level 1: 10 ms.
   Since `planBoxes` (2026-12-23, St. Jasper's, 14,960 boxes): 13-38 ms, 5-25 ms before it in the same browser.
 - **Not done:** Tile View (Phase 4a, double-click); layer toggles of its own (it follows View → Map layers); doors and
   windows as edge marks; the plan view's frame drawn on it.
 - **Tests:** unit `client/test/minimap.test.ts` (frame and zoom, the camera's marker, the selection's marks, picks,
   when the picture is made again, the kept tab and zoom) and `surfaceBoxes.test.ts` (a drawn building's plan, level by
-  level, and each shape); e2e `editorMinimapChecks` in `editorux` (the tabs, a click selects and syncs the view,
+  level, and each shape); e2e `editorMinimapChecks` in `editorpanels` (the tabs, a click selects and syncs the view,
   inspector and outliner, a selection made elsewhere shows without a new picture, open ground moves the camera, levels,
   an edit makes no picture on its own path, the zoom stays out of the map, the compact card, a hidden dock runs
   nothing). The `mapmaker.png` baseline still passes (1.3 % of pixels, the tab
@@ -381,12 +387,12 @@ shared.
   readers and tooltips); under 900 px the overlay keeps clear of the compact card (a Phase 1-era rule had it run
   under the card). The minimap and Tile View's plan follow the window's height (`clamp`), so a 720 px laptop keeps
   Properties in view.
-- **Large maps** (`tools/perf/editor-tileview.mjs`; St. John's and Flavius Rule, a 3 × 3-cell area round the densest
+- **Large maps** (`tools/perf/editor-tileview.mjs`; St. Jasper's and Flavius Rule, a 3 × 3-cell area round the densest
   cell, software rendering): the pointer's place was in Tile View's redraw key, so every pointer move drew the whole
   plan, and every draw gathered and sorted the whole map's boxes, breakable props and moving blocks again. Now the
   readout is text updated on its own, the level's boxes are sorted once per drawn map, level and hidden set, and the
   dock's view sync no longer forces Tile View or the minimap to draw again unless what shows changed. 60 pointer
-  moves: 60 draws, 133 ms (St. John's) / 114 ms (Flavius Rule) → 0 draws, 0 ms; a 12-step drag: 32 → 16 ms / 39 → 14
+  moves: 60 draws, 133 ms (St. Jasper's) / 114 ms (Flavius Rule) → 0 draws, 0 ms; a 12-step drag: 32 → 16 ms / 39 → 14
   ms of drawing; a wheel zoom step about 0.9 ms.
 - **Keyboard** (`planKeys.ts`, pure; `tileViewPanel.ts`, `minimapPanel.ts`): both plans take the focus (a cyan ring) and
   their keys stay theirs. Tile View: **]** / **[** pick the next or previous thing (north to south, west to east), then

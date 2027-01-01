@@ -10,9 +10,13 @@ describe('the second trigger under the rounds', () => {
     expect(line('core.rifle', mouse)).toBe('MMB Underbarrel grenade · 2');
     expect(line('core.shotgun', mouse)).toBe('MMB Both barrels');
     expect(line('core.spear', mouse)).toBe('RMB Throw');
-    expect(line('core.battle_axe', mouse)).toBe('RMB Axe');
+    // (Melee only: it has no second trigger to name.)
+    expect(line('core.battle_axe', mouse)).toBe('');
     expect(line('core.rifle', { ...mouse, altFire: 'G' })).toBe('G Underbarrel grenade · 2');
     expect(line('core.pistol', mouse)).toBe('');
+  });
+  it('no gun has fire modes too: the rounds panel has one row for either (a low window has no room for both: style.css, e2e altLineInViews)', () => {
+    expect(Object.values(CORE_WEAPONS).filter((w) => w.alt && w.fireModes).map((w) => w.id)).toEqual([]);
   });
   it('a controller: LT + D-pad down for a gun, LT alone for a melee weapon', () => {
     const pad = { aim: 'LT', altFire: 'LT + D-pad down' };
@@ -26,7 +30,6 @@ describe('the second trigger under the rounds', () => {
   it('names no key where the player has no button for it (a touch screen: its Alt button), or none is set', () => {
     expect(line('core.rifle', { aim: 'Aim' })).toBe('Underbarrel grenade · 2');
     expect(line('core.spear', { aim: 'Aim' })).toBe('Aim Throw');
-    expect(line('core.battle_axe', { aim: 'LT' })).toBe('LT Axe');
     expect(line('core.rifle', { altFire: '—' })).toBe('Underbarrel grenade · 2');
   });
 });

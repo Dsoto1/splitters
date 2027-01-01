@@ -1,9 +1,10 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateDashedLines, CreateLineSystem, CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -13,7 +14,7 @@ import {
   GROUND_FIT_BLEND_RANGE,
   fitGroundToPathCommand,
   settlePathOnGroundCommand,
-  MapPath as PathSchema,
+  NEW_PATHS,
   PATH_GRAB_M,
   PATH_LOOKS,
   PATH_STYLES,
@@ -22,7 +23,8 @@ import {
   isRetiredMount,
   liveMount,
   replaceRetiredMountCommand,
-  newId,
+  newPath,
+  pathEndJoin,
   pathGeometry,
   pathStretchAt,
   pathUses,
@@ -32,7 +34,9 @@ import {
   riverUphill,
   pathWithLength,
   refusalWords,
+  pathFollowers,
   setPathsCommand,
+  withFollowers,
   withPathPoint,
   withPathPointAdded,
   withoutPathPoint,
@@ -41,6 +45,9 @@ import {
   type EditCommand,
   type MapDocument,
   type MapPath,
+  type PathEndJoin,
+  type PathFollower,
+  type PathKind,
   type PathStyle,
   type PathUse,
   type RaceSettings,
@@ -49,6 +56,7 @@ import {
 } from '@tiletrigger/shared';
 import { pathArrows, pathLift, pathLine, pathSurfaceY } from '../pathMeshes.ts';
 import { groundFitRebedNote } from './groundFitPanel.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 
 /** What the path tool needs from MapMaker. */
 export interface PathToolHost {
@@ -61,6 +69,9 @@ export interface PathToolHost {
   /** Screen position of a world point (null behind the camera) and of the pointer: handles are grabbed by how near they look. */
   screen(p: Vec3): { x: number; y: number } | null;
   pointer(): { x: number; y: number } | null;
+  /** Held keys: `free` (Alt) keeps an end where the pointer has it, `adding` (Shift) puts a point in with a click on another path too. */
+  free?(): boolean;
+  adding?(): boolean;
   /** Fit ground to this: how far the ground is eased (the inspector's Blend; absent: the default), and setting it. */
   blend?(): number;
   setBlend?(v: number): void;
@@ -72,6 +83,10 @@ const GRAB_M = PATH_GRAB_M;
 /** Handle sizes (m): the edited path's, other paths'. */
 const HANDLE = 1;
 const HANDLE_OTHER = 0.7;
+/** The ring where an end joins another path (m across): round the ball of the point put there. */
+const RING = 2.6;
+
+type PathPoint = MapPath['points'][number];
 
 /** One path's markers (its line, arrows and balls) as drawn, and what they were drawn for: the path, the ground under it, and how it is lit. */
 interface DrawnPath {
@@ -81,17 +96,7 @@ interface DrawnPath {
   meshes: Mesh[];
 }
 
-/** What a new path is drawn as (the pane's choice, or the palette card / Shift+G that opened the tool). */
-export type PathKind = 'road' | 'race' | 'route' | 'river';
 const KIND_LABELS: Record<PathKind, string> = { road: 'Road, street or trail', race: 'Track (NPC traffic)', route: 'Route (AI guide line)', river: 'River (carves its bed, carries water)' };
-/** A new path of each kind: its uses, style, width, and whether it starts closed (a track is a circuit at once). */
-const KIND_DEFAULTS: Record<PathKind, { uses: PathUse[]; style: PathStyle; width: number; closed: boolean; lay: boolean }> = {
-  road: { uses: ['road'], style: 'dirt', width: 3, closed: false, lay: true },
-  race: { uses: ['road', 'race'], style: 'asphalt', width: 12, closed: true, lay: true },
-  route: { uses: ['route'], style: 'dirt', width: 3, closed: false, lay: false },
-  // A river (terrain T5): 6 m of water, its bed gravel, carved at load from its first point down to its last.
-  river: { uses: ['river'], style: 'gravel', width: 6, closed: false, lay: true },
-};
 const USE_LABELS: Record<PathUse, [string, string]> = {
   road: ['Road (drawn)', 'Drawn in the game in its style; laid into the ground if you like'],
   race: ['Track (NPC traffic)', 'NPC cars lap it in every mode (set how many below), and wrecked ones come back from its pit lane. One track per map'],
@@ -118,7 +123,9 @@ export function pathLabel(p: MapPath, i: number): string {
  * with Shift: that always adds to the edited one).
  * Clicking the first point while the last is selected (or the last while
  * the first is) joins the ends into a loop; the pane's Close loop / Open and
- * Reverse direction do the same by button. The pane lists the paths and sets
+ * Reverse direction do the same by button. An end dragged or put where the
+ * map is drawn with it joined to another path goes right there, to that one's
+ * end or its edge: a ring shows where (Alt: it stays where the pointer is). A point dragged takes the paths that end on its path along (Alt: that path alone). The pane lists the paths and sets
  * the selected one's uses (road, track, route) and their settings.
  * Every change is one undo step (`setPaths`). Lines show which way each
  * path runs (arrows); routes are dashed (they are never drawn in the game).
@@ -133,7 +140,11 @@ export class PathTool {
   private width = 3;
   /** The first click of a new path. */
   private pending: [number, number, number] | null = null;
-  private drag: { id: string; index: number; moved: boolean; at: [number, number, number]; join: boolean } | null = null;
+  private drag: { id: string; index: number; moved: boolean; from: PathPoint; at: PathPoint; join: boolean; followers: PathFollower[] | null; along: MapPath[] } | null = null;
+  /** Where the end in hand, or the ones a click here would put, join other paths. */
+  private joins: PathEndJoin[] = [];
+  /** The pointer on the ground, as last told. */
+  private at: Vec3 | null = null;
   /** The handle, or else the path, under the pointer (index -1: the path's ribbon; null: neither). */
   private hovered: { id: string; index: number } | null = null;
   private active = false;
@@ -143,7 +154,7 @@ export class PathTool {
   private previewId: string | null = null;
   /** The pane last rendered, redrawn when a click picks another path. */
   private pane: HTMLElement | null = null;
-  private readonly mats: Record<'point' | 'other' | 'sel' | 'hover' | 'start', StandardMaterial>;
+  private readonly mats: Record<'point' | 'other' | 'sel' | 'hover' | 'start' | 'ring', StandardMaterial>;
 
   constructor(private readonly host: PathToolHost) {
     const mat = (name: string, hex: string) => {
@@ -153,7 +164,7 @@ export class PathTool {
       m.specularColor = Color3.Black();
       return m;
     };
-    this.mats = { point: mat('pathPoint', '#5fd0ff'), other: mat('pathOther', '#6f8797'), sel: mat('pathSel', '#ff7a2a'), hover: mat('pathHover', '#fff27a'), start: mat('pathStart', '#3fd26b') };
+    this.mats = { point: mat('pathPoint', '#5fd0ff'), other: mat('pathOther', '#6f8797'), sel: mat('pathSel', '#ff7a2a'), hover: mat('pathHover', '#fff27a'), start: mat('pathStart', '#3fd26b'), ring: mat('pathRing', '#ffffff') };
   }
 
   private get paths(): MapPath[] {
@@ -170,6 +181,7 @@ export class PathTool {
       this.pending = null;
       this.drag = null;
       this.hovered = null;
+      this.joins = [];
     }
     this.drawMarkers();
   }
@@ -177,8 +189,8 @@ export class PathTool {
   /** The next new path is a road, the track or a route (palette cards, Shift+G); edits the track if there is one. */
   preset(kind: PathKind): void {
     this.kind = kind;
-    this.style = KIND_DEFAULTS[kind].style;
-    this.width = KIND_DEFAULTS[kind].width;
+    this.style = NEW_PATHS[kind].style;
+    this.width = NEW_PATHS[kind].width;
     const race = kind === 'race' ? racePath(this.host.doc()) : null;
     if (race) {
       this.current = race.id;
@@ -262,16 +274,29 @@ export class PathTool {
     return best;
   }
 
-  /** The pointer moved (not dragging): light the handle, or else the path, under it. */
+  /** The pointer moved. With a point in hand that goes along; else light the handle, or else the path, under it, and ring where an end put here joins another path. */
   hover(p: Vec3 | null): void {
-    if (!this.active || this.drag) return;
+    if (this.drag) return this.pointerMove(p);
+    this.at = p;
+    if (!this.active) return;
     const point = p ? this.pointAt(p) : null;
     const path = !point && p ? this.pathAt(p) : null;
     // Another path's ribbon lights up (a click picks it); the edited one's needs no telling.
     const next = point ?? (path && path !== this.current ? { id: path, index: -1 } : null);
-    if (next?.id === this.hovered?.id && next?.index === this.hovered?.index) return;
+    // (As pointerDown has it: with Shift a click on another path, or on a point of it, puts a point in all the same.)
+    const shift = !!this.host.adding?.();
+    // (A new path is only shown here: its id is taken with the click, so that hovering uses none up.)
+    const adds = p && !(shift ? this.pointAt(p, this.path?.id) : next) ? this.added(p, shift, 'path_shown') : null;
+    const joins = adds ? this.joined(adds.path, adds.ends).joins : [];
+    if (next?.id === this.hovered?.id && next?.index === this.hovered?.index && `${joins.map((j) => j.at)}` === `${this.joins.map((j) => j.at)}`) return;
     this.hovered = next;
+    this.joins = joins;
     this.drawMarkers();
+  }
+
+  /** Alt or Shift pressed or let go, the pointer where it was: an end goes elsewhere now. */
+  keysChanged(): void {
+    this.hover(this.at);
   }
 
   /** What the pointer is over: a point, a path's ribbon, or nothing. */
@@ -289,6 +314,36 @@ export class PathTool {
   private canJoin(path: MapPath, index: number): boolean {
     const last = path.points.length - 1;
     return !path.closed && path.points.length >= 3 && ((index === 0 && this.selected === last) || (index === last && this.selected === 0));
+  }
+
+  /**
+   * A path with its open ends among these points (`ends`) put where the map is drawn with them joined to other paths
+   * (pathEndJoin), and those places. With Alt held the ends stay where they are; the places are told all the same: the map
+   * is drawn so wherever within reach they lie.
+   */
+  private joined(path: MapPath, ends: readonly number[], paths: readonly MapPath[] = this.paths): { path: MapPath; joins: PathEndJoin[] } {
+    const ground = this.host.ground() ?? this.host.doc().terrain;
+    const joins: PathEndJoin[] = [];
+    for (const i of ends) {
+      const to = pathEndJoin(paths, path, i, ground);
+      if (!to) continue;
+      joins.push(to);
+      if (!this.host.free?.()) path = to.path;
+    }
+    return { path, joins };
+  }
+
+  /** Where the end in hand (or one a click here puts) joins another path, or else how many come along with the point in hand, in words; null: neither. */
+  get joinNote(): string | null {
+    const to = this.joins[this.joins.length - 1];
+    const what = to && this.describe(to.on.id)?.title;
+    if (!what) {
+      const n = this.drag?.along.length ?? 0;
+      return n ? `${n} joined path${n === 1 ? ' comes' : 's come'} along · Alt: this one alone` : null;
+    }
+    const free = !!this.host.free?.();
+    if (this.drag) return free ? `Stays here (Alt) · drawn joined to ${what} all the same: go further off for a gap` : `Joins ${to.end ? 'the end of ' : ''}${what} · Alt: stays under the pointer`;
+    return `Click: the end joins ${to.end ? 'the end of ' : ''}${what}${free ? '' : ' · Alt: stays under the pointer'}`;
   }
 
   /** Edit path `id` (its point `index` selected, -1 none) and show it in the pane. */
@@ -339,11 +394,24 @@ export class PathTool {
     if (!this.active) this.drawMarkers();
   }
 
+  /** The point of the ground under the pointer, as a path's (as shown: a tunnel mouth's cutting is dug there, and a point on a buried tunnel's floor stays on it). */
+  private spot(p: Vec3): PathPoint {
+    return trackPointAt(this.host.ground() ?? this.host.doc().terrain, p.x, p.y, p.z);
+  }
+
+  /** The path with the point a click here puts in, that point's index, and which of its points are new `ends`: of a new path both (`id`: its id; absent: a new one). Null: this is a new path's first click. */
+  private added(p: Vec3, shift: boolean, id?: string): { path: MapPath; index: number; ends: number[] } | null {
+    const path = this.path;
+    if (!path) return this.pending && { path: newPath(this.kind, [this.pending, this.spot(p)], { style: this.style, width: this.width }, id), index: 1, ends: [0, 1] };
+    let index = this.prepend ? 0 : this.selected >= 0 && this.selected < path.points.length ? this.selected + 1 : path.points.length;
+    // Shift-click on the path: a point in the stretch under the pointer.
+    if (shift) index = pathStretchAt(path, p.x, p.z) ?? index;
+    return { path: withPathPointAdded(path, index, this.spot(p)), index, ends: [index] };
+  }
+
   pointerDown(p: Vec3 | null, shift: boolean): void {
     if (!p) return;
-    const doc = this.host.doc();
-    // (On the ground as shown: a tunnel mouth's cutting is dug there, and a point on a buried tunnel's floor stays on it.)
-    const at = trackPointAt(this.host.ground() ?? doc.terrain, p.x, p.y, p.z);
+    this.joins = [];
     // (Shift-click puts a point in the edited path, also beside another path's point: only its own points are taken hold of then.)
     const hit = this.pointAt(p, shift ? this.path?.id : undefined);
     if (hit) {
@@ -351,7 +419,7 @@ export class PathTool {
       const mine = this.path;
       const join = !!mine && hit.id === mine.id && this.canJoin(mine, hit.index);
       this.pick(hit.id, hit.index);
-      this.drag = { ...hit, moved: false, at: this.path!.points[hit.index]!, join };
+      this.drag = { ...hit, moved: false, from: this.path!.points[hit.index]!, at: this.path!.points[hit.index]!, join, followers: null, along: [] };
       this.hovered = hit;
       this.drawMarkers();
       return;
@@ -363,14 +431,14 @@ export class PathTool {
       this.drawMarkers();
       return;
     }
-    const path = this.path;
-    if (!path) {
-      if (!this.pending) {
-        this.pending = at;
-        this.drawMarkers();
-        return;
-      }
-      const made = this.newPath([this.pending, at]);
+    const add = this.added(p, shift);
+    if (!add) {
+      this.pending = this.spot(p);
+      this.drawMarkers();
+      return;
+    }
+    const made = this.joined(add.path, add.ends).path;
+    if (!this.path) {
       this.pending = null;
       // One track per map: a new one takes over from the old.
       const rest = made.uses.includes('race') ? this.paths.map((q) => (pathUses(q, 'race') ? { ...q, uses: q.uses.filter((u) => u !== 'race') } : q)).filter((q) => q.uses.length) : this.paths;
@@ -381,41 +449,42 @@ export class PathTool {
       }
       return;
     }
-    let index = this.prepend ? 0 : this.selected >= 0 && this.selected < path.points.length ? this.selected + 1 : path.points.length;
-    // Shift-click on the path: a point in the stretch under the pointer.
-    if (shift) index = pathStretchAt(path, p.x, p.z) ?? index;
     const before = this.prepend;
-    if (this.commit('Add path point', this.replace(withPathPointAdded(path, index, at)))) this.selected = index;
+    if (this.commit('Add path point', this.replace(made))) this.selected = add.index;
     // (Still adding at the start: the next click goes in before this one.)
     this.prepend = before && !shift;
-  }
-
-  /** A new path of the pane's kind through these points. */
-  private newPath(points: [number, number, number][]): MapPath {
-    const k = KIND_DEFAULTS[this.kind];
-    const id = newId(this.kind === 'race' ? 'race' : this.kind === 'route' ? 'route' : this.kind === 'river' ? 'river' : 'path');
-    return PathSchema.parse({ id, points, uses: k.uses, style: this.style, width: this.width, closed: k.closed, lay: k.lay, ...(this.kind === 'race' ? { race: { ...DEFAULT_RACE } } : {}) });
   }
 
   pointerMove(p: Vec3 | null): void {
     const d = this.drag;
     if (!d || !p) return;
-    const at = trackPointAt(this.host.ground() ?? this.host.doc().terrain, p.x, p.y, p.z);
-    if (Math.hypot(at[0] - d.at[0], at[2] - d.at[2]) > 0.1) d.moved = true;
-    d.at = at;
+    this.at = p;
+    const at = this.spot(p);
+    if (Math.hypot(at[0] - d.from[0], at[2] - d.from[2]) > 0.1) d.moved = true;
+    const path = this.paths.find((q) => q.id === d.id);
+    // PATH-FOLLOW: the paths that end on it come along (Alt: it goes alone). Which, is seen once, before it goes anywhere.
+    if (d.moved && path) d.followers ??= pathFollowers(this.paths, d.id);
+    const follow = d.followers && !this.host.free?.() ? d.followers : [];
+    // (Its own end joins none of those: they go where it goes.)
+    const others = follow.length ? this.paths.filter((q) => !follow.some((f) => f.id === q.id)) : this.paths;
+    const put = d.moved && path ? this.joined(withPathPoint(path, d.index, at), [d.index], others) : null;
+    this.joins = put?.joins ?? [];
+    d.at = put?.path.points[d.index] ?? at;
+    d.along = put && follow.length ? withFollowers(this.paths, withPathPoint(path!, d.index, d.at), follow, this.host.ground() ?? this.host.doc().terrain).filter((q) => q.id !== d.id && !this.paths.includes(q)) : [];
     this.drawMarkers();
   }
 
   pointerUp(): void {
     const d = this.drag;
     this.drag = null;
+    this.joins = [];
     const path = this.paths.find((q) => q.id === d?.id);
     if (!d || !path) return this.drawMarkers();
     if (!d.moved) {
       if (d.join && this.setClosed(path, true)) this.host.toast('Ends joined: the path is a loop');
       return this.drawMarkers();
     }
-    this.commit('Move path point', this.replace(withPathPoint(path, d.index, d.at)));
+    this.commit('Move path point', this.replace(withPathPoint(path, d.index, d.at)).map((q) => d.along.find((a) => a.id === q.id) ?? q));
   }
 
   /**
@@ -473,6 +542,7 @@ export class PathTool {
 
   /** After every document change: keep the selection valid, redraw. */
   refresh(): void {
+    this.joins = [];
     const path = this.path;
     if (!path) {
       if (this.current) this.startNew();
@@ -488,7 +558,7 @@ export class PathTool {
    * under the pointer yellow; each path's line follows its curve (the middle
    * of the ribbon), the edited path's bright, a hovered one lighter, dashed
    * for a path that isn't drawn in the game (a route), with arrows the way
-   * the path runs. While a point is dragged the line shows where it will go.
+   * the path runs. While a point is dragged the line shows where it will go. A white ring where an end joins another path.
    *
    * Only what changed is drawn again: each path's line, arrows and balls are kept with what they were drawn for
    * (`shownAs`), so a pointer step redraws the one path it lights or drags, not all of them (on a big map every
@@ -518,7 +588,8 @@ export class PathTool {
       order.push(meshes);
     };
     const ball = (into: Mesh[], name: string, at: Vec3, size: number, mat: StandardMaterial) => {
-      const s = CreateSphere(name, { diameter: size, segments: 8 }, scene);
+      const s = new Mesh(name, scene);
+      this.ballShape(size).geometry!.applyToMesh(s);
       s.position.set(at.x, at.y, at.z);
       s.material = mat;
       s.isPickable = false;
@@ -531,13 +602,14 @@ export class PathTool {
         if (!this.active && path.id !== this.previewId) continue;
         const mine = this.active && path.id === this.current;
         const dragged = this.drag && this.drag.id === path.id && this.drag.moved ? this.drag : null;
+        const comes = this.drag?.along.find((q) => q.id === path.id);
         const hoverPath = !this.active || (this.hovered?.id === path.id && this.hovered.index < 0);
         const hotIndex = this.hovered?.id === path.id ? this.hovered.index : -1;
-        const as = `${mine ? `mine:${this.selected}` : ''}|${hoverPath ? 'lit' : ''}|${hotIndex}|${dragged ? `${dragged.index}:${dragged.at.join(',')}` : ''}`;
+        const as = `${mine ? `mine:${this.selected}` : ''}|${hoverPath ? 'lit' : ''}|${hotIndex}|${dragged ? `${dragged.index}:${dragged.at.join(',')}` : ''}${comes ? `|${comes.points[0]!.join(',')}:${comes.points.at(-1)!.join(',')}` : ''}`;
         // (Two paths with one id, should a map ever hold them: each its own set.)
         show(next.has(`path:${path.id}`) ? `path:${path.id}#${order.length}` : `path:${path.id}`, as, path, (meshes) => {
           // The path as it will be once the drag ends.
-          const shown = dragged ? { ...path, points: path.points.map((q, i) => (i === dragged.index ? dragged.at : q)) } : path;
+          const shown = comes ?? (dragged ? { ...path, points: path.points.map((q, i) => (i === dragged.index ? dragged.at : q)) } : path);
           const line = pathLine(shown, ground, 0.05);
           const hex = mine ? '#5fd0ff' : hoverPath ? '#d6f4ff' : '#8aa2b2';
           const color = Color3.FromHexString(hex);
@@ -569,6 +641,14 @@ export class PathTool {
           ball(meshes, 'pathPending', { x: q[0], y, z: q[2] }, HANDLE * 1.25, this.mats.sel);
         });
       }
+      if (this.active) this.joins.forEach(({ at: [x, h, z] }, i) => show(`ring${i}`, `${x},${z}`, null, (meshes) => {
+        const ring = CreateTorus('pathRing', { diameter: RING, thickness: 0.2, tessellation: 32 }, scene);
+        ring.position.set(x, pathSurfaceY(ground, h, x, z) + 0.15, z);
+        ring.material = this.mats.ring;
+        ring.isPickable = false;
+        ring.renderingGroupId = 1;
+        meshes.push(ring);
+      }));
     }
     for (const gone of kept.values()) for (const m of gone.meshes) m.dispose();
     this.drawn = next;
@@ -608,15 +688,36 @@ export class PathTool {
     return holder.material!;
   }
 
+  /**
+   * One ball per size, whose shape every handle of that size shares: after an edit that lays the ground again all paths'
+   * handles are drawn again (St. Jasper's has 306), and a ball made from nothing each time took a quarter of the edit.
+   */
+  private readonly balls = new Map<number, Mesh>();
+
+  private ballShape(size: number): Mesh {
+    let holder = this.balls.get(size);
+    if (!holder) {
+      holder = CreateSphere(`pathBall_${size}`, { diameter: size, segments: 8 }, this.host.scene);
+      holder.isPickable = false;
+      holder.setEnabled(false);
+      this.balls.set(size, holder);
+    }
+    return holder;
+  }
+
   /** The Paths pane: the list, a new path, and the selected one's uses and settings. */
   renderPane(el: HTMLElement): void {
     this.pane = el;
+    rebuildKeepingEdit(el, () => this.buildPane(el));
+  }
+
+  private buildPane(el: HTMLElement): void {
     el.replaceChildren();
     const path = this.path;
     const note = document.createElement('p');
     note.className = 'ed-note';
     note.textContent = path
-      ? 'Click to add a point after the selected one (orange) · drag a point to move it · Shift-click the path to add a point there · right-click or Del removes one · click the first point (green) with the last selected to join the ends · click another path to edit it.'
+      ? 'Click to add a point after the selected one (orange) · drag a point to move it · Shift-click the path to add a point there · right-click or Del removes one · click the first point (green) with the last selected to join the ends · click another path to edit it. An end by another path joins it (a ring shows where; Alt: it stays under the pointer).'
       : 'Click the ground twice to start a path, then keep clicking to draw it: roads, streets and trails, the track for NPC traffic, and routes for the AI (vehicles follow them, patrols walk them).';
     el.append(note);
     const row = (label: string, control: HTMLElement) => {

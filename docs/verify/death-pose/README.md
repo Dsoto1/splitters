@@ -74,4 +74,64 @@ A body laid down out of view fell a metre behind where the fighter stood, whatev
 free side: the way it was thrown, its left, its right, the other way round; none free, the way it was thrown. One short
 ray a side along the ground, once a death; in view nobody is turned. On 766 deaths of bot matches on the four maps, laid
 down by the game's own code: two joints or more inside something 68, now 17; the trunk 13, now 0; 76 turned; 1.1 rays
-each. The nine runs are being counted again on this commit.
+each. The nine runs counted again on this commit:
+
+## The same nine runs, before, with five commits and with all six
+
+Ordinary fights; what is inside something solid counted the same way for all three, limbs and trunk apart.
+
+| | before | five commits | six commits |
+|---|---|---|---|
+| bodies that stopped | 2,473 | 2,452 | 2,503 |
+| not there when you turn round | 567 | 0 | 0 |
+| laid down out of view | 910 | 930 | 907 |
+| ... the trunk inside something solid | 17 | 12 | **0** |
+| ... a limb or more inside, the trunk outside | 107 | 88 | **62** |
+| far bodies (three physics parts) | 535 | 519 | 564 |
+| ... the trunk inside something solid | 0 | 0 | 0 |
+| ... a limb or more inside | 274 | 32 | 38 |
+| near bodies (ten parts) with a limb or the trunk inside | 0 of 1,028 | 1 of 1,003 | 1 of 1,032 |
+| a skin off its joints, a rest pose | 0 | 0 | 0 |
+
+The far bodies' limbs are as the first five commits left them: the sixth touches only bodies laid down out of view.
+Many at once (six runs of a ring of 44 and a blast): bodies stopped to make room with a limb in the air or standing, 26
+before, 0 and 0 after.
+
+## A far body that stayed sitting (25 Dec 2026)
+
+`deathPose.test.ts` failed once on GitHub ("core.ember, killed far off": the neck 0.50 m up, the limit 0.36), in a check
+whose change has nothing to do with bodies. The throw has a little chance in it (`Math.random()`), so the test sees new
+falls each time. Repeated with chance numbers written down, three looks thrown four ways on a flat floor:
+
+| 4,800 far bodies (60 steps a second) | before | after |
+|---|---|---|
+| stopped sitting up, the head half a metre over the floor | 9 | 0 |
+| time until a body stops, on average | 73.3 steps | 73.5 steps |
+
+About one far body in 530, so one run of that test in about 45. It came down on its hips with the chest upright and was
+tipping over slowly; its hips hardly moved, and that counted as lying still for the 0.35 s after which a body is stopped.
+Now one that isn't lying counts as at rest only when its trunk has stopped turning (`TIPPING`, 0.3 rad/s); it stops within
+its two seconds as before, or once it leans against something and is still. Near bodies (ten parts, 480 falls): the same
+but for three that stop 0.1 to 1.3 s later. Three of the falls are tests with their chance numbers. No pictures of this:
+it is counted from the joints' heights.
+
+**Thrown against a wall** 0.9 m and 0.5 m behind them, at 1.5 to 5 m/s (120 falls each; `count-stops.test.ts.txt`: every
+fall has a twin with the same chance numbers that isn't stopped for ten seconds):
+
+| | far, 0.9 m | far, 0.5 m | near, 0.9 m | near, 0.5 m |
+|---|---|---|---|---|
+| hips upright when stopped, before | 9 | 19 | 19 | 23 |
+| ... after | 3 | 7 | 15 | 17 |
+| ... the twin after ten seconds | 2 | 5 | 14 | 7 |
+| would sink 12 cm or more further, before | 11 | 13 | 11 | 21 |
+| ... after | 6 | 11 | 9 | 20 |
+| steps until it stops, before and after | 78, 82 | 77, 88 | 120, 133 | 106, 127 |
+
+Most that would sink further sit with the hips on the floor and the back against the wall, and slide down it for two to
+ten seconds more. Nothing is done about them here: a fallen fighter propped against a wall looks right, and each second
+is a body kept awake.
+
+**Whether the last step costs near bodies anything (23:45 UTC 12-25, twelve runs, closed):** the step that turns a body toward the
+free side acts only on bodies laid down out of view. Near bodies that stopped with the trunk tilted more than 35 degrees, Runway
+Nine, 63 bots, two views, Low and High, three runs each way: 19 of 1,296 with the step, 29 of 1,356 without. The difference is
+within chance (about one in five), so the step neither causes the leaning nor cures it.

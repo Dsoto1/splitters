@@ -23,7 +23,7 @@
  */
 import { getProp } from '../content/props.ts';
 import { SIDE_DIRS, SIDES, seededRandom, type EdgeShape, type Side } from './catalog.ts';
-import { boxBounds, buildMapGeometry, buildOccupancy, cellKey, cellSlab, edgeSegments, resolveEdge, rotateXZ, type WorldBox } from './geometry.ts';
+import { boxBounds, buildMapGeometry, buildOccupancy, cellKey, cellSlab, dynamicBlockIds, edgeSegments, resolveEdge, rotateXZ, type WorldBox } from './geometry.ts';
 import type { MapDocument } from './schema.ts';
 import { MAP_BUDGETS } from './validate.ts';
 import { EDGE_SHAPES } from '../content/edgeStyles.generated.ts';
@@ -336,7 +336,7 @@ function seated(table: string, chair: string, o: { ends?: boolean; top?: string;
   if (o.above) parts.push(hung(o.above));
   return piece(parts);
 }
-/** Two of a table end to end, chairs round them as `seated` puts them: the long table no single piece of ours is. */
+/** Two of a table end to end, chairs round them as `seated` puts them: longer than our long table in one piece (`kit.home.table_long`). */
 function longTable(table: string, chair: string, o: { ends?: boolean; top?: string; above?: string } = {}): DressPiece {
   const [w, , d] = size(table);
   const [, , cd] = size(chair);
@@ -365,12 +365,12 @@ function lounge(sofa: string, table: string, chair: string, rug: string): DressP
     part(chair, tw / 2 + 0.55 + cd / 2, 0, { yaw: -Q }),
   ]);
 }
-/** A reading or waiting nook: two armchairs either side of a low table on a rug. */
+/** A reading or waiting nook: two armchairs either side of a low table on a round rug. */
 function nook(): DressPiece {
   const [tw] = size('kit.table.console');
   const [, , cd] = size('kit.sofa.armchair');
   const x = tw / 2 + 0.3 + cd / 2;
-  return piece([part('hh_rug', 0, 0, { flat: true }), part('kit.table.console'), part('kit.sofa.armchair', -x, 0, { yaw: Q }), part('kit.sofa.armchair', x, 0, { yaw: -Q })]);
+  return piece([part('kit.home.rug_round', 0, 0, { flat: true }), part('kit.table.console'), part('kit.sofa.armchair', -x, 0, { yaw: Q }), part('kit.sofa.armchair', x, 0, { yaw: -Q })]);
 }
 /** Two pieces back to back (shelving or racks in an aisle). */
 function backToBack(a: string, b = a): DressPiece {
@@ -393,6 +393,16 @@ function barCounter(units: string[]): DressPiece {
 const controls = (): DressPiece => one('kit.console.panel', Math.PI);
 /** The fireplace, the middle of its wall: nothing is pushed against the mantelpiece. */
 const fireplace = (): DressPiece => apart(one('kit.wall.fireplace'), { side: 0.25 });
+/** The small fireplace, for a room of a house. */
+const hearth = (): DressPiece => apart(one('kit.home.fireplace'), { side: 0.25 });
+/** The altar with a group of candles at each end of its table. */
+const altar = (): DressPiece => {
+  const [, , d] = size('kit.table.altar');
+  // (Its table is a metre high and stands out before the reredos, which is as wide as the whole.)
+  return piece([part('kit.table.altar'), ...[-0.75, 0.75].map((x) => part('kit.home.candles', x, d / 2 - 0.4, { y: 1, yaw: x, solid: false }))]);
+};
+/** The coat stand by the door. (Before the shelves on the wall: it is as high as they hang, and they keep clear of what stands there.) */
+const coats = (): DressItem => wall(slight(['kit.home.coat_rack']), 0.7, 1, { place: 'near' });
 /** A stone coffin with its lid on, a little askew. */
 const coffin = (): DressPiece => piece([part('sd_coffin'), part('sd_coffin_lid', 0, 0, { y: size('sd_coffin')[1], yaw: 0.06, solid: false })]);
 /** A loose cluster: the first prop, the rest round it. */
@@ -431,17 +441,18 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     decor([one('kit.shelf.wall')], 1, 2, 1.6),
   ],
   dining: [
-    centre([longTable('kit.table.dining', 'kit.seat.chair', { above: 'kit.lamp.chandelier_bowl' }), seated('kit.table.dining', 'kit.seat.chair_cushion', { ends: true }), seated('kit.table.round', 'kit.seat.chair_cushion'), seated('hh_table', 'hh_chair', { ends: true }), seated('hh_round_table', 'hh_chair')], 0.9, 2, { min: 1, face: 'axis', gap: 0.7 }),
+    centre([longTable('kit.table.dining', 'kit.seat.chair', { above: 'kit.lamp.chandelier_bowl' }), seated('kit.home.table_long', 'kit.seat.chair', { ends: true, above: 'kit.lamp.chandelier_bowl' }), seated('kit.table.dining', 'kit.seat.chair_cushion', { ends: true }), seated('kit.table.round', 'kit.seat.chair_cushion'), seated('hh_table', 'hh_chair', { ends: true }), seated('hh_round_table', 'hh_chair')], 0.9, 2, { min: 1, face: 'axis', gap: 0.7 }),
     wall(ones(['kit.cabinet.kitchen', 'hh_chest_drawers', 'kit.cabinet.media']), 0.8, 2, { place: 'mid' }),
-    wall([fireplace()], 0.4, 1, { place: 'far' }),
+    wall([hearth(), fireplace()], 0.4, 1, { place: 'far' }),
     corner([...slight(['hh_plant', 'hh_floor_lamp']), one('dc_vase')], 1.5, 4),
     decor([one('kit.shelf.wall')], 0.6, 2, 1.6),
   ],
   living: [
     centre([lounge('kit.sofa.two_seat', 'kit.table.console', 'kit.sofa.armchair', 'kit.library.rug'), lounge('hh_sofa', 'hh_coffee_table', 'hh_armchair', 'hh_rug')], 0.8, 1, { min: 1, face: 'axis', gap: 0.5 }),
-    wall([onTop('kit.cabinet.media', 'hh_monitor'), fireplace(), onTop('hh_chest_drawers', 'hh_tv')], 0.8, 1, { place: 'mid' }),
+    wall([onTop('kit.cabinet.media', 'hh_monitor'), hearth(), fireplace(), onTop('hh_chest_drawers', 'hh_tv')], 0.8, 1, { place: 'mid' }),
     wall(ones(['kit.bookcase.tall', 'kit.bookcase.wide', 'hh_bookcase', 'hh_bookcase_wide']), 1.2, 3),
     wall(ones(['kit.sofa.two_seat', 'hh_corner_sofa', 'hh_sofa_small']), 0.4, 1),
+    corner(slight(['kit.home.palm']), 0.5, 1),
     corner(slight(['hh_floor_lamp', 'hh_plant']), 2, 4),
     decor([one('kit.shelf.wall'), one('hh_wall_shelf')], 0.6, 2, 1.6),
   ],
@@ -451,6 +462,7 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     wall([seatInFront('kit.table.desk', 'kit.seat.chair', { top: 'hh_desk_lamp' }), seatInFront('hh_desk', 'hh_chair', { top: 'hh_desk_lamp' })], 0.3, 1),
     centre(ones(['hh_rug', 'dc_rug', 'hh_rug_small']), 0.5, 1, { face: 'axis', gap: 0.2 }),
     corner(slight(['hh_floor_lamp', 'hh_plant']), 1.2, 3),
+    coats(),
     decor([one('kit.shelf.wall')], 0.6, 2, 1.5),
   ],
   bathroom: [
@@ -467,6 +479,7 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     wall([seatInFront('kit.table.desk', 'kit.seat.office')], 0.5, 2),
     wall([one('kit.cabinet.closet'), one('kit.shelf.gondola')], 0.3, 1),
     corner([...slight(['hh_plant', 'hh_floor_lamp']), one('kit.bin.waste')], 2, 4),
+    coats(),
     decor([one('kit.shelf.wall')], 0.5, 2, 1.6),
   ],
   classroom: [
@@ -474,11 +487,12 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     centre([seatBehind('kit.table.desk', 'kit.seat.chair', { seats: 2 })], 3, 12, { min: 2, face: 'front', gap: 0.5 }),
     wall(ones(['kit.bookcase.tall', 'kit.bookcase.wide']), 1, 3),
     corner([...slight(['hh_plant']), one('kit.bin.waste')], 1, 2),
+    coats(),
     decor([one('kit.shelf.wall')], 0.6, 3, 1.6),
   ],
   library: [
     wall(ones(['kit.bookcase.wide', 'kit.bookcase.tall', 'hh_bookcase_wide']), 3, 10, { min: 2 }),
-    centre([longTable('kit.table.dining', 'kit.seat.chair', { top: 'hh_desk_lamp' }), seated('kit.table.dining', 'kit.seat.chair', { top: 'hh_desk_lamp' })], 0.8, 2, { min: 1, face: 'axis', gap: 0.7 }),
+    centre([seated('kit.home.table_long', 'kit.seat.chair', { top: 'hh_desk_lamp' }), seated('kit.table.dining', 'kit.seat.chair', { top: 'hh_desk_lamp' })], 0.8, 2, { min: 1, face: 'axis', gap: 0.7 }),
     centre([nook()], 0.4, 1, { face: 'axis' }),
     corner([...slight(['hh_floor_lamp', 'hh_plant']), one('kit.sofa.armchair')], 1.5, 4),
   ],
@@ -486,6 +500,7 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     wall([one('kit.shelf.gondola'), one('kit.shelf.gondola_snack'), one('kit.crate.wood_long', Q), one('kit.crate.framed'), stack('kit.crate.wood_long', 'kit.crate.wood', { turn: Q })], 2.5, 8, { min: 1 }),
     centre([stack('kit.crate.wood_long', 'kit.crate.wood'), cluster(['kit.drum.steel', 'kit.drum.steel', 'kit.drum.steel_open']), cluster(['kit.crate.wood', 'kit.box.carton', 'kit.crate.wood']), stack('kit.crate.framed', 'kit.box.carton')], 1, 3, { face: 'any', gap: 0.9 }),
     corner(ones(['kit.drum.steel', 'kit.box.carton', 'kit.crate.wood', 'kit.crate.cargo']), 2, 4),
+    wall([one('kit.home.carton_open')], 0.8, 2),
   ],
   warehouse: [
     wall([one('kit.shelf.gondola'), one('kit.shelf.gondola_snack'), one('kit.crate.bin'), stack('kit.crate.cargo', 'kit.crate.cargo'), stack('kit.crate.wood_long', 'kit.crate.wood', { turn: Q })], 2.5, 12, { min: 2 }),
@@ -510,6 +525,8 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     centre([seated('kit.table.round', 'kit.seat.chair'), seated('hh_round_table', 'hh_chair'), seated('ww_table_a', 'kit.seat.chair', { ends: true })], 1.5, 5, { min: 1, face: 'any', gap: 0.7 }),
     wall(ones(['street_barrel', 'kit.drum.steel', 'kit.cabinet.kitchen']), 1, 3),
     corner([...ones(['street_barrel', 'kit.drum.steel']), ...slight(['hh_plant'])], 1.5, 4),
+    wall([one('kit.home.bottle_crate')], 0.8, 2, { place: 'far' }),
+    wall([one('kit.home.speaker')], 0.6, 2),
   ],
   shop: [
     wall(ones(['kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.appliance.freezer_upright', 'kit.shop.bottle_return', 'kit.shop.bakery_stand']), 2.5, 8, { min: 2 }),
@@ -523,7 +540,7 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     corner(ones(['street_fuel_can', 'cargo_ibc_tank', 'kit.drum.steel', 'kit.sign.cone', 'street_trash_can_classic']), 2, 4),
   ],
   chapel: [
-    wall([one('kit.table.altar')], 1, 1, { min: 1, place: 'front' }),
+    wall([altar()], 1, 1, { min: 1, place: 'front' }),
     centre([one('kit.seat.pew'), run(['kit.seat.bench', 'kit.seat.bench'])], 3, 10, { min: 2, face: 'front', gap: 0.5 }),
     wall(ones(['ge_angel_statue', 'im_bust', 'dc_vase']), 0.4, 2),
     corner(ones(['ge_candelabra', 'dc_vase', 'sd_pillar_02']), 2, 4),
@@ -537,8 +554,9 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
   armoury: [
     wall([apart(one('im_weapon_rack'), { front: 0.6 })], 0.8, 2, { min: 1 }),
     wall(ones(['ammo_stack', 'kit.crate.ammo_ww2', 'kit.crate.framed', 'kit.crate.wood_long']), 2, 6, { min: 1 }),
-    centre([piece([part('kit.table.workbench', -0.6), part('kit.table.workbench', 0.6)]), one('kit.table.workbench'), stack('kit.crate.wood_long', 'ammo_crate')], 0.6, 1, { face: 'axis', gap: 0.9 }),
+    centre([piece([part('kit.table.workbench', -0.6), part('kit.table.workbench', 0.6)]), one('kit.table.workbench'), one('kit.home.table_long'), stack('kit.crate.wood_long', 'ammo_crate')], 0.6, 1, { face: 'axis', gap: 0.9 }),
     corner(ones(['street_barrel', 'kit.drum.steel', 'street_fuel_can', 'fuel_drum']), 1.5, 4),
+    decor([one('kit.home.first_aid')], 0.7, 1, 1.4),
   ],
   server: [
     wall([controls(), one('so_radio_console'), one('mp_control_cabinet')], 2.5, 8, { min: 2 }),
@@ -549,17 +567,20 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     wall([seatBehind('hp_cabinet_counter', 'kit.seat.office', { top: 'hh_monitor' }), seatBehind('kit.table.desk', 'kit.seat.office', { top: 'hh_desk_lamp' })], 1, 1, { min: 1, place: 'far' }),
     wall(ones(['kit.sofa.corner', 'kit.sofa.two_seat']), 1, 3),
     centre([nook()], 0.5, 1, { face: 'axis' }),
+    corner(slight(['kit.home.palm']), 0.6, 2),
     corner([one('ge_topiary'), ...slight(['hh_plant', 'hh_floor_lamp'])], 2.5, 4),
+    coats(),
   ],
   conference: [
-    centre([longTable('kit.table.dining', 'kit.seat.office', { ends: true }), seated('hp_table', 'hp_chair', { ends: true }), seated('kit.table.dining', 'kit.seat.office', { ends: true })], 0.9, 1, { min: 1, face: 'axis', gap: 0.6 }),
+    centre([longTable('kit.table.dining', 'kit.seat.office', { ends: true }), seated('kit.home.table_long', 'kit.seat.office', { ends: true }), seated('hp_table', 'hp_chair', { ends: true }), seated('kit.table.dining', 'kit.seat.office', { ends: true })], 0.9, 1, { min: 1, face: 'axis', gap: 0.6 }),
     wall([onTop('kit.cabinet.media', 'hh_tv')], 1, 1, { place: 'front' }),
     wall(ones(['kit.bookcase.wide', 'kit.bookcase.tall']), 0.6, 2),
     corner(slight(['hh_plant', 'hh_floor_lamp']), 1.5, 4),
+    corner([one('kit.home.speaker')], 0.7, 2),
   ],
   parlour: [
     centre([lounge('hh_sofa', 'hh_coffee_table', 'ge_wingback_chair', 'dc_rug'), nook()], 0.8, 1, { min: 1, face: 'axis', gap: 0.5 }),
-    wall([fireplace(), one('ge_grand_piano')], 0.6, 1, { place: 'mid' }),
+    wall([hearth(), fireplace(), one('ge_grand_piano')], 0.6, 1, { place: 'mid' }),
     wall(ones(['ge_grandfather_clock', 'ge_bookcase_tall', 'ge_writing_desk']), 1, 3),
     corner([...ones(['ge_candelabra', 'ge_suit_of_armour']), ...slight(['hh_floor_lamp'])], 1.5, 4),
     decor([one('ge_portrait')], 1, 3, 1.5),
@@ -568,9 +589,11 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     centre([one('ge_sarcophagus'), one('jt_sarcophagus')], 0.8, 2, { min: 1, face: 'axis', gap: 0.9 }),
     wall([coffin(), one('sd_coffin'), one('ge_headstone_tall')], 1.5, 5, { min: 1 }),
     corner(ones(['ge_candelabra', 'sd_brazier', 'sd_pot']), 2, 4),
+    wall(slight(['kit.tomb.candles', 'kit.home.candles']), 1.2, 3),
   ],
   conservatory: [
     centre([seated('hh_round_table', 'hh_chair'), seated('kit.table.round', 'kit.seat.chair'), nook()], 0.6, 1, { min: 1, face: 'axis', gap: 0.6 }),
+    corner(slight(['kit.home.palm']), 0.7, 2),
     wall([...ones(['jg_monstera', 'ge_topiary', 'mv_planter']), ...slight(['hh_plant'])], 2.5, 8, { min: 2 }),
     corner(ones(['jg_banana_plant', 'jg_giant_fern', 'jt_planter']), 2, 4),
   ],
@@ -1193,13 +1216,21 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
       }
     }
   }
-  // What already stands on this floor.
+  return { y, rects, walls: mergeWalls(walls), openings, ...onTheFloor(map, y, rects, geometry ?? buildMapGeometry(map)) };
+}
+
+/**
+ * What already stands on a room's floor: what is built there and the map's things (in the way), spawns, pickups and
+ * objectives (kept clear), the foot of a flight (kept clear, and on the lanes). `asBuilt`: blocks count by their boxes
+ * alone, a doorway in one open (a building's walls are blocks); one that moves or falls has none there, and counts as it stands.
+ */
+export function onTheFloor(map: MapDocument, y: number, rects: readonly DressRect[], geometry: readonly WorldBox[], asBuilt = false): Pick<DressSpace, 'blocked' | 'keepClear' | 'entries'> {
   const blocked: DressRect[] = [];
   const keepClear: { x: number; z: number; r: number }[] = [];
   const within = (x: number, zz: number, pad = 0) => rects.some((r) => x >= r.x0 - pad && x <= r.x1 + pad && zz >= r.z0 - pad && zz <= r.z1 + pad);
   const overlaps = (b: { min: number[]; max: number[] }) => rects.some((r) => b.max[0]! > r.x0 + 0.02 && b.min[0]! < r.x1 - 0.02 && b.max[2]! > r.z0 + 0.02 && b.min[2]! < r.z1 - 0.02);
   const entries: { x: number; z: number; r: number }[] = [];
-  for (const box of geometry ?? buildMapGeometry(map)) {
+  for (const box of geometry) {
     if (box.kind === 'trim') continue;
     const b = boxBounds(box);
     if (b.min[1] >= y + 2 || !overlaps(b)) continue;
@@ -1208,6 +1239,7 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
     if (b.max[1] <= y + 0.3) continue;
     blocked.push({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] });
   }
+  const moving = asBuilt ? dynamicBlockIds(map) : new Set<string>();
   for (const e of map.entities) {
     if (Math.abs(e.position[1] - y) > 2) continue;
     if (e.kind === 'prop') {
@@ -1217,6 +1249,7 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
       if (def.size[1] < 0.05) continue; // rugs and decals
       blocked.push({ x0: e.position[0] - hx, z0: e.position[2] - hz, x1: e.position[0] + hx, z1: e.position[2] + hz });
     } else if (e.kind === 'block') {
+      if (asBuilt && !moving.has(e.id)) continue;
       const [hx, hz] = turnedHalf(e.size[0], e.size[2], e.yaw ?? 0);
       if (e.position[1] + e.size[1] <= y + 0.3) continue;
       blocked.push({ x0: e.position[0] - hx, z0: e.position[2] - hz, x1: e.position[0] + hx, z1: e.position[2] + hz });
@@ -1229,11 +1262,11 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
       if (area) entries.push({ x: e.position[0], z: e.position[2], r });
     }
   }
-  return { y, rects, walls: mergeWalls(walls), openings, blocked, keepClear, entries };
+  return { blocked, keepClear, entries };
 }
 
 /** Join wall segments that run on along the same line (a wall across several cells). */
-function mergeWalls(walls: DressWall[]): DressWall[] {
+export function mergeWalls(walls: DressWall[]): DressWall[] {
   const key = (w: DressWall) => `${w.nx},${w.nz},${(Math.abs(w.nx) > 0.5 ? w.x0 : w.z0).toFixed(3)}`;
   const groups = new Map<string, DressWall[]>();
   for (const w of walls) groups.set(key(w), [...(groups.get(key(w)) ?? []), w]);

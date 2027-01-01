@@ -27,7 +27,7 @@
     "impactDamage": 10
   },
   "view": {
-    "model": "vehicles/speeder.glb",
+    "model": "vehicles/cyber_fang.glb",
     "viewOffset": [0, -0.6, 1.4],
     "tracer": "#7dffb0",
     "hold": { "style": "long", "grip": [0, 0, 0] },

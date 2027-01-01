@@ -1,3 +1,4 @@
+import { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { uploadSpread, type UploadSpread } from './charWarmup.ts';
 import { governor } from './frameGovernor.ts';
 
@@ -19,6 +20,10 @@ import { governor } from './frameGovernor.ts';
  * the texture's onLoad); outside a lost context's rebuild nothing waits on it synchronously, so the call is put off whole. A texture freed while it
  * waited is skipped by Babylon's own check (no hardware texture: its pending mark is cleared). Compressed files (KTX2,
  * DDS) take other paths and are left alone. Before the gate and after the match nothing waits.
+ *
+ * A picture inside a model is also decoded beside the page first (`decodeBeside`, `?perfoff=picbeside`): Babylon gives the
+ * card an <img>, and Chrome decodes a JPEG only as it is uploaded, on the page itself. The 2048 map of a gun new in your
+ * hands held one picture of a match some 33 ms (docs/perf/2026-12-28-stj-fight, "The owner's recording of 13:03").
  */
 
 /** The engine's picture upload, as Babylon calls it: (texture, extension, scene, img, invertY, noMipmap, isCompressed, …). */
@@ -125,9 +130,44 @@ export function spreadImageUploads(engine: object, late: LateImages): boolean {
     // (Compressed files: at once, as Babylon does. And while a lost context is rebuilt: Babylon makes each texture
     // again through a stand-in and swaps it in at once, so a stand-in's upload put off would find it emptied.)
     if (args[6] || (this as { _contextWasLost?: boolean })._contextWasLost) return upload.apply(this, args);
-    late.put(() => upload.apply(this, args));
+    late.put(() => {
+      upload.apply(this, args);
+      const img = args[3] as ImageBitmap;
+      // (On the card now, or its texture freed while it waited: the decoded copy, 16 MB for a 2048 map, goes at once.)
+      if (beside.delete(img)) img.close();
+    });
   };
   return true;
+}
+
+type LoadImage = typeof AbstractEngine._FileToolsLoadImage;
+
+/** The pictures decoded beside the page, until they are on the card. */
+const beside = new WeakSet<object>();
+let besideInstalled = false;
+
+/**
+ * While `spread` is on (in play), a JPEG inside a model is decoded by the browser beside the page (createImageBitmap on
+ * the file's bytes), not on the page as it is uploaded. The same pixels: no alpha, no colour profile applied, as Babylon
+ * uploads an <img>. Anything else goes Babylon's way: other files, a picture stored upside down (a decoded one can't be
+ * turned as it is uploaded), WebGPU (it decodes so itself), a lost context's rebuild, and a browser that can't.
+ */
+export function decodeBeside(spread: Pick<UploadSpread, 'active'>): void {
+  if (besideInstalled || typeof createImageBitmap !== 'function') return;
+  besideInstalled = true;
+  const load: LoadImage = AbstractEngine._FileToolsLoadImage;
+  AbstractEngine._FileToolsLoadImage = (input, onLoad, onError, offline, mime, bitmap, engine) => {
+    const asBefore = () => load(input, onLoad, onError, offline, mime, bitmap, engine);
+    const e = engine as (AbstractEngine & { _contextWasLost?: boolean }) | null | undefined;
+    if (!spread.active || mime !== 'image/jpeg' || !ArrayBuffer.isView(input) || !e || e._contextWasLost || e._features.forceBitmapOverHTMLImageElement) return asBefore();
+    // The texture it is for: made and noted by the engine just before it asks (abstractEngine.pure.js, _createTextureBase).
+    if (e.getLoadedTexturesCache().at(-1)?.invertY !== false) return asBefore();
+    createImageBitmap(new Blob([input as Uint8Array<ArrayBuffer>], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then((img) => {
+      beside.add(img);
+      onLoad(img);
+    }, asBefore);
+    return null as unknown as ReturnType<LoadImage>;
+  };
 }
 
 /** The page's pictures in play (beside charWarmup.ts uploadSpread, the page's one spreader). */

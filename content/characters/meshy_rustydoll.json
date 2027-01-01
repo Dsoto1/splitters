@@ -1,0 +1,33 @@
+{
+  "id": "meshy_rustydoll",
+  "kind": "character",
+  "use": "player",
+  "order": 327,
+  "name": "Billy FunFun",
+  "look": "core.rustydoll",
+  "group": "toys",
+  "blood": "spirit",
+  "nameTheme": "spooky",
+  "bio": "Suzy's brother from the FunFun Dolls line. Patched his own knees, and yours if you hold still.",
+  "body": "male",
+  "size": "small",
+  "notes": "New 2026-12-30 (owner, 2026-12-30: two Toys and three Animalia; Toys). From the owner's Drive (\"ts_cynthia_boy_doll\" in its name): save it as meshy_rustydoll.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used. Named by the owner (2026-12-30; the FunFun Dolls line); bio is ours. Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
+  "source": {
+    "license": "owned",
+    "author": "The owner (Meshy, owner's account)",
+    "date": "2026-12-30",
+    "url": null
+  },
+  "finish": {
+    "metallic": 0.1,
+    "roughness": 0.6
+  },
+  "fixes": {
+    "triangles": 12000,
+    "headShare": 0.16,
+    "handsShare": 0.1,
+    "normalSize": 1024,
+    "lod": 0.25,
+    "feet": true
+  }
+}

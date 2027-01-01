@@ -6,11 +6,15 @@ Lane B's core-feel session, 24 December 2026. **Matches on copies; this session 
 
 The owner, 24 December, 18:02 UTC: "if nothing changed, move it into the gym, it would make sense visibly and thematically, not just leaving it in a random spot. maybe also the other team could be on the ground floor instead of 3rd?" (This page had advised to keep today's places, since the gym plays as well as they do, not better. The look decides.)
 
+- **The list that will be run (25 Dec) is Athletics' own, seven moves: the flag and six starts** (`GYM-LANDING.md` on `wip/stj-athletics`). Against the eight moves below, the start at (109.7, 52.5) stays where it is, and the one at (157, −4.4) stands at (163, −1) instead, by the gym's new street door.
 - **Tide's flag stands in the painted centre circle of the gym's court,** under the scoreboard, **and seven of Tide's twelve starts move to the gym with it.** The two belong together: with moved starts the matches are as even as today (25 : 23; today 23 : 25), with today's starts Embers win 19 of 24.
 - **`gym-starts.steps.json` is the step list for MapMaker** (eight moves). Run on main's map of 6a523e4c2 and on the finished campus, it moves the flag and the seven starts, and nothing else.
 - **Two things in it are newer than the 25 : 23.** The matches had the flag at (132, 16), 4 m beside the circle; it now stands in the circle's middle, (128, 16). And a seventh start moves, the one at (109.7, 52.5), where every fifth arrival was hit within 5 s; another stands 3 m aside, so that it no longer looks at a tree trunk.
 - **So it is played once more, on the finished gym, before it goes on the map.** The gym's rebuild (`wip/stj-athletics`) leaves the court as it is and opens a door from each locker room and one from the south lawn. That is what this layout lacked most: nearly all of Embers' ways led through one door.
 - **What it costs:** starts belong to every mode. King of the Hill, which Tide wins three times in four already, gets harder for Embers still: with these seven starts Tide won seven of eight matches, by 57 of 120 points on average (with today's starts, on the same eight seeds: six of eight, by 21).
+
+- **The start by the gym's new street door, (163, −1), is the best hidden of Tide's twelve; nothing to change** (looked at on 25 December for Athletics' landing page, on the finished gym: main's map of c986655dc with their lists 2 to 5). MapMaker's own exposure test, from all 9,361 places one can walk to: 7.7 % of them see somebody who has just come in there (Tide's other starts 8.5 to 20.9 %, nine of Embers' twelve 24 to 33 %). Embers' twelve shortest ways to the flag lie in its sight for 25 m on average (the others 18 to 98 m), 97 m away or more when it first comes into view, and never pass nearer than 40 m.
+- **The one to watch in the matches on the finished building is (96, 14), straight in front of the west door:** all twelve of those ways lead over it, within a metre. In the second trial it was no worse than the others (3 to 12 % hit within 5 s).
 
 ![Tide's flag in the court's centre circle](gym-flag.jpg)
 
@@ -224,3 +228,4 @@ A small trial, twelve matches of Capture the Flag: seeds 101 and 102, each also 
 **Recommendation: leave Embers' flag at the flagpole.** If you want it at Harlan Pryce for the look, it needs something that gives Embers a view of the ways in, and then a trial of its own. Twelve matches are few, and these are bots; but twelve of twelve is not chance.
 
 `play3.ts` and `modes3.ts` are this trial's scripts as they ran, with this machine's paths; they are no tools of the game.
+`sight.mts` and `ways.mts` asked who sees which start; they take the checkout and the map file as arguments.

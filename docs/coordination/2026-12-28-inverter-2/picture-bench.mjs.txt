@@ -1,0 +1,48 @@
+// invpics.mjs <dist> <old|new> <low|medium|high> [calm 0|1]: a Gravity Inverter on St. Jasper's: armed, burst, lifted, landing; the page's clock stepped by hand.
+import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'; import { execSync } from 'node:child_process'; import { setTimeout as sleep } from 'node:timers/promises';
+const { chromium } = createRequire('/home/user/wt/belt/package.json')('playwright'); const { installFrameClock } = await import('/home/user/wt/creep/e2e/frameClock.mjs');
+const [DIST, SIDE, LEVEL, CALM = '0'] = process.argv.slice(2), PORT = '4898', C = `http://127.0.0.1:${PORT}`, OUT = '/tmp/claude-0/s/944716166288/scratchpad/walk/bench'; mkdirSync(OUT, { recursive: true });
+if (await fetch(C).then(() => true, () => false)) { console.log('PORT TAKEN'); process.exit(3); }
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(9));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: '/home/user/wt/belt', stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++) await sleep(250);
+const json = SIDE !== 'new' ? execSync('git -C /home/user/wt/creep show fdd842334:content/throwables.json', { maxBuffer: 1e8 }).toString() : readFileSync('/home/user/wt/creep/content/throwables.json', 'utf8');
+const SPEC = JSON.parse(json).throwables.find((t) => t.kind === 'inverter').projectile;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+try {
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } }); await ctx.addInitScript(() => { window.__real = performance.now.bind(performance); }); await ctx.addInitScript(installFrameClock);
+  await ctx.addInitScript(([l]) => { localStorage.setItem('tiletrigger.graphics', l); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.reduceFlashing', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); }, [LEVEL]);
+  const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message.slice(0, 200)));
+  await page.goto(`${C}/?offline=st_johns&gamemode=core.tdm&weapons=chaos&bots=63&test=1&sim=main&god=1&perfoff=clouds`);
+  await page.waitForFunction(() => window.__cs?.view?.scene && window.__match, null, { timeout: 900000, polling: 500 }); console.log('there', new Date().toISOString().slice(11, 19));
+  await page.evaluate(() => { const s = window.__cs.view.scene; window.__draw = false; const r = s.render; s.render = function (...a) { if (window.__draw) return r.apply(this, a); }; });
+  for (let i = 0; i < 900 && !(await page.evaluate(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing')); i++) await sleep(500);
+  console.log('playing', new Date().toISOString().slice(11, 19), await page.evaluate(() => window.__cs.phase())); await sleep(5000);
+  const info = await page.evaluate(() => {
+    const v = window.__cs.view, m = window.__match, sc = v.scene, at = { x: -28, z: -110 }; m.phaseEndTick = Infinity; v.setViewmodel?.(undefined); v.setViewmodel = () => {};
+    const floor = (x, z) => { const h = v.raycastLevel({ x, y: 40, z }, { x: 0, y: -1, z: 0 }, 60); return h ? 40 - h.dist : 0; }; at.y = floor(at.x, at.z);
+    const o = v.setCamera.bind(v); v.setCamera = () => { const s = window.__eye, d = { x: s.tx - s.x, y: s.ty - s.y, z: s.tz - s.z }; return o({ x: s.x, y: s.y, z: s.z }, Math.atan2(d.x, d.z), Math.asin(d.y / Math.hypot(d.x, d.y, d.z)), 0.95, 0); };
+    window.__eyes = { across: { x: at.x + 1.2, y: at.y + 1.7, z: at.z - 10, tx: at.x + 1, ty: at.y + 1, tz: at.z + 10 }, feet: { x: at.x + 0.3, y: at.y + 1.7, z: at.z - 2.2, tx: at.x, ty: at.y + 0.2, tz: at.z + 0.6 }, far: { x: at.x + 6, y: at.y + 9, z: at.z - 45, tx: at.x, ty: at.y, tz: at.z + 10 } };
+    window.__eye = window.__eyes.across; const all = m.combatants(), me = all.find((c) => c.kind === 'human'), bots = all.filter((c) => c.kind === 'bot');
+    const hold = new Map([[me.slot, [at.x + 1, at.z - 60]]]); bots.forEach((c, i) => hold.set(c.slot, [at.x - 14 + (i % 9) * 3.6, at.z + 13.5 + Math.floor(i / 9) * 2])); window.__hold = hold;
+    const ys = new Map([...hold].map(([k, p]) => [k, floor(p[0], p[1])])); m.pickups && (window.__pk = m.pickups.length);
+    const step = m.step.bind(m); m.step = (...x) => { for (const c of all) { if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: Math.PI, pitch: 0, buttons: 0 }); c.shieldUntil = 0; c.health = Math.max(c.health, 60); const p = hold.get(c.slot); if (c.alive && !c.float && !(window.__free)) c.move = { ...c.move, pos: { x: p[0], y: ys.get(c.slot) + 0.02, z: p[1] }, velY: 0, grounded: true }; } return step(...x); };
+    const spots = [[0, 0], [-4, 3], [5, 2], [1, -4], [-8, -1], [9, -2], [-3, 9], [4, 9], [-10, 8], [11, 8]];
+    window.__traps = (n, spec) => { m.projectiles.length = 0; for (let i = 0; i < n; i++) { const [dx, dz] = spots[i]; m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: at.x + dx, y: floor(at.x + dx, at.z + dz) + 0.06, z: at.z + dz }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 540000, age: 200, stuck: true, armAt: m.tick }); } };
+    window.__foe = bots.find((c) => c.faction !== me.faction); window.__at = at;
+    return { fighters: all.length, alive: all.filter((c) => c.alive).length, sides: [...new Set(all.map((c) => c.faction))].map((f) => all.filter((c) => c.faction === f).length), at };
+  });
+  console.log(SIDE, LEVEL, JSON.stringify(info)); await sleep(2000); await page.evaluate(() => { window.__draw = true; window.__frameClock.freeze(); });
+  const step = (n) => page.evaluate((n) => { const t = []; for (let i = 0; i < n; i++) t.push(...window.__frameClock.step(1000 / 30)); return t.slice(0, 2); }, n);
+  // 1.5 s of the page's time: mostly undrawn, the last pictures drawn.
+  const settle = async () => { await page.evaluate(() => (window.__draw = false)); await step(40); await page.evaluate(() => (window.__draw = true)); await step(3); };
+  const time = (n) => page.evaluate((n) => { const s = window.__cs.view.scene, e = s.getEngine(), gl = e._gl, px = new Uint8Array(4), ms = []; let draws = 0; for (let i = 0; i < n + 1; i++) { const t = window.__real(); e.beginFrame(); const d0 = e._drawCalls.current; s.render(); draws = e._drawCalls.current - d0; e.endFrame(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i) ms.push(window.__real() - t); } ms.sort((a, b) => a - b); return { ms: +ms[Math.floor(ms.length / 2)].toFixed(1), min: +ms[0].toFixed(1), draws, lights: s.lights.filter((l) => l.isEnabled() && l.intensity > 0).length, seen: s.getActiveMeshes().length, lying: window.__match.projectiles.filter((p) => p.spec.float).length }; }, n);
+  const grab = async (name) => { const url = await page.evaluate(() => { const e = window.__cs.view.scene.getEngine(), cv = e.getRenderingCanvas(), out = document.createElement('canvas'); [out.width, out.height] = [cv.width, cv.height]; let done = false; const o = e.onEndFrameObservable.add(() => { if (!done) { out.getContext('2d').drawImage(cv, 0, 0); done = true; } }); window.__frameClock.step(1); e.onEndFrameObservable.remove(o); return out.toDataURL('image/jpeg', 0.9); }); writeFileSync(`${OUT}/${SIDE}-${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')); };
+  const row = (o) => console.log('ROW', JSON.stringify({ side: SIDE, level: LEVEL, ...o }));
+  for (const e of ['far', 'feet', 'across']) { await page.evaluate(([e, s]) => { window.__eye = window.__eyes[e]; window.__traps(10, s); }, [e, SPEC]); await settle(); await settle(); await time(4); }
+  for (const eye of ['across', 'feet', 'far']) { await page.evaluate((e) => (window.__eye = window.__eyes[e]), eye);
+    for (const n of [0, 4, 10, 4, 0]) { await page.evaluate(([n, s]) => window.__traps(n, s), [n, SPEC]); await settle(); row({ eye, traps: n, ...(await time(7)) }); if (n) await grab(`${eye}-${n}`); } }
+  await page.evaluate(([s]) => { window.__eye = window.__eyes.across; window.__traps(1, s); }, [SPEC]); await settle();
+  await page.evaluate(() => { const a = window.__at, f = window.__foe; window.__hold.set(f.slot, [a.x + 0.2, a.z + 0.3]); }); let up = false; for (let i = 0; i < 12 && !up; i++) { await step(1); up = await page.evaluate(() => !!window.__foe.float); }
+  await page.evaluate(() => (window.__free = true)); await step(3); row({ eye: 'across', traps: 'burst', up, ...(await time(7)) }); await grab('burst'); await step(24); row({ eye: 'across', traps: 'lifted', ...(await time(7)) });
+} catch (e) { console.log('FAILED', e.message.slice(0, 600)); } finally { await browser.close(); } console.log('DONE', SIDE, LEVEL, CALM); process.exit(0);

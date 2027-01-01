@@ -105,7 +105,7 @@ props, walls you can see through, spots you get stuck, items you can't reach.
 - [ ] C crouches (view drops, slower, tighter spread), Z goes prone (view near the floor, very slow); you can't stand up under a low ceiling; Space stands you up.
 - [ ] Bots crouched or prone look it (crouch pose, lying on the ground) and are harder to hit.
 - [ ] Shoot a wall: each round flies from your muzzle, leaves a hole that stays all match, sparks and dust.
-- [ ] Shoot someone in the head: red hit marker, "HEADSHOT" on a kill, a ✛ in the kill feed. Leg hits do less damage.
+- [ ] Shoot someone in the head: white ticks with an amber chevron over them, "HEADSHOT" on a kill, a ✛ in the kill feed. Leg hits do less damage.
 - [ ] Shells fly out of the right side of your gun and rattle on the floor.
 - [ ] Sniper: scope in (right mouse) to see the reticle; the sights sway; hold Shift to steady them until your breath runs out. Unscoped, it sprays.
 - [ ] Hold G: an arc, bounce rings and the blast area show; let go to throw. The grenade follows the arc unless something moves into its way.

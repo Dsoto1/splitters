@@ -63,6 +63,20 @@ describe('a kill\'s pool in a later frame', () => {
     splats.dispose();
   });
 
+  it('nothing waits long: six blasts in one picture all lie four pictures on, though each picture has time for none', () => {
+    const { splats, spend } = setup();
+    const budget = (splats as unknown as { budget: SplatBudget }).budget;
+    // (A slow machine: the time is gone before the first.)
+    budget.room = () => false;
+    spend(5);
+    for (let i = 0; i < 6; i++) splats.land('scorch', { x: -10 + i * 4, y: 0, z: 0 }, UP, 3, { wall: false, later: true });
+    expect(splats.count).toBe(0);
+    const laid: number[] = [];
+    for (let f = 0; f < 4; f++) laid.push((splats.update(), splats.count));
+    expect(laid).toEqual([2, 4, 5, 6]);
+    splats.dispose();
+  });
+
   it('a long queue builds its oldest at once, and a new round drops what waits', () => {
     const { splats, spend } = setup();
     spend(5);

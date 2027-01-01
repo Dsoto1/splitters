@@ -29,7 +29,6 @@
   },
   "view": {
     "model": "guns/disc_crossbow.glb",
-    "fallback": "weapons/disc_launcher.glb",
     "muzzleAt": [0, 0.075, 0.45],
     "held": { "medium": "guns/disc_crossbow.medium.glb", "high": "guns/disc_crossbow.high.glb" },
     "viewOffset": [0.23, -0.25, 0.64],

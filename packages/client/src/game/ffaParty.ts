@@ -1,4 +1,5 @@
 import type { RosterEntry } from '@tiletrigger/shared';
+import { isPerson } from './person.ts';
 
 /**
  * Free-for-all parties (shared net/party.ts; docs/GAME_MODES.md "Parties"): friends who came together see each other
@@ -11,12 +12,12 @@ import type { RosterEntry } from '@tiletrigger/shared';
 export const PARTY_COLOR = '#3ad1ff';
 
 /**
- * Whether `slot` is in your (`self`'s) party in a free-for-all: both people (not bots), neither on a team, the same
+ * Whether `slot` is in your (`self`'s) party in a free-for-all: both people (idle too; not bots), neither on a team, the same
  * party tag, and not you.
  */
 export function ffaPartyMate(roster: ReadonlyMap<number, RosterEntry>, self: number, slot: number): boolean {
   if (slot === self) return false;
   const me = roster.get(self);
   const them = roster.get(slot);
-  return !!me?.py && !me.bot && !me.team && !!them && !them.bot && !them.team && them.py === me.py;
+  return !!me?.py && isPerson(me) && !me.team && !!them && isPerson(them) && !them.team && them.py === me.py;
 }

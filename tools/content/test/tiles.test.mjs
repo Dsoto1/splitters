@@ -113,6 +113,16 @@ describe('tiles generator (tools/content/tiles.mjs)', () => {
     expect(p).toMatch(/\(core\.dead_end\): solids\[5\]: yaw, pitch and roll go on a box/);
   });
 
+  it("reads a map's sides: a style, or a style with its anchor and door", () => {
+    const storey = { bays: ['0,0'], edges: { '0,0:S': { style: 'window_arched', anchor: 'corner' }, '0,0:W': 'nowhere', '0,1:W': { style: 'door_arched', door: { swing: 'out' } } } };
+    expect(tiles.namedInMap({ tiles: [{ tile: 'core.floor' }], buildings: [{ storeys: [storey] }] })).toEqual([
+      ['tile', 'core.floor'],
+      ['edge', 'window_arched'],
+      ['edge', 'nowhere'],
+      ['edge', 'door_arched'],
+    ]);
+  });
+
   it('keeps every tile and edge style the maps and Style Packs name', () => {
     const c = clone(content);
     c.core.tiles = c.core.tiles.filter((t) => !['core.room', 'core.catwalk'].includes(t.id));

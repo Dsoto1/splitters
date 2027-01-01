@@ -5,6 +5,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { MapEntity, type MapDocument, type MapGroup, type TilePlacement } from '../map/schema.ts';
 import { CEILINGS, type Ceiling } from '../map/tileOptions.ts';
 import type { EditCommand } from './commands.ts';
+import { addGroupsCommand } from './groups.ts';
 import { newId } from './ids.ts';
 import type { Selection } from './operations.ts';
 import { strutBlock } from './supports.ts';
@@ -162,7 +163,8 @@ export function addCeilingCommand(
     commands.push({ kind: 'addEntities', entities: blocks });
     if (blocks.length > 1) {
       const group: MapGroup = { id: newId('group'), name: 'Ceiling', members: blocks.map((b) => b.id) };
-      commands.push({ kind: 'setGroups', before: doc.groups ?? null, after: [...(doc.groups ?? []), group] });
+      const kept = addGroupsCommand(doc, [group]);
+      if (kept) commands.push(kept);
     }
   }
   if (!commands.length) return { error: ceiling === 'open' ? 'no ceiling to take off (blocks from Add ceiling: select them and Delete)' : 'it has that ceiling already' };

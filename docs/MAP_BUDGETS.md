@@ -62,9 +62,9 @@ MapMaker's Models row (amber from 96, red past 120) and Dress room's model limit
   species variant and liquid) keeps its scale of 136 (`DRAW_ESTIMATE_BUDGET`; it was 80 + 24 + 32). It is the
   performance bar, and the models cost what they cost (below), so the 40 more models are not 40 more draws for free: a
   map of 120 models is amber on Draws by them alone and goes over with 17 tints, variants and liquids on top. St.
-  John's at 120 models would read 131 of 136.
+  Jasper's at 120 models would read 131 of 136.
 
-**Measured** (2026-11-21, St. John's, 74 models, against a throwaway copy with 46 more props, each a model the map
+**Measured** (2026-11-21, St. Jasper's, 74 models, against a throwaway copy with 46 more props, each a model the map
 doesn't have, from across the catalogue, one beside a prop already there, west to east: 120 on MapMaker's row, 119
 as played, since three are retired props that play as their replacements. `tools/perf/client-perf.mjs`'s still mode
 at 1280 × 720, Medium, no weapon, its four views and two more at eye height; headless Chromium on SwiftShader, load
@@ -92,7 +92,7 @@ at 10 Mbit/s), a joiner over WebRTC (the welcome grows by the map's 1 KB, the mo
 
 ### Entity cap (map format v48)
 
-A map holds at most **8,192 entities** (owner, 2026-11-18, for St. John's steps 7-10 and the island direction;
+A map holds at most **8,192 entities** (owner, 2026-11-18, for St. Jasper's steps 7-10 and the island direction;
 4,096 before): `MAP_MAX_ENTITIES` in `map/mapKeys.ts` is the schema's cap, `RESOURCE_BUDGETS.entities` (the load
 budget and MapMaker's Entities counter) and `SET_PIECE_PLAYED_MAX.entities` (the map as played, set pieces' parts
 included). The tile cap (4,096), the prop (1,500), block (3,000) and light (256) budgets and the JSON cap were
@@ -110,8 +110,8 @@ entity; MapMaker's file is indented, a number array over several lines, about 29
 
 | Map | Entities | File (MapMaker) | As played (compact) |
 |---|---|---|---|
-| St. John's today | 3,872 as played | 1.04 MB | 1.0 MB (216 B an entity, 188 KB the rest) |
-| St. John's mix at the cap | 8,192 | ≈ 2.4-2.6 MiB placed by hand (fits; it was over 2 MiB past ~5,600) | ≈ 1.87 MiB (fits) |
+| St. Jasper's today | 3,872 as played | 1.04 MB | 1.0 MB (216 B an entity, 188 KB the rest) |
+| St. Jasper's mix at the cap | 8,192 | ≈ 2.4-2.6 MiB placed by hand (fits; it was over 2 MiB past ~5,600) | ≈ 1.87 MiB (fits) |
 | Made-up lean mix (`entityCapMap.ts`) | 8,192 | 2.3 MB (fits; over the old 2 MiB) | 1.2 MB (welcome after defaults 1.6 MB) |
 
 At 3 MiB a file of 8,192 things placed by hand fits as MapMaker writes it (about 290-330 bytes an entity, up to

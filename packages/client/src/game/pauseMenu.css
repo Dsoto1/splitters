@@ -17,7 +17,7 @@ html.touch #pause .key-cap { display: none !important; }
 @property --keys-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
 #pause .pause-keys-list {
   --keys-bar: 12px; --keys-fade: 32px;
-  max-height: 300px; overflow-y: scroll; overscroll-behavior: contain; padding: 0 var(--keys-bar) var(--keys-fade) 0;
+  max-height: 300px; overflow-y: scroll; overscroll-behavior-y: contain; padding: 0 var(--keys-bar) var(--keys-fade) 0;
   scrollbar-width: thin; scrollbar-color: rgba(142, 162, 192, 0.55) rgba(142, 162, 192, 0.1);
   -webkit-mask: linear-gradient(#000 0 0) right / var(--keys-bar) 100% no-repeat, linear-gradient(to bottom, transparent, #000 var(--keys-top), #000 calc(100% - var(--keys-fade)), transparent) left / calc(100% - var(--keys-bar)) 100% no-repeat;
   mask: linear-gradient(#000 0 0) right / var(--keys-bar) 100% no-repeat, linear-gradient(to bottom, transparent, #000 var(--keys-top), #000 calc(100% - var(--keys-fade)), transparent) left / calc(100% - var(--keys-bar)) 100% no-repeat;

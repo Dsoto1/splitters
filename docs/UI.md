@@ -29,13 +29,12 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
 ## Screens
 
 - **Front end** (`src/frontend/frontEnd.ts`) has these screens:
-  - **Home:** logo, slanted nav (Play, MapMaker, Online, Options), the **Profile entry** top right
-    (your character's portrait and name, your player name, Guest / ✓ Signed in / Pick a username; it
-    opens Profile, P or controller Y does too; signed out, an orange **Sign in** under it), featured map.
-  - **Bottom bar** (`hints()`): on Home the news and a Privacy link on the left; then the screen's key
+  - **Home** (`design/home.ts`; every measure and where each control went: `docs/design/MENU_REDESIGN.md`, "Home"): a painting, one list (Quick Match with its
+    choices in the list's place, Custom Match, Split Screen, Online, Story, Collection, MapMaker), at the right a match one press away (Play again, else the featured
+    map), top right Options and who plays (opens Profile, controller Y does too; signed out, **Sign in** beside it), in the footer the version, the news and Privacy.
+  - **Bottom bar** (`hints()`), on the screens the new design hasn't reached: the screen's key
     hints in three groups split by thin rules: getting about (Navigate or Back, Q / E), the screen's
-    actions (its main one last, in cyan: Select, Start, Choose), Fullscreen. Off Home the bar is all
-    hints, getting about on the left and the rest on the right. Every hint that stands for an action is a
+    actions (its main one last, in cyan: Select, Start, Choose), Fullscreen: getting about on the left and the rest on the right. Every hint that stands for an action is a
     button doing it; glyphs switch to the controller's once one is used. On a touch screen the hints are
     hidden, so off Home there is no bar (Back is top left on every screen).
   - **Profile:** one panel in sections: your character (portrait, name, group, **Change character** →
@@ -56,9 +55,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     - **On a phone** it is one page from top to bottom: the map picked and three rows of maps, under them the four tabs with the setup,
       Start match and **More** (what the pictures don't show); while Start match itself is out of view, a slim Start bar stays at the
       lower edge.
-    - **Choose map:** search and Filter maps (F) are the two signs on its heading; the count at its end is what they
-      leave. The filter's window has the collections (All, Story, Arenas, Arcade, Battlegrounds), your lists (Mine,
-      Favourites, Recent, and Community when the hub has any), a tick per game mode, the **categories**, the sort
+    - **Choose map:** on its heading All, Favourites and Recent, each with how many maps it lists, the search and Filter maps (F).
+      The filter's window has the collections (All, Story, Arenas, Arcade, Battlegrounds), all your lists (Mine and,
+      when the hub has any, Community too), a tick per game mode, the **categories**, the sort
       (Featured, A–Z, Size, Favourites) and grid / list. Categories (owner, 2026-11-24): Modern, Historic, Future &
       Space, Weird and Mine & community, each with its count (shared `map/categories.ts`); every map is under exactly
       one, so the counts add up to All maps'. The pick lives in each map's file (`metadata.category`, map format v51;
@@ -73,9 +72,10 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     - **The setup:** Match Setup (the mode, what wins, teams and players, the map's sizes, your team, variants),
       Bots & AI, Rules, Presets. What the pictures don't show stands under the drawn rows of the same tab.
     - **One team-size control:** six sizes in one press, the largest that the map takes in this mode and the device
-      runs, the map's own among them and marked; Teams / Per team for every other. With Even teams off each side's
-      box gets its own size. Free for all is a mode (Change mode).
-    - **Change mode** (`design/modeBrowser.ts`) lays a page of all modes over the setup, in five groups by what they are about. A press or
+      runs, the map's own among them and marked; Teams / Per team for every other. With Even teams off (the box beside
+      Your team) each side's box gets its own size. Free for all is a mode.
+    - **The modes the map plays** stand under the mode's name, one press each, in the same order on every map.
+    - **All modes** (`design/modeBrowser.ts`) lays a page of all modes over the setup, in five groups by what they are about. A press or
       the arrow keys look at one: how it is won, how many maps play it, how it opens while locked, and the map the match moves to where the
       one picked can't play it. All thirteen are always shown here, whatever the map (the pause menu's Host tab still leaves out those its map
       can't play). **Match setup** (Enter, A) takes it; Back, Escape and B change nothing.
@@ -84,25 +84,26 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
       onto the heading's signs and the header, right off the grid into the settings and left off them back to the
       grid. The settings are walked row by row with up and down, so none is passed over (`design/padRows.ts`); a
       focused stepper's value takes left and right, and steppers side by side follow each other. A selects, B goes
-      back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the
-      collections, LT / RT the settings' tabs, the right stick scrolls the grid or the settings. The footer names
+      back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step All,
+      Favourites and Recent, LT / RT the settings' tabs, the right stick scrolls the grid or the settings. The footer names
       the controller's keys while one was used last. e2e flow `padsetup` plays it with a stubbed gamepad.
     The featured map, the host's Change map picker and the game browser (listings on built-in maps) show the
     picture and plan the same way. See CONTENT_PIPELINE.md, Official maps.
-  - **Character Select** (from Profile → Change character, or Online → Character → Change): one portrait
-    grid that scrolls through every section in turn (Soldiers, Knights & Legends, Everyday Folk, Undead &
-    Horror, Animals, Creatures & Machines, Yours; CHARACTERS.md), each under a compact sticky header (name
-    and count). Above it a jump strip, a chip per section with Q / E at its ends: the section in view is
-    lit as you scroll, and a chip or Q / E (LB / RB) glides the grid to a section. Arrow keys and the d-pad
-    move over the portraits and on across section ends. It opens on your character's section. An info panel
-    below; drag the hero (or , / .) to turn them. A click shows a character, **Choose** (Enter / A again,
-    double-click) makes them yours; hover only highlights. Back and Choose return to where you opened it.
-    The panel fits its window: under 1,280 px across it has no second portrait and Choose stands under the name (a tablet
-    upright: the loadout along its foot); under 650 px high as well only the name, stats and Choose. A character's variant
-    looks are a row at its foot.
+  - **Characters** (the menu's entry, Match Setup's character card, Profile → Change character, or Online → Character →
+    Change; called Character Select in older notes; the owner's pictures of 2026-12-23, the second screen of the menus' new design:
+    `docs/design/MENU_REDESIGN.md`, "Characters", has every measure and says where each control went). On the left one list of
+    portraits, four across, ten on a wide screen, that scrolls through every section (CHARACTERS.md), with search, Favourites
+    only and the count over it, the section in view (it opens the list of them) and Set favourite under it. On the right
+    the one shown, live and turning (drag, `,` `.`), on a painting that stands still: five have their own, behind the
+    others stands a dim close-up. A click shows a character; **Equip** (Enter / A again, a double-click) makes them yours;
+    hover only highlights. The "i" beside the name holds their whole painting, stats, kit and how they play as a bot. Q / E (LB / RB) go from section
+    to section, arrows and d-pad over the portraits and off the list's edge to whatever stands there, LT / RT turn the
+    figure. It opens on your character's section; Back and Equip return to where you opened it. A phone has one page that scrolls:
+    the figure at the top, the portraits, who is shown.
   - **Online** and **Options.**
 
-  Your character stands on a lit plinth behind every screen (`menuScene.ts`).
+  Your character stands on a lit plinth behind every screen (`menuScene.ts`), but on Characters, where they stand on the
+  page's own stage, and Match Setup, whose page covers them (the scene rests there).
 - **HUD** (`src/game/hud.ts`):
   - top left: a rotating circular minimap (`minimap.ts`);
   - top centre: the scorebar (TDM team totals, or you vs the leader in Deathmatch);
@@ -122,8 +123,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     for either hand.
 - **The card after a match** (`src/game/progressScreen.ts`; its choices: `src/game/afterMatch.ts`): your level, what the match
   unlocked as cards with their pictures, what comes next, and the choices: Play again, Next map (Vote while it is open), a copy
-  in MapMaker, the menu; online Ready instead. A Story match's card says first how the mission ended, with the scoreboard's own
-  numbers, and offers Back to Story (first and in focus once it is won; docs/CAMPAIGN.md). A card taller than its window scrolls.
+  in MapMaker, the menu; online Ready instead. It says first how the match ended (Match won, lost or drawn; a Story match's Mission), with the
+  scoreboard's own numbers (owner, 2026-12-24). A Story match's card offers Back to Story (first and in focus once it is
+  won; docs/CAMPAIGN.md). A card taller than its window scrolls.
 - **Pause menu** (`index.html` `#pause`, `src/game/pauseMenu.ts`, the host's panel `src/game/hostPanel.ts`):
   tabs Match / Host / Settings, `min(1400px, 92vw)` wide. From 1000 px wide, Host is two columns
   (Online and teams & bots | rules, Apply, Change map / Restart / End, rotation, people; the Online block

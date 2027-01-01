@@ -18,7 +18,6 @@
   "heat": { "perShot": 0.022, "coolPerTick": 0.008 },
   "view": {
     "model": "guns/tripod_mg.glb",
-    "fallback": "turrets/mg.glb",
     "viewOffset": [0, -0.35, 0.7],
     "tracer": "#ffd36b",
     "hold": { "style": "long", "grip": [0, 0, 0] },

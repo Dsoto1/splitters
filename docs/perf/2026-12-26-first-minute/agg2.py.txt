@@ -1,0 +1,30 @@
+import json,glob,collections,re,sys
+M=[('end of the warm-up',r'^(prewarm|ready) view'),('still materials frozen',r'^freeze babylon'),('your own body made',r'^FirstPersonBodyRig view|^buildFpBody'),('a mark laid (scorch, blood)',r'^(scorch|gather|build|lay|land) view'),('shader built in play',r'^createEffect babylon'),('a body made',r'^(create|build|instance|dress|makeBody)\w* (characters|characterAnimator)'),('rubbish collected',r'^\(garbage')]
+def cause(l):
+    all_=l['tot'][0][1]; t=dict((n,m) for n,m in l['tot']); s=dict(l['self'])
+    stall=l['idle']; 
+    for n,m in l['self']:
+        if re.match(r'^(useProgram|uniform\w+|bindBufferBase|bufferSubData|bufferData|bindTexture|activeTexture|bindFramebuffer|clear|blitFramebuffer|readPixels|vertexAttribPointer|bindBuffer|drawBuffers|viewport|bindVertexArray|enable|disable|depthMask|texSubImage2D|invalidateFramebuffer|clientWaitSync|getError|flush|finish) ?',n): stall+=m
+    if stall>0.4*l['ms']: return 'software queue',stall
+    best=('other',0)
+    for name,rx in M:
+        m=max([v for n,v in l['tot'] if re.match(rx,n)] or [0])
+        if name.startswith('rubbish'): m=l['gc']
+        if m>best[1]: best=(name,m)
+    return best if best[1]>=0.35*l['ms'] else ('other',best[1])
+if __name__=='__main__':
+    R=[]
+    for f in sorted(glob.glob('*.json')):
+        if f.startswith(('trial','board')): continue
+        d=json.load(open(f))
+        for l in d['long']: R.append((d,l,*cause(l)))
+    T=collections.defaultdict(list)
+    for d,l,c,m in R: T[c].append((l['ms'],d['map'],d['g'],d['seed'],l['at'],m))
+    for c,v in sorted(T.items(),key=lambda x:-len(set(a[1] for a in x[1]))): print(f"{c:28} maps {len(set(a[1] for a in v))} runs {len(set(a[1:4] for a in v))}/30 frames {len(v)} longest {max(a[0] for a in v)} middle {sorted(a[0] for a in v)[len(v)//2]} low {sum(a[2]=='low' for a in v)} high {sum(a[2]=='high' for a in v)}")
+    O=[(d,l) for d,l,c,m in R if c=='other']; 
+    I=collections.Counter(); 
+    for d,l in O:
+        for n,m in l['tot']: I[n]+=m
+    tot=sum(l['ms'] for d,l in O); print('OTHER',len(O),'frames',tot,'ms; inclusive:'); 
+    for n,m in I.most_common(70): print('  ',round(100*m/tot),'%',n)
+    for d,l in sorted(O,key=lambda x:-x[1]['ms'])[:26]: print(d['map'][:8],d['g'],d['seed'],l['ms'],'@',l['at'],[f"{n.split(':')[0]} {m:.0f}" for n,m in l['tot'] if not re.match(r'^(\(root|Abstract|_render|_process|frame |drawFrame|render |notifyObs|\(anon)',n)][:14],'SELF',[f"{n.split(':')[0]} {m:.0f}" for n,m in l['self'][:4]])

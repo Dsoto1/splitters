@@ -1,4 +1,4 @@
-import { blockBox, blockBoxes, propBoxes, yawXZ, type MapDocument, type WorldBox } from '@tiletrigger/shared';
+import { blockBox, blockBoxes, propBoxes, yawXZ, type MapDocument, type MapEntity, type WorldBox } from '@tiletrigger/shared';
 
 /**
  * What props and the measure tool land on (surfaceSnap.ts): the map's boxes as drawn (the tiles shown, barriers left
@@ -59,6 +59,15 @@ export function boxLevels(doc: MapDocument): (b: WorldBox) => number {
     levels.set(doc, (of = (b) => Math.min(boxLevel(b, h), walls.get(b.sourceId) ?? Infinity)));
   }
   return of;
+}
+
+/**
+ * Whether a building's part (a block of a set piece) lies on a level cut away above the one being edited: it isn't drawn,
+ * so a click goes through it to what is seen in the room (a prop under a roof couldn't be picked). `decks`: the storeys
+ * buildings' decks stand on, however high the deck (editorView.ts setMap draws them by those too).
+ */
+export function isCutAway(doc: MapDocument, part: MapEntity, level: number, decks: ReadonlyMap<string, number> = new Map()): boolean {
+  return part.kind === 'block' && (decks.get(part.id) ?? boxLevels(doc)(blockBox(part))) > level;
 }
 
 /** A level's boxes by how a plan seen from above draws them (`planBoxes`). */

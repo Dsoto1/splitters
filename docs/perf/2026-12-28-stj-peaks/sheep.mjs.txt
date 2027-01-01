@@ -1,0 +1,29 @@
+// node peaks.mjs <dist> <out prefix>: which code runs in the long pictures of the page outside the drawing. A match of 64 on St. Jasper's (CTF, Chaos, High), draw calls left out (counted) once play begins; a CPU
+// profile (every 0.25 ms) over SECS; the game's own frame and message spans laid over it. For each span (message handler, the frame's own part) over LONG ms: what ran in it, by our functions (whole time under them) and by self time.
+import { spawn } from 'node:child_process'; import { setTimeout as sleep } from 'node:timers/promises'; import { writeFileSync } from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire('/home/user/wt-peaks/package.json')('playwright');
+const [DIST, OUT] = process.argv.slice(2), SECS = +(process.env.SECS ?? 150), LONG = +(process.env.LONG ?? 8), SEED = process.env.SEED ?? '1', Q = process.env.Q ? '&' + process.env.Q : '', PORT = String(5300 + Math.floor(Math.random() * 90));
+const server = spawn('npx', ['vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { cwd: '/home/user/wt-peaks/packages/client', stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const ctx = await b.newContext({ viewport: { width: 480, height: 270 } });
+await ctx.addInitScript(() => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); const st = (self.__nd = { on: false, n: 0 }); for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const o = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { if (!st.on) return o.apply(this, a); st.n++; }; } });
+const page = await ctx.newPage(); page.setDefaultTimeout(0); page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200))); const cdp = await ctx.newCDPSession(page);
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&gamemode=core.ctf&seed=${SEED}&bots=64&weapons=chaos&fxbudget=auto${Q}`);
+await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && __cs.phase() === 'playing', null, { polling: 500 }); const t0 = Date.now();
+await page.evaluate(() => { __nd.on = true; let n = 0; const t = performance.now(); setInterval(() => { const c = __cs; if (!c.input) return; const s = (performance.now() - t) / 1000; c.input.yaw = s * 0.9; c.input.pitch = 0.05; }, 16);
+  // Set beside another living player every 5 s (their own death and respawn left as they are): in the fight, as the owner was.
+  setInterval(() => window.__sim?.eval(((m, me, k) => {
+              const others = m.combatants().filter((c) => c.alive && c !== me && !c.mount);
+              const o = others[k % Math.max(1, others.length)];
+              if (!o) return 0;
+              const a = k * 2.4;
+              const p = m.nav.closestPoint({ x: o.move.pos.x + Math.cos(a) * 5, y: o.move.pos.y, z: o.move.pos.z + Math.sin(a) * 5 }, { x: 4, y: 10, z: 4 });
+              if (!p) return 0;
+              me.move = { ...me.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, grounded: true };
+              return 1;
+            }).toString(), n++).then((r) => (window.__roam = (window.__roam ?? 0) + (r === 1 ? 1 : 0)), (e) => (window.__roamErr = String(e).slice(0, 200))), 5000); });
+await page.waitForTimeout(6000);
+const r = await page.evaluate(async (secs) => { const sc = __cs.view.scene, M = sc.meshes.find((m) => m.skeleton && m.geometry); let P = Object.getPrototypeOf(M); while (P && !Object.prototype.hasOwnProperty.call(P, '_getData')) P = Object.getPrototypeOf(P); const o = P._getData; let n = 0, ms = 0; P._getData = function (...x) { if (!/char1/.test(this.name)) return o.apply(this, x); const t = performance.now(); const r = o.apply(this, x); n++; ms += performance.now() - t; return r; };
+ const sizes = new Set(), seen = new Set(); const t0 = performance.now(); while (performance.now() - t0 < secs * 1000) { await new Promise((r) => setTimeout(r, 60)); for (const m of sc.transformNodes) if (/^thrown_\d+_fit$/.test(m.name) && !seen.has(m.uniqueId) && m.scaling.x !== 1) { seen.add(m.uniqueId); sizes.add(m.scaling.x.toFixed(5) + ' y ' + m.position.y.toFixed(4)); } }
+ const nodes = new Set([...sc.transformNodes, ...sc.meshes]); const byG = {}; for (const a of sc.animatables) { if (nodes.has(a.target) || !a.target?.getClassName) continue; const c = a.target.getClassName(); if (!/TransformNode|Mesh/.test(c)) continue; let p = a.target; while (p.parent) p = p.parent; const k = (p.name + ' / ' + a.target.name).slice(0, 40) ; byG[k] = (byG[k] ?? 0) + 1; }
+ return { sheep: seen.size, unpacked: n, ms: Math.round(ms), sizes: [...sizes], animatables: sc.animatables.length, outside: Object.values(byG).reduce((a, x) => a + x, 0), names: Object.entries(byG).slice(0, 12) }; }, SECS); console.log(JSON.stringify(r)); await b.close(); process.exit(0);

@@ -12,6 +12,11 @@ export interface MergeItem {
   tangents?: ArrayLike<number> | null;
   uvs?: ArrayLike<number> | null;
   uvs2?: ArrayLike<number> | null;
+  /** One texture coordinate for all its vertices, instead of `uvs` or of `uvs2` (kitOne.ts: its surface's place in the table). */
+  uv1?: readonly [number, number] | null;
+  uv2?: readonly [number, number] | null;
+  /** `uvs2` times this (kitOne.ts: how often its grain repeats). */
+  uv2Scale?: number;
   /** RGBA per vertex (Babylon's VertexData colours). */
   colors?: ArrayLike<number> | null;
   indices: ArrayLike<number>;
@@ -48,8 +53,8 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
     indexCount += it.indices.length;
     if (it.normals) has.normals = true;
     if (it.tangents) has.tangents = true;
-    if (it.uvs) has.uvs = true;
-    if (it.uvs2) has.uvs2 = true;
+    if (it.uvs || it.uv1) has.uvs = true;
+    if (it.uvs2 || it.uv2) has.uvs2 = true;
     if (it.colors || (it.tint && it.tint.some((v) => v !== 1))) has.colors = true;
   }
   const positions = new Float32Array(vertices * 3);
@@ -107,13 +112,19 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
           tangents[t + 3] = 1;
         }
       }
-      if (uvs && it.uvs) {
+      if (uvs && it.uv1) {
+        uvs[(v0 + v) * 2] = it.uv1[0];
+        uvs[(v0 + v) * 2 + 1] = it.uv1[1];
+      } else if (uvs && it.uvs) {
         uvs[(v0 + v) * 2] = it.uvs[v * 2]!;
         uvs[(v0 + v) * 2 + 1] = it.uvs[v * 2 + 1]!;
       }
-      if (uvs2 && it.uvs2) {
-        uvs2[(v0 + v) * 2] = it.uvs2[v * 2]!;
-        uvs2[(v0 + v) * 2 + 1] = it.uvs2[v * 2 + 1]!;
+      if (uvs2 && it.uv2) {
+        uvs2[(v0 + v) * 2] = it.uv2[0];
+        uvs2[(v0 + v) * 2 + 1] = it.uv2[1];
+      } else if (uvs2 && it.uvs2) {
+        uvs2[(v0 + v) * 2] = it.uvs2[v * 2]! * (it.uv2Scale ?? 1);
+        uvs2[(v0 + v) * 2 + 1] = it.uvs2[v * 2 + 1]! * (it.uv2Scale ?? 1);
       }
       if (colors) {
         const c = (v0 + v) * 4;
@@ -139,11 +150,14 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
   return { positions, normals, tangents, uvs, uvs2, colors, indices, ranges };
 }
 
-/** The indices of the items `shown` says draw, in item order (into `out` when it is big enough; a view of it). */
+/**
+ * The indices of the items `shown` says draw, in item order: a view of `out` when it is big enough, else of a new array with a
+ * quarter to spare (the caller keeps that one: `new Uint32Array(view.buffer)`).
+ */
 export function shownIndices(all: Uint32Array, ranges: Int32Array, shown: (item: number) => boolean, out?: Uint32Array): Uint32Array {
   let total = 0;
   for (let k = 0; k < ranges.length / 2; k++) if (shown(k)) total += ranges[k * 2 + 1]!;
-  const buf = out && out.length >= total ? out : new Uint32Array(total);
+  const buf = out && out.length >= total ? out : new Uint32Array(Math.min(all.length, Math.ceil(total * 1.25)));
   let n = 0;
   for (let k = 0; k < ranges.length / 2; k++) {
     if (!shown(k)) continue;

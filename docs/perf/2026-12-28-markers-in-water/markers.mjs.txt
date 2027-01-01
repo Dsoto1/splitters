@@ -1,0 +1,46 @@
+// node markers.mjs <dist> <out dir>: team mates in and beside the water; the same moment drawn with the markers left out of the water's depth map and with them in it (their mark taken off), in turn. Draws and pictures compared.
+import { spawn } from 'node:child_process'; import { setTimeout as sleep } from 'node:timers/promises'; import { writeFileSync, mkdirSync } from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire('/home/user/wt-peaks/package.json')('playwright');
+const [DIST, OUT] = process.argv.slice(2), MAP = process.env.MAP ?? 'saltmarsh_harbor', PORT = String(5300 + Math.floor(Math.random() * 90)); mkdirSync(OUT, { recursive: true });
+const server = spawn('npx', ['vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { cwd: '/home/user/wt-peaks/packages/client', stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+for (const [name, quality, bots, seats] of [['high-few', 'high', 16, 1], ['high-crowd', 'high', 48, 1], ['medium-few', 'medium', 16, 1], ['high-two-views', 'high', 16, 2]]) {
+  const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); }, quality);
+  const page = await ctx.newPage(); page.setDefaultTimeout(0); page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
+  await page.goto(`http://127.0.0.1:${PORT}/?test=1&god=1&offline=${MAP}&gamemode=core.tdm&bots=${bots}&seed=1${seats > 1 ? `&seats=${seats}` : ''}`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && __cs.phase() === 'playing', null, { polling: 500 });
+  await page.waitForTimeout(5000);
+  const where = await page.evaluate(() => window.__sim.eval(((m, me) => {
+    const w = m.map.entities.filter((e) => e.kind === 'water' && (e.liquid ?? 'water') === 'water').sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2])[0]; const [x, , z] = w.position, hx = w.size[0] / 2, hz = w.size[2] / 2, T = w.position[1] + w.size[1];
+    // Places to wade: ground a little under the water's top, or a hand's breadth over it.
+    const wade = (q) => q && q.y <= T + 0.25 && q.y >= T - 1.1; const rim = [];
+    for (let i = 0; i < 60; i++) for (let k = 0; k < 60; k++) { const p = { x: x - hx - 1 + (2 * hx + 2) * i / 59, y: T - 0.3, z: z - hz - 1 + (2 * hz + 2) * k / 59 }; const q = m.nav.closestPoint(p, { x: 1.5, y: 1.2, z: 1.5 }); if (wade(q)) rim.push(q); }
+    const near = (c, r) => { const o = []; for (let i = 0; i < 30; i++) { const a = i * 2.4, d = r * Math.sqrt((i + 1) / 30); const q = m.nav.closestPoint({ x: c.x + Math.cos(a) * d, y: c.y, z: c.z + Math.sin(a) * d }, { x: 0.8, y: 1, z: 0.8 }); if (wade(q) && o.every((p) => Math.hypot(p.x - q.x, p.z - q.z) > 0.9)) o.push(q); } return o; };
+    if (rim.length > 150) rim.splice(0, rim.length, ...rim.filter((_, i) => i % Math.ceil(rim.length / 150) === 0));
+    const best = rim.map((c) => [c, near(c, 5)]).sort((a, b) => b[1].length - a[1].length)[0]; if (!best) return null;
+    const mates = m.combatants().filter((c) => c !== me && c.team === me.team && c.alive); const put = (c, p) => { c.move = { ...c.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, grounded: true }; };
+    best[1].forEach((p, i) => mates[i] && put(mates[i], p));
+    const c = best[0], inl = { x: x + Math.max(-hx, Math.min(hx, c.x - x)) * 0.8, z: z + Math.max(-hz, Math.min(hz, c.z - z)) * 0.8 }; let back = null; for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, p = { x: c.x + Math.cos(a) * 9, y: c.y + 1, z: c.z + Math.sin(a) * 9 }; const q = m.nav.closestPoint(p, { x: 1, y: 3, z: 1 }); if (!q) continue; const s = Math.hypot(q.x - inl.x, q.z - inl.z); if (!back || s > back.s) back = { q, s }; }
+    if (back) put(me, back.q); return { wadePlaces: rim.length, T, y: c.y, c, me: back?.q, mates: Math.min(mates.length, best[1].length), team: me.team };
+  }).toString(), 0));
+  if (!where?.me) { console.log(name, 'no place', JSON.stringify(where)); await ctx.close(); continue; }
+  await page.evaluate((w) => { const c = __cs; c.input.yaw = Math.atan2(w.c.x - w.me.x, w.c.z - w.me.z); c.input.pitch = 0.12; }, where); await page.waitForTimeout(500);
+  const r = await page.evaluate(async () => {
+    const V = __cs.view, S = V.scene, E = S.getEngine(), gl = E._gl; await new Promise((f) => requestAnimationFrame(f));
+    const marked = S.meshes.filter((m) => m.metadata?.marker), keep = marked.map((m) => m.metadata), now = performance.now(), real = performance.now.bind(performance); performance.now = () => now;
+    const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; const shots = [];
+    const draw = (on) => { marked.forEach((m, i) => { m.metadata = on ? keep[i] : { ...keep[i], marker: undefined }; }); const d0 = E._drawCalls.current, before = E._drawCalls._current ?? 0; S.render(); const px = new Uint8Array(W * H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); shots.push([on, px]); return (E._drawCalls._current ?? E._drawCalls.current) - before || E._drawCalls.current - d0; };
+    // Draws in the depth map alone: what its list holds.
+    const depths = Object.values(S._depthRenderer ?? {}); const held = (on) => { marked.forEach((m, i) => { m.metadata = on ? keep[i] : { ...keep[i], marker: undefined }; }); S._frameId++; return depths.map((d) => { if (!d.enabled) return 'off'; const all = S.getActiveMeshes().data.slice(0, S.getActiveMeshes().length); const l = d.getDepthMap().getCustomRenderList?.(0, all, all.length); return l ? `${l.length} (${l.filter((m) => marked.includes(m)).length} markers)` : 'whole'; }); };
+    const draws = []; for (let i = 0; i < 4; i++) { draws.push(draw(true)); draws.push(draw(false)); }
+    const lists = { out: held(true), in: held(false) }; marked.forEach((m, i) => { m.metadata = keep[i]; });
+    const diff = (a, b) => { let n = 0, most = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d > 2) n++; if (d > most) most = d; } return `${n} px, most ${most}`; };
+    const P = shots.map((s) => s[1]); performance.now = real;
+    const pic = (px) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; x.putImageData(im, 0, 0); return c.toDataURL('image/png').split(',')[1]; };
+    const shown = marked.filter((m) => m.isEnabled() && S.getActiveMeshes().data.includes(m)).length;
+    return { markers: marked.length, shown, instances: marked.reduce((n, m) => n + (m.isEnabled() ? m.thinInstanceCount || 0 : 0), 0), depthLists: lists, draws, sameKind: [diff(P[4], P[6]), diff(P[5], P[7])], outAgainstIn: [diff(P[4], P[5]), diff(P[6], P[7])], a: pic(P[6]), b: pic(P[7]) };
+  });
+  writeFileSync(`${OUT}/${name}-out.png`, Buffer.from(r.a, 'base64')); writeFileSync(`${OUT}/${name}-in.png`, Buffer.from(r.b, 'base64')); delete r.a; delete r.b; console.log(name, JSON.stringify({ wadePlaces: where.wadePlaces, T: where.T, y: where.y, mates: where.mates, ...r })); await ctx.close();
+}
+await b.close(); process.exit(0);

@@ -52,14 +52,15 @@ export function scene(rules: MatchRules, people: { name: string; team?: string; 
   const aims = new Map<Combatant, { yaw: number; pitch: number }>();
   const aim = (c: Combatant, at: { x: number; y: number; z: number }) => aims.set(c, lookAngles(eye(c.move.pos), at));
   const log: GameEvent[] = [];
-  /** Steps `n` ticks; `firing`: who holds the trigger on which tick (the match's tick as the step starts). */
-  const run = (n: number, firing: (c: Combatant, tick: number) => boolean = () => false): GameEvent[] => {
+  /** Steps `n` ticks; `firing`: who holds the trigger (or, a number, which buttons) on which tick (the match's tick as the step starts). */
+  const run = (n: number, firing: (c: Combatant, tick: number) => boolean | number = () => false): GameEvent[] => {
     const out: GameEvent[] = [];
     for (let i = 0; i < n; i++) {
       for (const c of match.combatants()) {
         if (c.kind !== 'human') continue;
         const look = aims.get(c) ?? { yaw: c.yaw, pitch: c.pitch };
-        const input: PlayerInput = { seq: ++seq, forward: 0, right: 0, ...look, buttons: firing(c, match.tick) ? BUTTON_FIRE : 0 };
+        const held = firing(c, match.tick);
+        const input: PlayerInput = { seq: ++seq, forward: 0, right: 0, ...look, buttons: typeof held === 'number' ? held : held ? BUTTON_FIRE : 0 };
         match.queueInputs(c.slot, [input]);
       }
       out.push(...match.step());

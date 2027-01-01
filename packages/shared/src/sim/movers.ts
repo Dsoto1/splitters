@@ -171,8 +171,14 @@ export function carriedPropTransform(def: MoverDef, prop: MoverProp, pose: Mover
   return { position: { x: def.pivot.x + pose.offset.x + x, y: def.pivot.y + pose.offset.y + y, z: def.pivot.z + pose.offset.z + z }, rot: quatMul(h, yaw) };
 }
 
-/** Movers set to at least this speed (m/s) run over whoever their blocks sweep into (trains, not lifts or mine carts). */
+/** Movers set to at least this speed (m/s) run over whoever their blocks sweep into (trains; a lift never does, however fast). */
 export const MOVER_STRIKE_SPEED = 4;
+
+/** The highest roof (m over the floor) that makes a car of a floor and a roof: whoever is in the air between them goes with it. */
+const CAR_HEIGHT = 5;
+
+/** Whether a body has nothing under it to stand on or hold on to: a jump, a fall. */
+export const inTheAir = (s: { grounded: boolean; climb?: boolean; zip?: number }): boolean => !s.grounded && !s.climb && s.zip === undefined;
 
 const conj = (q: Rot): Rot => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w });
 
@@ -310,19 +316,23 @@ export class Movers {
   /**
    * Run over: a body (feet, radius, height) that a carried block of a mover
    * set to MOVER_STRIKE_SPEED or more sweeps into at `tick` while under way,
-   * without standing on it. Returns the block's speed (m/s), or 0.
+   * without standing on it. A mover going up or down is a lift and runs over
+   * nobody: beside it one is only near it, and under it one comes up through
+   * its floor, as with a slow one. Returns the block's speed (m/s), or 0.
    */
   strike(feet: Vec3, radius: number, height: number, tick: number, present: (entity: number) => boolean = () => true): number {
     for (let k = 0; k < this.defs.length; k++) {
       const def = this.defs[k]!;
-      // Set to run fast (trains): lifts and carts never strike, so their poses aren't even needed.
+      // Set to run fast: slower ones never strike, so their poses aren't even needed.
       if (def.e.speed < MOVER_STRIKE_SPEED) continue;
       const before = this.pose(k, tick - 1);
       const now = this.entry(k, tick);
       const after = now.pose;
-      const speed = hypot(after.offset.x - before.offset.x, after.offset.y - before.offset.y, after.offset.z - before.offset.z) * TICK_RATE;
-      // Under way (not easing out of or into a stop).
-      if (speed < 1) continue;
+      const across = hypot(after.offset.x - before.offset.x, after.offset.z - before.offset.z);
+      const rise = Math.abs(after.offset.y - before.offset.y);
+      const speed = hypot(across, rise) * TICK_RATE;
+      // Under way (not easing out of or into a stop), and not a lift.
+      if (speed < 1 || rise > across) continue;
       const at = this.blocksAt(k, now);
       for (let b = 0; b < def.blocks.length; b++) {
         const block = def.blocks[b]!;
@@ -345,11 +355,13 @@ export class Movers {
 
   /**
    * Ride: feet standing on a carried block at `tick - 1` go where that spot
-   * of the block is at `tick`. Returns the new feet, or null when not riding
-   * anything that moved. `present` says whether a block (entity index) is
-   * there (dropped and hidden blocks carry nobody).
+   * of the block is at `tick`. So do feet in the air (`airborne`) inside a
+   * car, over one of its blocks and under another: whoever jumps in a lift's
+   * cab or a tram moves with it, as on the ground. Returns the new feet, or
+   * null when not riding anything that moved. `present` says whether a block
+   * (entity index) is there (dropped and hidden blocks carry nobody).
    */
-  carry(feet: Vec3, tick: number, present: (entity: number) => boolean = () => true): Vec3 | null {
+  carry(feet: Vec3, tick: number, present: (entity: number) => boolean = () => true, airborne = false): Vec3 | null {
     for (let k = 0; k < this.defs.length; k++) {
       const def = this.defs[k]!;
       const was = this.entry(k, tick - 1);
@@ -376,8 +388,33 @@ export class Movers {
         const [wx, wy, wz] = quatRotate(b.rot, lx, Math.max(ly, h.y), lz);
         return { x: b.center.x + wx, y: b.center.y + wy, z: b.center.z + wz };
       }
+      const floor = airborne ? this.floorOfCar(def, from, feet, present) : -1;
+      if (floor < 0) continue;
+      const a = from[floor]!;
+      const b = this.blocksAt(k, now)[floor]!;
+      const [lx, ly, lz] = quatRotate(a.inv, feet.x - a.center.x, feet.y - a.center.y, feet.z - a.center.z);
+      const [wx, wy, wz] = quatRotate(b.rot, lx, ly, lz);
+      return { x: b.center.x + wx, y: b.center.y + wy, z: b.center.z + wz };
     }
     return null;
+  }
+
+  /** The block of a mover (its place in `blocks`, -1 for none) that is the floor of a car round `feet`: the nearest one below them, with another of its blocks over them as a roof. */
+  private floorOfCar(def: MoverDef, at: BlockAt[], feet: Vec3, present: (entity: number) => boolean): number {
+    let floor = -1;
+    let below = CAR_HEIGHT;
+    let above = Infinity;
+    for (let i = 0; i < def.blocks.length; i++) {
+      const block = def.blocks[i]!;
+      const h = block.half;
+      const [lx, ly, lz] = quatRotate(at[i]!.inv, feet.x - at[i]!.center.x, feet.y - at[i]!.center.y, feet.z - at[i]!.center.z);
+      if (Math.abs(lx) > h.x + RIDE_MARGIN || Math.abs(lz) > h.z + RIDE_MARGIN || !present(block.i)) continue;
+      if (ly >= h.y - 0.25 && ly - h.y < below) {
+        below = ly - h.y;
+        floor = i;
+      } else if (ly < -h.y) above = Math.min(above, -h.y - ly);
+    }
+    return below + above <= CAR_HEIGHT ? floor : -1;
   }
 }
 

@@ -15,6 +15,14 @@
       "since": "2026-12-16"
     },
     {
+      "branch": "wip/server-test-20261230",
+      "sha": "e578a781b",
+      "reason": "changes packages/server (test/profileIntegrity.test.ts only: a steadier test, no hub code)",
+      "next": "after the five characters: main merged in, then the owner's backup and that day's go",
+      "owner": "lane A lead",
+      "since": "2026-12-30"
+    },
+    {
       "branch": "wip/fixes-20261217",
       "sha": "954200384",
       "reason": "CI05: changes packages/server (test/hubProcess.test.ts, test/fixtures/fakeJwks.mjs; test only, no server runtime change), so the hub rule applies; also carries the match batch (in the train that failed the classes sentry check)",
@@ -29,6 +37,16 @@
       "next": "decide whether it lands at all (measurement tooling only); if so, its check on the latest main, then the owner's backup and that day's go",
       "owner": "lane A lead",
       "since": "2026-12-18"
+    }
+  ],
+  "hubGo": [
+    {
+      "branch": "wip/update-size-20261229",
+      "sha": "9e3f42a0ab9cc130028bdcffdef74e627afe0e48",
+      "from": "2026-12-29T02:48:11Z",
+      "until": "2026-12-30T00:00:00Z",
+      "backup": "the owner's backup, uploaded 02:33:04 UTC 2026-12-29 (GPT's MASTER 5f11f7572)",
+      "go": "owner, 02:48 UTC 2026-12-29 (GPT's MASTER 5f11f7572): \"yea lets go ahead and give lane A the green light to land the permanent updater fix today once checks pass. keep incremental downloads separate and update the master list.\""
     }
   ]
 }

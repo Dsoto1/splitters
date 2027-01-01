@@ -338,8 +338,10 @@ describe('MapMaker 3b: trim from the style', () => {
     for (const pack of lib.packs.values()) {
       if (!pack.building?.trim || WEAR_STYLES.includes(pack.id)) continue;
       const t = setPieceTrim({ ...p, pack: pack.id }, def, 'core.suburban', lib);
-      // (Ids without the copy's own id, which is new on each run.)
-      got[pack.id] = `${t.length} ${fnv(JSON.stringify(t).split(p.id).join('#'))}`;
+      // (Ids without the copy's own id, which is new on each run. Collegiate's trim has a finish of its own since
+      // STJ-LOOKS, docs/LOOK.md: with Dressed Stone's name and tint put back, every box is where it was.)
+      const text = JSON.stringify(t).split(p.id).join('#').replaceAll('"core.collegiate_trim","tint":"#e0dbcc"', '"core.stone_trim","tint":"#d8d3c6"');
+      got[pack.id] = `${t.length} ${fnv(text)}`;
     }
     expect(got).toEqual({ collegiate: '86 a25b8eff', medieval: '52 15f881d5', imperial: '89 8c634532', urban: '66 20b504fd' });
     // Only the styles listed give damp or salt.
@@ -465,6 +467,23 @@ describe('MapMaker 3b: trim from the style', () => {
       const back = (welcome.map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim!;
       expect(back.filter((b) => b.texOrigin).length).toBe(played.setPieceTrim!.filter((b) => b.texOrigin).length);
       expect(back.filter((b) => b.texOrigin).length).toBeGreaterThan(0);
+    });
+
+    it('damp and salt say which way is out of their wall, however the building is turned (DAMP-FOOT-DOTS)', () => {
+      for (const turn of [{}, { rotation: 1 }, { rotation: 2, mirror: true }] as const) {
+        const doc = house();
+        const ex = expandSetPieces({ ...doc, setPieces: [{ ...pieceOf(doc).p, ...turn }] }, withTrim({ damp: { role: 'stone' }, salt: { role: 'trim' }, cornice: { role: 'trim' } }));
+        const played = ex.map as MapDocument & { setPieceTrim?: WorldBox[] };
+        const solid = buildMapGeometry(played);
+        const inWall = (x: number, y: number, z: number) => solid.some((b) => !b.yaw && x > b.min[0] && x < b.max[0] && y > b.min[1] && y < b.max[1] && z > b.min[2] && z < b.max[2]);
+        const stains = played.setPieceTrim!.filter((b) => b.lit);
+        expect(stains.length).toBeGreaterThan(20);
+        expect(stains.length).toBeLessThan(played.setPieceTrim!.length);
+        for (const b of stains) {
+          const [x, z] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+          expect([inWall(x - 0.05 * b.lit![0], b.max[1] - 0.005, z - 0.05 * b.lit![2]), inWall(x + 0.05 * b.lit![0], b.max[1] - 0.005, z + 0.05 * b.lit![2])]).toEqual([true, false]);
+        }
+      }
     });
 
     it('a saved map carries none of it, and opened again it is laid the same, box for box', () => {

@@ -3,7 +3,8 @@
 // paint on one part of one copy still wins), Make option from parts puts parts under a new option, on by default (a
 // copy that says nothing keeps its look, one switched off loses the group). Both are one undo step, last through save
 // and reopen, and refuse shipped pieces and buildings. Use your library's version puts another version of the piece
-// under every copy, each keeping its place and what is its own. No map format change.
+// under every copy, each keeping its place and what is its own. Replace puts another prop in the place of one the piece is
+// made of. No map format change.
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
@@ -11,13 +12,16 @@ import {
   checkSetPieceDefinition,
   definitionEditRefusal,
   definitionMaterials,
+  definitionProps,
   expandSetPieces,
+  getProp,
   invertCommand,
   loadMap,
   makeOptionCommand,
   optionNameFor,
   otherInLibrary,
   placementWithOption,
+  replacePiecePropsCommand,
   serializeMap,
   setPieceFootprint,
   useLibraryPieceCommand,
@@ -227,6 +231,69 @@ describe('Make option from parts (AS-E2)', () => {
     let full = doc;
     for (let i = 0; i < 8; i++) full = applyCommand(full, ok(makeOptionCommand(full, 'local.shrine', [1], `Opt ${i}`)).command as EditCommand);
     expect(makeOptionCommand(full, 'local.shrine', [2], 'More')).toEqual({ error: 'a piece has at most 8 options' });
+  });
+});
+
+describe('Replace a prop of the piece', () => {
+  const vessel = (model: string, x: number, scale: number, yaw: number) => ({ kind: 'prop' as const, model, position: [x, 0.86, 0.5] as [number, number, number], yaw, scale, solid: true, tint: null });
+  /** A stall: a table, two clay pots and an urn on it. */
+  const STALL: SetPieceDefinition = { ...DEF, id: 'local.stall', displayName: 'Stall', parts: [DEF.parts[1]!, vessel('prop.pot', -1.29, 0.75, 0.12), vessel('prop.rn_urn', 0, 1.41, 0.3), vessel('prop.pot', 0.88, 1.07, -0.08)] };
+  /** Two copies of it, the second turned and without the first pot. */
+  const stalls = (): MapDocument => ({
+    ...makeMap([], [[-60, 0, -60]]),
+    setPieceDefs: [STALL],
+    setPieces: [
+      { id: 'sp_one', piece: STALL.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false },
+      { id: 'sp_two', piece: STALL.id, x: 3, y: 0, z: 0, rotation: 1, mirror: false, overrides: { hide: [1] } },
+    ],
+  });
+  const props = (map: MapDocument) => expandSetPieces(map, library).map.entities.flatMap((e) => (e.kind === 'prop' ? [e] : []));
+  const large = (e: { model: string; scale: number }) => getProp(e.model)!.collision!.map((v) => v * e.scale);
+
+  it('names the props it is made of, and puts another in the place of each one, in every copy and one undo step', () => {
+    expect(definitionProps(STALL)).toEqual([{ model: 'prop.pot', parts: [1, 3] }, { model: 'prop.rn_urn', parts: [2] }]);
+    const map = stalls();
+    const was = props(map);
+    const cmd = ok(replacePiecePropsCommand(map, STALL.id, 'prop.pot', 'prop.jt_pottery'));
+    const next = applyCommand(map, cmd);
+    const now = props(next);
+    // (The second copy leaves its first pot out, before and after.)
+    expect(was.map((e) => e.model)).toEqual(['prop.pot', 'prop.rn_urn', 'prop.pot', 'prop.rn_urn', 'prop.pot']);
+    expect(now.map((e) => e.model)).toEqual(['prop.jt_pottery', 'prop.rn_urn', 'prop.jt_pottery', 'prop.rn_urn', 'prop.jt_pottery']);
+    expect(now.map((e) => [e.id, e.position, e.yaw])).toEqual(was.map((e) => [e.id, e.position, e.yaw]));
+    // Keep height, as Replace all on the map has it.
+    now.forEach((e, i) => expect(large(e)[1]).toBeCloseTo(large(was[i]!)[1]!, 1));
+    expect(applyCommand(next, invertCommand(cmd))).toEqual(map);
+    expect(reopen(next).setPieceDefs![0]!.parts).toEqual(next.setPieceDefs![0]!.parts);
+  });
+
+  it('Fit inside: nowhere larger than the old one, turned across it too', () => {
+    const map = stalls();
+    for (const [from, to] of [['prop.pot', 'prop.jt_pottery'], ['prop.pot', 'prop.dc_jars'], ['prop.rn_urn', 'prop.dc_vase']] as const)
+      for (const turn of [0, 1]) {
+        const next = applyCommand(map, ok(replacePiecePropsCommand(map, STALL.id, from, to, 'fit', turn)));
+        const pairs = STALL.parts.flatMap((p, i) => (p.kind === 'prop' && p.model === from ? [[p, next.setPieceDefs![0]!.parts[i] as typeof p] as const] : []));
+        for (const [old, now] of pairs) {
+          const [w, h, d] = large(now);
+          const lies = turn ? [d!, h!, w!] : [w!, h!, d!];
+          large(old).forEach((v, i) => expect(lies[i], `${to} for ${from}, turned ${turn}`).toBeLessThanOrEqual(v));
+          // As large as that allows: a hundredth more would stand out somewhere.
+          expect(Math.max(...large(old).map((v, i) => (lies[i]! * (now.scale + 0.011)) / now.scale / v))).toBeGreaterThan(1);
+        }
+      }
+  });
+
+  it('only the ticked parts, when some are; refuses the same prop, one it hasn’t got, a shipped piece', () => {
+    const map = stalls();
+    const one = applyCommand(map, ok(replacePiecePropsCommand(map, STALL.id, 'prop.pot', 'prop.dc_vase', 'height', 0, [0, 3])));
+    expect(one.setPieceDefs![0]!.parts.map((p) => (p.kind === 'prop' ? p.model : p.kind))).toEqual(['block', 'prop.pot', 'prop.rn_urn', 'prop.dc_vase']);
+    for (const r of [
+      replacePiecePropsCommand(map, STALL.id, 'prop.pot', 'prop.pot'),
+      replacePiecePropsCommand(map, STALL.id, 'prop.barrel', 'prop.dc_vase'),
+      replacePiecePropsCommand(map, STALL.id, 'prop.pot', 'prop.dc_vase', 'height', 0, [2]),
+      replacePiecePropsCommand(map, 'setpiece.market_stall', 'prop.pot', 'prop.dc_vase'),
+    ])
+      expect(r).toHaveProperty('error');
   });
 });
 

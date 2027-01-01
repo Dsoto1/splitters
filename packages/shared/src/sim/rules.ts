@@ -5,20 +5,23 @@ import { HORDE_MAPS } from './horde.ts';
 import type { CombatRules } from './combatRules.ts';
 import { mapTeams } from './npc.ts';
 
-export type GameMode = 'core.deathmatch' | 'core.coop' | 'core.tdm' | 'core.ctf' | 'core.koth' | 'core.elim' | 'core.bomb' | 'core.hostage' | 'core.breakthrough' | 'core.zombies' | 'core.horde' | 'core.forts' | 'core.discs' | 'core.roulette';
+export type GameMode = 'core.deathmatch' | 'core.coop' | 'core.tdm' | 'core.ctf' | 'core.koth' | 'core.elim' | 'core.bomb' | 'core.hostage' | 'core.breakthrough' | 'core.zombies' | 'core.horde' | 'core.forts' | 'core.discs' | 'core.roulette' | 'core.lastman';
 
 /** Every mode, in menu order. */
-export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulette', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.forts', 'core.coop', 'core.zombies', 'core.horde', 'core.discs'];
+export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulette', 'core.lastman', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.forts', 'core.coop', 'core.zombies', 'core.horde', 'core.discs'];
 
 /**
  * Modes put away until they're reworked (owner, 2026-11-30: Horde "is hardly built out at all, practically unplayable";
  * docs/QUEUE.md, "Parked"). Their sim code and tests stay, but no picker offers them: maps don't list them
  * (playableModes), Quick Play, Match setup, hosting, the map browser and rotations leave them out, and a saved setup,
- * playlist or old link that asks for one gets a normal mode instead.
+ * playlist or old link that asks for one gets another instead (offeredMode).
  */
 export const HIDDEN_MODES: readonly GameMode[] = ['core.horde'];
 
 export const isHiddenMode = (mode: string): boolean => (HIDDEN_MODES as readonly string[]).includes(mode);
+
+/** The mode an old setup, playlist or link plays now: Horde is Holdout (sim/holdout.ts), so it plays Zombies until soldiers are offered. */
+export const offeredMode = (mode: GameMode): GameMode => (isHiddenMode(mode) ? 'core.zombies' : mode);
 
 /** A mode a player can pick (a game mode, not put away). */
 export const isMenuMode = (mode: string): mode is GameMode => isGameMode(mode) && !isHiddenMode(mode);
@@ -29,6 +32,7 @@ export const MENU_MODES: readonly GameMode[] = GAME_MODES.filter((m) => !isHidde
 export const MODE_LABELS: Record<GameMode, string> = {
   'core.deathmatch': 'Deathmatch',
   'core.roulette': 'Roulette',
+  'core.lastman': 'Last Man Standing',
   'core.tdm': 'Team Deathmatch',
   'core.ctf': 'Capture the Flag',
   'core.koth': 'King of the Hill',
@@ -45,6 +49,15 @@ export const MODE_LABELS: Record<GameMode, string> = {
 
 /** Modes played in teams (factions from mapTeams). */
 export const isTeamMode = (mode: string): boolean => mode === 'core.tdm' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' || mode === 'core.breakthrough' || mode === 'core.forts';
+
+/** Holdout where the fallen turn (MatchRules.fall; sim/modes/turned.ts): the living against those they lose, not waves. */
+export const turnedOn = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => rules.mode === 'core.zombies' && rules.fall === 'turn';
+
+/** What is played, by name: the mode's, or Turned (Holdout where the fallen turn goes by a mode's id that isn't its name). */
+export const matchName = (rules: Pick<MatchRules, 'mode' | 'fall'>): string => (turnedOn(rules) ? 'Turned' : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));
+
+/** Does a match with these rules have sides (Match.teams)? Its mode's teams, or the living and the turned. */
+export const hasSides = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => isTeamMode(rules.mode) || turnedOn(rules);
 
 /** Modes that are always exactly two teams (attack/defend, or one flag each). */
 export const isTwoTeamMode = (mode: string): boolean => mode === 'core.ctf' || mode === 'core.forts' || mode === 'core.bomb' || mode === 'core.hostage' || mode === 'core.breakthrough';
@@ -193,6 +206,10 @@ export interface MatchRules extends CombatRules {
    * weapon, ammo or grenade pickups.
    */
   weapons?: 'normal' | 'spears' | 'discs';
+  /** The waves of `core.zombies` (sim/holdout.ts): who comes. Absent (or from an older host): zombies. */
+  enemies?: 'soldiers' | 'mixed';
+  /** `core.zombies`, when you fall: 'turn', you rise against those still living (sim/modes/turned.ts), and there are no waves. Absent: you wait for the next wave. */
+  fall?: 'turn';
   /** Classes (sim/classes.ts): everyone picks a class with its own loadout, health, speed and ability. */
   classes?: boolean;
   /** Classes: most players per team (all players in free-for-all) in any one class; 0 or absent = no limit. */
@@ -329,6 +346,17 @@ export const DEFAULT_ROULETTE_RULES: MatchRules = {
   startingGrenades: 1,
   intermissionTicks: TICK_RATE * 9,
   characterStats: true,
+};
+
+/** Last Man Standing (sim/modes/lastMan.ts): free-for-all, one life a round; the score limit counts rounds won. */
+export const DEFAULT_LAST_MAN_RULES: MatchRules = {
+  mode: 'core.lastman',
+  scoreLimit: 2,
+  timeLimitSeconds: 600,
+  respawnDelayTicks: Math.round(TICK_RATE * 2),
+  startingWeapons: ['core.knife', 'core.pistol'],
+  startingGrenades: 1,
+  intermissionTicks: TICK_RATE * 6,
 };
 
 /**
@@ -512,6 +540,7 @@ export const DEFAULT_DISCS_RULES: MatchRules = {
 export const DEFAULT_RULES: Record<GameMode, MatchRules> = {
   'core.deathmatch': DEFAULT_DEATHMATCH_RULES,
   'core.roulette': DEFAULT_ROULETTE_RULES,
+  'core.lastman': DEFAULT_LAST_MAN_RULES,
   'core.tdm': DEFAULT_TDM_RULES,
   'core.coop': DEFAULT_COOP_RULES,
   'core.ctf': DEFAULT_CTF_RULES,
@@ -580,6 +609,8 @@ export function playableModes(map: MapDocument): GameMode[] {
   if (hasSectors(map) && !out.includes('core.breakthrough')) out.push('core.breakthrough');
   // Roulette is a free-for-all: it plays wherever Deathmatch or Team Deathmatch does.
   if ((out.includes('core.deathmatch') || out.includes('core.tdm')) && !out.includes('core.roulette')) out.splice(out.indexOf('core.deathmatch') >= 0 ? out.indexOf('core.deathmatch') + 1 : out.length, 0, 'core.roulette');
+  // Last Man Standing likewise.
+  if (out.includes('core.roulette') && !out.includes('core.lastman')) out.splice(out.indexOf('core.roulette') + 1, 0, 'core.lastman');
   // Zombies plays anywhere: the horde rises from the map's spawners, spawn points or open floor.
   if (!out.includes('core.zombies')) out.push('core.zombies');
   // Horde on the maps its data lists (sim/horde.ts HORDE_MAPS): no per-map code, no map edits.

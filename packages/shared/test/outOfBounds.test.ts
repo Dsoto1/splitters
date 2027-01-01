@@ -3,9 +3,10 @@
 // every body, squad spawns refuse a teammate outside the play area, and nobody stays outside it.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
+import { BOT_DIFFICULTIES, BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, CORE_BOT_PROFILES, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
 import { Match, OUT_OF_BOUNDS, initNavigation, type Combatant } from '../src/match.ts';
-import { TICK_RATE } from '../src/sim/constants.ts';
+import { GAP_OVER_LYING } from '../src/sim/catchFloor.ts';
+import { STANCES, TICK_RATE } from '../src/sim/constants.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -257,6 +258,43 @@ describe('outside the play area', () => {
     match.destroy();
   });
 
+  it("a perch the map's own jump pad throws you up onto is in play for people, with no way down but a jump (Skyward)", () => {
+    const loaded = loadMap(readFileSync(new URL('../../../maps/skyward.json', import.meta.url), 'utf8'));
+    if (!loaded.ok) throw new Error('skyward');
+    const match = new Match(loaded.map, DEFAULT_RULES['core.deathmatch']);
+    const me = match.addHuman('me')!;
+    const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal)!;
+    for (let i = 0; i < 5; i++) match.step();
+    // The middle of each of the four, and an inner edge (off the navmesh).
+    for (const [x, y, z] of [[39, 4.02, 0], [-39, 4.02, 0], [0, 8.02, 31], [0, 8.02, -31], [36.5, 4.02, -1.9]] as const) {
+      me.move = { pos: { x, y, z }, velY: 0, grounded: true };
+      me.outsideTicks = 0;
+      const told: string[] = [];
+      for (let i = 0; i < (OUT_OF_BOUNDS.back + 1) * TICK_RATE; i++) {
+        me.health = 100;
+        for (const e of match.step()) if (e.e === 'msg' && e.s === me.slot) told.push(e.text);
+      }
+      expect(told, `${x},${y},${z}`).toEqual([]);
+      expect(Math.hypot(me.move.pos.x - x, me.move.pos.z - z)).toBeLessThan(0.5);
+    }
+    // A bot is still fetched down: it knows no way off by itself. And no start is ever made there.
+    const at = { x: 39, y: 4.02, z: 0 };
+    const stands = (match as unknown as { standsInPlay: (p: typeof at, gap: number, perches?: boolean) => boolean | null }).standsInPlay.bind(match);
+    expect(stands(at, 0.95)).toBe(true);
+    expect(stands(at, 0.95, false)).not.toBe(true);
+    expect(match.inPlay(at)).toBe(false);
+    // Nor does a Rewind Mine send one back up there; a person it does (`freeAt`, in play as the watch sees each of them).
+    me.move = { pos: { x: 0, y: 8.02, z: 31 }, velY: 0, grounded: true };
+    const up = { ...at, stance: 0, swim: false };
+    const free = (who: typeof me) => (match as unknown as { freeAt: (c: typeof me, p: typeof up, a: ReadonlySet<unknown>, b: ReadonlySet<unknown>, g: ReadonlyMap<unknown, unknown>) => boolean }).freeAt(who, up, new Set(), new Set(), new Map());
+    // (Whether a hop leads back is worked out over a few ticks, null till then.)
+    for (let i = 0; i < TICK_RATE * 5 && stands(at, 0.95, false) === null; i++) match.step();
+    expect(stands(at, 0.95, false)).toBe(false);
+    expect(free(me)).toBe(true);
+    expect(free(bot)).toBe(false);
+    match.destroy();
+  });
+
   it("a spawn on an island of its own doesn't make the rest of the map outside (MapMaker's blank starter: one room on open terrain)", () => {
     const doc = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
     const n = 49;
@@ -306,6 +344,12 @@ describe('in the water', () => {
     const me = match.addHuman('me')!;
     for (let i = 0; i < 5; i++) match.step();
     const physics = (match as unknown as { physics: { moveRay(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, n: number): number | null } }).physics;
+    // (Ways lead up out of this sea since BED-EXITS, so its bed is in play as it is. Without them, as in a pool nobody walks out of, the
+    // water's own rule keeps it so, and that is what is looked at here.)
+    const nav = (match as unknown as { nav: { stranded?(p: { y: number }): boolean; escapes?(): unknown[] } }).nav;
+    const stranded = nav.stranded!;
+    nav.stranded = (p) => p.y < -3.9 || stranded.call(nav, p);
+    nav.escapes = () => [];
     // Out at sea, well inside the bounds (±154): the seabed under the water (its top at -3.9).
     let spot: { x: number; y: number; z: number } | null = null;
     for (const [x, z] of [[120, 120], [-120, 120], [120, -120], [-120, -120], [0, 140], [140, 0], [0, -140], [-140, 0]] as const) {
@@ -331,6 +375,9 @@ describe('in the water', () => {
       events.push(...match.step());
     }
     expect(events.some((e) => e.e === 'msg' && e.s === me.slot)).toBe(false);
+    // (The navmesh may be another match's too: as it was.)
+    delete nav.stranded;
+    delete nav.escapes;
     match.destroy();
   });
 
@@ -347,5 +394,162 @@ describe('in the water', () => {
     expect(msgs).toContain('Returned to the play area');
     expect(inside(me.move.pos)).toBe(true);
     match.destroy();
+  });
+});
+
+// The game lays an unseen floor just under a map's lowest one, to the edge of the map (map/geometry.ts groundBoxes). Under a
+// yard with a cellar that is metres down: whoever stepped off the yard's open edge stood there for the rest of the match
+// (Ravenscroft Hall), since ground without a navmesh counted as in play.
+describe('the unseen floor under a map', () => {
+  const map = (id: string): MapDocument => {
+    const r = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error(`${id} does not load`);
+    return r.map;
+  };
+  it('Ravenscroft Hall: a player and a bot under the yard are back in play after a while, the crypt stays in play', () => {
+    const match = new Match(map('ravenscroft_hall'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, false)!;
+    match.step();
+    for (const [c, x, z] of [[me, 5.7, 37.6], [bot, 3, 46]] as const) c.move = { pos: { x, y: -4, z }, velY: 0, grounded: true };
+    // Six seconds on it, and a few more: the first one down there waits for the search, and a hop (up to -2.9) pauses the count.
+    const up = new Map<string, number>();
+    for (let i = 1; i <= (OUT_OF_BOUNDS.back + 8) * TICK_RATE && up.size < 2; i++) {
+      match.step();
+      for (const c of [me, bot]) if (!up.has(c.kind) && c.move.pos.y > -2.5) up.set(c.kind, i / TICK_RATE);
+    }
+    expect([...up.keys()].sort()).toEqual(['bot', 'human']);
+    expect(up.get('human')).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    expect(me.alive && bot.alive).toBe(true);
+    me.move = { pos: { x: -8, y: -3.95, z: 20 }, velY: 0, grounded: true };
+    for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) match.step();
+    expect(me.move.pos.y).toBeLessThan(-3.5);
+    match.destroy();
+  });
+
+  it('Riot Junction, the largest floor of all: the first one down there is back within ten seconds', () => {
+    const match = new Match(map('riot_junction'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    match.step();
+    me.move = { pos: { x: -4, y: -4, z: 202 }, velY: 0, grounded: true };
+    let back = 0;
+    // (The search for a way up alone took 38 s when it went over the whole empty floor step by step.)
+    for (let i = 1; i <= 10 * TICK_RATE && !back; i++) {
+      match.step();
+      if (me.move.pos.y > -2.5) back = i / TICK_RATE;
+    }
+    expect(back).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    match.destroy();
+  });
+
+  it('Iron Compound: whoever keeps walking along the outside of its wall is put back as well', () => {
+    const match = new Match(map('iron_compound'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    match.step();
+    me.move = { pos: { x: -12.42, y: 0, z: -34 }, velY: 0, grounded: true };
+    let [back, walked] = [0, 0];
+    for (let i = 1; i <= 10 * TICK_RATE && !back; i++) {
+      const was = me.move.pos;
+      match.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: 0, pitch: 0, buttons: BUTTON_CROUCH }]);
+      match.step();
+      const d = Math.hypot(me.move.pos.x - was.x, me.move.pos.z - was.z);
+      if (d > 1) back = i / TICK_RATE;
+      else walked += d;
+    }
+    // (Each half metre along a wall was a new place to look at, one of the steps round it being inside the wall: the count stood still.)
+    expect(walked).toBeGreaterThan(8);
+    expect(back).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    match.destroy();
+  });
+
+  it('a step off a map all on one level: that floor is ground like any other, nobody is moved', () => {
+    const doc = makeMap([{ id: 'a', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'open' } }], [[0, 0, 0]]);
+    doc.bounds = { min: [-20, -20], max: [20, 20], style: 'invisible', height: 8 };
+    const match = new Match(doc, DEFAULT_RULES['core.deathmatch']);
+    const me = match.addHuman('me')!;
+    match.step();
+    put(me, 12, 12);
+    for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) match.step();
+    expect([me.move.pos.x, me.move.pos.z]).toEqual([12, 12]);
+    expect(me.outsideTicks ?? 0).toBe(0);
+    match.destroy();
+  });
+
+  // Lying under Iron Compound's truck, or behind a stall's table on Qasr Medina, a player was told they were outside and moved, though they
+  // could crawl out: the watch looked for a way at one height for everybody. A pen on that floor: four walls, one hanging over a gap.
+  const SIZES = { small: 0.78, standard: 1, large: 1.18 } as const;
+  const pen = (gap: number): MapDocument => {
+    const doc = makeMap([{ id: 'yard', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'open' } }], [[0, 0, 0]]);
+    doc.bounds = { min: [-20, -20], max: [20, 20], style: 'invisible', height: 8 };
+    const wall = (id: string, position: [number, number, number], size: [number, number, number]): MapEntity => ({ id, kind: 'block', position, size, yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    // (That floor lies 5 cm under the yard's.)
+    doc.entities.push(wall('north', [12, 0, 13.25], [3, 5, 0.5]), wall('south', [12, 0, 10.75], [3, 5, 0.5]), wall('east', [13.25, 0, 12], [0.5, 5, 3]), wall('west', [10.75, gap - 0.05, 12], [0.5, 5, 3]));
+    return doc;
+  };
+  const inPen = () => ({ pos: { x: 12, y: -0.04, z: 12 }, velY: 0, grounded: true });
+  const crawlsOut = (gap: number, size: number): boolean => {
+    const match = new Match(pen(gap), DEFAULT_RULES['core.deathmatch']);
+    const me = match.addHuman('me')!;
+    match.step();
+    me.size = size;
+    me.move = inPen();
+    for (let i = 1; i <= 4 * TICK_RATE && me.move.pos.x > 10; i++) {
+      match.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: -Math.PI / 2, pitch: 0, buttons: BUTTON_PRONE }]);
+      match.step();
+    }
+    match.destroy();
+    return me.move.pos.x <= 10;
+  };
+
+  it.each([
+    [0.5, []],
+    [0.72, ['small']],
+    [0.9, ['small', 'standard']],
+    [0.98, ['small', 'standard']],
+    [1.05, ['small', 'standard', 'large']],
+  ] as const)('behind a gap %s m high: who can crawl out is left alone (%j), who is trapped is put back', (gap, free) => {
+    for (const [name, size] of Object.entries(SIZES)) {
+      const out = (free as readonly string[]).includes(name);
+      expect(crawlsOut(gap, size), `${name} crawls out`).toBe(out);
+      const match = new Match(pen(gap), DEFAULT_RULES['core.deathmatch']);
+      const me = match.addHuman('me')!;
+      match.step();
+      me.size = size;
+      me.move = inPen();
+      const events: GameEvent[] = [];
+      for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) events.push(...match.step());
+      expect(Math.hypot(me.move.pos.x - 12, me.move.pos.z - 12) < 1, `${name} left there`).toBe(out);
+      expect(events.some((e) => e.e === 'msg' && e.s === me.slot), `${name} told`).toBe(!out);
+      match.destroy();
+    }
+  });
+
+  it('...and one asking after another in the same pen has an answer for its own size; a bot, which never crawls out, is put back', () => {
+    const match = new Match(pen(0.72), DEFAULT_RULES['core.deathmatch']);
+    const [me, you] = [match.addHuman('me')!, match.addHuman('you')!];
+    match.step();
+    me.size = SIZES.small;
+    for (const c of [you, me, you, me]) {
+      c.move = inPen();
+      (c === me ? you : me).move = { pos: { x: 0, y: 0.05, z: 0 }, velY: 0, grounded: true };
+      for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) match.step();
+      expect(Math.hypot(c.move.pos.x - 12, c.move.pos.z - 12) < 1).toBe(c === me);
+    }
+    match.destroy();
+    const alone = new Match(pen(0.72), DEFAULT_RULES['core.deathmatch']);
+    const bot = alone.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, false)!;
+    alone.step();
+    bot.size = SIZES.small;
+    bot.move = inPen();
+    for (let i = 0; i < (OUT_OF_BOUNDS.back + 4) * TICK_RATE; i++) alone.step();
+    expect(Math.hypot(bot.move.pos.x - 12, bot.move.pos.z - 12)).toBeGreaterThan(1.5);
+    alone.destroy();
+  });
+
+  it('a body gets through a gap 6 cm over its lying height and no less, whatever its size', () => {
+    for (const size of Object.values(SIZES)) {
+      expect(crawlsOut(STANCES[2].height * size + GAP_OVER_LYING + 0.003, size)).toBe(true);
+      expect(crawlsOut(STANCES[2].height * size + GAP_OVER_LYING - 0.003, size)).toBe(false);
+    }
   });
 });

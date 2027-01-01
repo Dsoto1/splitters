@@ -1,4 +1,4 @@
-// Library pieces (docs/map-briefs/st_johns, step 8b: Memorial Hall as the owner described it): kit-prop families
+// Library pieces (docs/map-briefs/st_johns, step 8b: Lantern Hall as the owner described it): kit-prop families
 // `roof` (a faceted spire with a flared eave, a ridge roof's bay on arch-braced trusses, a swept gable roof),
 // `bookcase` (a bookcase press with its bench and reading ledge, a double-sided bookcase), `window` (leaded lights),
 // `wall` (a parabolic stone arch), `lamp` (a hanging lantern), `library` (a globe on its stand, rugs) and `monument`
@@ -13,7 +13,9 @@
 // planes alone.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
+import { norm } from '../env/mesh.mjs';
+import { Mesh, bar, bare, box, clamp01, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
+import { bronzePlate } from './plaques.mjs';
 
 const TAU = Math.PI * 2;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -94,6 +96,19 @@ function pyramidBoxes(A, fin, fup, top, W, zc = 0, back = false, oh = 0.7) {
 // ---------------------------------------------------------------- the faceted spire
 
 /**
+ * What of a spire's face (on side `s`) stands over the ridge roof running in under it (`under`: { rise, half }), 2 cm into that roof. The
+ * ridge roof's line goes from its ridge to the flare's top and from there down to the eave. (Cut along one line from ridge to eave, a wedge
+ * 8 cm high stood open beside the flare: one saw the panels inside.)
+ */
+function overRidge(face, s, under, [fin, fup]) {
+  const K = under.half - fin;
+  const line = (x) => (x < K ? fup + (under.rise - fup) * (1 - x / K) : (fup * (under.half - x)) / fin) - 0.02;
+  return [clip(face, (p) => K - s * p[0]), clip(face, (p) => s * p[0] - K)]
+    .map((part) => (part.length ? clip(part, (p) => p[1] - line(s * p[0])) : []))
+    .filter((part) => part.length);
+}
+
+/**
  * A faceted spire: a steep pyramid of `sides` flat faces (default 8) over a many-sided tower or a hall's faceted end,
  * shingled in courses, its eave flared out (`flare`: [how far in the steep slope starts, how far up]) and a small
  * metal cap on the point (`cap`, m). It fills its bounds: a flat of the eave on each of ±x and ±z (w = d, across the
@@ -138,8 +153,7 @@ export function facetRoofMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) {
       const side = clip(back, (p) => s * p[0]);
       if (!side.length) continue;
-      const over = clip(side, (p) => p[1] - under.rise * (1 - (s * p[0]) / under.half) - 0.02);
-      if (over.length) poly(m, over, want, colour);
+      for (const over of overRidge(side, s, under, [fin, fup])) poly(m, over, want, colour);
     }
   };
   // The steep slope's apothem at height y (from the flare's top to the point).
@@ -260,7 +274,7 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
     // (Under the plate's foot, from it out to the soffit: the plate's underside. The soffit stops at the wall's outer
     // face and the plate stands at the inner face of a 0.5 m wall, so over a thinner wall (the Gable Annex's 0.3 m)
     // the hollow behind the flared eave was open from below: from the room, sky showed along both wall tops through
-    // the shingles' backs (owner, 2026-11-24, St. John's). Closed at any wall thickness.)
+    // the shingles' backs (owner, 2026-11-24, St. Jasper's). Closed at any wall thickness.)
     quadN(m, [s * wi, s0 + 0.002, -Z], [s * wi, s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, -Z], [0, -1, 0], scale3(timber, 0.8));
     if (level < 2) {
       const n = Math.max(2, Math.round((g.rafters ?? 12) / (level === 0 ? 1 : 2)));
@@ -327,7 +341,7 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
     // gap between the gable's inner face and the wall's showed the outer face's back, so sky, along the wall's top.)
     const yf = Math.max(0, s0 - 0.02);
     quadN(m, [-xg, yf, zi], [xg, yf, zi], [xg, yf, zo], [-xg, yf, zo], [0, -1, 0], scale3(inner, 0.7));
-    // The verge (owner, 2026-11-23, St. John's Memorial Hall: "the roofline edges look strange; you can almost see
+    // The verge (owner, 2026-11-23, St. Jasper's Lantern Hall: "the roofline edges look strange; you can almost see
     // through them"). The slopes are a skin: the shingles, the panel 0.12 m under them and the soffit, with nothing
     // closing their ends, and the gable wall stops 6 cm under the shingles; along a gable that left a slit open from
     // the eave to the ridge, through which the room's panels and the sky showed against the roof's edge. A barge board
@@ -454,8 +468,7 @@ export function roundRoofMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) {
       const side = clip(back, (p) => s * p[0]);
       if (!side.length) continue;
-      const over = clip(side, (p) => p[1] - under.rise * (1 - (s * p[0]) / under.half) - 0.02);
-      if (over.length) poly(m, over, want, colour);
+      for (const over of overRidge(side, s, under, [fin, fup])) poly(m, over, want, colour);
     }
   };
   const kick = A - fin;
@@ -519,8 +532,19 @@ export function roundRoofMesh(seed, size, g, look, level) {
   if (under || half) for (const s of [-1, 1]) for (const dir of half ? [1] : [-1, 1]) {
     // (A hip end's, 4 mm inside its +z face, facing the bay it meets.)
     const z = half ? zc - 0.004 : zc + dir * 0.004;
-    poly(m, [[s * (kick - 0.45), 0.002, z], [s * A, 0.002, z], [s * kick, fup, z], [s * (kick - 0.45), fup + 0.3, z]], [0, 0, half ? 1 : dir], scale3(rafter, 1.1));
+    const board = [[s * (kick - 0.45), 0.002, z], [s * A, 0.002, z], [s * kick, fup, z], [s * (kick - 0.45), fup + 0.3, z]];
+    // (A hip end's board stops under the step's face below, which lies in the same plane.)
+    const low = (p) => fup - 0.08 + ((top - fup) * (kick - s * p[0])) / (kick - tip) - p[1];
+    const parts = half ? [clip(board, (p) => s * p[0] - kick), clip(clip(board, (p) => kick - s * p[0]), low)] : [board];
+    for (const part of parts) if (part.length) poly(m, part, [0, 0, half ? 1 : dir], scale3(rafter, 1.1));
   }
+  // A hip end stands up to 7 cm over the ridge roof it meets (its point is blunt): the step's face, from its shingles down past that roof's.
+  if (half) for (const s of [-1, 1]) {
+    const z = zc - 0.004;
+    poly(m, [[s * kick, fup - 0.08, z], [s * kick, fup, z], [s * tip, top, z], [s * tip, top - 0.08, z]], [0, 0, 1], scale3(roof, 0.7));
+  }
+  // (Its blunt point, between the two sides.)
+  if (half) poly(m, [[-tip, top - 0.08, zc - 0.004], [tip, top - 0.08, zc - 0.004], [tip, top, zc - 0.004], [-tip, top, zc - 0.004]], [0, 0, 1], scale3(roof, 0.7));
   if (cap > 0) lathe(m, [[0.26, top - 0.12], [0.2, top + cap * 0.35], [0.07, top + cap * 0.6], [0.02, h]], level === 0 ? 8 : 4, () => trim);
   if (level === 0) m.boxes = pyramidBoxes(A, fin, fup, top, w / 2, zc, half);
   return m;
@@ -529,6 +553,86 @@ export function roundRoofMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- bookcases
 
 const SPINES = ['#5a3324', '#6b4226', '#7a5230', '#4a2a1c', '#8a6a3c', '#5c2a22', '#3f3a2a', '#6e5a3a', '#2f3b33', '#9a845a'];
+
+/** The press's crown, foot and ends near by: a moulded cornice, two fielded panels on each end. In the plain boxes' places. */
+function pressMouldings(m, { X, z0, z1, top, wood }) {
+  // The cornice from the frieze up: [how far out of the case, height].
+  const line = [[0.012, top - 0.215], [0.012, top - 0.19], [0.03, top - 0.18], [0.034, top - 0.11], [0.05, top - 0.095], [0.074, top - 0.05], [0.08, top - 0.045], [0.08, top]];
+  const ring = ([o, y]) => [[-X - o, y, z0 - o], [X + o, y, z0 - o], [X + o, y, z1 + o], [-X - o, y, z1 + o]];
+  const out = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const around = (rows, k0, k1) => {
+    for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < 4; i++) {
+      const [a, b] = [ring(rows[k]), ring(rows[k + 1])];
+      const lean = (rows[k + 1][0] - rows[k][0]) / Math.max(1e-6, Math.hypot(rows[k + 1][0] - rows[k][0], rows[k + 1][1] - rows[k][1]));
+      quadN(m, a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], [out[i][0], -lean, out[i][1]], scale3(wood, k0 + (k1 - k0) * (k / rows.length) - 0.25 * Math.max(0, lean)));
+    }
+  };
+  around(line, 0.95, 1.25);
+  const t = ring([0.08, top]);
+  quadN(m, t[0], t[1], t[2], t[3], [0, 1, 0], scale3(wood, 0.9));
+  const u = ring([0.012, top - 0.215]);
+  quadN(m, u[0], u[1], u[2], u[3], [0, -1, 0], scale3(wood, 0.5));
+  for (const s of [-1, 1]) for (const [ya, yb] of [[0.24, top * 0.45], [top * 0.45 + 0.09, top - 0.3]]) {
+    const at = (inset, x) => [[s * x, ya + inset, z0 + 0.09 + inset], [s * x, ya + inset, z1 - 0.09 - inset], [s * x, yb - inset, z1 - 0.09 - inset], [s * x, yb - inset, z0 + 0.09 + inset]];
+    const rows = [at(0, X - 0.0125), at(0.012, X), at(0.03, X - 0.009), at(0.06, X - 0.001)];
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
+      const up = [-1, 0, 1, 0][i] * (k === 1 ? -1 : 1);
+      quadN(m, rows[k][i], rows[k][(i + 1) % 4], rows[k + 1][(i + 1) % 4], rows[k + 1][i], [s, up * 0.4, 0], scale3(wood, 1.1 + 0.35 * up));
+    }
+    quadN(m, ...rows[3], [s, 0, 0], scale3(wood, 1.12));
+  }
+}
+
+/**
+ * A shelf of books, x0 to x1 on the board at y: spines of all widths, heights and depths, the light down their rounded backs, gilt bands on some, here
+ * one leaning into a gap, there a few lying on their sides. `near`: low enough for their tops to be seen.
+ */
+function bookRow(m, { x0, x1, y, gap, zf, dir, colour, r, near }) {
+  const F = [0, 0, dir];
+  const pick = () => scale3(hex(SPINES[Math.floor(r.next() * (colour > r.next() ? SPINES.length : 5))]), 0.75 + r.next() * 0.55);
+  const spine = (x, w, h, z, c, lean = 0) => {
+    // Two halves of a rounded back: dark, light, dark.
+    const at = (t, v) => [x + w * t + lean * v, y + h * v, z];
+    const ids = [[0, 0.6], [0.42, 1.25], [1, 0.55]].map(([t, k]) => [0, 1].map((v) => m.vertex(at(t, v), F, [0, 0], scale3(c, k * (0.84 + 0.2 * v)))));
+    for (let i = 0; i < 2; i++) {
+      const q = [ids[i][0], ids[i + 1][0], ids[i + 1][1], ids[i][1]];
+      if (dir > 0) m.quad(...q);
+      else m.quad(...q.reverse());
+    }
+  };
+  const gilt = hex('#b8943f');
+  for (let x = x0; x < x1 - 0.05; ) {
+    const what = r.next();
+    if (what < 0.035 && x1 - x > 0.42) {
+      // Three or four lying on one another.
+      const w = r.range(0.24, 0.3);
+      let v = y;
+      for (let k = 0; k < 3; k++) {
+        const [t, c, sx] = [r.range(0.035, 0.055), pick(), r.range(0, 0.03)];
+        const [a, b, z] = [x + sx, x + w - r.range(0, 0.02), zf - dir * r.range(0, 0.02)];
+        quadN(m, [a, v, z], [b, v, z], [b, v + t, z], [a, v + t, z], F, (p) => scale3(c, p[1] > v + t / 2 ? 1.15 : 0.6));
+        quadN(m, [a, v + t, z], [b, v + t, z], [b, v + t, z - dir * 0.2], [a, v + t, z - dir * 0.2], [0, 1, 0], scale3(c, 0.8));
+        v += t;
+      }
+      x += w + 0.02;
+      continue;
+    }
+    const w = Math.min(x1 - x, r.range(0.096, 0.176));
+    const h = gap * r.range(0.64, 0.9) - 0.03;
+    const c = pick();
+    if (what > 0.96 && x1 - x > 0.34) {
+      // One leaning over the gap beside it.
+      spine(x + 0.012, w * 0.75, h * 0.94, zf - dir * 0.012, c, 0.075);
+      x += w * 0.75 + 0.11;
+      continue;
+    }
+    const z = zf - dir * (what < 0.35 ? r.range(0.008, 0.03) : 0);
+    spine(x, w - 0.004, h, z, c);
+    if (near) quadN(m, [x, y + h, z], [x + w - 0.004, y + h, z], [x + w - 0.004, y + h, z - dir * 0.2], [x, y + h, z - dir * 0.2], [0, 1, 0], mix3(c, hex('#cbbd99'), 0.55));
+    if (near && what > 0.5 && what < 0.78) quadN(m, [x + 0.004, y + h * 0.74, z + dir * 0.0015], [x + w - 0.008, y + h * 0.74, z + dir * 0.0015], [x + w - 0.008, y + h * 0.8, z + dir * 0.0015], [x + 0.004, y + h * 0.8, z + dir * 0.0015], F, gilt);
+    x += w;
+  }
+}
 
 /**
  * A library's tall bookcase standing out from a wall (a press): `case` m thick and double-sided, the length of the
@@ -557,18 +661,20 @@ export function pressMesh(seed, size, g, look, level) {
   const side = 0.07;
   // Carcass: plinth, ends, spine, cornice.
   box(m, [-X, 0, z0], [X, 0.14, z1], tone(1), ['ny']);
-  box(m, [-X, 0.14, z0 + 0.02], [-X + side, top - 0.2, z1 - 0.02], tone(2), ['ny', 'py']);
-  box(m, [X - side, 0.14, z0 + 0.02], [X, top - 0.2, z1 - 0.02], tone(3), ['ny', 'py']);
+  // (Near by the ends stand 13 mm back, and their panels rise to the case's own plane: a shot strikes nothing outside its box.)
+  const set = level === 0 ? 0.013 : 0;
+  box(m, [-X + set, 0.14, z0 + 0.02], [-X + side, top - 0.2, z1 - 0.02], tone(2), ['ny', 'py']);
+  box(m, [X - side, 0.14, z0 + 0.02], [X - set, top - 0.2, z1 - 0.02], tone(3), ['ny', 'py']);
   box(m, [-X + side, 0.14, zc - 0.02], [X - side, top - 0.2, zc + 0.02], scale3(wood, 0.5), ['ny', 'py', 'nx', 'px']);
-  box(m, [-X - 0.04, top - 0.2, z0 - 0.04], [X + 0.04, top - 0.07, z1 + 0.04], tone(4), []);
-  box(m, [-X - 0.08, top - 0.07, z0 - 0.08], [X + 0.08, top, z1 + 0.08], tone(5), []);
+  if (level > 0) {
+    box(m, [-X - 0.04, top - 0.2, z0 - 0.04], [X + 0.04, top - 0.07, z1 + 0.04], tone(4), []);
+    box(m, [-X - 0.08, top - 0.07, z0 - 0.08], [X + 0.08, top, z1 + 0.08], tone(5), []);
+  } else pressMouldings(m, { X, z0, z1, top, wood });
   if (fin) for (const s of [-1, 1]) {
     const f = new Mesh();
     lathe(f, [[0.07, top], [0.09, top + fin * 0.3], [0.03, top + fin * 0.55], [0.06, top + fin * 0.75], [0.01, top + fin]], 6, () => tone(6));
     put(m, f, [s * (X - 0.1), 0, zc]);
   }
-  // The aisle end's panels (a raised field).
-  if (level === 0) for (const [ya, yb] of [[0.3, top * 0.45], [top * 0.45 + 0.12, top - 0.35]]) quadN(m, [X + 0.012, ya, z0 + 0.12], [X + 0.012, ya, z1 - 0.12], [X + 0.012, yb, z1 - 0.12], [X + 0.012, yb, z0 + 0.12], [1, 0, 0], scale3(wood, 1.18));
   // Shelves and books on both faces.
   const n = g.shelves ?? 5;
   const gap = (top - 0.2 - 0.14) / n;
@@ -582,14 +688,18 @@ export function pressMesh(seed, size, g, look, level) {
         quadN(m, [-X + side, y, zf], [X - side, y, zf], [X - side, y + gap * 0.82, zf], [-X + side, y + gap * 0.82, zf], [0, 0, dir], hex(SPINES[k % SPINES.length]));
         continue;
       }
-      const step = level === 0 ? 0.19 : 0.5;
+      if (level === 0) {
+        // (No wood's grain on the books: `bare`.)
+        bare(m, () => bookRow(m, { x0: -X + side + 0.01, x1: X - side - 0.01, y, gap, zf, dir, colour, r, near: y + gap * 0.7 < 1.6 }));
+        continue;
+      }
+      const step = 0.5;
       for (let x = -X + side + 0.01; x < X - side - 0.05; ) {
         const wd = Math.min(X - side - 0.01 - x, step * (0.7 + r.next() * 0.7));
         const hh = gap * (0.7 + r.next() * 0.2) - 0.04;
         const c0 = hex(SPINES[Math.floor(r.next() * (colour > r.next() ? SPINES.length : 5))]);
         const c = scale3(c0, 0.8 + r.next() * 0.5);
         quadN(m, [x, y, zf], [x + wd - 0.012, y, zf], [x + wd - 0.012, y + hh, zf], [x, y + hh, zf], [0, 0, dir], (p) => scale3(c, p[1] > y + hh - 0.01 ? 1.1 : 0.92));
-        if (level === 0 && y + hh < 1.5) quadN(m, [x, y + hh, zf], [x + wd - 0.012, y + hh, zf], [x + wd - 0.012, y + hh, zf - dir * 0.2], [x, y + hh, zf - dir * 0.2], [0, 1, 0], scale3(c, 0.7));
         x += wd;
       }
     }
@@ -604,7 +714,8 @@ export function pressMesh(seed, size, g, look, level) {
     quadN(m, [-X + 0.05, 0.92, zb], [X - 0.05, 0.92, zb], [X - 0.05, 0.98, za], [-X + 0.05, 0.98, za], [0, -1, 0], scale3(c, 0.5));
     for (const x of [-X + 0.05, X - 0.05]) triN(m, [x, 1.1, za], [x, 0.98, zb], [x, 0.92, zb], [Math.sign(x), 0, 0], scale3(c, 0.8));
   }
-  const boxes = [[-X, 0, z0, X, H, z1]];
+  // (The cornice, over everybody's head. The reading ledge stays drawn only: it hangs into the way between the presses.)
+  const boxes = [[-X, 0, z0, X, H, z1], [-X - 0.08, top - 0.2, z0 - 0.08, X + 0.08, top, z1 + 0.08]];
   if (bench) {
     const bl = g.benchLength ?? L * 0.72;
     const bx1 = X - 0.05;
@@ -638,6 +749,117 @@ function put(m, sub, at) {
 
 // ---------------------------------------------------------------- a globe on its stand
 
+/** How far a place on the globe (a direction) stands over its sea: over 0 is land. A made-up world. */
+const landAt = ([x, y, z], ph) => Math.sin(3.1 * x + ph[0]) * Math.sin(2.7 * y + ph[1]) + 0.6 * Math.sin(4.3 * z + ph[2]) * Math.cos(3.3 * x - y) + 0.4 * Math.sin(6.1 * x - 2 * z + ph[1]) * Math.sin(5.7 * y + 3 * z + ph[0]) + 0.16 * Math.sin(11 * z + 7 * x) * Math.sin(10 * y - 4 * x) - 0.24;
+
+/** The globe's colour there: shoals by the coast and deep sea, green lowland, the land's own colour, hills. */
+function globeTint(v, { sea, land }) {
+  if (v < 0) return mix3(mix3(sea, hex('#d3dcc6'), 0.16), scale3(sea, 0.74), clamp01(-v / 0.3));
+  const low = mix3(land, hex('#7f8f55'), 0.55);
+  return v < 0.25 ? mix3(low, land, v / 0.25) : mix3(land, scale3(land, 0.52), clamp01((v - 0.25) / 0.5));
+}
+
+/** A turned leg from `p` to `q`: `rows` of [how far along, its radius], in six sides, smooth round. */
+function turnedLeg(m, p, q, rows, wood) {
+  const ids = rows.map(([t, r]) => Array.from({ length: 7 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2;
+    const n = [Math.cos(a), 0, Math.sin(a)];
+    return m.vertex([p[0] + (q[0] - p[0]) * t + n[0] * r, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t + n[2] * r], n, [0, 0], scale3(wood, 0.55 + r * 13));
+  }));
+  for (let k = 0; k + 1 < ids.length; k++) for (let i = 0; i < 6; i++) m.quad(ids[k][i + 1], ids[k][i], ids[k + 1][i], ids[k + 1][i + 1]);
+}
+
+/** The globe near by: coasts cut clean (every face the sea's edge crosses is parted there), a brass meridian, a horizon ring with its scale, turned legs. */
+function fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph }) {
+  bare(m, () => {
+    const [seg, rows] = [20, 11];
+    const known = new Map();
+    const corner = (d, v, side) => {
+      const key = `${d.map((x) => Math.round(x * 1e4)).join()}|${side}`;
+      if (!known.has(key)) known.set(key, m.vertex([d[0] * R, cy + d[1] * R, d[2] * R], d, [0, 0], scale3(globeTint(side > 0 ? Math.max(v, 0) : Math.min(v, -1e-6), { sea, land }), 0.92 + 0.12 * d[1])));
+      return known.get(key);
+    };
+    const dirAt = (k, i) => {
+      const a = -Math.PI / 2 + (k / rows) * Math.PI;
+      const b = (i / seg) * Math.PI * 2;
+      return [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
+    };
+    // The coast as a drawn line: a strip along every cut, a hair over the ball.
+    const ink = hex('#4a3d28');
+    const coast = (p, q) => {
+      const along = norm([q[0] - p[0], q[1] - p[1], q[2] - p[2]]);
+      const out = norm([p[0] + q[0], p[1] + q[1], p[2] + q[2]]);
+      const side = [along[1] * out[2] - along[2] * out[1], along[2] * out[0] - along[0] * out[2], along[0] * out[1] - along[1] * out[0]].map((c) => c * 0.0042);
+      const at = (d, s) => [d[0] * (R + 0.002) + side[0] * s, cy + d[1] * (R + 0.002) + side[1] * s, d[2] * (R + 0.002) + side[2] * s];
+      quadN(m, at(p, -1), at(q, -1), at(q, 1), at(p, 1), out, ink);
+    };
+    const face = (tri3) => {
+      const vs = tri3.map((d) => landAt(d, ph));
+      const cuts = [];
+      for (const side of [1, -1]) {
+        const poly = [];
+        for (let i = 0; i < 3; i++) {
+          const j = (i + 1) % 3;
+          if (vs[i] * side >= 0) poly.push([tri3[i], vs[i]]);
+          if (vs[i] * vs[j] < 0) {
+            const t = vs[i] / (vs[i] - vs[j]);
+            const d = norm(tri3[i].map((x, c) => x + (tri3[j][c] - x) * t));
+            poly.push([d, 0]);
+            if (side > 0) cuts.push(d);
+          }
+        }
+        const ids = poly.map(([d, v]) => corner(d, v, side));
+        for (let i = 1; i + 1 < ids.length; i++) if (ids[0] !== ids[i] && ids[i] !== ids[i + 1] && ids[0] !== ids[i + 1]) m.tri(ids[0], ids[i], ids[i + 1]);
+      }
+      if (cuts.length === 2 && Math.hypot(cuts[0][0] - cuts[1][0], cuts[0][1] - cuts[1][1], cuts[0][2] - cuts[1][2]) > 0.02) coast(...cuts);
+    };
+    for (let k = 0; k < rows; k++) for (let i = 0; i < seg; i++) {
+      const [a, b, c, d] = [dirAt(k, i), dirAt(k, i + 1), dirAt(k + 1, i + 1), dirAt(k + 1, i)];
+      if (k > 0) face([a, c, b]);
+      if (k < rows - 1) face([a, d, c]);
+    }
+    // A few small islands out at sea: a dark rim, land within it.
+    let isles = 0;
+    for (let k = 1; k < 60 && isles < 4; k++) {
+      const [a, b] = [Math.sin(k * 2.7) * 1.1, k * 2.399];
+      const d = [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
+      if (landAt(d, ph) > -0.4) continue;
+      isles++;
+      const u = norm([-d[2], 0, d[0]]);
+      const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+      for (const [r, up, c] of [[0.026, 0.0025, ink], [0.02, 0.0045, mix3(land, hex('#7f8f55'), 0.4)]]) {
+        const at = (w) => [0, 1, 2].map((j) => d[j] * (R + up) + (u[j] * Math.cos(w) * 1.5 + v[j] * Math.sin(w)) * r * (1 + 0.25 * Math.sin(w * 2 + k)) + (j === 1 ? cy : 0));
+        for (let i = 1; i < 5; i++) triN(m, at(0), at((i / 6) * Math.PI * 2), at(((i + 1) / 6) * Math.PI * 2), d, c);
+      }
+    }
+    // The meridian: a flat brass ring from pole to pole, upright through the middle.
+    const [n, r0, r1, t] = [18, R + 0.004, R + 0.019, 0.007];
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i, i + 1].map((k) => (k / n) * Math.PI * 2);
+      const p = (w, r, z) => [Math.sin(w) * r, cy + Math.cos(w) * r, z];
+      const w = (a + b) / 2;
+      quadN(m, p(a, r1, -t), p(b, r1, -t), p(b, r1, t), p(a, r1, t), [Math.sin(w), Math.cos(w), 0], scale3(brass, 0.9 + 0.5 * Math.cos(w)));
+      for (const s of [-1, 1]) quadN(m, p(a, r0, s * t), p(b, r0, s * t), p(b, r1, s * t), p(a, r1, s * t), [0, 0, s], scale3(brass, i % 2 ? 0.95 : 1.12));
+    }
+    lathe(m, [[0.012, cy + R + 0.02], [0.03, cy + R + 0.03], [0.022, h - 0.014], [0.006, h]], 7, () => brass);
+    // The scale printed on the horizon ring's top.
+    for (let i = 0; i < 24; i++) {
+      const [a, b] = [i, i + 1].map((k) => (k / 24) * Math.PI * 2);
+      const p = (w, r) => [Math.cos(w) * r, ring + 0.03, Math.sin(w) * r];
+      for (const [r0, r1, c] of [[R + 0.02, rr - 0.03, hex(i % 2 ? '#d9cba4' : '#b9a578')], [rr - 0.03, rr - 0.018, wood]]) quadN(m, p(a, r0), p(b, r0), p(b, r1), p(a, r1), [0, 1, 0], c);
+    }
+  });
+  lathe(m, [[R + 0.02, ring - 0.03], [rr - 0.018, ring - 0.03], [rr, ring - 0.018], [rr, ring + 0.018], [rr - 0.018, ring + 0.03]], 24, () => wood, { hard: [0, 1, 2, 3] });
+  const rows = [[0, 0.028], [0.03, 0.036], [0.07, 0.027], [0.24, 0.042], [0.32, 0.029], [0.8, 0.041], [0.87, 0.028], [1, 0.042]];
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    turnedLeg(m, [c * (rr - 0.06), 0, s * (rr - 0.06)], [c * (rr - 0.09), ring - 0.03, s * (rr - 0.09)], rows, wood);
+    bar(m, [c * (rr - 0.07), 0.22, s * (rr - 0.07)], [c * 0.05, 0.22, s * 0.05], 0.05, scale3(wood, 0.9));
+  }
+  lathe(m, [[0.02, 0.15], [0.06, 0.175], [0.075, 0.22], [0.06, 0.26], [0.03, 0.275], [0.02, 0.32], [0.004, 0.335]], 8, () => wood);
+}
+
 /**
  * A large library globe in a turned wooden stand: four legs and a stretcher carrying a flat horizon ring, the globe
  * (`globe` m across) sitting in it, a brass pin at the pole. The map on it is nobody's: seas and lands from a made-up
@@ -656,19 +878,25 @@ export function globeMesh(seed, size, g, look, level) {
   const rr = w / 2;
   const r = rng(seed);
   const ph = [r.next() * 6, r.next() * 6, r.next() * 6];
-  const seg = level === 0 ? 16 : level === 1 ? 10 : 6;
-  const rows = level === 0 ? 9 : level === 1 ? 5 : 3;
+  if (level === 0) {
+    fineGlobe(m, { R, cy, ring, rr, h, wood, brass, sea, land, ph });
+    m.boxes = [[-rr * 0.8, 0, -rr * 0.8, rr * 0.8, h, rr * 0.8]];
+    return m;
+  }
+  if (level === 1) m.painted = true;
+  const seg = level === 1 ? 12 : 6;
+  const rows = level === 1 ? 6 : 3;
   const prof = Array.from({ length: rows + 1 }, (_, i) => {
     const a = -Math.PI / 2 + (i / rows) * Math.PI;
     return [Math.max(0.005, R * Math.cos(a)), cy + R * Math.sin(a)];
   });
-  lathe(m, prof, seg, (p) => {
+  // (No wood's grain over the seas: `bare`.)
+  bare(m, () => lathe(m, prof, seg, (p) => {
     const x = p[0] / R;
     const y = (p[1] - cy) / R;
     const z = p[2] / R;
-    const v = Math.sin(3.1 * x + ph[0]) * Math.sin(2.7 * y + ph[1]) + 0.6 * Math.sin(4.3 * z + ph[2]) * Math.cos(3.3 * x - y);
-    return scale3(v > 0.22 ? mix3(land, scale3(land, 0.7), Math.min(1, (v - 0.22) * 2)) : sea, 0.9 + 0.1 * y);
-  });
+    return scale3(globeTint(landAt([x, y, z], ph), { sea, land }), 0.9 + 0.1 * y);
+  }));
   // The horizon ring and the stand.
   if (level < 2) lathe(m, [[R + 0.02, ring - 0.03], [rr, ring - 0.03], [rr, ring + 0.03], [R + 0.02, ring + 0.03]], seg, () => wood, { hard: [0, 1, 2] });
   const legs = level === 2 ? 0 : 4;
@@ -677,12 +905,9 @@ export function globeMesh(seed, size, g, look, level) {
     const c = Math.cos(a);
     const s = Math.sin(a);
     bar(m, [c * (rr - 0.06), 0.012, s * (rr - 0.06)], [c * (rr - 0.09), ring - 0.03, s * (rr - 0.09)], 0.07, wood);
-    if (level === 0 && k < 2) bar(m, [c * (rr - 0.06), 0.22, s * (rr - 0.06)], [-c * (rr - 0.06), 0.22, -s * (rr - 0.06)], 0.05, scale3(wood, 0.9));
   }
   // (Narrower than the far globe's six faces, which stand 0.36 m out: the stand's faces must not lie in their planes.)
   if (level === 2) box(m, [-rr * 0.5, 0, -rr * 0.5], [rr * 0.5, ring, rr * 0.5], wood, ['ny', 'py']);
-  if (level === 0) lathe(m, [[0.03, cy + R - 0.01], [0.035, h - 0.02], [0.01, h]], 6, () => brass);
-  if (level === 0) m.boxes = [[-rr * 0.8, 0, -rr * 0.8, rr * 0.8, h, rr * 0.8]];
   return m;
 }
 
@@ -690,7 +915,7 @@ export function globeMesh(seed, size, g, look, level) {
 
 /**
  * A worn rug lying on the floor: a pale fringe at its two ends, a dark border, a field with rows of small lozenges
- * and (`medallion`) one large one in the middle; `plain`: a runner, the field alone between two edge stripes. `look`:
+ * and (`medallion`) one large one in the middle; `plain`: a runner, the field alone between two edge stripes; `rows`: how many small lozenges across and along; `flat`: the large lozenge lies in the field's plane at the middle level. `look`:
  * `field`, `border`, `motif`, `fringe`, `wear` (0–1). Lies a hair over y = 0. Collides as nothing.
  */
 export function rugMesh(seed, size, g, look, level) {
@@ -720,15 +945,37 @@ export function rugMesh(seed, size, g, look, level) {
     }
     return m;
   }
-  rect(-X, -Z, X, Z, y, fringe);
-  rect(-X, -Z + 0.08, X, Z - 0.08, (y += 0.002), worn(border));
-  if (level < 2) rect(-X + 0.16, -Z + 0.24, X - 0.16, Z - 0.24, (y += 0.002), worn(motif));
-  rect(-X + 0.22, -Z + 0.3, X - 0.22, Z - 0.3, (y += 0.002), worn(field));
+  if (level === 0) {
+    rect(-X, -Z, X, Z, y, fringe);
+    rect(-X, -Z + 0.08, X, Z - 0.08, (y += 0.002), worn(border));
+    rect(-X + 0.16, -Z + 0.24, X - 0.16, Z - 0.24, (y += 0.002), worn(motif));
+    rect(-X + 0.22, -Z + 0.3, X - 0.22, Z - 0.3, (y += 0.002), worn(field));
+  } else {
+    // From further off nobody could tell those 2 mm apart: the same bands lie side by side in one plane, each round the next.
+    const bands = level === 1 ? [[0, 0, fringe], [0, 0.08, worn(border)], [0.16, 0.24, worn(motif)], [0.22, 0.3, worn(field)]] : [[0, 0, worn(border)], [0.22, 0.3, worn(field)]];
+    if (g.flat && level === 1) bands.splice(2, 1); // (The thin line round the field: 6 cm.)
+    bands.forEach(([a, b, c], i) => {
+      const [x0, z0, x1, z1] = [-X + a, -Z + b, X - a, Z - b];
+      const next = bands[i + 1];
+      if (!next && g.flat && g.medallion && level === 1) {
+        // (The large lozenge let into the field, in its plane: a layer of its own would fight with it from this level's distances.)
+        const [A, B, C, D] = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+        const [L, N, R, F] = [[-w * 0.2, y, 0], [0, y, -d * 0.17], [w * 0.2, y, 0], [0, y, d * 0.17]];
+        for (const [p, q, r] of [[A, B, N], [B, C, R], [C, D, F], [D, A, L], [A, N, L], [B, R, N], [C, F, R], [D, L, F]]) triN(m, p, q, r, [0, 1, 0], c);
+        return quadN(m, L, N, R, F, [0, 1, 0], border);
+      }
+      if (!next) return rect(x0, z0, x1, z1, y, c);
+      const [u0, v0, u1, v1] = [-X + next[0], -Z + next[1], X - next[0], Z - next[1]];
+      rect(x0, z0, x1, v0, y, c);
+      rect(x0, v1, x1, z1, y, c);
+      if (u0 > x0) { rect(x0, v0, u0, v1, y, c); rect(u1, v0, x1, v1, y, c); }
+    });
+  }
   if (level === 0) {
     y += 0.002;
     const loz = (cx, cz, a, b, c) => quadN(m, [cx - a, y, cz], [cx, y, cz - b], [cx + a, y, cz], [cx, y, cz + b], [0, 1, 0], c);
-    const nx = Math.max(2, Math.round((w - 0.8) / 0.55));
-    const nz = Math.max(3, Math.round((d - 1.0) / 0.55));
+    const nx = g.rows?.[0] ?? Math.max(2, Math.round((w - 0.8) / 0.55));
+    const nz = g.rows?.[1] ?? Math.max(3, Math.round((d - 1.0) / 0.55));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const cx = -X + 0.4 + ((w - 0.8) * (i + 0.5)) / nx;
       const cz = -Z + 0.5 + ((d - 1.0) * (j + 0.5)) / nz;
@@ -742,7 +989,7 @@ export function rugMesh(seed, size, g, look, level) {
       y += 0.002;
       loz(0, 0, w * 0.08, d * 0.065, worn(scale3(field, 0.8)));
     }
-  } else if (g.medallion && level === 1) quadN(m, [-w * 0.2, y + 0.002, 0], [0, y + 0.002, -d * 0.17], [w * 0.2, y + 0.002, 0], [0, y + 0.002, d * 0.17], [0, 1, 0], border);
+  } else if (g.medallion && level === 1 && !g.flat) quadN(m, [-w * 0.2, y + 0.002, 0], [0, y + 0.002, -d * 0.17], [w * 0.2, y + 0.002, 0], [0, y + 0.002, d * 0.17], [0, 1, 0], border);
   return m;
 }
 
@@ -841,7 +1088,7 @@ export function leadedMesh(seed, size, g, look, level) {
     // The four bars are boxes through the wall's depth, both faces and the reveal's lining one solid. (They were the
     // two faces' bars and a lining quad set 2 cm inside the wall's cut: the 2 cm channel between the lining and the
     // wall's reveal was closed at the outer end only by the outer bar, drawn facing out, so from the room a slit of
-    // sky ran up both jambs and along the head: owner, 2026-11-24, St. John's Memorial Hall.) A bar's faces against
+    // sky ran up both jambs and along the head: owner, 2026-11-24, St. Jasper's Lantern Hall.) A bar's faces against
     // the wall (its outer side) are left out.
     const tone = (k) => (p, n) => (Math.abs(n[2]) > 0.5 ? frame : scale3(frame, k));
     // (The far look keeps the bars' two faces: no lining.)
@@ -903,9 +1150,9 @@ export function parabolaArchMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- a bronze bird on a pedestal
 
 /**
- * A small bronze sculpture of a bird alighting, wings raised, on a stone pedestal (`pedestal`: [width, height] m) with
- * a plain bronze plate on its front (+z). Our own shape: a faceted body, two swept wings, a fanned tail, no writing.
- * `look`: `bronze`, `stone`. Collides as the pedestal's box and one over the bird.
+ * A small bronze sculpture of a bird alighting on a stone pedestal (`pedestal`: [width, height] m) with a moulded foot and
+ * cap and a bronze plate with raised letters on its front (+z). Our own shape: a rounded body leaning forward, a hooked beak, a fanned tail and
+ * two raised wings, feather by feather. `look`: `bronze`, `plate` (its plate's bronze), `stone`. Collides as the pedestal's box and one over the bird.
  */
 export function birdMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -914,56 +1161,95 @@ export function birdMesh(seed, size, g, look, level) {
   const stone = hex(look.stone ?? '#8d8a80');
   const [pw, ph] = g.pedestal ?? [0.7, 0.95];
   const P = pw / 2;
-  // The pedestal: a plinth, a shaft, a cap.
-  box(m, [-P, 0, -P], [P, 0.12, P], scale3(stone, 0.9), ['ny']);
-  box(m, [-P * 0.86, 0.12, -P * 0.86], [P * 0.86, ph - 0.08, P * 0.86], stone, ['ny', 'py']);
-  box(m, [-P * 0.96, ph - 0.08, -P * 0.96], [P * 0.96, ph, P * 0.96], scale3(stone, 1.06), []);
-  if (level < 2) quadN(m, [-P * 0.5, ph * 0.45, P * 0.86 + 0.006], [P * 0.5, ph * 0.45, P * 0.86 + 0.006], [P * 0.5, ph * 0.72, P * 0.86 + 0.006], [-P * 0.5, ph * 0.72, P * 0.86 + 0.006], [0, 0, 1], scale3(bronze, 1.2));
-  // The bird: the body an oval leaning forward (+z), a head, a fanned tail, two wings swept up and back.
-  const by = ph + (h - ph) * 0.34;
+  // The pedestal: a stepped plinth, a shaft, a moulded cap; bronze letters on a plate on its front.
+  const S = P * 0.86;
+  const block = (r, y0, y1, k, skip) => box(m, [-r, y0, -r], [r, y1, r], scale3(stone, k), skip);
+  if (level < 2) {
+    block(P, 0, 0.09, 0.88, ['ny']);
+    block(P * 0.95, 0.09, 0.13, 0.95, ['ny']);
+    block(S, 0.13, ph - 0.1, 1, ['ny', 'py']);
+    if (level === 0) block(P * 0.91, ph - 0.1, ph - 0.07, 0.96, ['py']);
+    block(P, ph - (level ? 0.1 : 0.07), ph - 0.015, 1.05, []);
+    if (level === 0) block(P * 0.94, ph - 0.015, ph, 1.12, ['ny']);
+  } else block(S, 0, ph, 1, ['ny']);
+  bronzePlate(m, [-S * 0.82, ph * 0.36, S * 0.82, ph * 0.78], S, 0.012, [["ST. JASPER'S", 0.05, ph * 0.36 + 0.265], ['MILITARY ACADEMY', 0.036, ph * 0.36 + 0.195], ['IN MEMORY', 0.062, ph * 0.36 + 0.075]], hex(look.plate ?? '#5c4f2c'), level);
+  // The bird, alighting: a body leaning forward (+z), a neck and head, a fanned tail, wings swept up and back.
   const s = (h - ph) / 1.0;
-  const seg = level === 0 ? 8 : 5;
-  const body = new Mesh();
-  const rows = level === 0 ? 6 : 3;
-  lathe(body, Array.from({ length: rows + 1 }, (_, i) => {
-    const a = -Math.PI / 2 + (i / rows) * Math.PI;
-    return [Math.max(0.004, 0.13 * s * Math.cos(a)), 0.3 * s * Math.sin(a)];
-  }), seg, () => bronze);
-  // (The lathe's axis is y: laid forward by swapping y and z, leaning up at the head.)
-  const o = m.vertexCount;
-  for (let i = 0; i < body.P.length; i += 3) {
-    const [x, y, z] = [body.P[i], body.P[i + 1], body.P[i + 2]];
-    m.P.push(x, by + z + y * 0.45, y * 0.9);
-    const [nx, ny, nz] = [body.N[i], body.N[i + 1], body.N[i + 2]];
-    m.N.push(nx, nz, ny);
+  const by = ph + (h - ph) * 0.34;
+  const shade = (p, n) => scale3(bronze, (n[1] > 0.3 ? 1.16 : n[1] < -0.3 ? 0.76 : 1) * (0.96 + 0.08 * Math.sin(p[2] * 95 + p[0] * 40)));
+  // Rounds along its line: [z, y over `by`, half width, half height].
+  const line = [[-0.27, -0.13, 0.03, 0.02], [-0.18, -0.09, 0.085, 0.07], [-0.04, -0.02, 0.125, 0.115], [0.1, 0.05, 0.12, 0.12], [0.2, 0.13, 0.08, 0.085], [0.255, 0.2, 0.052, 0.056], [0.305, 0.235, 0.058, 0.055], [0.35, 0.235, 0.03, 0.032]].filter((_, i) => level === 0 || i % 2 === 0 || i === 7);
+  const seg = [9, 5, 4][level];
+  const ring = ([z, y, rx, ry], k) => {
+    const a = (2 * Math.PI * k) / seg;
+    return [rx * s * Math.sin(a), by + (y + ry * Math.cos(a)) * s, z * s];
+  };
+  for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < seg; k++) {
+    const [a, b, c, d] = [ring(line[i], k), ring(line[i], k + 1), ring(line[i + 1], k + 1), ring(line[i + 1], k)];
+    const mid = 2 * Math.PI * ((k + 0.5) / seg);
+    quadN(m, a, b, c, d, [Math.sin(mid), Math.cos(mid), 0], shade);
   }
-  m.UV.push(...body.UV);
-  m.C.push(...body.C);
-  m.W.push(...body.W);
-  // (Swapping two axes turns the faces inside out: their winding is turned back.)
-  for (let i = 0; i < body.I.length; i += 3) m.I.push(body.I[i] + o, body.I[i + 2] + o, body.I[i + 1] + o);
-  const head = [0, by + 0.2 * s, 0.3 * s];
-  box(m, [head[0] - 0.05 * s, head[1] - 0.05 * s, head[2] - 0.05 * s], [head[0] + 0.05 * s, head[1] + 0.06 * s, head[2] + 0.07 * s], scale3(bronze, 1.1), []);
-  triN(m, [-0.025 * s, head[1], head[2] + 0.07 * s], [0.025 * s, head[1], head[2] + 0.07 * s], [0, head[1] - 0.03 * s, head[2] + 0.16 * s], [0, 1, 0], scale3(bronze, 1.3));
-  triN(m, [-0.025 * s, head[1], head[2] + 0.07 * s], [0.025 * s, head[1], head[2] + 0.07 * s], [0, head[1] - 0.03 * s, head[2] + 0.16 * s], [0, -1, 0], scale3(bronze, 0.8));
-  // Tail.
-  for (const dir of [1, -1]) quadN(m, [-0.05 * s, by - 0.1 * s, -0.22 * s], [0.05 * s, by - 0.1 * s, -0.22 * s], [0.13 * s, by - 0.2 * s, -0.46 * s], [-0.13 * s, by - 0.2 * s, -0.46 * s], [0, dir, 0], scale3(bronze, dir > 0 ? 1.05 : 0.75));
-  // Wings: three feathers' worth of planes each, both faces.
-  const tip = Math.min(w / 2 - 0.01, 0.42 * s);
+  // The beak, hooked.
+  const [hy, hz] = [by + 0.235 * s, 0.345 * s];
+  const [tip, hook] = [[0, hy + 0.002 * s, hz + 0.085 * s], [0, hy - 0.045 * s, hz + 0.08 * s]];
   for (const sx of [-1, 1]) {
-    const root0 = [sx * 0.09 * s, by + 0.05 * s, 0.12 * s];
-    const root1 = [sx * 0.09 * s, by + 0.02 * s, -0.16 * s];
-    const mid0 = [sx * tip * 0.7, by + 0.36 * s, 0.02 * s];
-    const mid1 = [sx * tip * 0.75, by + 0.2 * s, -0.24 * s];
-    const end = [sx * tip, by + 0.62 * s, -0.16 * s];
-    for (const dir of [1, -1]) {
-      const c = scale3(bronze, dir > 0 ? 1.08 : 0.78);
-      quadN(m, root0, root1, mid1, mid0, [-sx * 0.2 * dir, dir, 0.3 * dir], c);
-      triN(m, mid0, mid1, end, [-sx * 0.2 * dir, dir, 0.3 * dir], c);
-    }
+    triN(m, [0, hy + 0.028 * s, hz], [sx * 0.024 * s, hy - 0.015 * s, hz], tip, [sx, 0.7, 0], scale3(bronze, 1.35));
+    if (level < 2) triN(m, tip, [sx * 0.024 * s, hy - 0.015 * s, hz], hook, [sx, -0.5, 0], scale3(bronze, 1.1));
   }
-  // Legs.
-  if (level === 0) for (const sx of [-1, 1]) bar(m, [sx * 0.05 * s, ph, 0.02 * s], [sx * 0.05 * s, by - 0.1 * s, 0.02 * s], 0.025 * s, scale3(bronze, 0.9));
-  if (level === 0) m.boxes = [[-P, 0, -P, P, ph, P], [-0.2 * s, ph, -0.3 * s, 0.2 * s, Math.min(h, by + 0.3 * s), 0.3 * s]];
+  /** A feather from `a` to `b` (its root's two corners) out to `end`, `wide` there; seen from both sides. */
+  const feather = (a, b, end, wide, k) => {
+    const q = (p, t) => p.map((v, i) => v + (end[i] - v) * t);
+    const along = b.map((v, i) => v - a[i]);
+    const l = Math.hypot(...along) || 1;
+    const [c, d] = [q(b, 0.8).map((v, i) => v + (along[i] / l) * wide * 0.25), q(a, 0.8).map((v, i) => v - (along[i] / l) * wide * 0.25)];
+    for (const dir of [1, -1]) {
+      const tone = scale3(bronze, (dir > 0 ? 1.12 : 0.74) * k);
+      quadN(m, a, b, c, d, [0, dir, 0.4 * dir], tone);
+      if (level < 2) triN(m, d, c, end, [0, dir, 0.4 * dir], tone);
+    }
+  };
+  // The tail, five feathers fanned.
+  const tails = level === 0 ? 5 : 2;
+  for (let k = 0; k < tails; k++) {
+    const u = tails === 1 ? 0 : (2 * k) / (tails - 1) - 1;
+    const x = u * 0.04 * s;
+    feather([x - 0.03 * s, by - (0.1 + 0.006 * (k % 2)) * s, -0.2 * s], [x + 0.03 * s, by - (0.1 + 0.006 * (k % 2)) * s, -0.2 * s], [u * 0.15 * s, by - (0.2 - 0.02 * Math.abs(u)) * s, -(0.48 - 0.05 * Math.abs(u)) * s], 0.09 * s, 1 - 0.1 * (k % 2));
+  }
+  // The wings: an arm out and up from the shoulder, feathers from it backward at the root and up and out at the tip, short coverts over their roots.
+  const reach = Math.min(w / 2 - 0.01, 0.42 * s);
+  const n = 10;
+  // (Farther off a wing is one swept plane: single feathers would be slivers with the sky between them.)
+  if (level) for (const sx of [-1, 1]) for (const dir of [1, -1]) {
+    const c = scale3(bronze, dir > 0 ? 1.08 : 0.78);
+    const p = [[0.09 * s, 0.07, 0.13], [0.09 * s, -0.04, -0.17], [reach * 0.72, 0.2, -0.27], [reach * 0.68, 0.38, 0.05], [reach, 0.61, -0.18]].map(([x, y, z]) => [sx * x, by + y * s, z * s]);
+    quadN(m, p[0], p[1], p[2], p[3], [-sx * 0.2 * dir, dir, 0.3 * dir], c);
+    triN(m, p[3], p[2], p[4], [-sx * 0.2 * dir, dir, 0.3 * dir], c);
+  } else for (const sx of [-1, 1]) {
+    const arm = (t) => {
+      const p = t < 0.55 ? t / 0.55 : (t - 0.55) / 0.45;
+      const [a, b] = t < 0.55 ? [[0.09 * s, 0.07 * s, 0.13 * s], [reach * 0.68, 0.38 * s, 0.05 * s]] : [[reach * 0.68, 0.38 * s, 0.05 * s], [reach * 0.93, 0.5 * s, -0.05 * s]];
+      return [sx * (a[0] + (b[0] - a[0]) * p), by + a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
+    };
+    const tipOf = (t) => [sx * Math.min(reach, 0.1 * s + (reach - 0.1 * s) * (0.12 + 1.0 * t)), by + (-0.02 + 0.64 * t ** 1.3) * s, (-0.17 - 0.09 * Math.sin(Math.PI * t) + 0.01 * t) * s];
+    for (let k = 0; k < n; k++) {
+      const lift = (p) => [p[0], p[1] - 0.004 * s * (k % 2), p[2] - 0.004 * s * (k % 2)];
+      feather(lift(arm(k / n)), lift(arm(Math.min(1, (k + 1.12) / n))), lift(tipOf((k + 0.7) / n)), 0.075 * s, 1 - 0.1 * (k % 2));
+    }
+    for (let k = 0; k < 6; k++) {
+      const up = (p, t = 0) => [p[0], p[1] + 0.012 * s, p[2] + 0.006 * s - t];
+      const [a, b, e] = [arm(k / 6), arm((k + 1) / 6), tipOf((k + 0.5) / 6)];
+      const c = arm((k + 0.5) / 6);
+      feather(up(a), up(b), up(c.map((v, i) => v + (e[i] - v) * 0.42)), 0.03 * s, 1.18);
+    }
+    // The arm's own edge, round in front.
+    for (let k = 0; k < 4; k++) bar(m, arm(k / 4), arm((k + 1) / 4), 0.028 * s * (1 - 0.12 * k), scale3(bronze, 1.05));
+  }
+  // The legs, on a rough stone of the bird's own bronze.
+  for (const sx of level < 2 ? [-1, 1] : [0]) bar(m, [sx * 0.05 * s, ph + 0.05, 0.03 * s], [sx * 0.05 * s, by - 0.09 * s, 0.02 * s], 0.028 * s, scale3(bronze, 0.9));
+  if (level === 0) {
+    for (const sx of [-1, 1]) for (const a of [-0.5, 0, 0.5]) bar(m, [sx * 0.05 * s, ph + 0.055, 0.03 * s], [(sx * 0.05 + 0.06 * Math.sin(a)) * s, ph + 0.052, (0.03 + 0.07 * Math.cos(a)) * s], 0.014 * s, scale3(bronze, 1.1));
+    box(m, [-0.13 * s, ph, -0.1 * s], [0.12 * s, ph + 0.05, 0.13 * s], scale3(bronze, 0.85), ['ny']);
+    m.boxes = [[-P, 0, -P, P, ph, P], [-0.2 * s, ph, -0.3 * s, 0.2 * s, Math.min(h, by + 0.3 * s), 0.3 * s]];
+  }
   return m;
 }

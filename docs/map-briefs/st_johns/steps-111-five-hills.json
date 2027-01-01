@@ -1,0 +1,7 @@
+{"steps":[
+{"op":"place","pick":"scenario:hill","x":128,"z":14,"pos":[128,0,14],"what":"King of the Hill (owner, 28 Dec): the gym, midcourt of the Marchbank court, 2 m beside the middle of the painted circle, where Tide's flag stands in Capture the Flag"},
+{"op":"place","pick":"scenario:hill","x":40,"z":-83,"pos":[40,-0.5,-83],"what":"the cafeteria: the clear aisle between the tables of the Wexcombe dining hall"},
+{"op":"place","pick":"scenario:hill","x":-45,"z":-52,"pos":[-45,0,-52],"what":"the library: the open reading floor of Lantern Hall"},
+{"op":"place","pick":"scenario:hill","x":44,"z":-60,"pos":[44,12,-60],"what":"a dorm roof: DeVarne's flat roof, 28 m from the stair's exit, on the roof's own height"},
+{"op":"place","pick":"scenario:hill","x":-3,"z":56,"pos":[-3,0,56],"what":"the chapel: the nave's central aisle, before the chancel"}
+]}

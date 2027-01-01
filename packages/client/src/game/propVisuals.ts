@@ -9,6 +9,7 @@ import { envModelFile, getProp, kitModelFile, groundNormal, propTilts, terrainHe
 import type { ModelLibrary } from '../content/models.ts';
 import { madeLater } from '../content/retryLoad.ts';
 import type { PropBatches } from './propBatches.ts';
+import { flameMaterial } from './propFlames.ts';
 
 /**
  * A placed prop: its model (loaded in the background) under a root that takes
@@ -20,9 +21,10 @@ import type { PropBatches } from './propBatches.ts';
  * root stays, with no meshes under it; the caller decides which props go there). `indoor` (shared `indoorProps`): under
  * a roof, so it stays out of the sun's shadow pass. `breakable`: it can break, so a batch draws it only while the root is
  * enabled (PropBatches.shown). `copies`: its model's copies on the map (the batches merge a model with few, or hand it
- * back). Take one down with `disposePropNode`.
+ * back). `flameApart` (Medium and High): a fire prop's own painted flame isn't merged with the rest but hangs under the
+ * root, for PropFlames to switch off while the flame effect burns there. Take one down with `disposePropNode`.
  */
-export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity, name: string, frozen = true, instanced = false, terrain: TerrainData | null = null, batches: PropBatches | null = null, indoor = false, breakable = false, copies = Infinity): TransformNode {
+export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity, name: string, frozen = true, instanced = false, terrain: TerrainData | null = null, batches: PropBatches | null = null, indoor = false, breakable = false, copies = Infinity, flameApart = false): TransformNode {
   const root = new TransformNode(name, scene);
   root.position.set(e.position[0], e.position[1], e.position[2]);
   root.scaling.setAll(e.scale);
@@ -35,8 +37,9 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
   const file = propFile(e, def.file) ?? def.file;
   // The game's static props (not carried): copies in their square's batch (propBatches.ts), tint and all. A `breakable`
   // one (the caller's call: shared isBreakableProp) draws there only while `root` is enabled.
+  const own = (flameApart && def.flame?.hide) || [];
   const model = (): Promise<TransformNode | null> =>
-    (batches && frozen ? batches.add(file, root, small, e.tint ?? null, indoor, breakable, copies) : Promise.resolve(false)).then((ok) => (ok ? null : instanced && !e.tint ? models.instantiateStatic(file, `${name}_model`) : models.instantiate(file, `${name}_model`, false)));
+    (batches && frozen ? batches.add(file, root, small, e.tint ?? null, indoor, breakable, copies, own) : Promise.resolve(false)).then((ok) => (ok ? (own.length ? ownFlame(models, file, root, own) : null) : instanced && !e.tint ? models.instantiateStatic(file, `${name}_model`) : models.instantiate(file, `${name}_model`, false)));
   const place = (node: TransformNode | null): void => {
     if (!node) return;
     if (root.isDisposed()) return node.dispose();
@@ -69,6 +72,23 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
   loaded.set(root, first);
   madeLater((n) => (n ? model().then(place) : first), () => !root.isDisposed()).catch(() => undefined);
   return root;
+}
+
+/** Hang the parts of model `file` with materials `own` (its painted flame) under `root`: the rest is in a batch. A flame casts no shadow. */
+async function ownFlame(models: ModelLibrary, file: string, root: TransformNode, own: readonly string[]): Promise<null> {
+  const sources = await models.staticSources(file);
+  if (root.isDisposed()) return null;
+  for (const src of sources ?? []) {
+    if (!flameMaterial(src.material?.name, own)) continue;
+    const flame = src.createInstance(`${root.name}_flame`);
+    // An instance starts at its source's place (parked far below): it sits at the model's origin instead.
+    flame.position.setAll(0);
+    flame.parent = root;
+    flame.isPickable = false;
+    flame.metadata = { castsNoShadow: true };
+    flame.freezeWorldMatrix();
+  }
+  return null;
 }
 
 /** The file a prop draws: an environment species its variant's (summer, autumn, snow…), a kit family its variant's. */

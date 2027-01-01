@@ -1,7 +1,7 @@
 # Wrapped splats: cost (2026-12-05)
 
 docs/LOOK.md, "Splats" (game/splatDecals.ts). Splats became mesh decals clipped from the drawn world where they land,
-built once on landing. Measured on St. John's (`st_johns`, 3,161 scene meshes in the match), offline, SwiftShader at
+built once on landing. Measured on St. Jasper's (`st_johns`, 3,161 scene meshes in the match), offline, SwiftShader at
 960x540 on a shared 4-core 2.1 GHz Xeon container (no GPU): the JS numbers are this slow CPU's, a desktop's are several
 times smaller; the GPU side is by construction.
 

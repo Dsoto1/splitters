@@ -16,6 +16,8 @@ const SIGNS: Partial<Record<GameMode, string>> = {
   'core.koth': 'M4.5 18.7 1.7 7l4.8 2.7 6.1-6.3 6.1 6.3L23.5 7l-2.8 11.7zM6.2 23.5H19',
   // A tower.
   'core.forts': 'M3.3 23.7V10.3L1.2 8.4V2.1h4.2v3.6h4.9V2.1h4.4v3.6h4.8V2.1h4.9v6.3l-2.1 1.9v13.4zM9.2 23.7v-5.3a3.6 3.6 0 0 1 7.2 0v5.3',
+  // One person left, the others crossed out.
+  'core.lastman': 'M16.8 5.6a3.8 3.8 0 1 1-7.6 0 3.8 3.8 0 0 1 7.6 0zM9.4 23.6v-6.8a3.6 3.6 0 0 1 7.2 0v6.8M.7 18l5.3 5.3M6 18 .7 23.3M20 18l5.3 5.3M25.3 18 20 23.3',
   // A skull.
   'core.elim': 'M3.5 16.2v-5.3a9.4 9.4 0 0 1 18.8 0v5.3l-3.4 2.3v5.2H7.4v-5.2zM10.7 23.7v-3.6M15.4 23.7v-3.6M8.8 11l1.3 1.7M17.2 11l-1.3 1.7',
   // A bomb, its fuse lit.
@@ -33,6 +35,10 @@ const SIGNS: Partial<Record<GameMode, string>> = {
   // A disc in flight.
   'core.discs': 'M2.4 17A11.3 4.6-24 1 1 23 7.8 11.3 4.6-24 1 1 2.4 17zM2.4 17c.1 2.6 1.6 4.8 4.8 4.8 6 0 14.5-3.9 16.4-8.6.7-1.8.4-3.6-.6-5.4M11.7 12.3l1.2-.6M1.3 4.4l2.2-1.5M4.9 6.9l3.5-2.4',
 };
+
+/** The modes in the order every list of them has (Change Mode's: design/modeBrowser.ts MODES); one without a sign of its own comes last. */
+const ORDER = Object.keys(SIGNS);
+export const modeOrder = (mode: GameMode): number => (ORDER.includes(mode) ? ORDER.indexOf(mode) : ORDER.length);
 
 export function modeSign(mode: GameMode): SVGSVGElement {
   const d = SIGNS[mode];

@@ -17,9 +17,9 @@ close to one of them, it says what makes it different.
 
 **Since 23 December 2026** the pieces by Kenney and Quaternius are off the
 palette, and with them the headings Pirate & Coast, Castle & Siege and Trains &
-Rail and the Steam Train's card, which some ideas below name. Take pieces of ours
-in their place (Coastal Harbor, Medieval Village, Frontier); a train of our own is
-first on the list of what is wanted
+Rail, which some ideas below name. Take pieces of ours in their place (Coastal
+Harbor, Medieval Village, Frontier); the Steam Train is back with a locomotive and
+flat wagons of our own, and what is still wanted is listed
 ([coordination/2026-12-23-old-packs-out-of-building.md](coordination/2026-12-23-old-packs-out-of-building.md)).
 
 **How to read an entry.** *Kit* lists the features that make the signature

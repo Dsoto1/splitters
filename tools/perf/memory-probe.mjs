@@ -14,7 +14,11 @@
 //   PROBE_TEST_S=20           seconds in each Test or match;  PROBE_BOTS=15 (in the plain matches: two teams of you and them)
 //   PROBE_ARCADE_MAP=iron_maw the plain matches' map, by its key
 //   PROBE_JSON=<file>         every reading as JSON
-//   PROBE_HEAP=<dir>          a heap snapshot after the first and the last round (open in DevTools → Memory)
+//   PROBE_HEAP=<dir>          a heap snapshot after the first and the last round (open in DevTools → Memory). On a map as big as
+//                             St. Jasper's the page needs 12 GB to write one, and this container ends it: PROBE_KEPT there
+//   PROBE_KEPT=1              what the rounds leave, by who made it: from the first return on the browser notes about one in every
+//                             16 KB a function allocates; after the last return, garbage collected, what is still there of it
+//                             (the browser's sampling heap profiler: next to no memory of its own)
 //   PROBE_URL=<url>           a client already being served;  CHROMIUM=<path>  another Chromium
 //   PROBE_SAMPLE_S=0          also read every this many seconds while a Test plays (collected first): what a Test
 //                             itself leaves (the owner's trace of 2026-11-24 rose in a Test; docs/PERF_EDITOR_IDLE_2026-11-24.md)
@@ -28,6 +32,8 @@
 //                             PROBE_PLAYER page's first launch would pick Low for this renderer)
 //   PROBE_COLD=1              don't wait for a match's shader warm-up (minutes here) before its PROBE_TEST_S begin: every
 //                             reading after a match left before its warm-up ended says "(cold)", a different series
+//   PROBE_GLASS=1             break every other pane of the map a second into each Test and the rest halfway (shards and their
+//                             sounds are made then; it says how many broke)
 //   PROBE_CHECK=<MB>,<nodes>,<listeners>   fail (exit 1) if, from the second round back in MapMaker to the last, the
 //                             script heap grew more than <MB>, or DOM nodes or listeners more than those counts
 //
@@ -47,6 +53,7 @@ const MATCHES = Number(process.env.PROBE_MATCHES ?? 10);
 const PLAY_S = Number(process.env.PROBE_TEST_S ?? 20);
 const BOTS = Number(process.env.PROBE_BOTS ?? 15);
 const HEAP = process.env.PROBE_HEAP;
+const KEPT = process.env.PROBE_KEPT === '1';
 const SAMPLE_S = Number(process.env.PROBE_SAMPLE_S ?? 0);
 const LATER_S = Number(process.env.PROBE_LATER_S ?? 0);
 const QUERY = process.env.PROBE_QUERY ?? '';
@@ -54,6 +61,7 @@ const EDIT = process.env.PROBE_EDIT ?? 'prop';
 const PIECE = process.env.PROBE_PIECE;
 const COLD = process.env.PROBE_COLD === '1';
 const PLAYER = process.env.PROBE_PLAYER === '1';
+const GLASS = process.env.PROBE_GLASS === '1';
 const GRAPHICS = process.env.PROBE_GRAPHICS ?? 'medium';
 /** The plain matches' setup, whole: without `teams` a match takes the map's own team sizes, whatever the bots. */
 const ARCADE = { map: ARCADE_MAP, mode: 'core.tdm', bots: BOTS, teams: [Math.ceil((BOTS + 1) / 2), Math.floor((BOTS + 1) / 2)], skill: 'normal', scoreLimit: 999, minutes: 20 };
@@ -176,6 +184,38 @@ async function heapSnapshot(cdp, name) {
   await new Promise((r) => out.end(r));
 }
 
+/** From here on the browser notes who allocates what (PROBE_KEPT); `kept` says what of it is still there. */
+const noteKept = (cdp) => KEPT && cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384 });
+
+/** What was allocated since `noteKept` and is still there (garbage collected first), by function: its place in the build, and who called it. */
+async function kept(cdp) {
+  if (!KEPT) return;
+  for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage');
+  const { profile } = await cdp.send('HeapProfiler.stopSampling');
+  const rows = new Map();
+  let all = 0;
+  const where = ({ functionName, url, lineNumber, columnNumber }) => `${functionName || '(no name)'}${url ? ` ${url.split('/').pop()}:${lineNumber + 1}:${columnNumber + 1}` : ''}`;
+  const walk = (node, path) => {
+    const at = where(node.callFrame);
+    if (node.selfSize) {
+      all += node.selfSize;
+      const r = rows.get(at) ?? { size: 0, from: new Map() };
+      r.size += node.selfSize;
+      const by = path.slice(-4).reverse().join(' < ');
+      r.from.set(by, (r.from.get(by) ?? 0) + node.selfSize);
+      rows.set(at, r);
+    }
+    for (const c of node.children ?? []) walk(c, [...path, at]);
+  };
+  walk(profile.head, []);
+  const mb = (v) => (v / 1048576).toFixed(2);
+  console.log(`made since the first return and still there: ${mb(all)} MB`);
+  for (const [at, r] of [...rows].sort((a, b) => b[1].size - a[1].size).slice(0, 40)) {
+    const [by, size] = [...r.from].sort((a, b) => b[1] - a[1])[0];
+    console.log(`${mb(r.size).padStart(8)} MB  ${at}  (${mb(size)} from ${by || 'the page'})`);
+  }
+}
+
 /**
  * A match (Test or plain) fit to be read: you have a seat in it, it plays (past the countdown), its shaders are warmed up
  * (PROBE_COLD: not waited for), and it is the one asked for, or the run stops here.
@@ -185,6 +225,22 @@ async function inMatch(page, want) {
   if (!COLD) await page.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: 900000, polling: 1000 });
   await matchAsAsked(page, want);
 }
+
+/** Every other breakable pane left on the map shot through from a metre off: how many went (the scenario's own `shootGlass`, as a shot does it). */
+const breakWindows = (page, all) =>
+  page.evaluate(
+    (all) =>
+      window.__sim.eval(`(m, me) => {
+        let broke = 0;
+        [...m.scenario.glass].filter((d) => d.alive && d.b.glass === 'breakable').forEach((d, i) => {
+          if (i % 2 && !${all}) return;
+          const { center: c } = d.b.box;
+          broke += m.scenario.shootGlass({ x: c.x + 0.7, y: c.y, z: c.z + 0.7 }, { x: -Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 }, 2, me.slot);
+        });
+        return broke;
+      }`),
+    all,
+  );
 
 /** The set piece PROBE_EDIT=piece moves: the one named, else the map's last one that can go a cell over without an error. */
 async function pieceWithRoom(page) {
@@ -273,6 +329,12 @@ async function main() {
         await sleep(SAMPLE_S * 1000);
         await read(page, cdp, `test ${i}, ${t} s in`);
       }
+    } else if (GLASS) {
+      await sleep(1000);
+      const first = await breakWindows(page, false);
+      await sleep(PLAY_S * 500);
+      console.log(`  test ${i}: ${first} panes broken, then ${await breakWindows(page, true)}`);
+      await sleep(PLAY_S * 500);
     } else {
       await sleep(PLAY_S * 1000);
       if (i === 1 || i === ROUNDS) await read(page, cdp, `test ${i}, playing`);
@@ -286,7 +348,9 @@ async function main() {
       await read(page, cdp, `round ${i}, ${LATER_S} s later${cold}`);
     }
     if (i === 1) await heapSnapshot(cdp, 'after-round-1');
+    if (i === 1) await noteKept(cdp);
   }
+  if (ROUNDS > 1) await kept(cdp);
   if (ROUNDS) await heapSnapshot(cdp, `after-round-${ROUNDS}`);
 
   if (MATCHES) {

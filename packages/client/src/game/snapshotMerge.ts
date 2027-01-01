@@ -1,4 +1,4 @@
-import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, type GameEvent, type ScenarioSnapshot, type ServerMessage } from '@tiletrigger/shared';
+import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, type GameEvent, type PrivateState, type ScenarioSnapshot, type SeatState, type ServerMessage } from '@tiletrigger/shared';
 
 type Snapshot = Extract<ServerMessage, { t: 'snapshot' }>;
 
@@ -33,7 +33,7 @@ function mergeScenario(a: ScenarioSnapshot | undefined, b: ScenarioSnapshot | un
   if (!b) return a;
   const out: ScenarioSnapshot = {};
   if (a.es || b.es) {
-    const es = new Map<number, [number, number, number]>();
+    const es = new Map<number, NonNullable<ScenarioSnapshot['es']>[number]>();
     for (const e of a.es ?? []) es.set(e[0], e);
     for (const e of b.es ?? []) es.set(e[0], e);
     out.es = [...es.values()];
@@ -45,10 +45,26 @@ function mergeScenario(a: ScenarioSnapshot | undefined, b: ScenarioSnapshot | un
   return out;
 }
 
+/** Damage dealt longer ago than this (ticks) isn't shown any more: the page was away (within DamageNumbers' "ticks went back"). */
+const DEALT_LATE_TICKS = 2 * TICK_RATE;
+
+/**
+ * A player's own state, `newer` for `older` too: whole each time, but for the damage they dealt (`dd`). A hit stays in
+ * it for a few ticks only (match.ts DEALT_KEEP_TICKS, 0.13 s), so what the older one said has to be carried over, or
+ * the damage number of a hit during a stutter never shows.
+ */
+function mergeDealt(older: PrivateState | undefined, newer: PrivateState | undefined, tick: number): PrivateState | undefined {
+  if (!older?.dd || !newer) return newer;
+  const has = new Set((newer.dd ?? []).map((d) => `${d[0]} ${d[3]} ${d[4]} ${d[5]}`));
+  const kept = older.dd.filter((d) => d[0] > tick - DEALT_LATE_TICKS && !has.has(`${d[0]} ${d[3]} ${d[4]} ${d[5]}`));
+  return kept.length ? { ...newer, dd: [...kept, ...(newer.dd ?? [])] } : newer;
+}
+
 /**
  * One snapshot standing for `older` then `newer`, as if the page had handled
  * both: every event of both in order, the scenario changes of both, Fort Wars
- * pieces from the older one when the newer didn't resend them; everything else
+ * pieces from the older one when the newer didn't resend them, the damage the
+ * player dealt in both; everything else
  * (positions, health, private state, the ack) is a full state and comes from
  * the newer one.
  */
@@ -56,6 +72,8 @@ export function mergeSnapshots(older: Snapshot, newer: Snapshot): Snapshot {
   const out: Snapshot = { ...newer, ev: [...older.ev, ...newer.ev] };
   const sc = mergeScenario(older.sc, newer.sc);
   if (sc) out.sc = sc;
+  const me = mergeDealt(older.me, newer.me, newer.tick);
+  if (me) out.me = me;
   if (newer.md && !newer.md.fp && older.md?.fp) out.md = { ...newer.md, fp: older.md.fp };
   // Interest management: players the newer one held back are still drawn from the older one. Not one whose slot
   // spawned since (the newer one's events): the older pose is whoever had the slot before, or their last life, and
@@ -115,14 +133,16 @@ export const LATE_MS = 1000;
  * Other messages first flush what is waiting, so the order between them is kept. Split screen's `seats` (the further
  * seats' share of a tick, sent right after its snapshot: matchHost.ts) rides with the held snapshot of its tick
  * instead, so a backlog merges there too (N01/N02, docs/perf/2026-12-20-n01-split-reconcile.md): the newest is
- * delivered right after the merged snapshot; one whose snapshot was merged away is dropped (ack and private state are
- * whole each time, the newest wins, as for the first player's own `me` in mergeSnapshots).
+ * delivered right after the merged snapshot; of one whose snapshot was merged away only the damage they dealt is kept
+ * (ack and private state are whole each time, the newest wins, as for the first player's own `me` in mergeSnapshots).
  */
 export class SnapshotCoalescer {
   readonly backlog: SnapshotBacklog = { merged: 0, most: 0, late: 0 };
   private held: Snapshot | null = null;
   /** The `seats` of the held snapshot's tick, delivered right after it. */
   private heldSeats: Extract<ServerMessage, { t: 'seats' }> | null = null;
+  /** The further seats' states as last merged, by slot: whose damage dealt goes along with the next `seats`. */
+  private readonly dealt = new Map<number, PrivateState>();
   private count = 0;
   /** The oldest stamp (`at`) of what is held (Infinity: none, or none stamped). */
   private heldAt = Infinity;
@@ -146,11 +166,18 @@ export class SnapshotCoalescer {
    */
   push(m: ServerMessage, at?: number): void {
     if (m.t === 'seats' && this.held && m.tick === this.held.tick) {
-      this.heldSeats = m;
+      const { tick } = m;
+      this.heldSeats = { ...m, s: m.s.map((seat) => this.withDealt(seat, tick)) };
       return;
     }
     if (m.t !== 'snapshot') {
       this.flush();
+      // (The page took the merged snapshot before its `seats` had come: what the seats dealt meanwhile goes with it now.)
+      if (m.t === 'seats' && this.dealt.size) {
+        const { tick } = m;
+        m = { ...m, s: m.s.map((seat) => this.withDealt(seat, tick)) };
+        this.dealt.clear();
+      }
       this.deliver(m);
       return;
     }
@@ -196,8 +223,16 @@ export class SnapshotCoalescer {
     this.noteDelivery(n > LATE_SNAPSHOTS || age >= LATE_MS, Math.max(age, (n / PER_SECOND) * 1000));
     const seats = this.heldSeats;
     this.heldSeats = null;
+    if (seats) this.dealt.clear();
     this.deliver(m);
     if (seats) this.deliver(seats);
+  }
+
+  /** A further seat's state with the damage they dealt in the ones merged away before it. */
+  private withDealt(seat: SeatState, tick: number): SeatState {
+    const me = mergeDealt(this.dealt.get(seat.slot), seat.me, tick);
+    if (me) this.dealt.set(seat.slot, me);
+    return me === seat.me ? seat : { ...seat, me };
   }
 
   /** A snapshot delivery, late or not: a run of late ones (one stall) counts once. */
@@ -217,6 +252,7 @@ export class SnapshotCoalescer {
   clear(): void {
     this.held = null;
     this.heldSeats = null;
+    this.dealt.clear();
     this.count = 0;
     this.heldAt = Infinity;
   }

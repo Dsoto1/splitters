@@ -8,21 +8,25 @@
  *   style (or the copy's own) paints them. Paint on one part of one copy (`overrides.paint`) still wins over it.
  * - "Make option from parts": the chosen parts go under a new named option, on by default, so each copy's inspector
  *   can switch them off together (removable ornament). A copy that says nothing keeps every part.
+ * - "Replace": a prop the piece is made of becomes another one, as Replace all does it for the props on the map.
  * - "Use your library's version": the map's version replaced by the one in the player's library, where that is another
  *   one. Placing a copy never does it: the map's version is the one that is shown, checked and placed.
  *
- * No map format change: roles (v27), options and `when` (v42/v49) are fields a map could always carry.
+ * - "Walls that wear the style's trim": upright blocks marked as walls, on the sides chosen (editor/wallTrim.ts).
+ *
+ * No map format change but for that mark: roles (v27), options and `when` (v42/v49) are fields a map could always carry.
  */
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { canonicalJson } from '../map/identity.ts';
-import { SET_PIECE_MATERIAL_ROLES, SetPieceDefinition, type MapDocument, type SetPieceMaterialRole, type SetPieceOption, type SetPiecePart, type SetPiecePlacement } from '../map/schema.ts';
+import { SET_PIECE_MATERIAL_ROLES, SetPieceDefinition, type MapDocument, type SetPieceMaterialRole, type SetPieceOption, type SetPiecePart, type WallFace, type SetPiecePlacement } from '../map/schema.ts';
 import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { isBuilding } from './building.ts';
+import { wallMarkIdle } from './wallTrim.ts';
 import { copyInPlace, structureCopies } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
-import { checkLayout, levelName } from './operations.ts';
+import { checkLayout, levelName, propSwap, type ReplaceSize } from './operations.ts';
 
 /** A material given as itself (not a role): a library material and its tint. */
 export interface LiteralMaterial {
@@ -124,6 +128,57 @@ export function useStyleRoleCommand(doc: MapDocument, defId: string, from: Liter
   return replaceDef(doc, { ...def, parts: next });
 }
 
+/** Which faces of a block are walls, as a mapmaker says it: by its long sides, whichever way it lies. */
+export const WALL_SIDES = ['both', 'one', 'other', 'all'] as const;
+export type WallSides = (typeof WALL_SIDES)[number];
+export const WALL_SIDES_LABELS: Readonly<Record<WallSides, string>> = { both: 'Both long sides', one: 'One long side', other: 'The other long side', all: 'All round' };
+/** Those faces of a block this size, in its own frame. */
+export function wallFacesFor(size: readonly [number, number, number], sides: WallSides): WallFace[] {
+  const [one, other]: [WallFace, WallFace] = size[0] >= size[2] ? ['front', 'back'] : ['right', 'left'];
+  return sides === 'all' ? ['front', 'back', 'left', 'right'] : sides === 'both' ? [one, other] : [sides === 'one' ? one : other];
+}
+
+/** The sides the walls marked among these blocks have, where they all have the same (null: none marked, or not alike). */
+export function wallSidesOf(blocks: readonly Pick<Extract<SetPiecePart, { kind: 'block' }>, 'size' | 'wall'>[]): WallSides | null {
+  const marked = blocks.filter((b) => b.wall);
+  const has = (s: WallSides) => marked.every((b) => [...wallFacesFor(b.size, s)].sort().join() === [...b.wall!.faces].sort().join());
+  return marked.length ? (WALL_SIDES.find(has) ?? null) : null;
+}
+
+/**
+ * (STYLE-TRIM F1) In the map's own piece `defId`, the blocks among `parts` (none given: every block that can be) marked as
+ * walls on these sides, or the mark taken off (`sides` null): every copy's style then dresses them with its trim
+ * (editor/wallTrim.ts), drawn only. Says how many, and why the chosen ones that can't be walls were left.
+ */
+export function markWallsCommand(doc: MapDocument, defId: string, sides: WallSides | null, parts?: readonly number[]): { command: EditCommand; marked: number; left: string[] } | { error: string } {
+  const why = definitionEditRefusal(doc, defId);
+  if (why) return { error: why };
+  const def = doc.setPieceDefs!.find((d) => d.id === defId)!;
+  const only = parts?.length ? new Set(parts) : null;
+  const left: string[] = [];
+  let marked = 0;
+  const next = def.parts.map((part, i): SetPiecePart => {
+    if (part.kind !== 'block' || (only && !only.has(i))) return part;
+    const { wall, ...bare } = part;
+    if (!sides) {
+      if (wall) marked++;
+      return wall ? bare : part;
+    }
+    const idle = wallMarkIdle(part);
+    if (idle) {
+      if (only) left.push(idle);
+      return part;
+    }
+    const faces = wallFacesFor(part.size, sides);
+    if (wall && wall.faces.length === faces.length && faces.every((f) => wall.faces.includes(f))) return part;
+    marked++;
+    return { ...part, wall: { faces } };
+  });
+  if (!marked) return { error: left.length ? `it can't be a wall: ${left[0]}` : sides ? 'no block here to mark that isn’t already' : 'nothing here is marked as a wall' };
+  const command = replaceDef(doc, { ...def, parts: next });
+  return 'error' in command ? command : { command, marked, left };
+}
+
 /** An option's name from its label: camelCase letters and digits ("Gold ornament" → goldOrnament), free in the piece. */
 export function optionNameFor(label: string, taken: readonly string[]): string {
   const words = label
@@ -169,6 +224,35 @@ export function makeOptionCommand(doc: MapDocument, defId: string, parts: readon
   const next = def.parts.map((part, i): SetPiecePart => (pick.has(i) ? ({ ...part, when: { ...(part.when ?? {}), [option.name]: 'on' } } as SetPiecePart) : part));
   const command = replaceDef(doc, { ...def, options: [...(def.options ?? []), option], parts: next });
   return 'error' in command ? command : { command, option };
+}
+
+/** The props a piece is made of: each model with its parts, the most parts first. */
+export function definitionProps(def: Pick<SetPieceDefinition, 'parts'>): { model: string; parts: number[] }[] {
+  const out = new Map<string, number[]>();
+  def.parts.forEach((part, i) => part.kind === 'prop' && out.set(part.model, [...(out.get(part.model) ?? []), i]));
+  return [...out].map(([model, parts]) => ({ model, parts })).sort((a, b) => b.parts.length - a.parts.length);
+}
+
+/**
+ * "Replace all" for a prop inside the map's own piece `defId`: every part of model `from` (only those of `parts`, when
+ * given) becomes `to`, where it stands, turned and sized by the rules of the map's own (operations.ts
+ * replacePropsCommand). Every copy follows, and keeps what is its own: a part it leaves out stays left out.
+ */
+export function replacePiecePropsCommand(doc: MapDocument, defId: string, from: string, to: string, size: ReplaceSize = 'height', turn = 0, parts?: readonly number[]): EditCommand | { error: string } {
+  const why = definitionEditRefusal(doc, defId);
+  if (why) return { error: why };
+  const swap = propSwap(from, to, size, turn);
+  if (!swap) return { error: 'choose another prop to put in its place' };
+  const def = doc.setPieceDefs!.find((d) => d.id === defId)!;
+  const only = parts ? new Set(parts) : null;
+  let changed = 0;
+  const next = def.parts.map((part, i): SetPiecePart => {
+    if (part.kind !== 'prop' || part.model !== from || (only && !only.has(i))) return part;
+    changed++;
+    return swap(part);
+  });
+  if (!changed) return { error: only ? 'none of the chosen parts is that prop' : 'the piece has no such prop' };
+  return replaceDef(doc, { ...def, parts: next });
 }
 
 // ---------------------------------------------------------------- your library's version
@@ -220,7 +304,7 @@ function heldInVersion(p: SetPiecePlacement, now: readonly (number | undefined)[
   if (!p.overrides) return p;
   const { overrides, ...rest } = p;
   const { hide: _hide, paint: _paint, options: _options, ...kept } = overrides;
-  const hide = (overrides.hide ?? []).flatMap((i) => now[i] ?? []).sort((a, b) => a - b);
+  const hide = (overrides.hide ?? []).flatMap((i) => (typeof i === 'number' ? (now[i] ?? []) : [])).sort((a, b) => a - b);
   const paint = Object.entries(overrides.paint ?? {}).flatMap(([i, style]) => (now[Number(i)] === undefined ? [] : [[String(now[Number(i)]), style] as const]));
   const options = Object.entries(overrides.options ?? {}).filter(([name, value]) => def.options?.some((o) => o.name === name && o.choices.some((c) => c.value === value)));
   const next = { ...kept, ...(hide.length ? { hide } : {}), ...(paint.length ? { paint: Object.fromEntries(paint) } : {}), ...(options.length ? { options: Object.fromEntries(options) } : {}) };

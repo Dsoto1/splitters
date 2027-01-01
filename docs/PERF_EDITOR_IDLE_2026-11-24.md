@@ -48,6 +48,8 @@ MapMaker and two edits). The owner said "yes start 1 and 2".
   idle rate already removes most of the binding cost.
 - The editor's own per-frame work (the fly keys, refresh, the measure tool, notes, hints, plan view, minimap, Tile
   View, the memory readout) still runs every refresh: it was 1.6% of the trace, and it is how changes are noticed.
+- Since 24 December 2026 the rate also follows the graphics card (docs/perf/2026-12-24-test-start.md): one that takes over 33 ms a
+  picture gets fewer at rest, and never one while it still draws the last. `?perfoff=editorpace` switches that off.
 - `?perfoff=editoridle` draws every frame and never freezes (and builds the inspector after every edit), as before.
 - The inspector after an edit: `Inspector.refreshInspector` skips the build when it already shows this very document,
   revision and selection (it was built in `setSelection` an instant before). Duplicate on a tile: 2 builds → 1.

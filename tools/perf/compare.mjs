@@ -152,11 +152,43 @@ export function summarise(rec, worstN = 8) {
     // capsule and on screen in any second, the oldest capsule, the seconds with one on screen, the most uploads waiting,
     // and the loading gate's warm-up against the start of play (null before).
     bodies: col('capsules') < 0 ? null : { capsulesMost: most('capsules'), inViewMost: most('capsulesInView'), oldestMs: most('capsuleOldestMs'), secondsInView: rows.filter((r) => r[col('capsulesInView')] > 0).length, uploadsWaitingMost: most('uploadsWaiting'), warmUp: rec.warmUp ?? null },
+    // The graphics chip's own time (recordings from 2026-12-27, gpuTimes.ts; null before and where the browser has no timer):
+    // the pictures timed whole, all and the late ones, each part, and the seconds timing rested beside the others.
+    gpu: gpuOf(rec, rows, col),
+    weaponSet: rec.match?.weaponSet ?? null,
     // The shader programs built while recording, named (shaderNames.ts); null in an older recording.
     shadersBuilt: Array.isArray(rec.shadersBuilt) ? { count: rec.shadersBuilt.length, byShader: Object.entries(rec.shadersBuilt.reduce((m, x) => ((m[`${x.shader} ${x.users[0] ?? '?'}`] = (m[`${x.shader} ${x.users[0] ?? '?'}`] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]).slice(0, 8) } : null,
     poseReports: rec.poseReports ? rec.poseReports.map((r) => `${r.reason} ${r.forMs} ms (${r.state ?? '?'}${r.fromPool ? ', from the pool' : ''}${r.lod ? `, ${r.lod}` : ''}${r.awaitingPose ? ', awaiting its pose' : ''})`) : null,
     hitches: { count: rec.hitchCount - dropped, perMinute: ((rec.hitchCount - dropped) / Math.max(1, rec.seconds)) * 60, over100: hitches.filter((h) => h.dt > 100).length, over250: hitches.filter((h) => h.dt > 250).length, worst, places: [...cells.values()].sort((a, b) => b.sum - a.sum).slice(0, worstN) },
   };
+}
+
+/** The parts of a picture the recorder times on the graphics chip, in its row's names. */
+const GPU_PARTS = [['Shadows', 'shadow maps'], ['Depth', 'depth picture'], ['Targets', 'half-size and helper pictures'], ['Main', 'the main picture'], ['Ao', 'ambient occlusion'], ['Bloom', 'bloom'], ['Air', 'fog and sun shafts'], ['Haze', 'heat haze'], ['Look', 'the final look']];
+
+/** The chip's time beside the page's: of each picture timed whole, its length, the game's own work and the chip's. */
+export function gpuOf(rec, rows, col) {
+  if (!rec.gpu) return null;
+  const mean = (v) => (v.length ? v.reduce((t, x) => t + x, 0) / v.length : null);
+  const of = (v) => ({ n: v.length, dt: mean(v.map((p) => p[1])), work: mean(v.map((p) => p[2])), gpu: mean(v.map((p) => p[3])) });
+  const part = (k) => mean(rows.map((r) => r[col(`gpu${k}Ms`)]).filter((x) => x >= 0));
+  const rested = (on) => mean(rows.filter((r) => r[col('gpuRested')] === on).map((r) => r[col('frameAvg')]));
+  return { all: of(rec.gpu.pictures), late: of(rec.gpu.pictures.filter((p) => p[1] > 40)), disjoint: rec.gpu.disjoint, parts: GPU_PARTS.map(([k, label]) => [label, part(k)]), frameTimed: rested(0), frameRested: rested(1) };
+}
+
+/** A comparison of High's passes (compareRun.ts) in words: what each part costs a picture, with how far off that may be. */
+export function passLines(r) {
+  const n = (x) => (x === null || x === undefined ? '–' : x.toFixed(1));
+  // Told apart from nothing at 95 of 100: few turns need a larger multiple of the standard error (Student's t).
+  const T = [0, 0, 12.7, 4.3, 3.2, 2.8, 2.6];
+  const told = ([m, e], turns) => `${n(m)} ± ${n(e)}${m !== null && e !== null && Math.abs(m) < (T[turns] ?? 2.4) * e ? ' (not told apart from nothing)' : ''}`;
+  return [
+    `High's passes compared on ${r.match?.map}, ${r.match?.mode}, weapon set ${r.match?.weaponSet ?? '?'}; ${r.app}; ${r.machine?.gpu}; drawn at ${r.view?.renderSize?.join('×') ?? '?'}`,
+    `  ${r.rounds} rounds of ${(r.turnMs / 1000).toFixed(1)} s turns${r.whole ? '' : ', stopped early'}${r.stoodStill ? '' : `; the player moved ${n(r.movedM)} m: the views differ`}${r.chipTimed ? '' : '; this browser can\'t time the chip'}`,
+    `  an ordinary picture: ${n(r.ordinary.dt)} ms long, the game's own work ${n(r.ordinary.work)}, the graphics chip ${n(r.ordinary.gpu)}`,
+    '  a picture without the part is shorter by (ms):',
+    ...r.parts.map((p) => `    ${p.name.padEnd(26)} chip ${told(p.gpu, p.turns)}; own work ${told(p.work, p.turns)}; length ${told(p.dt, p.turns)}; ${p.turns} turns`),
+  ];
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
@@ -178,7 +210,12 @@ const args = process.argv.slice(2);
     return ` (${p >= 0 ? '+' : ''}${p.toFixed(0)} %)`;
   };
 
-  const sums = files.map((p) => summarise(JSON.parse(readFileSync(p, 'utf8')), worstN));
+  const read = files.map((p) => JSON.parse(readFileSync(p, 'utf8')));
+  if (read.every((r) => r.format === 'tiletrigger-pass-compare')) {
+    for (const r of read) console.log(asJson ? JSON.stringify(r, null, 2) : passLines(r).join('\n'));
+    return;
+  }
+  const sums = read.map((r) => summarise(r, worstN));
   if (asJson) {
     console.log(JSON.stringify(sums.length === 1 ? sums[0] : { before: sums[0], after: sums[1] }, null, 2));
     return;
@@ -206,6 +243,15 @@ const args = process.argv.slice(2);
       s.bodies ? `capsules: at most ${s.bodies.capsulesMost} standing, ${s.bodies.inViewMost} on screen, ${s.bodies.secondsInView} s with one on screen, the oldest ${(s.bodies.oldestMs / 1000).toFixed(1)} s; uploads waiting at most ${s.bodies.uploadsWaitingMost}${s.bodies.warmUp ? `; warm-up ${s.bodies.warmUp.beforePlay === null ? 'not finished' : s.bodies.warmUp.beforePlay ? 'finished before play' : `finished ${((s.bodies.warmUp.afterPlayMs ?? 0) / 1000).toFixed(1)} s into play`}` : ''}` : '',
     ].filter(Boolean);
     if (bits.length) console.log(`  ${label ? `${label}: ` : ''}${bits.join('; ')}`);
+    if (s.weaponSet) console.log(`  weapon set ${s.weaponSet}`);
+    if (s.gpu) {
+      const row = (g) => `${g.n} pictures of ${fmt(g.dt, 1)} ms: the game's own work ${fmt(g.work, 1)}, the graphics chip ${fmt(g.gpu, 1)}`;
+      console.log(`  the graphics chip: ${row(s.gpu.all)}; the late ones (over 40 ms) ${row(s.gpu.late)}; ${s.gpu.disjoint} readings disturbed`);
+      console.log(`    its parts, ms: ${s.gpu.parts.filter(([, v]) => v !== null).map(([l, v]) => `${l} ${v.toFixed(1)}`).join(', ')}`);
+      const together = s.gpu.parts.reduce((t, [, v]) => t + (v ?? 0), 0);
+      if (s.gpu.all.gpu && together > 1.15 * s.gpu.all.gpu) console.log(`    together ${together.toFixed(0)} ms, more than the whole picture: on this chip the parts overlap, so they are no shares and no order of cost. Compare graphics passes (docs/PERF_TOOLS.md) says what each costs.`);
+      console.log(`    a picture ${fmt(s.gpu.frameTimed, 1)} ms long in the seconds it was timed, ${fmt(s.gpu.frameRested, 1)} in those it wasn't`);
+    }
   }
   console.log('');
   console.log(`${'ms a frame'.padEnd(40)}${b ? 'avg before → after'.padEnd(34) + 'p95 before → after' : 'avg      p95'}`);

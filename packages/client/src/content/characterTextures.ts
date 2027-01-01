@@ -7,6 +7,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
 import { uploadSpread } from '../game/charWarmup.ts';
 import { currentCap, noteDeviceCapped } from '../game/deviceBudget.ts';
+import { perfOn } from '../game/perfSwitches.ts';
 import { Ktx2Gate, RestoreList, isHeldGunMap, ktx2Trim, uploadOther, type OtherUpload } from './ktx2Uploads.ts';
 
 /**
@@ -132,18 +133,43 @@ export function imageSource(url: string): { file: string; image: number } | null
   return { file: m[1]!, image: Number(m[2]) };
 }
 
-/** An image's bytes in a GLB file (null: not there, or not a KTX2). */
-export function glbImage(buf: ArrayBuffer, image: number): Uint8Array | null {
-  const dv = new DataView(buf);
-  if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) return null;
-  const jsonLen = dv.getUint32(12, true);
-  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen))) as { images?: { bufferView?: number; mimeType?: string }[]; bufferViews?: { byteOffset?: number; byteLength: number }[] };
+/** Where an image lies in a GLB file (its first and past its last byte), from the file's list (`json`); null: not there, or not a KTX2. */
+function imagePlace(list: Uint8Array, image: number): readonly [number, number] | null {
+  const json = JSON.parse(new TextDecoder().decode(list)) as { images?: { bufferView?: number; mimeType?: string }[]; bufferViews?: { byteOffset?: number; byteLength: number }[] };
   const img = json.images?.[image];
   if (!img || img.bufferView === undefined || img.mimeType !== 'image/ktx2') return null;
   const view = json.bufferViews?.[img.bufferView];
   if (!view) return null;
-  const bin = 20 + jsonLen + 8;
-  return new Uint8Array(buf.slice(bin + (view.byteOffset ?? 0), bin + (view.byteOffset ?? 0) + view.byteLength));
+  const at = 20 + list.byteLength + 8 + (view.byteOffset ?? 0);
+  return [at, at + view.byteLength];
+}
+
+/** An image's bytes in a GLB file (null: not there, or not a KTX2). */
+export function glbImage(buf: ArrayBuffer, image: number): Uint8Array | null {
+  const dv = new DataView(buf);
+  if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) return null;
+  const place = imagePlace(new Uint8Array(buf, 20, dv.getUint32(12, true)), image);
+  return place && new Uint8Array(buf.slice(place[0], place[1]));
+}
+
+/**
+ * The same from a file the browser holds (a Blob): only the picture's own bytes come into the page. A character's file is
+ * 2 to 3 MB and the picture a third of it; read whole for every picture, a crowded fight threw away some 2 MB a second,
+ * and enough of that brings on the browser's full memory clean-up, one long picture (docs/perf/2026-12-28-stj-peaks).
+ * `places` remembers where each file's (`name`) pictures lie: two numbers a picture, kept with the match.
+ */
+export async function glbImageOf(file: Blob, image: number, name: string, places: Map<string, readonly [number, number] | null>): Promise<Uint8Array | null> {
+  const key = `${name}#${image}`;
+  let place = places.get(key);
+  if (place === undefined) {
+    if (file.size < 20) return null;
+    const head = new DataView(await file.slice(0, 20).arrayBuffer());
+    if (head.getUint32(0, true) !== 0x46546c67) return null;
+    place = imagePlace(new Uint8Array(await file.slice(20, 20 + head.getUint32(12, true)).arrayBuffer()), image);
+    places.set(key, place);
+  }
+  if (!place || file.size < place[1]) return null;
+  return new Uint8Array(await file.slice(place[0], place[1]).arrayBuffer());
 }
 
 // ---------------------------------------------------------------- the decode step (one for the page)
@@ -303,6 +329,8 @@ export interface BodyView {
 export class CharacterTextures {
   private readonly sharps = new Map<InternalTexture, Sharp>();
   private readonly bodies = new Map<BodyView['root'], Body>();
+  /** Where the sharp maps lie in their files (glbImageOf). */
+  private readonly places = new Map<string, readonly [number, number] | null>();
   private disposed = false;
   /** For the perf tools: sharp maps on the card, bodies sharp, swaps made and held back. */
   readonly stats = { swaps: 0, held: 0, loads: 0, failed: 0 };
@@ -440,9 +468,11 @@ export class CharacterTextures {
     }
     this.stats.loads++;
     void fetch(src.file)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
-      .then((buf) => {
-        const bytes = glbImage(buf, src.image);
+      .then((r) => {
+        if (!r.ok) throw new Error(`${r.status}`);
+        return perfOn('sharpread') ? r.blob().then((b) => glbImageOf(b, src.image, src.file, this.places)) : r.arrayBuffer().then((buf) => glbImage(buf, src.image));
+      })
+      .then((bytes) => {
         if (!bytes) throw new Error('no image');
         if (this.disposed || this.sharps.get(low) !== entry) return;
         const low_ = low as unknown as { samplingMode: number; _useSRGBBuffer?: boolean };

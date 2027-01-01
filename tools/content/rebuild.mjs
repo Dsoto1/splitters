@@ -8,8 +8,10 @@
 //   2. tables  tools/content/surfaces.mjs            the prop surface pictures and content/surfaces.lock.json
 //              tools/content/prepare-props.mjs       props.generated.ts and props.lock.json from
 //                                                     content/props/*.json (packs from downloads kept as built)
-//              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props, from content/legacy-packs.json
+//              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props and tiles, from content/legacy-packs.json
 //              tools/content/character-manifests.mjs characters.generated.ts from content/characters/*.json
+//              tools/content/character-art.mjs       homeArt.generated.ts, characterArt.generated.ts: the painted characters' pictures and crops, from
+//                                                     content/character-art.json (after the manifests: it reads whose look is in play)
 //              tools/content/weapons.mjs             weapons.generated.ts, equipment.generated.ts, weaponFamilies.generated.ts, codes.lock.json
 //              tools/content/vehicles.mjs            mounts.generated.ts from content/vehicles/*.json
 //              tools/content/npcs.mjs                npcRoles.generated.ts and codes.lock.json (npcRoles) from content/npcs.json
@@ -85,6 +87,7 @@ node('tools/content/surfaces.mjs');
 node('tools/content/prepare-props.mjs');
 node('tools/content/legacy-packs.mjs');
 node('tools/content/character-manifests.mjs');
+node('tools/content/character-art.mjs');
 node('tools/content/weapons.mjs');
 node('tools/content/vehicles.mjs');
 node('tools/content/npcs.mjs');
@@ -109,6 +112,8 @@ node('tools/content/sight-fit.mjs');
 node('tools/content/optics.mjs');
 // Which attachments each gun takes and where they go on it (content/attachments.json; after the weapons and gun models).
 node('tools/content/attachments.mjs');
+// Where the stocks and charms of our own sit, and which guns take a finish (content/gun-pieces.json).
+node('tools/content/gun-pieces.mjs');
 
 step('palette atlas');
 let pending = all;

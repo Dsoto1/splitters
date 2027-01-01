@@ -212,19 +212,21 @@ export const CORE_BOT_PROFILES: readonly BotProfile[] = [
 ];
 
 /**
- * Random bots' base personalities, dealt per side (bot review 2026-12-11, fix 1): each side goes round
- * CORE_BOT_PROFILES on its own, so every team gets the same even mix. Before, one match-wide cycle with
- * newcomers alternating between two teams gave one team every Berserker and Coward and the other every Marksman
- * (and so every sniper) and Wanderer. Each side starts one step on from the side before it, so the match's
- * overall mix stays the cycle's; without sides (a free-for-all) it is the plain cycle, as before.
+ * Random bots' base personalities, dealt per side (bot review 2026-12-11, fix 1; SIDE-MIX, 2026-12-26): each side goes
+ * round CORE_BOT_PROFILES on its own and all start at the same one, so teams of any size get the same mix. (One cycle for
+ * the match gave one team every Berserker; the second side starting one step on still gave the first a Berserker more
+ * with 5, 6 or 7 a side, which won it Capture the Flag from either end.) The match's `seed` says which comes first, so
+ * over the matches the mix is the cycle's; without sides (a free-for-all) it is the plain cycle.
  */
 export class ProfileDealer {
   private readonly next = new Map<string, number>();
 
+  constructor(private readonly seed = 0) {}
+
   /** The next base profile for a bot joining `side` (null: no sides). */
   deal(side: string | null): BotProfile {
     const key = side ?? '';
-    const n = this.next.get(key) ?? this.next.size;
+    const n = this.next.get(key) ?? (side === null ? 0 : this.seed % CORE_BOT_PROFILES.length);
     this.next.set(key, n + 1);
     return CORE_BOT_PROFILES[n % CORE_BOT_PROFILES.length]!;
   }

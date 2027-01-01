@@ -1,0 +1,33 @@
+// <hand|asis|old> <seed> <minutes>
+import { readFileSync, appendFileSync } from 'node:fs';
+const W = '/home/user/wt/stj82';
+const S: any = await import(W + '/packages/shared/src/index.ts');
+const M: any = await import(W + '/packages/shared/src/match.ts');
+await S.initPhysics(); await M.initNavigation();
+const [what, seedS, minS] = process.argv.slice(2);
+const OUT = process.env.OUT!;
+const doc = JSON.parse(readFileSync(what === 'old' ? '/tmp/claude-0/s/944716166288/scratchpad/walk/stj-old.json' : W + '/maps/st_johns.json', 'utf8'));
+const r = S.loadMap(doc); if (!r.ok) throw new Error(JSON.stringify(r.issues).slice(0, 500));
+const map = r.map;
+const doors = map.entities.map((e: any, i: number) => ({ e, i })).filter((x: any) => x.e.kind === 'door');
+if (what === 'hand') for (const d of doors) if (!d.e.locked) d.e.auto = false;
+const m: any = new M.Match(map, { ...S.DEFAULT_CTF_RULES, scoreLimit: 0, timeLimitSeconds: 3600, weaponSet: 'chaos' }, Number(seedS));
+const teams = m.mode.host.teams.map((t: any) => t.id);
+for (let i = 0; i < 8; i++) m.addBot(`b${i}`, S.CORE_BOT_PROFILES[i % S.CORE_BOT_PROFILES.length], S.BOT_DIFFICULTIES.normal, true, { team: teams[0] });
+
+const sc = m.scenario; const bots = m.combatants();
+const world = m.nav ?? m.navWorld ?? m.navigation;
+for (const id of process.env.DOORS!.split(',')) {
+  const d = doors.find((x: any) => x.e.id === id)!; const e = d.e; const P = (x: number, z: number) => S.localToWorld({ x: e.position[0], y: e.position[1], z: e.position[2] }, e.yaw, x, 0, z);
+  const rt = sc.doors.get(d.i); sc.setDoor(rt, 0, null); m.mode.botGoal = () => null; for (let t = 0; t < 120; t++) m.step();
+  const spots = [P(0, 3.5), P(0.7, 4.6), P(-0.7, 4.6), P(0, 5.6), P(0, -3.5), P(0.7, -4.6), P(-0.7, -4.6), P(0, -5.6)];
+  const goal = (i: number) => (i < 4 ? P(0, -5) : P(0, 5)); const g = new Map(bots.map((c: any, i: number) => [c.slot, goal(i)]));
+  m.mode.botGoal = (s: any) => ({ pos: g.get(typeof s === 'number' ? s : s.slot), radius: 1, push: true });
+  bots.forEach((c: any, i: number) => { Object.assign(c.move.pos, spots[i]); c.move.velY = 0; });
+  let opened = 0, shut = 0, last = 0, cross = new Map<number, number>(); const L = (v: any) => S.oboxLocal({ center: { x: e.position[0], y: 0, z: e.position[2] }, half: { x: 1, y: 1, z: 1 }, yaw: e.yaw }, v.x, v.z); const start = bots.map((c: any) => Math.sign(L(c.move.pos)[1]));
+  let still = 0; const run = new Map<number, number>();
+  for (let t = 1; t <= 20 * 60 && cross.size < 8; t++) { const was = bots.map((c: any) => ({ ...c.move.pos })); for (const v of m.step()) if (v.e === 'door' && v.i === d.i) v.open ? opened++ : shut++;
+    bots.forEach((c: any, i: number) => { const z = L(c.move.pos)[1]; if (!cross.has(i) && z * start[i] < -1.2) { cross.set(i, t / 60); last = t / 60; } if (!cross.has(i)) { const n = Math.hypot(c.move.pos.x - was[i].x, c.move.pos.z - was[i].z) < 0.01 ? (run.get(i) ?? 0) + 1 : 0; run.set(i, n); still = Math.max(still, n / 60); } }); }
+  console.log(`${id} ${e.style} at ${e.position.map((v: number) => v.toFixed(1))}: ${cross.size}/8 through in ${last.toFixed(1)} s, opened ${opened}, shut ${shut}, longest stand ${still.toFixed(1)} s`, cross.size < 8 ? JSON.stringify(bots.map((c: any, i: number) => cross.has(i) ? 0 : [i, c.alive, ...L(c.move.pos).map((v: number) => +v.toFixed(1)), +(c.move.pos.y - e.position[1]).toFixed(1)]).filter(Boolean)) : '');
+}
+process.exit(0);

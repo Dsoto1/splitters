@@ -39,6 +39,8 @@ describe('materials generator (tools/content/materials.mjs)', () => {
     theme(c, 'core.desert').slots.walls.tint = 'red';
     // Bars and gates: a theme's own metal is optional, and must be a Metal (never the walls' stone).
     theme(c, 'core.castle').slots.metal = { material: 'core.sandstone' };
+    // What a wall's openings are dressed with: a library material, with a proper tint.
+    mat(c, 'core.pbr_collegiate_rubble').dressing = { material: 'core.no_such_stone', tint: 'pale' };
     c.materials.extra = 1;
     const p = materials.build(c).problems.join('\n');
     expect(p).toMatch(/core\.concrete\): unknown field "roughness"/);
@@ -53,6 +55,8 @@ describe('materials generator (tools/content/materials.mjs)', () => {
     expect(p).toMatch(/core\.tomb\)\.slots: unknown field "roof"/);
     expect(p).toMatch(/core\.desert\): slots\.walls\.tint: "red"/);
     expect(p).toMatch(/core\.castle\): slots\.metal \(bars and gates\) must be a Metal, not Stone/);
+    expect(p).toMatch(/core\.pbr_collegiate_rubble\): dressing names material core\.no_such_stone, which isn't in/);
+    expect(p).toMatch(/core\.pbr_collegiate_rubble\): dressing\.tint: "pale" is not a #rrggbb colour/);
     expect(p).toMatch(/materials\.json: unknown field "extra"/);
   });
 

@@ -26,7 +26,6 @@
   "view": {
     "model": "guns/antimateriel_50.glb",
     "held": { "medium": "guns/antimateriel_50.medium.glb", "high": "guns/antimateriel_50.high.glb" },
-    "fallback": "weapons/sniper.glb",
     "viewOffset": [0.2, -0.2, 0.72],
     "tracer": "#ffd27a",
     "zoomFov": 0.35,

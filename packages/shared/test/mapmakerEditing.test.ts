@@ -103,8 +103,8 @@ describe('format v31: groups and note pins', () => {
     expect(back.ok && back.map.groups).toEqual(map.groups);
     expect(back.ok && back.map.editorNotes).toEqual(map.editorNotes);
     expect(mapContentHash(map)).toBe(mapContentHash(scene()));
-    // A group of one, or an empty note, is refused.
-    expect(loadMap(JSON.parse(serializeMap({ ...map, groups: [{ id: 'group_1', members: ['room_a'] }] }))).ok).toBe(false);
+    // (One thing alone is no group to MapMaker, but no reason to refuse a map: with others in it, it is one.) An empty note is refused.
+    expect(loadMap(JSON.parse(serializeMap({ ...map, groups: [{ id: 'group_1', members: ['room_a'] }] }))).ok).toBe(true);
     expect(loadMap(JSON.parse(serializeMap({ ...map, editorNotes: [{ id: 'note_1', position: [0, 0, 0], text: '' }] }))).ok).toBe(false);
   });
 });
@@ -128,15 +128,15 @@ describe('groups (item 3)', () => {
     expect('error' in ungroupCommand(back, sel(['room_a']))).toBe(true);
   });
 
-  it('picking one member selects the whole group; grouping across groups merges them', () => {
+  it('picking one member selects the whole group; a group grouped with something else lies in the new one', () => {
     const doc = applyCommand(scene(), ok(groupCommand(scene(), sel(['room_a', 'room_b']))).command);
     const picked = withGroups(doc, sel(['room_b']));
     expect(picked).toEqual(sel(['room_b', 'room_a']));
     expect(selectionGroup(doc, picked)?.members).toEqual(['room_a', 'room_b']);
     expect(withGroups(doc, sel(['cor_a']))).toEqual(sel(['cor_a']));
-    const merged = applyCommand(doc, ok(groupCommand(doc, sel(['room_a', 'cor_a']))).command);
-    expect(merged.groups).toHaveLength(1);
-    expect(merged.groups![0]!.members.sort()).toEqual(['cor_a', 'room_a', 'room_b']);
+    const both = applyCommand(doc, ok(groupCommand(doc, sel(['room_a', 'cor_a']))).command);
+    expect(both.groups).toEqual([{ ...doc.groups![0]!, in: both.groups![1]!.id }, { id: both.groups![1]!.id, members: ['cor_a'] }]);
+    expect(withGroups(both, sel(['room_b'])).tiles.sort()).toEqual(['cor_a', 'room_a', 'room_b']);
   });
 
   it('moves, turns, mirrors and duplicates as one; the duplicate is a group of its own', () => {

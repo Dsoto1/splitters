@@ -10,13 +10,9 @@ import {
   editRegion,
   groundRegion,
   newTerrain,
-  boxesPrint,
   buildMapDecor,
   facesFromHanded,
   handFaces,
-  handPackedFaces,
-  packFaces,
-  unpackFaces,
   expandSetPieces,
   inEditRegion,
   newMapDocument,
@@ -101,21 +97,10 @@ describe('an edit to one set piece', () => {
     const played = boxes.filter((_, i) => i % 50 !== 7);
     const sig = (fs: { box: number; corners: number[][] }[]) => fs.map((f) => `${f.box}:${f.corners.map((p) => p.map((v) => v.toFixed(3)).join(',')).join(';')}`).sort();
     const want = sig(visibleFaces(played));
-    // The editor's own faces.
     handFaces(updateVisibleFaces(null, boxes));
-    expect(sig(facesFromHanded(played, boxes))).toEqual(want);
-    // Faces packed by the check's worker for the whole list: taken when the print fits, and as they were.
-    const all = visibleFaces(boxes);
-    expect(unpackFaces(packFaces(all))).toEqual(all);
+    expect(sig(facesFromHanded(played))).toEqual(want);
     handFaces(null);
-    handPackedFaces(boxesPrint(boxes), packFaces(all));
-    expect(sig(facesFromHanded(played, boxes))).toEqual(want);
-    // Another list's: not taken (a full pass).
-    handFaces(null);
-    handPackedFaces(boxesPrint(boxes) + 1, packFaces(all));
-    expect(sig(facesFromHanded(played, boxes))).toEqual(want);
-    handPackedFaces(0, null);
-    expect(boxesPrint(played)).not.toBe(boxesPrint(boxes));
+    expect(sig(facesFromHanded(played))).toEqual(want);
   });
 });
 

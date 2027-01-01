@@ -65,6 +65,8 @@ export interface ClipLoop {
   speed: number;
   seconds: number;
   footDown: number;
+  /** A ladder clip's climb (m/s at the rig's size; tools/content/clip-set.mjs): it plays on the spot, `speed` 0. */
+  rise?: number;
 }
 
 /**

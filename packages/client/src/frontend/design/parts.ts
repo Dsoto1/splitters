@@ -17,6 +17,9 @@ const SIGNS = {
   grid: ['0 0 15 15', 'M1 1h5v5H1zM9 1h5v5H9zM1 9h5v5H1zM9 9h5v5H9z'],
   copy: ['0 0 23.4 23.4', 'M1.9 14.7H1V1h13.7v1.9M7.5 7.5h14.9v14.9H7.5z'],
   lock: ['0 0 16 16', 'M3 7h10v8H3zM5 7V4.5a3 3 0 0 1 6 0V7M8 10v2'],
+  unlocked: ['0 0 16 16', 'M3 7h10v8H3zM5 7V4.5a3 3 0 0 1 5.6-1.5M8 10v2'],
+  // (Laurel round an hourglass: Icons of History.)
+  laurel: ['0 0 32 28', 'M12 7.5h8M12 20.5h8M13 7.5c0 4 6 4.5 6 6.5s-6 2.5-6 6.5M19 7.500c0 4-6 4.5-6 6.5s6 2.5 6 6.5M12.5 26.300C6 24.5 2.5 19 3 12.5M19.500 26.300C26 24.5 29.500 19 29 12.5M3.200 16C1.200 15 .8 13 1.200 11.200 3 12 3.700 14 3.200 16zM4 11.500C2.800 9.700 3.200 7.700 4.5 6.300 5.600 8 5.400 10 4 11.500zM5 20.500c-2.200-.2-3.300-1.600-3.700-3.300 2 0 3.300 1.300 3.700 3.300zM8 24c-2 .5-3.600-.4-4.600-1.900 2-.6 3.700.2 4.600 1.900zM28.800 16c2-1 2.400-3 2-4.800-1.800.8-2.5 2.800-2 4.800zM28 11.500c1.200-1.800.8-3.800-.5-5.200-1.100 1.700-.9 3.700.5 5.200zM27 20.500c2.200-.2 3.300-1.600 3.700-3.300-2 0-3.300 1.300-3.700 3.300zM24 24c2 .5 3.600-.4 4.600-1.900-2-.6-3.700.2-4.600 1.900z'],
   star: ['0 0 16 16', 'M8 1.6l2 4.2 4.6.6-3.4 3.2.9 4.5L8 11.9l-4.1 2.2.9-4.5L1.4 6.4 6 5.8z'],
   search: ['0 0 16 16', 'M10.8 10.8 15 15M12.3 6.9a5.4 5.4 0 1 1-10.8 0 5.4 5.4 0 0 1 10.8 0z'],
   filter: ['0 0 16 16', 'M1 2h14L9.8 8.4v6L6.2 12.6V8.4z'],
@@ -25,6 +28,18 @@ const SIGNS = {
   dice: ['0 0 16 16', 'M1.5 1.5h13v13h-13zM5 5h.1M11 5h.1M8 8h.1M5 11h.1M11 11h.1'],
   swap: ['0 0 18 16', 'M1.5 4.5H16M12.5 1 16 4.5 12.5 8M16.5 11.5H2M5.5 8 2 11.5 5.5 15'],
   down: ['0 0 14 9', 'M1.5 1.5 7 7l5.5-5.5'],
+  check: ['0 0 18 14', 'M1.6 7.4 6.6 12.2 16.4 1.8'],
+  compass: ['0 0 30 30', 'M15 1.6 28.4 15 15 28.4 1.6 15zM20.4 9.6l-3.2 7.6-7.6 3.2 3.2-7.6z'],
+  log: ['0 0 18 17', 'M1 1h16v15H1zM5 1v15M8.6 5.6h4.8M8.6 9h4.8'],
+  layers: ['0 0 22 21', 'M11 1.2 20.6 6 11 10.8 1.4 6zM1.4 10.6l9.6 4.8 9.6-4.8M1.4 15l9.6 4.8 9.6-4.8'],
+  play: ['0 0 19 23', 'M0 0 19 11.5 0 23z'],
+  sun: ['0 0 34 34', 'M24.6 17a7.6 7.6 0 1 1-15.2 0 7.6 7.6 0 0 1 15.2 0zM17 1v3M17 30v3M1 17h3M30 17h3M5.7 5.7l2.1 2.1M26.2 26.2l2.1 2.1M28.3 5.7l-2.1 2.1M7.8 26.2l-2.1 2.1'],
+  moon: ['0 0 34 34', 'M28.4 21.6A12.8 12.8 0 0 1 12.4 5.6a12.8 12.8 0 1 0 16 16z'],
+  sliders: ['0 0 30 28', 'M1.5 4.5H8.6M8.6 4.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M15.4 4.5H28.5M1.5 14H17M17 14a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M23.8 14H28.5M1.5 23.5H6.4M6.4 23.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M13.2 23.5H28.5'],
+  halves: ['0 0 30 24', 'M1.2 1.2h27.6v21.6H1.2zM15 1.2v21.6M5 12h6M8 9v6M19.5 13h.1M24 10.5h.1'],
+  globe: ['0 0 30 30', 'M28.4 15A13.4 13.4 0 1 1 1.6 15a13.4 13.4 0 0 1 26.8 0zM1.6 15h26.8M15 1.6c3.8 3.6 5.8 8.2 5.8 13.4s-2 9.8-5.8 13.4c-3.8-3.6-5.8-8.2-5.8-13.4S11.2 5.2 15 1.6z'],
+  again: ['0 0 24 24', 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3 9M3 4v5h5M12 7.5V12l3.5 2'],
+  cog: ['0 0 24 24', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9Z'],
 } as const satisfies Record<string, readonly [box: string, path: string]>;
 export type Sign = keyof typeof SIGNS;
 
@@ -47,10 +62,12 @@ export function loadDesignFonts(): Promise<unknown> {
 
 // ------------------------------------------------------------------ the page's frame
 
-/** A character's picture, shown once it is there. */
-export function portrait(src: Promise<string>): HTMLImageElement {
+/** A character's picture, shown once it is there; `or`: another in its place when its file doesn't come. */
+export function portrait(src: Promise<string>, or?: Promise<string>): HTMLImageElement {
   const img = el('img', { alt: '' });
-  void src.then((s) => (img.src = s), () => undefined);
+  const show = (it: Promise<string>) => void it.then((s) => (img.src = s), () => undefined);
+  show(src);
+  if (or) img.addEventListener('error', () => show(or), { once: true });
   return img;
 }
 
@@ -59,10 +76,12 @@ export interface PlayerOptions {
   name: string;
   level: number;
   picture: Promise<string>;
+  /** Their picture when that one's file doesn't come. */
+  or?: Promise<string>;
   open(): void;
 }
-export function playerButton({ name, level, picture, open }: PlayerOptions, id = 'screen-player'): HTMLButtonElement {
-  const b = el('button', { type: 'button', class: 'd-who', id, title: `Profile: ${name}, level ${level}` }, el('span', { class: 'd-pic' }, portrait(picture)), el('span', {}, el('b', { textContent: name }), el('small', { textContent: `Level ${String(level).padStart(2, '0')}` })));
+export function playerButton({ name, level, picture, or, open }: PlayerOptions, id = 'screen-player'): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: 'd-who', id, title: `Profile: ${name}, level ${level}` }, el('span', { class: 'd-pic' }, portrait(picture, or)), el('span', {}, el('b', { textContent: name }), el('small', { textContent: `Level ${String(level).padStart(2, '0')}` })));
   b.addEventListener('click', () => open());
   return b;
 }
@@ -84,10 +103,15 @@ export function header(o: HeaderOptions): HTMLElement {
   return el('header', { class: 'd-head' }, el('div', { class: 'd-inner' }, mark, el('i', { class: 'd-sep' }), back, playerButton(o.player, `${id}-player`)));
 }
 
-/** The footer: where one is (a line the screen keeps up to date) and what the main keys do here. */
-export function footer(place: HTMLElement, keys: readonly (readonly [key: string, pad: string, does: string])[]): HTMLElement {
-  return el('footer', { class: 'd-footer' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-place' }, sign('grid'), place), el('span', { class: 'd-keys' }, ...keys.map(([key, pad, does]) => el('span', {}, ...glyphs(key, pad), does)))));
+/** A main key, what it is on a controller, and what it does. */
+export type FootKey = readonly [key: string, pad: string, does: string];
+const footKeys = (keys: readonly FootKey[]): HTMLElement[] => keys.map(([key, pad, does]) => el('span', {}, ...glyphs(key, pad), does));
+/** The footer: where one is (a line the screen keeps up to date, a sign before it) and what the main keys do here. */
+export function footer(place: HTMLElement, keys: readonly FootKey[], mark: Sign = 'grid'): HTMLElement {
+  return el('footer', { class: 'd-footer' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-place' }, sign(mark), place), el('span', { class: 'd-keys' }, ...footKeys(keys))));
 }
+/** Other keys in it, where they do something else for a while. */
+export const setFootKeys = (foot: HTMLElement, keys: readonly FootKey[]): void => foot.querySelector('.d-keys')!.replaceChildren(...footKeys(keys));
 
 /** The small amber line over a title, and the title. */
 export const kicker = (text: string): HTMLElement => el('p', { class: 'd-kicker', textContent: text });
@@ -265,7 +289,7 @@ export function mainButton(label: string, about: HTMLElement, press: () => void,
  * A slim bar at the window's lower edge with the page's main button once more, while the real one is out of view (a phone, where
  * the page is long: menuDesign.css). For a finger or a mouse; the keys and a screen reader have the real one.
  */
-export function lowBar(id: string): { el: HTMLElement; show(again: HTMLElement, real: Element): void } {
+export function lowBar(id: string): { el: HTMLElement; show(again: HTMLElement, real: Element): void; none(): void } {
   const bar = el('div', { class: 'd-bar', id, hidden: true, ariaHidden: 'true' });
   const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => (bar.hidden = seen.at(-1)!.intersectionRatio >= 0.9), { threshold: 0.9 });
   return {
@@ -275,6 +299,11 @@ export function lowBar(id: string): { el: HTMLElement; show(again: HTMLElement, 
       bar.replaceChildren(again);
       inView?.disconnect();
       inView?.observe(real);
+    },
+    none() {
+      inView?.disconnect();
+      bar.hidden = true;
+      bar.replaceChildren();
     },
   };
 }
@@ -318,6 +347,13 @@ export function openWindow(o: { id: string; cls: string; label: string; host: HT
   o.host.append(w);
   w.showModal();
   return w;
+}
+
+/** A sheet from `top` (px of the window) down to its foot at most, clear of a phone's clock and of its home bar (menuDesign.css, the app on the Home Screen). */
+export function sheetFrom(sheet: HTMLElement, top: number): void {
+  const at = `max(${top}px, 8px + env(safe-area-inset-top))`;
+  sheet.style.top = at;
+  sheet.style.maxHeight = `calc(${innerHeight}px - ${at} - max(8px, env(safe-area-inset-bottom)))`;
 }
 
 // ------------------------------------------------------------------ a map's card

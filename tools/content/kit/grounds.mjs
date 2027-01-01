@@ -1,6 +1,6 @@
-// Grounds pieces (St. John's step 4; docs/map-briefs/st_johns, PLAN_2026-11-12.md §3.2 C and §3.5): the entrance's
+// Grounds pieces (St. Jasper's step 4; docs/map-briefs/st_johns, PLAN_2026-11-12.md §3.2 C and §3.5): the entrance's
 // fieldstone cairn and its kerbed island bed, fieldstone gate piers (one with a caged globe lamp) and low fieldstone
-// walls, a black lamp post with a banner, a dark marker stone, a stone bench. All generated here from seeds: our own
+// walls, a row of parking bays before such a wall, a black lamp post with a banner, a dark marker stone, a stone bench. All generated here from seeds: our own
 // shapes and colours, nothing downloaded, nothing drawn from a photograph; banners and the marker carry no school mark.
 //
 // Fieldstone (`fieldFace`): rows of rounded stones of mixed colour laid on a face, each a stone face standing a few
@@ -12,7 +12,13 @@
 // part only). Nothing glows or blinks: the globe and the lantern are paint (a light entity beside them lights them).
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
+import { detailCoords } from './glb.mjs';
+import { Mesh, bar, bare, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
+import { turned } from './train.mjs';
+import { fill, tube } from './vessel.mjs';
+import { bronzePlate } from './plaques.mjs';
+import { pane, shining } from './lamps.mjs';
+import { roundTierBoxes, roundTiers } from './tiers.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -26,14 +32,29 @@ function stoneTone(r, look) {
   return scale3(c, 1 + r.range(-1, 1) * (look.jitter ?? 0.1));
 }
 
+/** The joints' share of the stones' mean colour on the middle model (JOINTS-FLICKER, docs/verify/2026-12-31-joints-flicker). */
+export const FAR_JOINT = 0.42;
+
+/**
+ * The colour between the stones. On the middle model the joints are thinner than a pixel, and near black they flickered as
+ * one walked past: a shade darker than the stones there, unless the mortar is lighter than that anyway.
+ */
+export function jointTone(look, level) {
+  const mortar = hex(look.mortar ?? '#4a4640');
+  if (level !== 1) return mortar;
+  const stones = (look.stones ?? ['#8d877c']).map(hex);
+  const joint = [0, 1, 2].map((k) => (stones.reduce((s, c) => s + c[k], 0) / stones.length) * FAR_JOINT);
+  return joint[0] + joint[1] + joint[2] > mortar[0] + mortar[1] + mortar[2] ? joint : mortar;
+}
+
 /**
  * Fieldstone laid on a face. The face is a trapezoid: `at(s, t)` gives its point at s ∈ [−1, 1] across and t ∈ [0, 1]
  * up; `n` is its outward normal. Rows `row` m high ([min, max]), stones `wide` m ([min, max]); `H` the face's height,
  * `W(t)` its width at t. `skip(s, t)`: leave a stone out (a niche). Level 0: proud stones with bevels; 1: flat stones;
  * 2: the ground only.
  */
-function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.6], proud = 0.04, level, skip }) {
-  const mortar = scale3(hex(look.mortar ?? '#4a4640'), 1);
+function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.6], proud = 0.04, level, skip, behind }) {
+  const mortar = jointTone(look, level);
   const a = at(-1, 0);
   const b = at(1, 0);
   const c = at(1, 1);
@@ -61,11 +82,13 @@ function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.
         const gs = (2 * gap) / w;
         const gt = gap / H;
         const [sa, sb, ta, tb] = [s0 + gs, s1 - gs, t0 + gt, t1 - gt];
-        const col = stoneTone(r, look);
+        // (A stone behind a plaque draws its tone from a stream of its own: the others stay as they were without it.)
+        const q = behind?.at(sm, tm) ? behind.r : r;
+        const col = stoneTone(q, look);
         if (level === 0) {
           // A pillow: the stone's foot on the ground, its face smaller and proud, the sides sloping between (shared
           // corners, so it shades round).
-          const lift = proud * r.range(0.65, 1);
+          const lift = proud * q.range(0.65, 1);
           const bs = Math.min(0.35 * (sb - sa), (0.07 * 2) / w);
           const bt = Math.min(0.35 * (tb - ta), 0.07 / H);
           const foot = [[sa, ta], [sb, ta], [sb, tb], [sa, tb]].map(([u, t]) => at(u, t));
@@ -115,7 +138,7 @@ function fieldShaft(m, r, look, y0, y1, hw0, hw1, level, opts = {}) {
   ];
   faces.forEach(([at, nn], i) => {
     const L = Math.hypot(...nn);
-    fieldFace(m, r, look, { at, n: nn.map((v) => v / L), H, W: (t) => 2 * hw(t), level, skip: i === 0 ? opts.skipFront : undefined, ...(opts.face ?? {}) });
+    fieldFace(m, r, look, { at, n: nn.map((v) => v / L), H, W: (t) => 2 * hw(t), level, skip: i === 0 ? opts.skipFront : undefined, behind: i === 0 ? opts.behind : undefined, ...(opts.face ?? {}) });
   });
 }
 
@@ -140,9 +163,10 @@ export function cairnMesh(seed, size, g, look, level) {
   const hw1 = g.head / 2;
   const hw = (y) => lerp(hw0, hw1, (y - P) / (top - P));
   if (level === 0) {
-    const steps = [P, lerp(P, top, 0.38), lerp(P, top, 0.7), top];
-    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2].map((k) => {
-      const e = hw(steps[k + 1]) - 0.02;
+    const steps = [0, 1, 2, 3, 4, 5, 6].map((k) => lerp(P, top, k / 6));
+    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2, 3, 4, 5].map((k) => {
+      // (The stones stand out of the shaft's slope a little: the step holds them at its foot. The plinth under it is wider still.)
+      const e = Math.min(w / 2, hw(steps[k]) + 0.05);
       return [-e, steps[k], -e, e, steps[k + 1], e];
     })];
   }
@@ -213,9 +237,9 @@ export function cairnMesh(seed, size, g, look, level) {
  * The cairn's `arch` form (St. Jasper's, the owner's photos 3 to 5 of the entrance cairn): the dressed plinth, a shaft
  * of rounded field stones tapering from `foot` to `head` up to `shaft`, and over it an open pointed arch of dressed
  * blocks (`blocks`: hex list, reddish and grey) as deep as the shaft's head, open through front to back, a small iron
- * bowl with a painted flame standing in it; a dark plaque low on the +z face (`plaque`: [w, h, y]). Settings as the
+ * bowl with a painted flame standing in it; a bronze plate on a dark slab low on the +z face (`plaque`: [w, h, y]). Settings as the
  * cairn's, and `ring` (the arch's thickness), `spring` (the springing's height over the shaft). Collides as the plinth,
- * steps up the shaft and the arch's two legs.
+ * steps up the shaft, the arch in steps round its opening and the bowl.
  */
 function archCairnMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -230,22 +254,42 @@ function archCairnMesh(seed, size, g, look, level) {
   const t = g.ring ?? 0.34;
   const spring = top + (g.spring ?? 0.5);
   if (level === 0) {
-    const steps = [P, lerp(P, top, 0.38), lerp(P, top, 0.7), top];
-    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2].map((k) => {
-      const e = hw(steps[k + 1]) - 0.02;
+    const steps = [0, 1, 2, 3, 4, 5, 6].map((k) => lerp(P, top, k / 6));
+    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2, 3, 4, 5].map((k) => {
+      // (The stones stand out of the shaft's slope a little: the step holds them at its foot. The plinth under it is wider still.)
+      const e = Math.min(w / 2, hw(steps[k]) + 0.05);
       return [-e, steps[k], -e, e, steps[k + 1], e];
-    }), [-hw1, top, -hw1, -hw1 + t, spring, hw1], [hw1 - t, top, -hw1, hw1, spring, hw1]];
+    }), [-hw1 - 0.04, top - 0.08, -hw1 - 0.04, hw1 + 0.04, top + 0.04, hw1 + 0.04]];
+    // The arch over it: its legs, then its two sides in steps up to the crown, open between them; the iron bowl in the opening.
+    const side = (half, y) => {
+      const Hc = h - spring - (half === hw1 ? 0 : t * 1.15);
+      const R = (Hc * Hc + half * half) / (2 * half);
+      return y >= spring + Hc ? 0 : Math.max(0, half - R + Math.sqrt(R * R - (y - spring) ** 2));
+    };
+    const rows = [top + 0.04, ...[0, 1, 2, 3, 4, 5, 6].map((k) => lerp(spring, h, k / 6))];
+    for (let k = 0; k + 1 < rows.length; k++) {
+      const [y0, y1] = [rows[k], rows[k + 1]];
+      const out = k ? side(hw1, y0) : hw1;
+      const within = k ? side(hw1 - t, y1) : hw1 - t;
+      if (within > 0) m.boxes.push([-out, y0, -hw1 - 0.004, -within, y1, hw1 + 0.004], [within, y0, -hw1 - 0.004, out, y1, hw1 + 0.004]);
+      else m.boxes.push([-out, y0, -hw1 - 0.004, out, y1, hw1 + 0.004]);
+    }
+    m.boxes.push([-0.24, top + 0.04, -0.24, 0.24, top + 0.52, 0.24]);
   }
   box(m, [-w / 2, 0, -w / 2], [w / 2, P * 0.55, w / 2], scale3(dressed, 0.92), ['ny']);
   box(m, [-w / 2 + 0.08, P * 0.55, -w / 2 + 0.08], [w / 2 - 0.08, P, w / 2 - 0.08], dressed, ['ny']);
   const [pw, ph, py] = g.plaque ?? [0.5, 0.6, 1.3];
   const H = top - P;
-  fieldShaft(m, r, look, P, top, hw0, hw1, level, { skipFront: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
-  // The plaque: a dark polished slab set in the stones.
+  fieldShaft(m, r, look, P, top, hw0, hw1, level, { behind: { at: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, r: rng(seed + 77) }, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
+  // The plaque: a dark slab standing before the stones, a cast bronze plate with raised letters on it.
   const slope = (hw0 - hw1) / H;
-  const zf = hw(py) + 0.02;
-  if (level < 2) box(m, [-pw / 2, py - ph / 2, zf - 0.1], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['ny', 'nz']);
-  if (level < 2) box(m, [-pw / 2 + 0.06, py + ph / 2 - 0.16, zf], [pw / 2 - 0.06, py + ph / 2 - 0.1, zf + 0.004], hex(look.lettering ?? '#9c8a5c'), ['ny', 'nz']);
+  // (Upright on a shaft that leans in: far enough out for its foot to stand clear of the stones round it.)
+  const zf = hw(py - ph / 2) + 0.05;
+  if (level < 2) {
+    box(m, [-pw / 2, py - ph / 2, zf - 0.2], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['nz']);
+    const y0 = py - ph / 2 + 0.02;
+    bronzePlate(m, [-pw / 2 + 0.02, y0, pw / 2 - 0.02, py + ph / 2 - 0.02], zf, 0.016, [["ST. JASPER'S", 0.048, y0 + 0.455], ['MILITARY', 0.04, y0 + 0.38], ['ACADEMY', 0.04, y0 + 0.315], ['IN MEMORY', 0.056, y0 + 0.185], ['1921 - 1962', 0.044, y0 + 0.09]], hex(look.plate ?? '#5c4f2c'), level);
+  }
   // A slab over the shaft's head, the arch's bed.
   if (level < 2) box(m, [-hw1 - 0.04, top - 0.08, -hw1 - 0.04], [hw1 + 0.04, top + 0.04, hw1 + 0.04], dressed, ['ny']);
   // The arch: outline points (outer, inner) round a pointed arch, x across, y up; extruded through z ∈ [−hw1, hw1].
@@ -289,12 +333,53 @@ function archCairnMesh(seed, size, g, look, level) {
 }
 
 /**
+ * The iron look of the posts and chains (the ones round the field gun's pad, slimmer): round posts on a small foot, a collar the chain hangs from, a ball
+ * for a cap; near by the chain's links lie flat and on edge by turns. Bare iron: the family's wood grain stays off it.
+ */
+function ironPostsMesh(size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const iron = hex(look.iron);
+  const black = (k) => (p, n) => scale3(iron, k * (0.85 + 0.3 * n[1]) * groundShade(p[1], 0.2, 0.85));
+  const [q, foot, ball] = [0.026, d / 2, 0.042];
+  const hang = h - 2 * ball - 0.04;
+  const n = g.posts ?? 3;
+  const xs = Array.from({ length: n }, (_, i) => -w / 2 + foot + ((w - 2 * foot) * i) / (n - 1));
+  const rows = level === 0
+    ? [[foot, 0], [foot, 0.014], [q * 1.25, 0.04], [q, hang - 0.02], [q * 1.45, hang - 0.014], [q * 1.45, hang + 0.014], [q * 0.8, hang + 0.03], [ball * 0.87, h - ball * 1.5], [ball, h - ball], [ball * 0.7, h - ball * 0.29], [0, h]]
+    : level === 1 ? [[foot * 0.7, 0], [q, 0.05], [q, h - 2 * ball], [ball, h - ball], [0, h]] : [[q * 1.2, 0], [q * 1.2, h - 0.03], [0, h]];
+  bare(m, () => {
+    for (const x of xs) turned(m, 'y', [x, 0, 0], rows, [8, 6, 4][level], black(1));
+    for (let i = 0; i + 1 < n; i++) {
+      const at = (u) => [lerp(xs[i] + q, xs[i + 1] - q, u), hang - (g.sag ?? 0.16) * 4 * u * (1 - u), 0];
+      if (level === 0) {
+        const links = 24;
+        for (let k = 0; k < links; k++) {
+          const [a, b] = [at(Math.max(0, (k - 0.12) / links)), at(Math.min(1, (k + 1.12) / links))];
+          const wide = (v) => (k % 2 ? [v, 0.007] : [0.007, v]);
+          tube(m, [a, [0, 1, 2].map((j) => (a[j] + b[j]) / 2), b], [wide(0.007), wide(0.024), wide(0.007)], 4, black(k % 2 ? 1.2 : 0.9));
+        }
+      } else {
+        const parts = level === 1 ? 5 : 3;
+        for (let k = 0; k < parts; k++) {
+          const [a, b] = [at(k / parts), at((k + 1) / parts)];
+          if (level === 1) bar(m, a, b, 0.026, black(1));
+          else for (const f of [-1, 1]) quadN(m, ...[[a, -1], [b, -1], [b, 1], [a, 1]].map(([p, u]) => [p[0], p[1] + u * 0.016, 0]), [0, 0, f], black(1));
+        }
+      }
+    }
+  });
+  return fill(m, size);
+}
+
+/**
  * A walk's post-and-chain edging (St. Jasper's, the owner's photo 5: wooden posts linked by chains along the walk to
  * the entrance): square timber `posts` (count, end to end along x) with pyramid tops, a black chain hung between their
  * tops sagging `sag` m. It fills `size` (length along x, the posts' height, their thickness). Looks only (collides as
  * nothing: a player steps over it; it edges a walk, it is not cover or a wall). `look`: `wood`, `chain`.
  */
 export function chainPostMesh(seed, size, g, look, level) {
+  if (g.iron) return ironPostsMesh(size, g, look, level);
   const [w, h, d] = size;
   const m = new Mesh();
   const wood = hex(look.wood ?? '#6b4a2f');
@@ -344,7 +429,12 @@ export function pierMesh(seed, size, g, look, level) {
   if (level >= 2) {
     box(m, [-sw, 0, -sw], [sw, g.pier, sw], mix3(stoneTone(r, look), hex(look.mortar ?? '#4a4640'), 0.2), ['ny']);
     box(m, [-w / 2, g.pier, -w / 2], [w / 2, capTop, w / 2], dressed, ['ny']);
-    if (g.lamp) box(m, [-g.lamp, capTop, -g.lamp], [g.lamp, h, g.lamp], hex(look.globe ?? '#efe6cf'), ['ny']);
+    if (g.lamp) {
+      const [R, gy, iron] = [g.lamp, capTop + 0.16 + g.lamp, hex(look.iron ?? '#1e1f21')];
+      box(m, [-0.05, capTop, -0.05], [0.05, gy - R * 0.8, 0.05], iron, ['ny', 'py']);
+      shining(m, 0.8, () => lathe(m, [[0.05, gy - R], [R * 0.92, gy - R * 0.4], [R * 0.92, gy + R * 0.4], [0.05, gy + R]], 6, () => hex(look.globe ?? '#efe6cf')));
+      lathe(m, [[0.12, gy + R * 0.9], [0.03, gy + R + 0.08], [0.01, h]], 4, () => iron);
+    }
     return m;
   }
   if (level === 0 && g.lamp) m.boxes = [[-w / 2, 0, -w / 2, w / 2, capTop, w / 2], [-g.lamp - 0.04, capTop, -g.lamp - 0.04, g.lamp + 0.04, h, g.lamp + 0.04]];
@@ -379,7 +469,7 @@ export function pierMesh(seed, size, g, look, level) {
       const a = -Math.PI / 2 + (Math.PI * k) / rows;
       return [Math.max(0.01, Math.cos(a) * R * 0.97), gy + Math.sin(a) * R * 0.97];
     });
-    lathe(m, prof, seg, (p) => scale3(globe, 0.85 + 0.15 * ((p[1] - gy) / R + 1) / 2));
+    shining(m, 0.8, () => lathe(m, prof, seg, (p) => scale3(globe, 0.85 + 0.15 * ((p[1] - gy) / R + 1) / 2)));
     const ribs = level === 0 ? 6 : 4;
     for (let k = 0; k < ribs; k++) {
       const a = (k / ribs) * Math.PI * 2;
@@ -410,16 +500,18 @@ export function fieldWallMesh(seed, size, g, look, level) {
   const Z = d / 2;
   const y1 = h - g.cap;
   const inset = 0.045;
-  const [xa, xb, za, zb] = [-X + inset, X - inset, -Z + inset, Z - inset];
+  // (An end left out stands against another length of wall: the faces run on to it.)
+  const [xa, xb, za, zb] = [g.ends && !g.ends[0] ? -X : -X + inset, g.ends && !g.ends[1] ? X : X - inset, -Z + inset, Z - inset];
+  const [mid, hw] = [(xa + xb) / 2, (xb - xa) / 2];
   const faces = [
-    [(s, t) => [s * (xb - 0) , t * y1, zb], [0, 0, 1], xb * 2],
-    [(s, t) => [-s * xb, t * y1, za], [0, 0, -1], xb * 2],
+    [(s, t) => [mid + s * hw, t * y1, zb], [0, 0, 1], hw * 2],
+    [(s, t) => [mid - s * hw, t * y1, za], [0, 0, -1], hw * 2],
     [(s, t) => [xb, t * y1, -s * zb], [1, 0, 0], zb * 2],
     [(s, t) => [xa, t * y1, s * zb], [-1, 0, 0], zb * 2],
-  ];
-  for (const [at, n, W] of faces) fieldFace(m, r, look, { at, n, H: y1, W: () => W, row: [0.2, 0.32], wide: [0.25, 0.5], level });
+  ].filter((_, k) => k < 2 || !g.ends || g.ends[k === 2 ? 1 : 0]);
+  for (const [at, n, W] of faces) fieldFace(m, r, look, { at, n, H: y1, W: () => W, row: g.row ?? [0.2, 0.32], wide: g.wide ?? [0.25, 0.5], level });
   // The cap: flat stones edge to edge, each its own tone and a few millimetres of height, over a dark bed.
-  box(m, [xa, y1 - 0.01, za], [xb, y1 + 0.01, zb], hex(look.mortar ?? '#4a4640'), ['ny']);
+  box(m, [xa, y1 - 0.01, za], [xb, y1 + 0.01, zb], jointTone(look, level), ['ny', ...(g.ends && !g.ends[0] ? ['nx'] : []), ...(g.ends && !g.ends[1] ? ['px'] : [])]);
   let x = -X;
   while (x < X - 0.01) {
     const sw = Math.min(X - x, r.range(0.35, 0.7));
@@ -433,13 +525,165 @@ export function fieldWallMesh(seed, size, g, look, level) {
 
 // ---------------------------------------------------------------- the lamp post with a banner
 
+/** A square's corners round its middle, [x, z]. */
+const PM = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+/**
+ * A row of parking bays against a low fieldstone wall: the wall along the back (−z), a strip of ground left open before
+ * it, then `bays` bays side by side, open to +z. Each has its painted lines and one short concrete wheel stop near the
+ * wall. The ground between is the map's own (lay it on level asphalt); the lines are paint, a centimetre over it.
+ * `size` is [bays' wall, wall height, wall to the bays' open end]; `g.bay` a bay's width, `g.depth` its length,
+ * `g.wall` the wall's thickness, `g.stop` a wheel stop's [length, height, width, distance from the bay's end].
+ */
+export function parkingRowMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const back = -d / 2;
+  // The wall, made as the Low Fieldstone Wall is, set against the back.
+  const m = fieldWallMesh(seed, [w, h, g.wall], g, look, level);
+  for (let i = 2; i < m.P.length; i += 3) m.P[i] += back + g.wall / 2;
+  if (level === 0) m.boxes = [[-w / 2, 0, back, w / 2, h, back + g.wall]];
+  const r = rng(seed + 1);
+  const paint = hex(look.paint ?? '#dbd9d0');
+  const z0 = d / 2 - g.depth;
+  const y = level >= 2 ? 0.02 : 0.012;
+  const run = (g.bay * g.bays) / 2;
+  for (let k = 0; k <= g.bays; k++) {
+    const x = -run + k * g.bay;
+    const n = level === 0 ? 5 : 1;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [z0 + (g.depth * i) / n, z0 + (g.depth * (i + 1)) / n];
+      quadN(m, [x - g.line / 2, y, a], [x + g.line / 2, y, a], [x + g.line / 2, y, b], [x - g.line / 2, y, b], [0, 1, 0], scale3(paint, 1 - r.range(0, 0.16)));
+    }
+  }
+  // The wheel stops: slim kerbs with sloped shoulders, a flat face at the ends.
+  const [sl, sh, sw, off] = g.stop;
+  const zs = z0 + off;
+  for (let k = 0; k < g.bays; k++) {
+    const x = -run + (k + 0.5) * g.bay;
+    const c = scale3(hex(look.stop ?? '#b4b1a8'), 1 + r.range(-1, 1) * 0.06);
+    const under = scale3(c, 0.8);
+    const [xa, xb] = [x - sl / 2, x + sl / 2];
+    if (level === 0) m.boxes.push([xa, 0, zs - sw / 2, xb, sh, zs + sw / 2]);
+    if (level >= 2) {
+      box(m, [xa, 0, zs - sw / 2], [xb, sh, zs + sw / 2], (p, n) => (n[1] > 0.5 ? c : under), ['ny']);
+      continue;
+    }
+    const t = sw * 0.28; // the top's half width
+    for (const s of [-1, 1]) quadN(m, [xa, 0, zs + (s * sw) / 2], [xb, 0, zs + (s * sw) / 2], [xb, sh, zs + s * t], [xa, sh, zs + s * t], [0, 0.2, s], under);
+    quadN(m, [xa, sh, zs - t], [xb, sh, zs - t], [xb, sh, zs + t], [xa, sh, zs + t], [0, 1, 0], c);
+    for (const [e, s] of [[xa, -1], [xb, 1]]) quadN(m, [e, 0, zs - sw / 2], [e, 0, zs + sw / 2], [e, sh, zs + t], [e, sh, zs - t], [s, 0, 0], under);
+  }
+  return m;
+}
+
+/**
+ * A fountain corner: a low fieldstone wall bent round a corner (toward +z), a small round fountain inside the bend and
+ * straight stone tiers to sit on opposite it (toward −z), all in one piece; the paving between is the map's own.
+ * `g.at` is the fountain's z; `g.wall` {radius, turn (degrees of the bend), parts, leg, thick, high}; `g.tiers`
+ * {from (their front edge's distance from the fountain), deep, high, count, wide, slabs}. Three plain steps of 40 cm:
+ * whoever walks up to them walks up them. With `turn` (degrees) and `sections` they bend round the fountain instead (tiers.mjs).
+ */
+export function fountainCornerMesh(seed, size, g, look, level) {
+  const r = rng(seed);
+  const m = new Mesh();
+  const F = g.at;
+  const W = g.wall;
+  const joinTurned = (part, a, x, z) => {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    for (const [q, move] of [[part.P, 1], [part.N, 0]]) for (let i = 0; i < q.length; i += 3) [q[i], q[i + 2]] = [q[i] * c + q[i + 2] * s + move * x, -q[i] * s + q[i + 2] * c + move * z];
+    m.append(part);
+  };
+  // The wall: flat lengths round the bend, a straight one at either end.
+  const half = (W.turn * Math.PI) / 360;
+  const step = (2 * half) / W.parts;
+  const long = 2 * (W.radius + W.thick / 2) * Math.tan(step / 2) + 0.012;
+  const lengths = Array.from({ length: W.parts }, (_, i) => { const a = -half + (i + 0.5) * step; return { a, x: W.radius * Math.sin(a), z: F + W.radius * Math.cos(a), w: long, ends: [0, 0] }; });
+  for (const s of [-1, 1]) {
+    const a = s * half;
+    const o = W.leg / 2 - 0.09; // (well into the bend: the two meet at half a step's angle, their ends there are left out)
+    lengths.push({ a, x: W.radius * Math.sin(a) + s * o * Math.cos(a), z: F + W.radius * Math.cos(a) - s * o * Math.sin(a), w: W.leg, ends: s < 0 ? [1, 0] : [0, 1] });
+  }
+  lengths.forEach((l, i) => joinTurned(fieldWallMesh(seed + 7 * i + 1, [l.w, W.high, W.thick], { cap: 0.1, row: g.row, wide: g.wide, ends: l.ends }, look, level), l.a, l.x, l.z));
+  // The tiers: slabs side by side, each its own tone, the risers a shade darker.
+  const stone = hex(look.stone ?? '#b9b3a5');
+  const T = g.tiers;
+  if (T.turn) roundTiers(m, seed, T, { F, n: T.sections, stone, level });
+  else {
+    const X = T.wide / 2;
+    const n = level === 0 ? T.slabs : level === 1 ? 2 : 1;
+    const tone = Array.from({ length: n * (T.count + 1) }, () => 1 + r.range(-1, 1) * (level === 2 ? 0 : 0.055));
+    const back = F - T.from - T.deep * T.count;
+    for (let k = 0; k < T.count; k++) {
+      const [z1, y0, y1] = [F - T.from - T.deep * k, T.high * k, T.high * (k + 1)];
+      for (let i = 0; i < n; i++) {
+        const [x0, x1] = [-X + (T.wide * i) / n, -X + (T.wide * (i + 1)) / n];
+        const c = scale3(stone, tone[k * n + i]);
+        quadN(m, [x0, y1, z1 - T.deep], [x1, y1, z1 - T.deep], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], scale3(c, 1.05));
+        quadN(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], (p) => scale3(c, p[1] > y0 + 0.2 ? 0.92 : 0.72));
+      }
+      for (const s of [-1, 1]) quadN(m, [s * X, 0, z1 - T.deep], [s * X, 0, z1], [s * X, y1, z1], [s * X, y1, z1 - T.deep], [s, 0, 0], (p) => scale3(stone, 0.88 * groundShade(p[1], 0.4, 0.75)));
+    }
+    for (let i = 0; i < n; i++) quadN(m, [-X + (T.wide * i) / n, 0, back], [-X + (T.wide * (i + 1)) / n, 0, back], [-X + (T.wide * (i + 1)) / n, T.high * T.count, back], [-X + (T.wide * i) / n, T.high * T.count, back], [0, 0, -1], (p) => scale3(stone, 0.9 * tone[T.count * n + i] * groundShade(p[1], 0.4, 0.75)));
+  }
+  // The fountain: a round basin with a rounded rim, a small bowl on a turned foot, still water in both.
+  const fountain = new Mesh();
+  const old = (k) => (p) => scale3(stone, k * groundShade(p[1], 0.3, 0.72));
+  const near = level === 0;
+  const seg = [18, 10, 8][level];
+  lathe(fountain, near ? [[1.42, 0], [1.42, 0.09], [1.34, 0.13], [1.34, 0.4], [1.42, 0.44], [1.46, 0.5], [1.42, 0.57], [1.32, 0.6], [1.22, 0.58], [1.17, 0.52], [1.16, 0.42]] : [[1.4, 0], [1.36, 0.42], [1.46, 0.5], [1.32, 0.6], [1.16, 0.44]], seg, old(1), { hard: near ? [1, 2, 3] : [] });
+  if (level < 2) lathe(fountain, near ? [[0.3, 0.44], [0.27, 0.52], [0.13, 0.6], [0.1, 0.84], [0.19, 0.93], [0.5, 1.04], [0.57, 1.11], [0.55, 1.16], [0.47, 1.14], [0.42, 1.09]] : [[0.24, 0.44], [0.12, 0.62], [0.12, 0.88], [0.57, 1.1], [0.46, 1.15]], near ? 10 : 6, old(1.02));
+  else box(fountain, [-0.4, 0.44, -0.4], [0.4, 1.15, 0.4], stone, ['ny']);
+  if (near) lathe(fountain, [[0.09, 1.09], [0.07, 1.18], [0.1, 1.24], [0.06, 1.3], [0, 1.33]], 6, old(1.05));
+  const water = (R, y, k) => { const c = hex(look.water ?? '#3f6f74'); for (let i = 0; i < k; i++) { const [a, b] = [(i / k) * Math.PI * 2, ((i + 1) / k) * Math.PI * 2]; triN(fountain, [0, y, 0], [Math.cos(a) * R, y, Math.sin(a) * R], [Math.cos(b) * R, y, Math.sin(b) * R], [0, 1, 0], (p) => scale3(c, Math.hypot(p[0], p[2]) < 0.1 ? 0.82 : 1.12)); } };
+  const from = m.vertexCount + fountain.vertexCount;
+  water(1.18, 0.47, seg);
+  if (level < 2) water(0.45, 1.11, near ? 10 : 6);
+  const to = m.vertexCount + fountain.vertexCount;
+  joinTurned(fountain, 0, 0, F);
+  // No stone's grain over the water (campus.mjs does the same for a painted canvas).
+  m.detail = [];
+  for (let v = 0; v < m.vertexCount; v++) {
+    const uv = detailCoords(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2], [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]);
+    m.detail.push(...(v >= from && v < to ? uv.map((x) => x * 0.03) : uv));
+  }
+  if (level === 0) m.boxes = cornerBoxes(g);
+  return m;
+}
+
+/** What a fountain corner collides as: the bent wall in strips across (each holds the wall over its width), the tiers, the fountain. */
+function cornerBoxes(g) {
+  const { at: F, wall: W, tiers: T } = g;
+  const half = (W.turn * Math.PI) / 360;
+  const [inner, outer] = [W.radius - W.thick / 2, W.radius + W.thick / 2];
+  const cm = (v) => Math.round(v * 1000) / 1000;
+  // The wall's outer and inner line as z over |x|: the circle to where the bend ends, then straight on.
+  const line = (R) => (x) => (x <= R * Math.sin(half) ? Math.sqrt(R * R - x * x) : R * Math.cos(half) - (x - R * Math.sin(half)) * Math.tan(half));
+  const [lo, hi] = [line(inner), line(outer)];
+  const end = outer * Math.sin(half) + W.leg * Math.cos(half);
+  const tip = W.radius * Math.cos(half) - W.leg * Math.sin(half) - (W.thick / 2) * Math.cos(half);
+  const boxes = [];
+  for (let x = 0; x < end - 0.02; ) {
+    let x1 = Math.min(end, x + 0.12);
+    while (x1 < end && hi(x) - hi(x1 + 0.04) < 0.24) x1 = Math.min(end, x1 + 0.04);
+    if (end - x1 < 0.1) x1 = end;
+    const [z0, z1] = [Math.max(tip, lo(Math.min(x1, end - 0.02))), hi(x)];
+    for (const s of x === 0 ? [0] : [-1, 1]) boxes.push([cm(s === 0 ? -x1 : s < 0 ? -x1 : x), 0, cm(F + z0), cm(s === 0 ? x1 : s < 0 ? -x : x1), W.high, cm(F + z1)]);
+    x = x1;
+  }
+  if (T.turn) boxes.push(...roundTierBoxes(T, F, T.sections, 0.15));
+  else for (let k = 0; k < T.count; k++) boxes.push([-T.wide / 2, 0, cm(F - T.from - T.deep * (k + 1)), T.wide / 2, cm(T.high * (k + 1)), cm(F - T.from - T.deep * k)]);
+  for (const [x, z] of [[1.42, 0.55], [1.12, 0.94], [0.55, 1.42]]) boxes.push([-x, 0, cm(F - z), x, 0.58, cm(F + z)]);
+  boxes.push([-0.13, 0.58, cm(F - 0.13), 0.13, 0.96, cm(F + 0.13)], [-0.45, 0.96, cm(F - 0.45), 0.45, 1.16, cm(F + 0.45)], [-0.08, 1.16, cm(F - 0.08), 0.08, 1.33, cm(F + 0.08)]);
+  return boxes;
+}
+
 /**
  * A black lamp post with a lantern head and a banner arm: a fluted base, a slim round shaft, a four-sided lantern
  * under a cap and finial at the top; an arm at `arm` m reaching +x carries a banner of two colours with a chevron
  * (plain colours of the map's own, no mark). Settings `g`: `base` (its height), `shaft` (the lantern's foot),
  * `arm` (the arm's height), `banner` ([x0, x1, y0]: its sides and foot). `look`: `iron`, `glass` (the lantern's
  * panes), `banner` (hex), `band` (hex: the chevron and border), `trim` (hex, optional: a thin edge round the sides and
- * foot; none when unset). Collides as the post (its base's box to the top).
+ * foot; none when unset). Collides as the post (its base's box to the top) and the lantern.
  */
 export function bannerPostMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -447,9 +691,12 @@ export function bannerPostMesh(seed, size, g, look, level) {
   const iron = hex(look.iron ?? '#1b1c1e');
   const seg = level === 0 ? 10 : level === 1 ? 6 : 4;
   const b = g.base;
-  if (level === 0) m.boxes = [[-0.17, 0, -0.17, 0.17, h, 0.17]];
+  // (Its lantern is wider than the post and hangs over everybody's head. The banner stays drawn only: cloth.)
+  if (level === 0) m.boxes = [[-0.17, 0, -0.17, 0.17, h, 0.17], [-0.24, g.shaft - 0.03, -0.24, 0.24, h - 0.1, 0.24]];
   if (level >= 2) {
-    box(m, [-0.12, 0, -0.12], [0.12, h, 0.12], iron, ['ny']);
+    box(m, [-0.12, 0, -0.12], [0.12, g.shaft, 0.12], iron, ['ny', 'py']);
+    shining(m, 0.7, () => box(m, [-0.17, g.shaft, -0.17], [0.17, h - 0.32, 0.17], scale3(hex(look.glass ?? '#d9cfb4'), 0.95), ['ny', 'py']));
+    for (let k = 0; k < 4; k++) triN(m, [0, h, 0], [0.24 * PM[k][0], h - 0.32, 0.24 * PM[k][1]], [0.24 * PM[(k + 1) % 4][0], h - 0.32, 0.24 * PM[(k + 1) % 4][1]], [PM[k][0] + PM[(k + 1) % 4][0], 1, PM[k][1] + PM[(k + 1) % 4][1]], iron);
     const [bx0, bx1, by0] = g.banner;
     for (const side of [1, -1]) quadN(m, [bx0, by0, side * 0.01], [bx1, by0, side * 0.01], [bx1, g.arm, side * 0.01], [bx0, g.arm, side * 0.01], [0, 0, side], hex(look.banner ?? '#7b2027'));
     return m;
@@ -468,8 +715,10 @@ export function bannerPostMesh(seed, size, g, look, level) {
   for (let k = 0; k < 4; k++) {
     const k2 = (k + 1) % 4;
     const out = [lo[k][0] + lo[k2][0], 0, lo[k][2] + lo[k2][2]];
-    quadN(m, lo[k], lo[k2], hi[k2], hi[k], out, glass);
-    if (level < 2) bar(m, lo[k], hi[k], 0.025, iron);
+    const from = m.vertexCount;
+    pane(m, [lo[k], lo[k2], hi[k2], hi[k]], out, glass, level === 0);
+    for (let v = from; v < m.vertexCount; v++) [m.C[v * 3], m.C[v * 3 + 1], m.C[v * 3 + 2]] = glass; // (by day the glass it always had, in one tone; only the night's light is brightest in the middle)
+    bar(m, lo[k], hi[k], 0.025, iron);
   }
   box(m, [-lw0 - 0.01, L0 - 0.03, -lw0 - 0.01], [lw0 + 0.01, L0, lw0 + 0.01], iron);
   const capPts = corners(L1, lw1 + 0.05);
@@ -657,7 +906,7 @@ export function islandBedMesh(seed, size, g, look, level) {
   return m;
 }
 
-// ---------------------------------------------------------------- the guard post (St. John's step 4b: the Cadet Post)
+// ---------------------------------------------------------------- the guard post (St. Jasper's step 4b: the Cadet Post)
 
 /**
  * A small stone guard post by a gate: a dressed base course, walls of thin layered stone (lannonstone) with a wide
@@ -795,7 +1044,7 @@ export function volleyNetMesh(seed, size, g, look, level) {
   for (const s of [-1, 1]) {
     const x = s * px;
     box(m, [x - g.plate / 2, 0, -d / 2], [x + g.plate / 2, 0.02, d / 2], plateC, ['ny']);
-    if (level >= 2) box(m, [x - hp, 0.02, -hp], [x + hp, h, hp], postC, ['ny']);
+    if (level >= 2) box(m, [x - hp, 0.02, -hp], [x + hp, h, hp], postC, ['ny', 'py']);
     else cyl(m, 1, 0, x, 0.02, h - 0.03, hp, level === 0 ? 8 : 4, postC, { caps: '1' });
     // A cap on the post's top (fills the height).
     box(m, [x - hp * 1.15, h - 0.03, -hp * 1.15], [x + hp * 1.15, h, hp * 1.15], scale3(postC, 0.8));

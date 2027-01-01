@@ -143,6 +143,10 @@ export const FLANK_MIN = 20;
 export const FLANK_FRESH = 3;
 export const FLANK_EDGE = 0.3;
 
+/** After an enemy that got away nearly down (ChoiceInput.wounded): who goes on after it, and how much longer. */
+export const WOUNDED_AGGRESSION = 60;
+export const WOUNDED_CHASE = 2;
+
 /** What the brain gathered for a choice (BotBrain.choose). */
 export interface ChoiceInput {
   me: Vec3;
@@ -161,6 +165,8 @@ export interface ChoiceInput {
   post: number;
   /** An enemy that slipped out of sight: where, and how long ago (s). */
   lost: { pos: Vec3; age: number } | null;
+  /** One life: it was nearly down when last seen. An aggressive bot (WOUNDED_AGGRESSION) goes after it WOUNDED_CHASE times as long. */
+  wounded?: boolean;
   /** A noise worth checking: where, and how long ago (s). */
   noise: { pos: Vec3; age: number } | null;
   /** Holding (or heading for) a vantage spot. */
@@ -224,7 +230,7 @@ export function scoreChoices(i: ChoiceInput, sc: Float32Array): void {
   if (lost && !i.hurt) {
     // An enemy that slipped out of sight: worth more to persistent bots and the fresher the sighting, less with
     // little ammo left; worth nothing once older than its persistence lets it chase.
-    const most = 1 + (p.pursuitPersistence / 100) * 7;
+    const most = (1 + (p.pursuitPersistence / 100) * 7) * (i.wounded && p.aggression >= WOUNDED_AGGRESSION ? WOUNDED_CHASE : 1);
     const d = horizontalDistance(i.me, lost.pos);
     if (lost.age < most && d > 1.5) sc[OPT_CHASE] = CHASE_WEIGHT + (p.pursuitPersistence / 100) * 0.4 + 0.4 * (1 - lost.age / most) - (i.lowAmmo ? 0.3 : 0) - leaveCost(g, d, lost.pos);
     if (i.posted && d > POST_NOTICE) sc[OPT_CHASE] = -Infinity;

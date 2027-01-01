@@ -6,19 +6,24 @@
  */
 import { SIDE_DIRS, coreCatalog, type Side, type TileCatalog } from '../map/catalog.ts';
 import { boxQuat, isTilted, quatRotate, rotateSide, rotateXZ, yawXZ, type WorldBox } from '../map/geometry.ts';
-import { SetPieceDefinition, type MapDocument, type MapEntity, type Rotation, type SetPieceMaterialRole, type SetPiecePart, type SetPiecePlacement, type SurfaceStyle, type TilePlacement } from '../map/schema.ts';
+import { SetPieceDefinition, type MapDocument, type MapEntity, type Rotation, type SetPieceMaterialRole, type SetPiecePart, type SetPiecePlacement, type SurfaceStyle, type TilePlacement, type WallFace } from '../map/schema.ts';
 import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { TILE_ALIASES, placementsForTiles } from '../map/setPieceAliases.ts';
-import { ROLE_THEME_SLOT, SET_PIECE_GRID, piecesFor, placementPack, setPieceMirrorProblem, setPieceParts, setPiecePorts, tileMirrorAxis, withMapLooks, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
-import { pieceAsItStands } from './buildingJoins.ts';
-import { newId, type EditCommand } from './commands.ts';
+import { DOORS_OPEN, ROLE_THEME_SLOT, SET_PIECE_GRID, piecesFor, placementPack, setPieceMirrorProblem, setPieceParts, setPiecePorts, tileMirrorAxis, withMapLooks, placedWallFaces, setPieceDoorId, setPiecePartId, trimLost, withStorableFront, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
+import { parseGridEdgeKey } from './building.ts';
+import { edgesLeftToNeighbours, pieceAsItStands } from './buildingJoins.ts';
+import { applyCommand, newId, type EditCommand } from './commands.ts';
+import { leftStanding } from './ownCopy.ts';
 import { checkLayout, unusedDefsCommand, unusedLooksCommand, type PlacementCheck, type Selection } from './operations.ts';
 
 /** Whether set pieces fit where they would go (their footprints against tiles, other set pieces and the build limit). */
 export function checkSetPiecePlacement(doc: MapDocument, placements: readonly SetPiecePlacement[], ignoreIds: readonly string[] = [], catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): PlacementCheck {
   return checkLayout(doc, { setPieces: placements }, ignoreIds, catalog, library);
 }
+
+/** A prop group (propGroups.ts) is no set piece, though it is kept as one is. */
+const asThings = (def: Pick<SetPieceDefinition, 'displayName'>) => `${def.displayName} is a prop group: its things go on the map themselves, not as a set piece`;
 
 /** Place a set piece as one: anchored at cell (x, y) on level z, turned, mirrored, themed by a role pack (or the map's theme). */
 export function placeSetPieceCommand(
@@ -30,7 +35,12 @@ export function placeSetPieceCommand(
   rotation: Rotation = 0,
   opts: { mirror?: boolean; pack?: string; overrides?: SetPiecePlacement['overrides']; catalog?: TileCatalog; library?: SetPieceLibrary } = {},
 ): { command: EditCommand; placement: SetPiecePlacement } | { error: string } {
-  const placement: SetPiecePlacement = { id: newId('setpiece'), piece, x, y, z, rotation, mirror: !!opts.mirror, ...(opts.pack ? { pack: opts.pack } : {}), ...(opts.overrides ? { overrides: opts.overrides } : {}) };
+  const def = piecesFor(doc, opts.library ?? builtInSetPieces()).get(piece);
+  if (def?.family === 'groups') return { error: asThings(def) };
+  // (A new copy's doors are opened by hand, unless whoever places it says how: owner, 2026-12-30.)
+  const byHand = !opts.overrides?.options?.[DOORS_OPEN] && def?.options?.some((o) => o.name === DOORS_OPEN);
+  const overrides = byHand ? { ...opts.overrides, options: { ...opts.overrides?.options, [DOORS_OPEN]: 'hand' } } : opts.overrides;
+  const placement: SetPiecePlacement = { id: newId('setpiece'), piece, x, y, z, rotation, mirror: !!opts.mirror, ...(opts.pack ? { pack: opts.pack } : {}), ...(overrides ? { overrides } : {}) };
   const check = checkSetPiecePlacement(doc, [placement], [], opts.catalog, opts.library);
   if (!check.ok) return { error: check.reason };
   return { command: { kind: 'addSetPieces', setPieces: [placement] }, placement };
@@ -63,13 +73,17 @@ export function placementWithOption(p: SetPiecePlacement, def: Pick<SetPieceDefi
   return Object.keys(overrides).length ? { ...rest, overrides } : rest;
 }
 
+/** The parts a copy leaves out in the order they are stored: by number, then (v80, a building's) by address. */
+export const sortedHide = (hide: Iterable<number | string>): (number | string)[] =>
+  [...new Set(hide)].sort((a, b) => (typeof a === 'number' ? (typeof b === 'number' ? a - b : -1) : typeof b === 'number' ? 1 : a < b ? -1 : a > b ? 1 : 0));
+
 /** A placement with part `i` shown or left out (the set piece inspector's Parts ticks: this piece only). */
 export function placementWithPart(p: SetPiecePlacement, i: number, shown: boolean): SetPiecePlacement {
   const hide = new Set(p.overrides?.hide ?? []);
   if (shown) hide.delete(i);
   else hide.add(i);
-  const overrides = { ...(p.overrides ?? {}), hide: [...hide].sort((a, b) => a - b) };
-  if (!overrides.hide.length) delete (overrides as { hide?: number[] }).hide;
+  const overrides: NonNullable<SetPiecePlacement['overrides']> = { ...(p.overrides ?? {}), hide: sortedHide(hide) };
+  if (!overrides.hide!.length) delete overrides.hide;
   const { overrides: _old, ...rest } = p;
   void _old;
   return Object.keys(overrides).length ? { ...rest, overrides } : rest;
@@ -109,22 +123,30 @@ export function deleteSetPieceCommand(doc: MapDocument, ids: readonly string[]):
 
 /**
  * "Explode to tiles": the placement replaced by its parts as ordinary, editable tiles and entities, keeping their ids
- * (`sp_<id>_<index>`, so logic that named a part still finds it): the parts it draws where it stands, so without a
- * wall it leaves to the building beside it. One undo step puts the placement back.
+ * (map/setPieces.ts setPieceParts, so logic that named a part still finds it): the parts it draws where it stands, so without a
+ * wall it leaves to the building beside it. A wall it drew for the building beside it as well stands on among its parts:
+ * that building leaves the side open now (v80), or it would draw its own wall there too. One undo step puts it all back.
  */
-export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection } | { error: string } {
+export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection; note?: string } | { error: string } {
   const p = placementOf(doc, id);
   if (!p) return { error: `no set piece ${id}` };
-  const def = pieceAsItStands(doc, piecesFor(doc, library), p);
+  const pieces = piecesFor(doc, library);
+  const def = pieceAsItStands(doc, pieces, p);
   if (!def) return { error: `unknown set piece ${p.piece}` };
-  const { tiles, entities } = setPieceParts(p, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
+  const { placement, note: front } = withStorableFront(p, def);
+  const looks = withMapLooks(doc, library);
+  const note = [front, trimLost(p, def, doc.classicStructure.theme, looks)].filter(Boolean).join('. ');
+  const { tiles, entities } = setPieceParts(placement, def, doc.classicStructure.theme, looks, catalog);
   const taken = new Set([...doc.classicStructure.tiles.map((t) => t.id), ...doc.entities.map((e) => e.id)]);
   const clash = [...tiles, ...entities].find((x) => taken.has(x.id));
   if (clash) return { error: `can't explode ${def.displayName}: the map already has a piece called ${clash.id}` };
-  return {
-    command: { kind: 'batch', commands: [{ kind: 'removeSetPieces', setPieces: [p] }, { kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, ...[unusedDefsCommand(doc, new Set([p.id])), unusedLooksCommand(doc, new Set([p.id]))].filter((c): c is EditCommand => !!c)] },
-    selection: { tiles: tiles.map((t) => t.id), entities: entities.map((e) => e.id) },
-  };
+  const commands: EditCommand[] = [{ kind: 'removeSetPieces', setPieces: [p] }, { kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, ...[unusedDefsCommand(doc, new Set([p.id])), unusedLooksCommand(doc, new Set([p.id]))].filter((c): c is EditCommand => !!c)];
+  if (def.building) {
+    const [with_, without] = [doc.setPieces!, doc.setPieces!.filter((q) => q !== p)].map((all) => edgesLeftToNeighbours(all, pieces));
+    const sides = [...with_!].flatMap(([neighbour, storeys]) => (neighbour === id ? [] : [...storeys].flatMap(([z, keys]) => [...keys].filter((k) => !without!.get(neighbour)?.get(z)?.has(k)).map((k) => ({ neighbour, z, edge: parseGridEdgeKey(k) })))));
+    if (sides.length) commands.push(...leftStanding(doc, applyCommand(doc, { kind: 'batch', commands }), sides, library));
+  }
+  return { command: { kind: 'batch', commands }, selection: { tiles: tiles.map((t) => t.id), entities: entities.map((e) => e.id) }, ...(note ? { note } : {}) };
 }
 
 /**
@@ -148,6 +170,7 @@ export function replaceTilesWithSetPieceCommand(doc: MapDocument, tile: string, 
 /** Put a set piece of the map's own (one saved from a selection) into the map, so placements of it play anywhere. */
 export function addSetPieceDefCommand(doc: MapDocument, def: SetPieceDefinition): EditCommand | { error: string } {
   if (!def.id.startsWith('local.')) return { error: `a map's own set piece is named local.<name> (not ${def.id})` };
+  if (def.family === 'groups') return { error: asThings(def) };
   const before = doc.setPieceDefs ?? null;
   const rest = (before ?? []).filter((d) => d.id !== def.id);
   return { kind: 'setSetPieceDefs', before, after: [...rest, def] };
@@ -222,11 +245,23 @@ export function setPieceFromSelection(
   // Set pieces in the selection count as what they are made of (buildings side by side in it have one wall between them;
   // one whose neighbour stays behind has all its own).
   const pieces = piecesFor(doc, library);
+  const notes = new Set<string>();
+  // The walls among them marked to wear their style's trim (STYLE-TRIM F1), as each stands: the mark is no part of a block on the map.
+  const marked = new Map<string, WallFace[]>();
+  // The doors among them that are their style's (a role), and that neither the copy nor its building has otherwise: any other door is the kind its maker chose, and stays it.
+  const themed = new Set<string>();
+  const looks = withMapLooks(doc, library);
   const among = { setPieces: (doc.setPieces ?? []).filter((p) => pieceIds.has(p.id)) };
   for (const p of among.setPieces) {
     const def = pieceAsItStands(among, pieces, p);
     if (!def) return { error: `unknown set piece ${p.piece}` };
-    const parts = setPieceParts(p, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
+    const { placement, note } = withStorableFront(p, def);
+    const trim = def.building && trimLost(p, def, doc.classicStructure.theme, looks);
+    for (const n of [note, trim]) if (n) notes.add(`${def.displayName}: ${n}`);
+    const parts = setPieceParts(placement, def, doc.classicStructure.theme, looks, catalog);
+    const at = new Map(def.parts.flatMap((q, i) => (q.kind === 'block' && q.wall ? [[setPiecePartId(p.id, i), q] as const] : [])));
+    if (!p.overrides?.roles?.door && !def.building?.roles?.door) def.parts.forEach((q, i) => q.kind === 'door' && typeof q.style === 'object' && themed.add(q.ref ? setPieceDoorId(p.id, q.ref) : setPiecePartId(p.id, i)));
+    for (const e of parts.entities) if (e.kind === 'block' && at.has(e.id)) marked.set(e.id, placedWallFaces(p, def, at.get(e.id)!, e.yaw));
     tiles.push(...parts.tiles);
     entities.push(...parts.entities);
   }
@@ -298,10 +333,11 @@ export function setPieceFromSelection(
       }
       const role = e.material ? roleFor(pack, { material: e.material, tint: e.tint }) : undefined;
       const glassRole = e.glass && pack?.roles.glass === e.glass;
-      parts.push({ ...(rest as Omit<Extract<MapEntity, { kind: 'block' }>, 'id'>), position, ...(role ? { material: { role }, tint: null } : {}), ...(glassRole ? { glass: { role: 'glass' as const } } : {}) });
+      const faces = marked.get(e.id);
+      parts.push({ ...(rest as Omit<Extract<MapEntity, { kind: 'block' }>, 'id'>), position, ...(role ? { material: { role }, tint: null } : {}), ...(glassRole ? { glass: { role: 'glass' as const } } : {}), ...(faces ? { wall: { faces } } : {}) });
     } else {
       cellOf(position[0], position[1], position[2]);
-      if (e.kind === 'door' && e.style && pack?.roles.door === e.style) parts.push({ ...(rest as Omit<Extract<MapEntity, { kind: 'door' }>, 'id'>), position, style: { role: 'door' } });
+      if (e.kind === 'door' && e.style && pack?.roles.door === e.style && themed.has(e.id)) parts.push({ ...(rest as Omit<Extract<MapEntity, { kind: 'door' }>, 'id'>), position, style: { role: 'door' } });
       else parts.push({ ...rest, position } as SetPiecePart);
     }
   }
@@ -328,7 +364,7 @@ export function setPieceFromSelection(
   };
   const parsed = SetPieceDefinition.safeParse(raw);
   if (!parsed.success) return { error: `the selection doesn't make a set piece: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).slice(0, 3).join('; ')}` };
-  return { definition: parsed.data, pack: pack?.id ?? null, problems: checkSetPieceDefinition(parsed.data, { packs: library.packs, catalog }) };
+  return { definition: parsed.data, pack: pack?.id ?? null, problems: [...notes, ...checkSetPieceDefinition(parsed.data, { packs: library.packs, catalog })] };
 }
 
 // ---------------------------------------------------------------- mirror and ports, as MapMaker shows them
@@ -448,7 +484,7 @@ export function setPiecePortStates(
 ): SetPiecePortState[] {
   const { cellSize, levelHeight } = SET_PIECE_GRID;
   const own = `sp_${p.id}_`;
-  const isOwn = (id: string) => id.startsWith(own) && /^d?\d+$/.test(id.slice(own.length));
+  const isOwn = (id: string) => id.startsWith(own) && /^[dt]?\d+$/.test(id.slice(own.length));
   const ix = wallIndex(boxes);
   return setPiecePorts(p, def).map((port) => {
     const [dx, dy] = SIDE_DIRS[port.side];

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
 import { fitHands, rigHand } from '../hands.mjs';
-import { bindRigid, bodySkin, fingerSkin, fixBodySkin, moveJoints } from '../skinfix.mjs';
+import { bindRigid, bodySkin, cutCovered, evenNear, fingerSkin, fixBodySkin, moveJoints } from '../skinfix.mjs';
 
 // The real rig: its joints at rest, world space.
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -315,5 +315,64 @@ describe('fixes.rejoint (moveJoints)', () => {
   it('moves both sides for a joint named without its side, and refuses a joint the rig lacks', () => {
     const { rest, pts, J, W } = make();
     expect(() => moveJoints({ count: pts.length, at: (v) => pts[v], J, W, rest, parent, rigOf: names, moves: { upperarm: 0.6 } })).toThrow(/upperarm_r/);
+  });
+});
+
+// Two sheets of cloth, a cape 5 cm behind a dress, each a grid of 9 by 11 points at a 2 m tall body's back; both face back.
+const sheets = () => {
+  const pts = [];
+  const indices = [];
+  for (const z of [-0.1, -0.15]) {
+    const first = pts.length;
+    for (let y = 0; y <= 10; y++) for (let x = 0; x <= 8; x++) pts.push([(x - 4) * 0.05, y * 0.1, z]);
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 8; x++) {
+      const a = first + y * 9 + x;
+      indices.push(a, a + 9, a + 1, a + 1, a + 9, a + 10);
+    }
+  }
+  pts.push([0, 2, 0]);
+  return { pts, indices, dress: 99 };
+};
+
+describe('layers of cloth lying on each other', () => {
+  const box = [-0.3, 0.1, -0.2, 0.3, 0.45, 0];
+
+  it('moves them together: at one spot both sheets get nearly the same weights', () => {
+    const { pts, dress } = sheets();
+    // The dress is held by the shin (1), the cape by the hips (0).
+    const J = Uint16Array.from(pts.flatMap((_, v) => [v < dress ? 1 : 0, 0, 0, 0]));
+    const W = Float32Array.from(pts.flatMap(() => [1, 0, 0, 0]));
+    const on = (v, j) => [0, 1, 2, 3].reduce((s, q) => s + (J[v * 4 + q] === j ? W[v * 4 + q] : 0), 0);
+    evenNear({ count: pts.length, at: (v) => pts[v], J, W, regions: [{ box, reach: 0.06 }] });
+    const mid = 5 * 9 + 4;
+    expect(Math.abs(on(mid, 1) - on(dress + mid, 1))).toBeLessThan(0.1);
+    // Outside the box nothing changes, and every vertex's weights still make one.
+    expect(on(4, 1)).toBe(1);
+    for (let v = 0; v < pts.length; v++) expect(on(v, 0) + on(v, 1)).toBeCloseTo(1, 5);
+  });
+
+  it('cuts the sheet the other one hides, but for a rim, and keeps the outer one and what faces front', () => {
+    const { pts, indices, dress } = sheets();
+    const lining = [];
+    for (let i = 0; i < indices.length / 2; i += 3) lining.push(indices[i], indices[i + 2], indices[i + 1]);
+    const all = [...indices, ...lining];
+    const kept = cutCovered({ count: pts.length, at: (v) => pts[v], indices: all, regions: [{ box, cover: 0.1 }] });
+    const back = (list) => {
+      let n = { dress: 0, cape: 0, front: 0 };
+      for (let i = 0; i < list.length; i += 3) {
+        const [a, b, c] = [pts[list[i]], pts[list[i + 1]], pts[list[i + 2]]];
+        const front = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
+        n[front ? 'front' : list[i] < dress ? 'dress' : 'cape']++;
+      }
+      return n;
+    };
+    const before = back(all);
+    const after = back(kept);
+    expect(after.cape).toBe(before.cape);
+    expect(after.front).toBe(before.front);
+    expect(after.dress).toBeLessThan(before.dress * 0.6);
+    expect(after.dress).toBeGreaterThan(0);
+    // No reach, no cut.
+    expect(cutCovered({ count: pts.length, at: (v) => pts[v], indices: all, regions: [{ box }] })).toHaveLength(all.length);
   });
 });

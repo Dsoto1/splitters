@@ -26,6 +26,10 @@ describe('thematic loadouts (sim/characterLoadouts.ts)', () => {
     expect(CHARACTER_LOADOUTS['core.zuluwarrior']).toEqual(['core.zulu_shield', 'core.spear']);
   });
 
+  it('nobody starts with a weapon that kills at one hit anywhere (the Gilded Pistol: it is a prize, not a start)', () => {
+    for (const [look, ids] of Object.entries(CHARACTER_LOADOUTS)) for (const id of ids) expect(getWeapon(id).damage, `${look}: ${id}`).toBeLessThan(500);
+  });
+
   it('takes the place of the kit\'s weapons in its slots, the rest stays, the last one at the end', () => {
     const kit = ['core.knife', 'core.pistol', 'core.rifle'];
     expect(withThematic(kit, null)).toBe(kit);

@@ -9,7 +9,7 @@ const pctOf = (l: LevelInfo) => (l.need ? Math.min(100, (l.into / l.need) * 100)
 const time = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /** What a new unlock is called on its card ("New character"). */
-const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'tileset' };
+const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'Style Pack' };
 
 /** At most this many unlock cards on the row (a big level jump): the rest as "+N more" (each in its picker, open). */
 export const MAX_CARDS = 6;
@@ -105,6 +105,7 @@ export class ProgressScreen {
     this.el.hidden = false;
     this.el.parentElement?.classList.add('progress-on');
     if (this.shownFor === p) {
+      this.markResult();
       this.drawActions(actions, first);
       this.pollPad();
       return;
@@ -137,6 +138,7 @@ export class ProgressScreen {
 <div class="mp-actions" role="group" aria-label="After the match"></div>`;
     const how = result();
     if (how) this.el.prepend(resultLine(how));
+    this.markResult();
     const cardsBox = this.el.querySelector<HTMLElement>('.mp-cards')!;
     if (p.unlocked.length) {
       cardsBox.append(...p.unlocked.slice(0, MAX_CARDS).map((u) => unlockCard(u, this.portraitOf)));
@@ -296,10 +298,15 @@ export class ProgressScreen {
     if (r.cast !== null) buttons[r.cast]?.click();
   }
 
+  /** The card says how the match ended: the score at the top steps aside (style.css, #hud.result-on). */
+  private markResult(): void {
+    this.el.parentElement?.classList.toggle('result-on', !!this.el.querySelector('.mp-result'));
+  }
+
   /** Hide it (the Tab board, or the intermission over). `forget`: the match is over, so the next show starts afresh. */
   hide(forget = false): void {
     this.el.hidden = true;
-    this.el.parentElement?.classList.remove('progress-on');
+    this.el.parentElement?.classList.remove('progress-on', 'result-on');
     if (forget) {
       this.clearTimers();
       this.shownFor = null;
@@ -308,7 +315,7 @@ export class ProgressScreen {
 
   dispose(): void {
     this.clearTimers();
-    this.el.parentElement?.classList.remove('progress-on');
+    this.el.parentElement?.classList.remove('progress-on', 'result-on');
     this.el.remove();
   }
 

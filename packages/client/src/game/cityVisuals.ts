@@ -5,6 +5,8 @@ import { buildFacades, tileModels, type MapDocument } from '@tiletrigger/shared'
 import type { ModelLibrary } from '../content/models.ts';
 import { madeLater } from '../content/retryLoad.ts';
 import { thinCopies } from '../content/thinCopies.ts';
+import { perfOn } from './perfSwitches.ts';
+import { tellThinCopies } from './sideCopies.ts';
 
 /**
  * The city kit in a map: facade pieces on rooms with a `facade` option (one
@@ -117,11 +119,16 @@ export class CityVisuals {
         for (const mesh of meshes) {
           if (!list) continue;
           // The piece's own transform (the glTF axis change) comes first, then each bay's.
-          thinCopies(
+          const places = thinCopies(
             mesh,
             list.map((p) => Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))),
           );
           mesh.alwaysSelectAsActiveMesh = false;
+          // Placed for good, as the border's fronts are (borderVisuals.ts): their shadow is merged with the level's
+          // (shadowProxy.ts), or, too many to merge, kept while nothing changes (stillCasters.ts).
+          mesh.freezeWorldMatrix();
+          if (perfOn('frontshadows')) mesh.metadata = { ...(mesh.metadata as object | null), staticThin: true, thinVersion: 0 };
+          tellThinCopies(mesh, places);
           this.meshes.push(mesh);
         }
       }

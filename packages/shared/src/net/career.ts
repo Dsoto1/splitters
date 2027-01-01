@@ -7,6 +7,8 @@
  * (docs/MULTIPLAYER_DIRECTION.md §6: basic sanity is enough).
  */
 
+import { turnedOn, type MatchRules } from '../sim/rules.ts';
+
 /** One match as the player's browser counted it. */
 export interface MatchSummary {
   /** The mode played (a GameMode id). */
@@ -104,7 +106,7 @@ export const emptyCareer = (): Career => ({ matches: 0, wins: 0, kills: 0, death
 /** A map name as a career keeps it: letters, digits, spaces and a little punctuation, at most MAP_NAME_MAX; '' for none. */
 export function cleanMapName(v: unknown): string {
   if (typeof v !== 'string') return '';
-  return v.normalize('NFC').replace(/[^\p{L}\p{N} '’&.,:!?()_+#-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAP_NAME_MAX).trim();
+  return v.normalize('NFC').replace(/[^\p{L}\p{N} '’·&.,:!?()_+#-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAP_NAME_MAX).trim();
 }
 
 const count = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
@@ -148,6 +150,13 @@ export function matchProblem(m: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * A match as the career keeps it. A win where the fallen turn (Holdout, sim/modes/turned.ts) is kept as no result: it is a
+ * match of Zombies by its id, whose wins stand in for its two "Down … in Zombies" characters (unlocks.ts zombiesKills). The
+ * hub knows 'none' already (every match with waves ends so).
+ */
+export const careerSummary = (m: MatchSummary, rules: Pick<MatchRules, 'mode' | 'fall'> | null): MatchSummary => (rules && turnedOn(rules) && m.result === 'win' ? { ...m, result: 'none' } : m);
 
 /** Only the summary's own fields (what the hub stores: nothing else a client sends). */
 export function cleanSummary(m: MatchSummary): MatchSummary {

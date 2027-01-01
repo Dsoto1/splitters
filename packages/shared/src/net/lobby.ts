@@ -29,7 +29,8 @@ export interface LobbyListing {
   version: number;
   /**
    * The map format the game sends (its host's MAP_FORMAT_VERSION; GPT audit MV01): the game browser marks a game this
-   * build can't read "Needs a newer game version" (needsNewerGame). Absent: an older host, shown as before.
+   * build can't read "Needs a newer game version" (needsNewerGame), and one whose host's page is older "Host on an older
+   * version" (olderGame). Absent: an older host, shown as before.
    */
   mf?: number;
   /** The host set up a relay (so players on strict networks can likely connect). */
@@ -96,6 +97,14 @@ export function claimsOfficial(text: string): boolean {
 
 /** A listed game (or LAN server) plays a map format newer than this build reads: joining would be refused (MV01). */
 export const needsNewerGame = (mf: number | undefined): boolean => mf !== undefined && mf > MAP_FORMAT_VERSION;
+/**
+ * The other way round: a game (its listing's `mf`, or the welcome's `map.formatVersion`) whose host's page is older than this
+ * one. This page would open the map as its own format has it, the host plays it as its own did: a wall, a door or the
+ * number of a thing may not be the same in both, so what one sees is not what the host reckons with. The guest doesn't
+ * play it (client rejoinPolicy.ts, welcomeRefusal; docs/ADMISSION_COMPATIBILITY.md section 7). No `mf`: not known, the
+ * welcome tells.
+ */
+export const olderGame = (mf: number | undefined): boolean => mf !== undefined && mf < MAP_FORMAT_VERSION;
 
 /** An advert from untrusted JSON, or null if anything is off. */
 export function parseAdvert(v: unknown): LobbyAdvert | null {

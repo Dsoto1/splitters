@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  ADDED_CHARACTERS,
   CHALLENGES,
   CLASS_KILL_GOALS,
   LEVEL_DRIP_TO,
@@ -27,10 +28,12 @@ import {
   STYLE_PACKS,
   UNLOCKS,
   addMatch,
+  careerSummary,
   cleanFinds,
   earnedUnlocks,
   emptyCareer,
   lockOf,
+  matchProblem,
   newUnlocks,
   nextUnlocks,
   xpAtLevel,
@@ -126,6 +129,19 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     { name: 'Dog Tag Doyle', label: 'Finish 25 Zombies matches', goal: 25, now: (n: number) => inModes({ 'core.zombies': { matches: n } }), old: inModes({ 'core.horde': { matches: 25, wins: 25 } }) },
   ];
 
+  it('wins where the fallen turn open nothing that asks for people downed in Zombies; what was downed counts', () => {
+    const rules = { ...DEFAULT_RULES['core.zombies'], fall: 'turn' as const };
+    let c = emptyCareer();
+    for (let i = 0; i < 25; i++) c = addMatch(c, careerSummary(match({ mode: 'core.zombies', kills: 4 }), rules));
+    const got = (id: string) => CHALLENGES.find((x) => x.id === id)!.count(c);
+    expect([got('zombies_kills_250'), got('zombies_kills_1000')]).toEqual([100, 100]);
+    expect(c.modes['core.zombies']).toMatchObject({ matches: 25, wins: 0, kills: 100, seconds: 10_000 });
+    // Any other win is kept, and a loss stays one.
+    for (const r of [DEFAULT_RULES['core.zombies'], DEFAULT_RULES['core.tdm'], { ...DEFAULT_RULES['core.tdm'], fall: 'turn' as const }]) expect(careerSummary(match(), r).result).toBe('win');
+    expect(careerSummary(match({ result: 'loss' }), rules).result).toBe('loss');
+    expect(matchProblem(careerSummary(match({ mode: 'core.zombies' }), rules))).toBeNull();
+  });
+
   it('no challenge asks for what cannot happen: with no win in Zombies and no Horde, everything else done, each is met', () => {
     const lots = line({ matches: 1000, wins: 1000, kills: 100_000 });
     const modes = Object.fromEntries(Object.keys(MODE_LABELS).filter((m) => m !== 'core.horde').map((m) => [m, m === 'core.zombies' ? { ...lots, wins: 0 } : lots]));
@@ -145,6 +161,17 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     expect(lockOf('character', u.id, progress(old))).toBeNull();
     // (It is one of the challenges' places, as before.)
     expect(u.src).toBe('challenge');
+  });
+
+  it("no character's unlock moves when the roster grows: a new one gets its own level (ADDED_CHARACTERS)", () => {
+    const kept = JSON.parse(readFileSync(new URL('./unlocksKept.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+    const now = Object.fromEntries(UNLOCKS.filter((u) => u.kind === 'character' && !ADDED_CHARACTERS.some((a) => a.id === u.id)).map((u) => [u.id, u.how]));
+    expect(now).toEqual(kept);
+    // Each added one is on the roster, once, on a level.
+    for (const a of ADDED_CHARACTERS) {
+      expect(CORE_LOOKS.find((l) => l.id === a.id)?.name, a.id).toBe(a.name);
+      expect(UNLOCKS.filter((u) => u.kind === 'character' && u.id === a.id).map((u) => u.how), a.id).toEqual([a.how]);
+    }
   });
 
   it('the Story carries about a third of the characters (owner, 2026-12-13), its own maps first, nothing unearnable', () => {
@@ -255,6 +282,12 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     // The generated: a character and a class's first gun each level (and the first match's milestone).
     expect(got.filter((u) => !placed(u) && 'level' in u.how).map((u) => [u.kind, u.how])).toEqual([['character', { level: 2 }], ['weapon', { level: 2 }], ['character', { level: 3 }], ['weapon', { level: 3 }]]);
     expect(newUnlocks(after, after)).toEqual([]);
+    // A Story win that brings much else: what the mission itself unlocked comes first (the results name the first six).
+    const mission = UNLOCKS.filter((u) => 'story' in u.how).slice(-2);
+    const won = newUnlocks(before, { ...after, story: mission.map((u) => u.id) });
+    expect(won.length).toBeGreaterThan(6);
+    expect(won.slice(0, 2).map(unlockKey)).toEqual(mission.map(unlockKey));
+    expect(won.slice(2)).toEqual(got);
     const at = (key: string) => UNLOCKS.find((u) => unlockKey(u) === key)!;
     expect(unlockHint(at('map:sushi_belt_sumo'))).toBe('Reach level 5');
     expect(unlockHint(at('map:sandfall_colosseum'), undefined, progress(addMatch(emptyCareer(), match())))).toBe('Win 5 matches (1/5)');

@@ -1,7 +1,7 @@
 /**
  * Looks of your own (docs/MAPMAKER_PAINTING_PLAN.md, Phase 5, "Saved looks"; map format v47): a set piece's look as
  * it shows, saved under a name ("Save as my look…"), kept in your browser library and, once a placement uses it, in
- * the map's `lookDefs`, so the map plays anywhere. A look is roles only (question 7a), so it fits any set piece; paint
+ * the map's `lookDefs`, so the map plays anywhere. A look is roles (question 7a) and a building's trim, so it fits any set piece; paint
  * on single parts stays with its placement. The layers stay as they were: the base theme, then the look, then your
  * paint. A role no layer gives is left out of a saved look, so it keeps following the theme: saving and switching to
  * the look never changes how the piece looks (no silent swaps). A building in a style that gives more than roles is
@@ -11,8 +11,9 @@ import { SET_PIECE_ROLES, type MapDocument, type SetPieceDefinition, type SetPie
 import { piecesFor, placementPack, setPieceParts, setPieceTrim, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { buildingPostLook, derivationOf } from './building.ts';
-import { dressBuildingCommand, POST_LOOK_LABELS } from './buildTool.ts';
+import { dressBuildingCommand, POST_LOOK_LABELS, setPostsCommand, structureCopies } from './buildTool.ts';
 import { buildingStyles, mapLooksCommand } from './mapLooks.ts';
+import { dressCopyCommand } from './ownCopy.ts';
 
 /** Your own looks' ids start with this (shipped role packs never do). */
 export const MY_LOOK_PREFIX = 'my_';
@@ -74,9 +75,9 @@ function placementsAndLooks(doc: MapDocument, before: SetPiecePlacement[], after
  * Put placements in a look (`pack`: a shipped role pack, one of your own, or '' for the map theme's). A look of your
  * own goes into the map with them (`look`: its definition; it replaces the map's copy of the same id, so the map's
  * copy matches your library's), and looks nothing wears any more leave the map. Your paint on them stays (it sits
- * above the look). One undo step.
+ * above the look). `only`: on a linked copy of a building, that copy alone (ownCopy.ts). One undo step.
  */
-export function applyLookCommand(doc: MapDocument, ids: readonly string[], pack: string, opts: { look?: SetPieceLookDef; library: SetPieceLibrary }): EditCommand | { error: string } {
+export function applyLookCommand(doc: MapDocument, ids: readonly string[], pack: string, opts: { look?: SetPieceLookDef; library: SetPieceLibrary; only?: boolean }): EditCommand | { error: string } {
   const set = new Set(ids);
   const before = (doc.setPieces ?? []).filter((p) => set.has(p.id));
   if (!before.length) return { error: 'select one or more set pieces first' };
@@ -89,7 +90,8 @@ export function applyLookCommand(doc: MapDocument, ids: readonly string[], pack:
   let cur = doc;
   for (const p of before) {
     if (!pieces.get(p.piece)?.building) continue;
-    const r = dressBuildingCommand(cur, p.id, { style: pack || null }, opts.library);
+    const r = (opts.only ? dressCopyCommand : dressBuildingCommand)(cur, p.id, { style: pack || null }, opts.library);
+    if ('error' in r && opts.only) return r;
     if ('error' in r) continue;
     commands.push(r.command);
     cur = applyCommand(cur, r.command);
@@ -142,13 +144,35 @@ export function saveLookCommand(
   const displayName = lookName(name);
   if (!displayName) return { error: 'give the look a name' };
   if (!isMyLook(lookId) || lookId.length > 32 || !/^my_[a-z0-9_]+$/.test(lookId)) return { error: `a look of your own is named my_<name> (not ${lookId})` };
-  const look: SetPieceLookDef = { id: lookId, displayName, roles: placementLookRoles(doc, p, def, library) };
+  // (STYLE-TRIM F2a) What the style worn gives a building besides: its trim. (A kit piece wears none; no field then, so older
+  // builds go on reading the style.)
+  const gives = def.building && placementPack(p, doc.classicStructure.theme, withMapLooks(doc, library), def)?.building;
+  const trim = gives?.trim;
+  // (Its upstairs materials too, but where Materials of the building's own covered them: those go into the style for every storey.)
+  const covered = { ...def.building?.roles, ...p.overrides?.roles };
+  const upper = Object.fromEntries(Object.entries(gives?.upper ?? {}).filter(([role]) => !(role in covered)));
+  const look: SetPieceLookDef = { id: lookId, displayName, roles: placementLookRoles(doc, p, def, library), ...(Object.keys(trim ?? {}).length || Object.keys(upper).length ? { building: { ...(Object.keys(trim ?? {}).length ? { trim: structuredClone(trim) } : {}), ...(Object.keys(upper).length ? { upper: structuredClone(upper) } : {}) } } : {}) } as SetPieceLookDef;
   if (def.building) {
     // (v69) A building: the look becomes its style, its Materials folded into it (so it shows the same).
-    const r = dressBuildingCommand(doc, p.id, { style: lookId, roles: Object.fromEntries(SET_PIECE_ROLES.map((k) => [k, null])) }, library);
+    // (v80) A linked copy in a look of its own: that copy alone wears the saved one, the others stay as they are. (Its own
+    // Material stays where the structure has one: that would show through.)
+    const own = Object.keys(p.overrides?.roles ?? {}).filter((k) => def.building!.roles?.[k as keyof SetPieceRoleValues] === undefined);
+    const alone = (!!p.pack || !!p.overrides?.roles) && structureCopies(doc, p.piece).length > 1;
+    const r = alone ? dressCopyCommand(doc, p.id, { style: lookId, roles: Object.fromEntries(own.map((k) => [k, null])) }, library) : dressBuildingCommand(doc, p.id, { style: lookId, roles: Object.fromEntries(SET_PIECE_ROLES.map((k) => [k, null])) }, library);
     if ('error' in r) return r;
-    const looks = placementsAndLooks(applyCommand(doc, r.command), [], [], look);
-    return 'error' in looks ? looks : { look, command: { kind: 'batch', commands: [r.command, looks] } };
+    const commands = [r.command];
+    let cur = applyCommand(doc, r.command);
+    // The posts stay as they stand (they come from the style's file, which a style of your own hasn't got): the building's own.
+    const posts = buildingPostLook(def.building);
+    const now = piecesFor(cur, library).get(p.piece)?.building;
+    if (now && buildingPostLook(now) !== posts) {
+      const kept = setPostsCommand(cur, id, posts, library);
+      if ('error' in kept) return kept;
+      commands.push(kept.command);
+      cur = applyCommand(cur, kept.command);
+    }
+    const looks = placementsAndLooks(cur, [], [], look);
+    return 'error' in looks ? looks : { look, command: { kind: 'batch', commands: [...commands, looks] } };
   }
   const { roles: _r, ...overrides } = p.overrides ?? {};
   void _r;
@@ -162,8 +186,9 @@ export function saveLookCommand(
 
 /**
  * What building `id` loses as its look is saved (`saved`: saveLookCommand's answer), as "Save as my style…" says it
- * before it saves; null: nothing. A look of your own holds roles only, not what else a shipped style gives a building
- * (its `building` section: trim, the posts' look, the upper storeys' own materials; docs/MAPMAKER_DRESS.md), and the
+ * before it saves; null: nothing. A look of your own holds materials and trim (STYLE-TRIM), not what else a shipped style gives a
+ * building (its `building` section: the posts' look, which the building then keeps itself, and the upper storeys' own
+ * materials; docs/MAPMAKER_DRESS.md), and the
  * building and its linked copies wear the saved look at once. Read off the building before and after, so there is
  * nothing to say for a kit piece, for a style that gives none of them, for a storey in a style of its own (it keeps
  * that), or once a look holds them.

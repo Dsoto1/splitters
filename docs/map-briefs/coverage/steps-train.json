@@ -1,0 +1,6 @@
+{
+  "$comment": "maps/test_coverage.json (one of everything): the Steam Train of our own pieces beside the old one (SEED=265).",
+  "steps": [
+    {"op": "place", "what": "The Steam Train card, 6.5 m west of the old train", "pick": "scenario:mover:train", "x": -116.5, "z": 84}
+  ]
+}

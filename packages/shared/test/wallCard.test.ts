@@ -97,7 +97,7 @@ describe('the door is the opening’s option (v66)', () => {
     const p = buildingsOn(doc0)[0]!.placement.id;
     const before = doors(played(doc0));
     expect(before).toHaveLength(1);
-    expect(before[0]).toMatchObject({ auto: true, locked: false, startOpen: false });
+    expect(before[0]).toMatchObject({ auto: false, locked: false, startOpen: false });
     const r = ok(doorCommand(doc0, DOOR, 0, { kind: 'oak', press: true, locked: true, startOpen: true }));
     expect(r.doorId).toBe(`sp_${p}_d1`);
     const doc = applyCommand(doc0, r.command);
@@ -106,11 +106,11 @@ describe('the door is the opening’s option (v66)', () => {
     expect(wallAt(doc, DOOR, 0)).toMatchObject({ door: { kind: 'oak', press: true, locked: true, startOpen: true, ref: 1 }, doorId: `sp_${p}_d1` });
     // The hover's "Made by": the door rule.
     expect(partRuleOf(doc, `sp_${p}_d1`)?.rule).toBe('door');
-    expect(setPiecePartOf(`sp_${p}_d1`)).toEqual({ placement: p, index: null, ref: 1 });
-    expect(setPiecePartOf(`sp_${p}_7`)).toEqual({ placement: p, index: 7, ref: null });
+    expect(setPiecePartOf(`sp_${p}_d1`)).toEqual({ placement: p, index: null, ref: 1, thing: null });
+    expect(setPiecePartOf(`sp_${p}_7`)).toEqual({ placement: p, index: 7, ref: null, thing: null });
     // Undone, the door is as derived again.
     const back = applyCommand(doc, invertCommand(r.command));
-    expect(doors(played(back))[0]).toMatchObject({ auto: true, locked: false, id: before[0]!.id });
+    expect(doors(played(back))[0]).toMatchObject({ auto: false, locked: false, id: before[0]!.id });
   });
   it('keeps its ref (its id) through other edits, and its options when the doorway is made a doorway again; a window drops them', () => {
     let doc = withDoor({ kind: 'blast' });

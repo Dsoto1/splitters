@@ -130,7 +130,7 @@ describe('the Build tools at a mirrored building', () => {
     });
   });
 
-  it('a room beside it is a building of its own where its cells are free, and says that it is mirrored where they aren’t', () => {
+  it('a room beside it is a building of its own where its bays are free, and says that it is mirrored where they aren’t', () => {
     const d = house(2);
     const next = rect(6, 2, 7, 4);
     const after = run(d, roomCommand(d, next, 0, 'room', lib));
@@ -138,10 +138,11 @@ describe('the Build tools at a mirrored building', () => {
     // (What the Room card names: it stands next to one it doesn't join.)
     expect(buildingsToJoin(d, [[6, 2]], 0, lib)).toEqual([]);
     expect(buildingsToJoin(d, [[6, 2]], 0, lib, new Set(), undefined, true).map((j) => j.b.placement.id)).toEqual([d.setPieces![0]!.id]);
-    // A bay off the cells it holds half of the cell beside it too.
+    // A bay off the cells it holds half of the cell beside it, and leaves the other half (HALF-CELL-FLUSH); not a bay of its own.
     const off = house(1);
-    expect(said(roomCommand(off, rect(5, 1, 6, 3), 0, 'room', lib))).toBe(`${WORDS}, or Open in designer`);
+    expect(said(roomCommand(off, rect(5, 1, 6, 3), 0, 'room', lib))).toBe('built');
     expect(said(roomCommand(off, rect(6, 1, 7, 3), 0, 'room', lib))).toBe('built');
+    expect(said(roomCommand(off, rect(4, 1, 6, 3), 0, 'room', lib))).toBe(`${WORDS}, or Open in designer`);
   });
 
   it('what else is in the way keeps its own reason', () => {

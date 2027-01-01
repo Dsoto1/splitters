@@ -54,7 +54,7 @@ export function showDeathRecap(root: HTMLElement, v: RecapView | null): void {
     const who = el('b', '', v.killer.name);
     who.style.color = v.killer.color;
     const icon = weaponIcon(v.killer.weapon, 'dr-icon');
-    head.append(el('small', '', 'Downed by'), who, el('span', 'dr-with', `with the ${v.killer.weaponName}`), ...(icon ? [icon] : []));
+    head.append(el('small', '', 'Downed by'), who, el('span', 'dr-with', v.killer.weapon === 'core.claws' ? 'with claws' : `with the ${v.killer.weaponName}`), ...(icon ? [icon] : []));
     if (v.killer.hp !== null) head.append(el('span', 'dr-hp', `${v.killer.hp} HP left`));
   } else head.append(el('small', '', 'Down'), el('b', '', v.cause));
   const total = v.sources.reduce((n, s) => n + s.damage, 0);

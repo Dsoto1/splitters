@@ -17,7 +17,7 @@ export const QUICK_MODES: readonly QuickMode[] = ['core.tdm', 'core.deathmatch',
  */
 export const QUICK_MAPS: Record<QuickMode, readonly string[]> = {
   'core.tdm': ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin'],
-  // (Citadel was here until it was retired; St. John's took its place: owner, 2026-11-24.)
+  // (Citadel was here until it was retired; St. Jasper's took its place: owner, 2026-11-24.)
   'core.deathmatch': ['crossroads', 'bunker_cross', 'halcyon_station', 'st_johns'],
   // CTF: small to mid maps where bots take and bring home the flag (docs/BOTS.md, the CTF suite: 3 captures or more a
   // five-minute match).
@@ -87,6 +87,9 @@ export function matchSize(rules: { teamSizes?: readonly number[] }, fill: number
 export function sizeLine(s: QuickSize): string {
   return s.teams && s.teams.length > 1 ? `${s.teams.join('v')} · ${s.players} players` : `${s.players} players`;
 }
+
+/** The bots a map suggests in the modes without teams, from the most players it is made for: 3 to 11 (you make 4 to 12). */
+export const suggestedBots = (recommended: { max: number }): number => Math.max(3, Math.min(11, recommended.max - 1));
 
 /**
  * Custom match on a map as it comes (owner, 2026-12-14: "all the custom match settings should go back to their

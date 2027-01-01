@@ -34,6 +34,7 @@ import {
 import { WALL_THICKNESS } from '../src/map/edgeShapes.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
+import { OWNER_SLOTS } from './ownerSlots.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -123,9 +124,13 @@ describe('the kit part `turned`', () => {
 });
 
 describe('the kit part `wallRun`', () => {
-  /** A one-cell room with one side's edge style chosen, and the boxes built on that side (collision and trim). */
+  /**
+   * A one-cell room with one side's edge style chosen, and the boxes built on that side (collision and trim). The sides beside it stand open: a run
+   * along a segment has no neighbours, and a side's boards end at its neighbours' walls (trimThrough.test.ts).
+   */
   const side = (style: WallRunPart['style'], s: 'N' | 'E' | 'S' | 'W') => {
-    const map = makeMap([{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { [`0,0,0:${s}`]: style } }]);
+    const beside = s === 'N' || s === 'S' ? (['E', 'W'] as const) : (['N', 'S'] as const);
+    const map = makeMap([{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { [`0,0,0:${s}`]: style, [`0,0,0:${beside[0]}`]: 'open', [`0,0,0:${beside[1]}`]: 'open' } }]);
     const onSide = (b: WorldBox) => {
       const { min, max } = b;
       const band = 1.2;
@@ -343,13 +348,15 @@ describe('doors turned off the grid', () => {
       const gate = f === 'test_coverage.json' ? ((JSON.parse(readFileSync(new URL(f, mapDir), 'utf8')).setPieces ?? []) as { id: string; piece: string }[]).find((p) => p.piece === 'setpiece.arena_corner_gate') : undefined;
       for (const e of loaded.map.entities) {
         if (e.kind !== 'door') continue;
-        if ((gate && e.id === `sp_${gate.id}_5`) || (f === 'sandfall_colosseum.json' && /^Gate [1-4]$/.test(e.name ?? ''))) {
+        const turned = (gate && e.id === `sp_${gate.id}_5`) || (f === 'sandfall_colosseum.json' && /^Gate [1-4]$/.test(e.name ?? ''));
+        // (A map the owner is replacing may hang its doors either way.)
+        if (turned || (OWNER_SLOTS.has(f.slice(0, -5)) && offGrid(e.yaw))) {
           expect(offGrid(e.yaw)).toBe(true);
           // Its oriented slab, not the 45° square round it, is what blocks and keeps spawns out.
           const way = doorway(e);
           const plane = { ...way, half: { ...way.half, z: DOOR.thickness } };
           expect(orientedAabb(plane).obox).toBeTruthy();
-          gates++;
+          if (turned) gates++;
           continue;
         }
         doors++;

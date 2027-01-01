@@ -13,6 +13,8 @@
     "./sightFit": "./src/content/sightFit.generated.ts",
     "./optics": "./src/content/optics.generated.ts",
     "./attachments": "./src/sim/attachments.ts",
+    "./gunPieces": "./src/sim/gunPieces.ts",
+    "./gunPieceSeats": "./src/content/gunPieces.generated.ts",
     "./opticChoice": "./src/sim/opticChoice.ts",
     "./characterLoadouts": "./src/sim/characterLoadouts.ts",
     "./chat": "./src/net/chat.ts",

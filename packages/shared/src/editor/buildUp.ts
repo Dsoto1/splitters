@@ -24,6 +24,8 @@ import { checkPlacement, levelName, placementCells } from './operations.ts';
 const WAY_THROUGH: ReadonlySet<string> = new Set([
   'door',
   'door_arched',
+  'door_gothic',
+  'door_round',
   'door_room',
   'wide',
   'arch',

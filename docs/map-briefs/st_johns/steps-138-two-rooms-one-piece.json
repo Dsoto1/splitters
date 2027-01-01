@@ -1,0 +1,182 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1138. Room under the map's 1,500 props and 120 kinds (the lead, 29 December). Two dorm rooms beside each other take one furniture piece in place of two: nothing looks, stands or stops anything differently. The shared washrooms' sinks take the sink with a mirror cabinet the rooms have, of the same size, and the loose mirrors over them go"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_zzt4gpx8uz",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_7mfvzrvurk",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_qafubgr7py",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_cr7rogzi50",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_u2ewet59uc",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_jc0zvl1blx",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4z3im1onkr",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_r9njdxq9rt",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_95teh77rdu",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_8ko5gz8jen",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_lmojxl69zk",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_z50uwvld7g",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_rpbkojdwi4",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_cgze69nvws",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_u1764v8rzg",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_bx7cnnhsfm",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_kqiotkal2j",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_jw5b5qa4h6",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_e0vy881cwa",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_zjiys3awcv",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_5zc9plm57c",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_jskflel3oh",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4uqoyi7df4",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_0yc4cexu1k",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_son82tuda0",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_0nw3y6zku9",
+   "name": "furniture",
+   "value": "set_pair"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_y3ydm1n5nx",
+   "name": "washbasins",
+   "value": "in_one"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_ibntkot7vo",
+   "name": "washbasins",
+   "value": "in_one"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_zw3189sk6p",
+   "name": "washbasins",
+   "value": "in_one"
+  }
+ ]
+}

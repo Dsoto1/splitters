@@ -33,6 +33,7 @@ import {
   buildingDoorTargets,
 } from '@tiletrigger/shared';
 import { ruleStarter } from './ruleStarter.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 
 export interface LogicPanelHost {
   doc(): MapDocument;
@@ -131,7 +132,10 @@ export class LogicPanel {
   // ---------------------------------------------------------------- render
 
   render(): void {
-    if (!this.isOpen) return;
+    if (this.isOpen) rebuildKeepingEdit(this.el, () => this.build());
+  }
+
+  private build(): void {
     const scroll = this.el.scrollTop;
     this.el.replaceChildren();
     const doc = this.host.doc();

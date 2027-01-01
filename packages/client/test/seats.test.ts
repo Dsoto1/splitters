@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, MAP_FORMAT_VERSION, PROTOCOL_VERSION, type PlayerInput, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { setCouchSeats } from '../src/couchSeats.ts';
+import { couchTeams, setCouchSeats, setCouchSide } from '../src/couchSeats.ts';
 import { LocalTransport } from '../src/game/localTransport.ts';
 import { MatchHost, type MatchHostSink } from '../src/game/matchHost.ts';
 
@@ -176,11 +176,11 @@ describe('seats: a screen sits down together before its friends come back', () =
  */
 describe('seats: one screen starts on one team, whichever that is', () => {
   /** Every player's side, player 1 first, then a friend's who came by player 1's link: 0 the first team, 1 the second. */
-  const sides = async (o: { assign?: 'fixed' | 'random'; hostTeam?: number; size: number; bots: number; players: number; friend?: boolean }) => {
+  const sides = async (o: { assign?: 'fixed' | 'random'; hostTeam?: number; size: number; bots: number; players: number; friend?: boolean; split?: readonly number[] }) => {
     const sent: ServerMessage[] = [];
     const sink: MatchHostSink = { local: () => undefined, send: (_, text) => void sent.push(JSON.parse(text) as ServerMessage), close: () => undefined, guest: () => undefined, facts: () => undefined };
     const rules = { ...DEFAULT_RULES['core.tdm'], teamSizes: [o.size, o.size], ...(o.assign ? { teamAssign: o.assign } : {}), ...(o.hostTeam !== undefined ? { hostTeam: o.hostTeam } : {}) };
-    const seats = Array.from({ length: o.players - 1 }, (_, k) => ({ i: k + 1, name: `P${k + 2}` }));
+    const seats = Array.from({ length: o.players - 1 }, (_, k) => ({ i: k + 1, name: `P${k + 2}`, side: o.split?.[k] ?? 0 }));
     const host = new MatchHost(yard(), { name: 'P1', party: 'crew1234', botFill: o.bots, difficulty: 'normal', rules, seats }, sink);
     hosts.push(host);
     let match!: { combatants(): { name: string; kind: string; faction: string | null }[]; teams: { id: string }[] };
@@ -218,6 +218,43 @@ describe('seats: one screen starts on one team, whichever that is', () => {
       const four = await sides({ ...rule, size: 2, bots: 4, players: 4 });
       expect(four.split('').sort().join(''), JSON.stringify(rule)).toBe('0011');
       expect(four[1], `player 2 beside player 1: ${four}`).toBe(four[0]);
+    }
+  });
+
+  // COUCH-SIDES (the owner, 10 December 2026: "player 1 can split it up in setup"): the setup's choice, counted from player 1's side.
+  it('split up in the setup: each on the side chosen, whatever says which is player 1\'s', async () => {
+    for (const [rule, first] of [[{}, '0'], [{ assign: 'fixed', hostTeam: 1 }, '1'], [{ assign: 'random' }, null]] as const) for (const bots of [8, 0]) {
+      const at = `${JSON.stringify(rule)}, ${bots} bots`;
+      const two = await sides({ ...rule, size: 4, bots, players: 2, split: [1] });
+      expect(two[1], at).not.toBe(two[0]);
+      const four = await sides({ ...rule, size: 4, bots, players: 4, split: [0, 1, 1] });
+      expect(four, at).toBe(four[0] === '0' ? '0011' : '1100');
+      if (first) expect([two[0], four[0]], at).toEqual([first, first]);
+    }
+  });
+
+  it('split up on small teams: the side chosen while it has room, as the setup shows it', async () => {
+    expect(await sides({ size: 2, bots: 4, players: 4, split: [1, 0, 1] })).toBe('0101');
+    expect(await sides({ size: 2, bots: 4, players: 4, split: [1, 1, 1] })).toBe('0110');
+    setCouchSeats(4);
+    [1, 1, 1].forEach((on, k) => setCouchSide(k + 1, on));
+    expect(couchTeams(4, [2, 2], 0).join('')).toBe('0110');
+  });
+
+  it('split up, with a friend by link: the friend doesn\'t move them', async () => {
+    const s = await sides({ size: 4, bots: 8, players: 2, split: [1], friend: true });
+    expect(s.slice(0, 2)).toBe('01');
+  });
+
+  it('a page hands the choice on as its match starts, and again on the next map', async () => {
+    setCouchSeats(2);
+    setCouchSide(1, 1);
+    for (const _ of ['the first map', 'the next']) {
+      const { got, welcome } = await play(4);
+      await until(() => got.some((m) => m.t === 'roster' && m.players.some((p) => p.name === 'Player 2')));
+      const players = last(got, 'roster')!.players;
+      expect(players.find((p) => p.name === 'Player 2')!.team).not.toBe(players.find((p) => p.slot === welcome.slot)!.team);
+      expect(players.length).toBe(4);
     }
   });
 

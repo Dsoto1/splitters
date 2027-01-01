@@ -10,7 +10,9 @@
 //   node tools/ci/cutVersion.mjs --dry-run          say what it would do, write nothing
 //
 // It writes nothing and says why when there is nothing to cut: Unreleased is empty, or docs/QUEUE.md has a line
-// "Release: hold" (the owner's switch to skip a week; any text may follow it). It never tags, pushes or releases:
+// "Release: hold" (the owner's switch to skip a week; any text may follow it), or the timer started it (GITHUB_EVENT_NAME
+// "schedule") and this week's version is cut already: GitHub starts timers up to eight hours late, and a session that
+// cut at the set time had landed its version by then. It never tags, pushes or releases:
 // the edit lands like any change (a check branch, a train), and CI releases vX.Y.Z when main reaches it
 // (tools/ci/client-release.sh). The menu shows the version, so its picture (e2e/baselines/menu.png) is made again
 // by whoever cuts (the workflow does: `pnpm e2e:baselines`, keeping only menu.png).
@@ -63,6 +65,17 @@ export function releaseHeld(queue) {
   return /^[\s>*_-]*Release:\s*hold\b/im.test(String(queue ?? ''));
 }
 
+/** Days a version is this week's (under a week's seven: a late timer may cut on Tuesday, the next one on time on Monday). */
+const THIS_WEEK = 5;
+
+/** The newest minor version in the changelog if it was cut within the days before `date`: "0.13.0 (2026-12-28)", else null. */
+export function cutThisWeek(changelog, date) {
+  const m = /^## (\d+\.\d+\.0) \((\d{4}-\d\d-\d\d)\)$/m.exec(String(changelog));
+  if (!m) return null;
+  const days = (Date.parse(date) - Date.parse(m[2])) / 86_400_000;
+  return days >= 0 && days < THIS_WEEK ? `${m[1]} (${m[2]})` : null;
+}
+
 /** package.json's text with its version replaced (the file's own formatting kept). Throws if it has none. */
 export function bumpPackage(text, version) {
   let done = false;
@@ -72,11 +85,13 @@ export function bumpPackage(text, version) {
 }
 
 /**
- * What a cut would do, from the three files' text: { skip } (nothing to cut, and why) or
+ * What a cut would do, from the three files' text (`byTimer`: the weekly timer asks, not a person): { skip } (nothing to cut, and why) or
  * { version, from, entries, changelog, pkg } (the new texts).
  */
-export function planCut({ pkg, changelog, queue, bump = 'minor', date }) {
+export function planCut({ pkg, changelog, queue, bump = 'minor', date, byTimer = false }) {
   if (releaseHeld(queue)) return { skip: 'docs/QUEUE.md says "Release: hold"' };
+  const cut = byTimer && cutThisWeek(changelog, date);
+  if (cut) return { skip: `this week's version is cut already: ${cut}` };
   const body = unreleasedLines(changelog);
   if (body === null) throw new Error('CHANGELOG.md has no "## Unreleased" heading');
   const entries = body.filter((l) => /^- /.test(l)).length;
@@ -111,6 +126,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       queue: read(files.queue, false),
       bump: opt('--bump', 'minor'),
       date: opt('--date', new Date().toISOString().slice(0, 10)),
+      byTimer: process.env.GITHUB_EVENT_NAME === 'schedule',
     });
     if (plan.skip) {
       console.log(`cut-version: nothing cut. ${plan.skip}.`);

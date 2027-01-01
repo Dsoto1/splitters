@@ -205,10 +205,12 @@ describe("the second player's own sounds play centred", () => {
   it('their hits tell them: the hit marker, a kill, and nothing for someone else\'s', () => {
     const { played, sfx, ids } = heard();
     sfx.event(shot(5, 7), () => [], 0);
+    sfx.settle(0);
     expect(played.find((p) => p.id === 'ui.hit')?.opts).toMatchObject({ by: 5 });
     expect(played.find((p) => p.id === 'ui.hit')?.opts.at).toBeUndefined();
     played.length = 0;
     sfx.event(shot(7, 8, [9, 1, 9]), () => [], 0);
+    sfx.settle(0);
     expect(ids()).not.toContain('ui.hit');
     played.length = 0;
     sfx.event({ e: 'kill', killer: 5, victim: 7, weapon: 'core.rifle' } as GameEvent, () => [pose(7, 60, 0)], 1000);
@@ -261,35 +263,38 @@ describe("the second player's own sounds play centred", () => {
     expect(played).toEqual([]);
   });
 
-  it('a round whizzes by either local player\'s head, never by the head of whoever fired it', () => {
+  it('a round goes by either local player\'s head, never by the head of whoever fired it', () => {
     const { played, sfx } = heard();
     const poses = () => [pose(0, 0, 0), pose(5, 50, 0)];
     // Someone's round passes the second player's head (their eye: 1.6 m up) on its way.
     const eye = 1.6;
     sfx.event(shot(7, null, [50.5, eye, -20], [50.5, eye, 30]), poses, 0);
-    expect(played.find((p) => p.id === 'bullet.flyby')?.opts.at).toMatchObject({ x: 50.5 });
-    // The second player's own rounds don't whizz by themselves, but do by the first player.
+    expect(played.find((p) => p.id === 'bullet.crack')?.opts.at).toMatchObject({ x: 50.5 });
+    // The second player's own rounds don't crack past themselves, but do past the first player.
     played.length = 0;
     sfx.event(shot(5, null, [50, eye, 0.3], [50, eye, 30]), poses, 0);
-    expect(played.some((p) => p.id === 'bullet.flyby')).toBe(false);
-    sfx.event(shot(5, null, [-20, eye, 0.5], [30, eye, 0.5]), poses, 0);
-    expect(played.find((p) => p.id === 'bullet.flyby')?.opts.at).toMatchObject({ z: 0.5 });
+    expect(played.some((p) => p.id === 'bullet.crack')).toBe(false);
+    sfx.event(shot(5, null, [-20, eye, 0.5], [30, eye, 0.5]), poses, 100);
+    expect(played.find((p) => p.id === 'bullet.crack')?.opts.at).toMatchObject({ z: 0.5 });
   });
 
   it('reloads, the empty click and the heartbeat are their own; once they leave, they are someone else again', () => {
     const { played, sfx, seat, head, ids } = heard();
-    const gun = (reloadTicks: number) => ({ alive: true, held: 3, reloadTicks, reloadTicks2: 0, paired: false }) as unknown as LocalPlayer;
-    const reload = weaponByCode(3)?.view.reloadSound ?? 'reload.start';
-    seat.weapon(gun(0));
-    seat.weapon(gun(40));
-    expect(played).toEqual([{ id: reload, opts: { heardAt: head, by: 5 } }]);
+    /** One player's prediction, reloading or not, with so many reloads finished. */
+    const gun = (on: boolean, done = 0) => ({ alive: true, held: 3, weapon: weaponByCode(6), paired: false, reloadsDone: [done, 0], reloadNow: () => (on ? { hand: 'main', kind: 'empty', stage: 'out', at: 0, done: 0.2, loaded: 0, toLoad: 0 } : null) }) as unknown as LocalPlayer;
+    const reload = 'reload.start';
+    seat.weapon(gun(false));
+    seat.weapon(gun(true));
+    expect(played).toMatchObject([{ id: reload, opts: { heardAt: head, by: 5 } }]);
     // (Their memory is their own: the first player's reload sounds though theirs is under way, and ends by itself.)
-    sfx.localWeapon(gun(0));
-    sfx.localWeapon(gun(40));
-    seat.weapon(gun(0));
+    sfx.localWeapon(gun(false));
+    sfx.localWeapon(gun(true));
+    seat.weapon(gun(false, 1));
     expect(ids()).toEqual([reload, reload, 'reload.end']);
-    expect(played[1]!.opts).toEqual({});
-    sfx.localWeapon(gun(0));
+    expect(played[1]!.opts.heardAt).toBeUndefined();
+    // (A quick reload's sounds take over from each other, each player's among their own.)
+    expect(played[1]!.opts.chain).not.toBe(played[0]!.opts.chain);
+    sfx.localWeapon(gun(false, 1));
     expect(ids()).toEqual([reload, reload, 'reload.end', 'reload.end']);
     played.length = 0;
     seat.dryFire(1000);
@@ -300,6 +305,7 @@ describe("the second player's own sounds play centred", () => {
     played.length = 0;
     seat.leave();
     sfx.event(shot(5, 7), () => [], 0);
+    sfx.settle(0);
     expect(played.find((p) => p.id === rifleSound)?.opts.at).toEqual({ x: 50, y: 1.6, z: 0 });
     expect(ids()).not.toContain('ui.hit');
   });

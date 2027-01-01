@@ -32,7 +32,6 @@
   "botRange": [8, 70],
   "view": {
     "model": "guns/m1_garand.glb",
-    "fallback": "weapons/rifle.glb",
     "held": { "medium": "guns/m1_garand.medium.glb", "high": "guns/m1_garand.high.glb" },
     "viewOffset": [0.21, -0.21, 0.62],
     "tracer": "#ffe2a0",

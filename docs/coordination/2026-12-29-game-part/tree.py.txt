@@ -1,0 +1,47 @@
+import json,sys,collections
+name,cut=sys.argv[1],float(sys.argv[2]); D=int(sys.argv[3]) if len(sys.argv)>3 else 3
+J=json.load(open(name+'.json')); p=json.load(open(name+'.cpuprofile')); N={n['id']:n for n in p['nodes']}
+F=J['cpu']['frames']; FM=J['mem']['frames']; ms=collections.Counter()
+for s,d in zip(p['samples'],p['timeDeltas'][1:]+[0]): ms[s]+=d/1000
+h=json.load(open(name+'.heapprofile'))['head']
+OUT={'updateEffects','updateAvatars','drain','updateZones','render','flush','renderScoreboard','setTeamScore','minimapBlips','mapBlips','updatePings','updateNoticedCue','renderPerf','drawStrip','endFrame','perfCounts','noteFrame','noteDrawn','(garbage collector)','beginFrame','countDraws'}
+fn=lambda n:(n['callFrame']['functionName'] or '(anon)')+'@%d'%(n['callFrame']['lineNumber']+1)
+sys.setrecursionlimit(20000)
+def merge(nodes,val):
+    g={}
+    for n in nodes: g.setdefault(fn(n),[]).append(n)
+    return {k:v for k,v in g.items()}
+def T(n,val,kids): 
+    return val(n)+sum(T(c,val,kids) for c in kids(n))
+ck=lambda n:[N[c] for c in n.get('children',[])]; hk=lambda n:n['children']
+cv=lambda n:ms[n['id']]/F; hv=lambda n:n['selfSize']/1024/FM
+def find(n,kids,o):
+    if n['callFrame']['functionName']=='drawFrame': o.append(n); return o
+    for c in kids(n): find(c,kids,o)
+    return o
+C=find(p['nodes'][0],ck,[]); H=find(h,hk,[])
+def show(C,H,d,ind):
+    cc=merge([c for n in C for c in ck(n)],0); hh=merge([c for n in H for c in hk(n)],0)
+    rows=[]
+    for k in set(cc)|set(hh):
+        if d==D and k.split('@')[0] in OUT: continue
+        t=sum(T(n,cv,ck) for n in cc.get(k,[])); m=sum(T(n,hv,hk) for n in hh.get(k,[])); rows.append((t,m,k))
+    for t,m,k in sorted(rows,reverse=True):
+        if t<cut and m<cut*60: continue
+        print(f"{'  '*ind}{t:.3f} ms  {m:6.1f} KB  self {sum(cv(n) for n in cc.get(k,[])):.3f} {k}")
+        if d>1: show(cc.get(k,[]),hh.get(k,[]),d-1,ind+1)
+    if d==D: print('sum game kids %.3f ms %.1f KB; self drawFrame %.3f ms %.1f KB'%(sum(r[0] for r in rows),sum(r[1] for r in rows),sum(cv(n) for n in C),sum(hv(n) for n in H)))
+if len(sys.argv)>4:
+    def sub(ns,k):
+        o=[]
+        def w(n):
+            if fn(n)==sys.argv[4]: o.append(n); return
+            for c in k(n): w(c)
+        for n in ns: w(n)
+        return o
+    C=sub(C,ck); H=sub(H,hk); print(sys.argv[4], round(sum(T(n,cv,ck) for n in C),3),"ms",round(sum(T(n,hv,hk) for n in H),1),"KB")
+show(C,H,D,0)
+lt=collections.Counter()
+for n in C:
+    for x in n.get('positionTicks',[]): lt[x['line']]+=x['ticks']
+print('self lines',lt.most_common(25))

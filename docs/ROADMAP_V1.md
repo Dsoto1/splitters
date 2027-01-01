@@ -87,7 +87,7 @@ sounds (needs new CC0 sounds and a grip pose).
 | 2 | ✅ **[feature]** Per-character stats/tendencies drive strategy and weapon choice — every preset character has its own bot profile (traits, style, favourite weapons); Character Select shows "As a bot: …" |
 | 3 | ✅ **[feature]** Alternative bot "personalities": arena-style (Quake 3 feel: strafe-jump, item timing) and tactical (Counter-Strike feel: objectives, economy-free rush/hold) — arcade "Bot style": Mixed / Arena / Tactical |
 | 4 | 🟡 **[feature]** NPC/dino/orc roamers for themed maps — new "roam" squad order + "Roaming Monsters" MapMaker preset (works with every NPC); dino/orc models still needed (not from the Quaternius packs) |
-| 5 | ✅ **[tune]** Audit pass (Oct 25, `packages/shared/test/botAudit.test.ts`, 8-bot TDM on 12 maps): bots give up on noises and chases they can't reach (stuck stands 47 → 2); with only a sidearm they fetch a gun within 30 m first (armed 14–35% → 37–78% of the time); they see and shoot hostile sentries (Canyon sentry deaths halved); they take a vehicle parked beside them for the push to the far side (Frost Basin 0 → 8 rides, St. John's 1 → 7) |
+| 5 | ✅ **[tune]** Audit pass (Oct 25, `packages/shared/test/botAudit.test.ts`, 8-bot TDM on 12 maps): bots give up on noises and chases they can't reach (stuck stands 47 → 2); with only a sidearm they fetch a gun within 30 m first (armed 14–35% → 37–78% of the time); they see and shoot hostile sentries (Canyon sentry deaths halved); they take a vehicle parked beside them for the push to the far side (Frost Basin 0 → 8 rides, St. Jasper's 1 → 7) |
 
 ## Sprint 4 — Modes, matches and servers
 
@@ -135,7 +135,7 @@ sounds (needs new CC0 sounds and a grip pose).
   | Citadel | 36×35 → ~50×50 | 10 → 16 | — | DM | ✅ Outer bailey of courtyards behind a curtain wall; the keep's corners are its gates |
   | Ridge Camp, Felicity Yard, Lantern Quarter, Silo Complex, Step Temple, Skyward, Sky Islands | 44–91 per side | 8–13 | **none** | DM, TDM | Add team bases at opposite ends (the rotating spawns cover them until then) |
   | Gallows Yard, Twin Spires, Reactor, Dockside, Bunker Cross, Cradle of Idols, Rail Stockyard, Sandgate | 60–90 per side | 10–28 | yes | TDM (+CTF/KOTH on some) | OK; check spawn counts against 16 players |
-  | Backwoods, Canyon, Frost Basin, St. John's | 150–290 per side | 16–40 | yes | TDM (+ more) | Large; good for 24+ players and vehicles |
+  | Backwoods, Canyon, Frost Basin, St. Jasper's | 150–290 per side | 16–40 | yes | TDM (+ more) | Large; good for 24+ players and vehicles |
 
 - **Size targets per mode** (playable floor, not the bounding box): duel 2–4 players ≈ 800–1,500 m²; deathmatch 8 ≈ 2,500–4,000 m²; TDM 16 ≈ 5,000–8,000 m² with a base per team 60–100 m apart; CTF symmetric, bases 80–140 m apart with three routes; KOTH 3–5 hill spots on contested ground; Elimination compact (≈3,000 m²) with three lanes.
 - ✅ **TDM spawns on maps without team bases now rotate** (Oct 24): you spawn away from enemies, out of their sight, and near your teammates, so each side keeps a working area wherever the fight is. Teammates can also spawn beside a teammate who is out of the fight (Sprint 2 #15).
@@ -157,7 +157,7 @@ sounds (needs new CC0 sounds and a grip pose).
 | Urban | City intersection (convenience store, gas station, restaurant, bar, mechanic) → **much larger city riot map** from it; cul-de-sac of 5 homes leading to a main street (Grove-Street style); Nakatomi-style tower |
 | Arena shooters | The Edge (Q2) and The Longest Yard (Q3DM17) homages |
 | Classic FPS homages | Nuketown-style, Kino-der-Toten-style, "office" (CS), assault_ship.ce, Half-Life Subtransit (with a monorail) |
-| Real places (look-alikes) | National Mall, White House, history and science museum, stadium, Roman arena, IKEA-style store, St. John's Northwestern Military Academy campus (✅ first pass: `maps/st_johns.json`, built by `maps/st_johns.json`), Lake Norman lake houses |
+| Real places (look-alikes) | National Mall, White House, history and science museum, stadium, Roman arena, IKEA-style store, St. Jasper's Military Academy campus (✅ first pass: `maps/st_johns.json`, built by `maps/st_johns.json`), Lake Norman lake houses |
 | Set pieces | Movie theater, 80s mall, airliner on the tarmac (one team starts on board), prison (one team starts in locked cells) |
 | Fantasy / adventure | Helm's-Deep-style fortress with orc NPCs, Indiana-Jones-style jungle canyon with drawbridge and a temple, dino park with roaming dinos behind placeable park fences, forest |
 | Single player / co-op | More challenges built from logic, NPCs and vehicles |

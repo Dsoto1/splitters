@@ -1,4 +1,4 @@
-// The mess hall's pieces (docs/map-briefs/st_johns, step 7d: Welles's refectory as the owner drew and described it,
+// The mess hall's pieces (docs/map-briefs/st_johns, step 7d: Wexcombe's refectory as the owner drew and described it,
 // OWNER_NOTES_2026-11-21): a timber beam ceiling bay, an arcade of stone piers with small round arches, long mess
 // tables with their chairs, a serving line, a drink station, a lectern, a bell on a stand, a chandelier with a pale
 // bowl, a row of hanging flags, a fireplace with a picture over it, a panelled wall bay with a tall window, and a
@@ -12,6 +12,8 @@
 //
 // Level 1 keeps the outline (no small parts); level 2 is a few boxes.
 
+import { fineChandelier } from './fittings.mjs';
+import { stageMesh } from './kitchen.mjs';
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, triN } from './geom.mjs';
 
@@ -260,7 +262,8 @@ export function messTableMesh(seed, size, g, look, level) {
  * A cafeteria serving counter (x along it; the diners' side is −z, the servers' +z): a steel-fronted counter with a
  * tray rail of three tubes on brackets, `wells` hot wells of food pans in its top, and a sneeze guard on posts over
  * the diners' edge (a pale pane: plain colour, it does not see through). `look`: `body`, `top`, `rail`, `guard`,
- * `food` (comma-separated hex, one a well). Collides as the counter with its rail, and the guard.
+ * `food` (comma-separated hex, one a well). `stage` (`trays`, `hot`, `bread`): what stands on it in place of the wells
+ * (kit/kitchen.mjs stageMesh; `tray`, `china`, `pan`, `basket`). Collides as the counter with its rail, and the guard.
  */
 export function servingLineMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -279,15 +282,19 @@ export function servingLineMesh(seed, size, g, look, level) {
   box(m, [-X, ch - 0.04, z0], [X, ch, d / 2], top, ['ny']);
   const boxes = [[-X, 0, -d / 2, X, ch, d / 2], [-X, ch, z0 - 0.02, X, h, z0 + 0.3]];
   if (level >= 2) {
-    box(m, [-X, ch, z0], [X, h, z0 + 0.28], guard, ['ny']);
+    if (g.stage) {
+      box(m, [-X, h - 0.11, z0 + 0.04], [X, h, z0 + 0.3], top, []);
+      box(m, [-X + 0.12, ch, z0 + 0.36], [X - 0.12, ch + (g.stage === 'trays' ? 0.26 : 0.1), d / 2 - 0.1], hex({ trays: '#a9a39a', hot: '#8a6a35', bread: '#b08a5a' }[g.stage]), ['ny']);
+    } else box(m, [-X, ch, z0], [X, h, z0 + 0.28], guard, ['ny']);
     return m;
   }
   // The tray rail: three tubes on brackets.
   const tubes = level === 0 ? [0.04, 0.15, 0.26] : [0.15];
   for (const o of tubes) cyl(m, 0, ch - 0.07, -d / 2 + o, -X, X, 0.018, level === 0 ? 6 : 4, railC, { caps: '01' });
   if (level === 0) for (const x of [-X + 0.3, 0, X - 0.3]) box(m, [x - 0.02, ch - 0.13, -d / 2 + 0.02], [x + 0.02, ch - 0.09, z0 + 0.03], scale3(railC, 0.7), ['pz']);
+  if (g.stage) stageMesh(m, g.stage, X, ch, z0 + 0.34, d / 2 - 0.06, seed, look, level);
   // The wells: a dark rim, a pan of food in each.
-  const wells = g.wells ?? 4;
+  const wells = g.stage ? 0 : g.wells ?? 4;
   const wz0 = z0 + 0.34;
   const wz1 = d / 2 - 0.1;
   for (let i = 0; i < wells; i++) {
@@ -300,7 +307,9 @@ export function servingLineMesh(seed, size, g, look, level) {
   const posts = level === 0 ? [-X + 0.06, 0, X - 0.06] : [-X + 0.06, X - 0.06];
   for (const x of posts) box(m, [x - 0.02, ch, z0 + 0.22], [x + 0.02, h - 0.03, z0 + 0.26], railC, ['ny', 'py']);
   box(m, [-X, h - 0.03, z0 + 0.04], [X, h, z0 + 0.3], top, []);
-  const pane = [[-X + 0.02, ch + 0.28, z0], [X - 0.02, ch + 0.28, z0], [X - 0.02, h - 0.03, z0 + 0.16], [-X + 0.02, h - 0.03, z0 + 0.16]];
+  // (Over a line that shows its food only the pane's upper edge is drawn: an opaque one would hide it.)
+  const [py, pz] = g.stage ? [h - 0.11, z0 + 0.085] : [ch + 0.28, z0];
+  const pane = [[-X + 0.02, py, pz], [X - 0.02, py, pz], [X - 0.02, h - 0.03, z0 + 0.16], [-X + 0.02, h - 0.03, z0 + 0.16]];
   quad(m, pane[1], pane[0], pane[3], pane[2], guard);
   quad(m, pane[0], pane[1], pane[2], pane[3], scale3(guard, 0.9));
   if (level === 0) m.boxes = boxes;
@@ -459,11 +468,15 @@ export function chandelierMesh(seed, size, g, look, level) {
   const iron = hex(look.iron ?? '#1c1d20');
   const bowl = hex(look.bowl ?? '#f2ead2');
   const shade = hex(look.shade ?? '#efe2bd');
-  const seg = level === 0 ? 16 : level === 1 ? 10 : 6;
   const ringY = g.ring ?? 0.42;
+  if (level === 0) {
+    fineChandelier(m, { R, h, ringY, iron, bowl, wax: shade });
+    return m;
+  }
+  const seg = level === 1 ? 10 : 6;
   // The bowl: a shallow pale dish, lighter towards its rim.
   const br = R * 0.66;
-  lathe(m, [[0.02, 0.14], [br * 0.6, 0.17], [br * 0.92, 0.24], [br, 0.3]], seg, (p) => scale3(bowl, 0.9 + 0.1 * ((p[1] - 0.14) / 0.16)));
+  lathe(m, [[0.02, 0.075], [br * 0.6, 0.12], [br * 0.92, 0.225], [br, 0.3]], seg, (p) => scale3(bowl, 0.7 + 0.3 * ((p[1] - 0.07) / 0.23)));
   if (level >= 2) {
     cyl(m, 1, 0, 0, 0.3, ringY + 0.1, R - 0.01, seg, iron);
     return m;
@@ -471,21 +484,21 @@ export function chandelierMesh(seed, size, g, look, level) {
   // The ring: a band, open top and bottom, seen from inside too.
   cyl(m, 1, 0, 0, ringY - 0.06, ringY + 0.06, R - 0.01, seg, iron);
   cyl(m, 1, 0, 0, ringY - 0.06, ringY + 0.06, R - 0.03, seg, scale3(iron, 0.8), { inside: true });
-  // Small shades round the ring and three stays down to the bowl.
-  const lamps = level === 0 ? 8 : 4;
+  // Candles round the ring and three stays down to the bowl.
+  const lamps = 8;
   for (let i = 0; i < lamps; i++) {
     const a = (i / lamps) * TAU;
-    const [x, z] = [Math.cos(a) * (R - 0.07), Math.sin(a) * (R - 0.07)];
-    box(m, [x - 0.06, ringY + 0.06, z - 0.06], [x + 0.06, ringY + 0.2, z + 0.06], shade, ['ny']);
+    const [x, z] = [Math.cos(a) * (R - 0.021), Math.sin(a) * (R - 0.021)];
+    box(m, [x - 0.018, ringY + 0.06, z - 0.018], [x + 0.018, ringY + 0.2, z + 0.018], shade, ['ny']);
   }
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * TAU + 0.3;
     const p = [Math.cos(a) * (R - 0.02), ringY, Math.sin(a) * (R - 0.02)];
     bar(m, p, [Math.cos(a) * br, 0.3, Math.sin(a) * br], 0.025, iron);
     // The chains: up to the rose.
-    bar(m, p, [Math.cos(a) * 0.06, h - 0.05, Math.sin(a) * 0.06], level === 0 ? 0.03 : 0.04, scale3(iron, 1.3));
+    bar(m, p, [Math.cos(a) * 0.06, h - 0.05, Math.sin(a) * 0.06], 0.04, scale3(iron, 1.3));
   }
-  cyl(m, 1, 0, 0, h - 0.05, h, 0.12, level === 0 ? 10 : 6, iron, { caps: '0' });
+  cyl(m, 1, 0, 0, h - 0.05, h, 0.12, 6, iron, { caps: '0' });
   return m;
 }
 
@@ -703,7 +716,7 @@ export function panelWindowMesh(seed, size, g, look, level) {
   face(m, -0.02, y0 + s, 0.02, y1 - s, gz + 0.004, bars);
   for (let i = 1; i < tr; i++) {
     const y = y0 + s + ((y1 - y0 - 2 * s) * i) / tr;
-    face(m, -ww / 2, y - 0.015, ww / 2, y + 0.015, gz + 0.004, bars);
+    for (const q of [-1, 1]) face(m, q < 0 ? -ww / 2 : 0.02, y - 0.015, q < 0 ? -0.02 : ww / 2, y + 0.015, gz + 0.004, bars); // (Up to the mullion.)
   }
   return m;
 }

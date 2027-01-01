@@ -3,7 +3,7 @@
 //   node tools/dev/menuCompare.mjs <url of a served client build> <out folder> [--screens match-setup,bots,…] [--sizes desktop,phone]
 //
 // It opens the menu with the reference's own choice (Sandgate, Team Deathmatch, 8v8, 15 normal bots, Balam, level 4; its nine maps
-// moved to the front of our longer list), at 1024 × 576
+// moved to the front of our longer list, and so its twelve portraits), at 1024 × 576
 // and on a touch page 390 wide with the whole page's height, both at one pixel a pixel, fonts and pictures in, motion held still. Then:
 //   ref/, ours/            the two pictures (the reference comes out of git, from the pinned commit: it is never changed)
 //   side/, overlay/        one beside the other; one over the other at half strength
@@ -16,11 +16,26 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 
 export const REFERENCE = { commit: '4de52f8576f886eff2e7957eafb15eb7bc080bf5', dir: 'docs/audits/gpt/menu-reference' };
+/** The painted characters' own pictures came a commit later, in the same place. */
+const PAINTED = '266e8541860514ef26d56ae08dc5eadcc38b3431';
 const SIZES = {
   desktop: { width: 1024, height: 576 },
   phone: { width: 390, height: 844, touch: true },
 };
-/** The screens: the picture's name for each size, and how to get there from the main menu. */
+/** In the page: whoever Characters shows stands there, their painting behind them. */
+function onStage() {
+  const { look, body, fading, heroT } = window.__front.scene;
+  return body?.look === look && !fading && heroT > 0.4 && /url/.test(document.querySelector('.c-paint').style.backgroundImage);
+}
+const CHARACTERS = { open: ['#nav-characters'], ready: '.char-grid:not([aria-busy])', there: onStage };
+/** The Armory with the weapon Balam starts with on its stage, and the six the picture lists first. */
+const ARMORY = { open: ['#nav-characters', '#char-tab-armory'], ready: '.char-grid:not([aria-busy])', there: () => document.querySelector('.screen.armory').dataset.shown === 'core.spear', first: ['spear', 'arc_caster', 'rifle', 'micro_uzi', 'revolver', 'shotgun'] };
+/** That page with one of the painted characters picked to be looked at. */
+const painted = (look, files) => ({
+  ...CHARACTERS, same: 'characters', commit: PAINTED, open: [...CHARACTERS.open, `.char-tile[data-look="${look}"]`], first: ['aztecjaguar', 't350', 'crewpilot', 'flamingo', 'crystalalien', 'eagleclan', 'cyberlion', 'gladiator', 'elephantwarrior', 'chimp', 'fennec', 'astronaut'],
+  ...Object.fromEntries(Object.entries(files).map(([size, f]) => [size, `portraits/${f}`])),
+});
+/** The screens: the picture's name for each size, and how to get there from the main menu (`state`: what this one has stored beside the others' choice). */
 export const SCREENS = {
   'match-setup': { desktop: 'match-setup.jpg', phone: 'match-setup-mobile.jpg', open: ['#nav-play'] },
   bots: { desktop: 'bots.jpg', open: ['#nav-play', '#setup-tab-bots'] },
@@ -28,15 +43,32 @@ export const SCREENS = {
   presets: { desktop: 'presets.jpg', open: ['#nav-play', '#setup-tab-presets'] },
   // (With the unlocks on, as the reference has them: level 4, so Fort Wars and Disc Arena are still locked.)
   modes: { desktop: 'modes.jpg', phone: 'modes-mobile.jpg', open: ['#nav-play', '#change-mode'], ready: '.mode-browser', query: '&unlocks=1' },
+  // (`there`: waited for as well, the live figure on its stage with its painting behind it.)
+  characters: { ...CHARACTERS, desktop: 'characters.jpg', phone: 'characters-mobile.jpg' },
+  // The same page (`same`: menuSizes.mjs leaves these out) with the figure turned about a quarter, and with the other painted characters shown, Balam still yours.
+  inspect: { ...CHARACTERS, same: 'characters', desktop: 'inspect.jpg', phone: 'inspect-mobile.jpg', turn: 1.5 },
+  juno: painted('core.crewpilot', { desktop: 'selector-juno.jpg' }),
+  rio: painted('core.flamingo', { desktop: 'selector-rio.jpg', phone: 'selector-rio-mobile.jpg' }),
+  't-350': painted('core.t350', { desktop: 'selector-t-350.jpg' }),
+  quartzanox: painted('core.crystalalien', { desktop: 'selector-quartzanox.jpg' }),
+  armory: { ...ARMORY, desktop: 'armory.jpg' },
+  // (The first sector, nothing won; its mission's own map behind it, where the picture has a painting.)
+  story: { desktop: 'story.jpg', phone: 'story-mobile.jpg', open: ['#nav-story'], ready: '.t-panel', there: () => !!document.querySelector('.t-scene img')?.complete },
+  // (What the menu opens on, with a match to play again, as the picture has it.)
+  home: { desktop: 'home.jpg', phone: 'home-mobile.jpg', open: [], ready: '.h-card', there: () => !!document.querySelector('.h-art img')?.naturalWidth, state: { 'tiletrigger.quickPlay': { mode: 'core.tdm', last: 'sandgate', plays: 5, size: { players: 16, teams: [8, 8] } } } },
 };
 /** What the reference shows: the same match, the same player. */
 const STATE = {
   'cs.arcade': { map: 'sandgate', mode: 'core.tdm', bots: 15, skill: 'normal', scoreLimit: 120, minutes: 15, teams: [8, 8], scoreAuto: true, timeAuto: true },
+  'tiletrigger.charFavs': ['core.crewpilot'],
+  'tiletrigger.quickPlay': { plays: 3 },
   'tiletrigger.career': { matches: 0, wins: 0, kills: 120, deaths: 0, shots: 0, hits: 0, headshots: 0, bestStreak: 0, seconds: 0, weaponKills: {}, points: 1700, modes: {}, weaponRounds: {}, history: [] },
 };
 const QUERY = '?test=1&look=core.aztecjaguar&name=Player%201';
 /** The nine maps the reference's cards show. Our list is the real one (more maps, featured ones first), so only here they come first. */
 const CARDS = ['sandgate', 'neon_spire', 'cinder_foundry', 'halcyon_station', 'runway_nine', 'iron_coast', 'primeval_park', 'mercy_ward', 'crossroads'];
+/** The same for the twelve portraits it shows on Characters (`first`: another twelve). */
+const PORTRAITS = ['aztecjaguar', 'anubis', 'crewpilot', 'chimp', 'astronaut', 'eagleclan', 'cyberlion', 'gladiator', 'elephantwarrior', 'flamingo', 'fennec', 'crystalalien'];
 /** How far a label may stand from the reference's and still be found, and what the report calls right. */
 const REACH = 14;
 const RIGHT = 1.25;
@@ -230,7 +262,8 @@ export const settle = (page) => page.evaluate(async () => {
 });
 
 /** A screen of the menu with the reference's own choice, `v` wide and high (`touch`: a phone or a tablet); motion held still. */
-export async function openScreen(browser, base, screen, v, mode = null) {
+/** (`mode`: this mode, chosen in Change Mode as a player does; `map`: on this map instead of the reference's.) */
+export async function openScreen(browser, base, screen, v, mode = null, map = null) {
   const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, ...(v.touch ? { isMobile: true, hasTouch: true } : {}) });
   const page = await context.newPage();
   const errors = [];
@@ -239,15 +272,19 @@ export async function openScreen(browser, base, screen, v, mode = null) {
   if (v.notch) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { left: v.notch, right: v.notch, bottom: 21 } });
   await page.addInitScript((state) => {
     for (const [k, value] of Object.entries(state)) localStorage.setItem(k, JSON.stringify(value));
-  }, STATE);
+  }, { ...STATE, ...(map ? { 'cs.arcade': { ...STATE['cs.arcade'], map } } : {}), ...SCREENS[screen].state });
+  // (Split screen on a phone or tablet is offered with a controller only.)
+  if (v.touch && SCREENS[screen].query?.includes('seats=')) await page.addInitScript(() => { const pad = { id: 'Pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; navigator.getGamepads = () => [pad, null, null, null]; });
   await page.goto(`${base}/${QUERY}${SCREENS[screen].query ?? ''}`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
   const [first, ...rest] = SCREENS[screen].open;
-  for (const step of [first, ...(mode ? ['#change-mode', `#arcade-mode-${mode}`, '#mode-take'] : []), ...rest]) {
+  for (const step of [...(first ? [first] : []), ...(mode ? ['#change-mode', `#arcade-mode-${mode}`, '#mode-take'] : []), ...rest]) {
     await page.waitForSelector(step, { timeout: 30000 });
-    await page.evaluate((s) => document.querySelector(s).click(), step);
+    // (Custom match's button puts one player at the screen: with `seats` asked for, its page is opened as the couch screen does.)
+    await page.evaluate((s) => (s === '#nav-play' && location.search.includes('seats=') ? window.__front.go('play') : document.querySelector(s).click()), step);
   }
   await page.waitForSelector(SCREENS[screen].ready ?? '.setup-body', { timeout: 30000 });
+  if (SCREENS[screen].there) await page.waitForFunction(SCREENS[screen].there, null, { timeout: 60000 });
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
   await settle(page);
   return { context, page, errors };
@@ -256,14 +293,19 @@ export async function openScreen(browser, base, screen, v, mode = null) {
 async function capture(browser, base, screen, size, file) {
   const v = SIZES[size];
   const { context, page, errors } = await openScreen(browser, base, screen, v);
-  await page.evaluate((keys) => {
+  await page.evaluate(([keys, ids, turn]) => {
     const list = document.getElementById('map-cards');
     list?.prepend(...keys.map((k) => list.querySelector(`[data-map="${k}"]`)).filter(Boolean));
-  }, CARDS);
+    const tiles = document.querySelector('.char-sec-tiles');
+    tiles?.prepend(...ids.map((l) => document.querySelector(`.char-tile:is([data-look="core.${l}"], [data-weapon="core.${l}"])`)).filter(Boolean));
+    // (And the list at its top, where it says "All eras", "Weapons".)
+    if (tiles) for (const b of document.querySelector('.screen.armory') ? ['armory-where', 'armory-section-all'] : ['char-eras', 'char-section-all']) document.getElementById(b).click();
+    if (turn) window.__front.scene.spin(turn);
+  }, [CARDS, SCREENS[screen].first ?? PORTRAITS, SCREENS[screen].turn ?? 0]);
   await settle(page);
   if (v.touch) {
-    // The whole page: as tall as what scrolls in it.
-    const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#menu, #menu .screen, #menu .screen *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight / 3).map((e) => e.scrollHeight - e.clientHeight)));
+    // The whole page: as tall as what scrolls in it (Characters' list goes on scrolling in its place, as in the picture).
+    const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#menu, #menu .screen, #menu .screen :not(.char-grid)')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight / 3).map((e) => e.scrollHeight - e.clientHeight)));
     if (more) await page.setViewportSize({ width: v.width, height: v.height + Math.min(3000, more) });
     await settle(page);
   }
@@ -332,7 +374,7 @@ async function main() {
     const name = `${screen}-${size}`;
     let jpg;
     try {
-      jpg = execFileSync('git', ['show', `${REFERENCE.commit}:${REFERENCE.dir}/${picture}`], { maxBuffer: 1 << 26 });
+      jpg = execFileSync('git', ['show', `${SCREENS[screen].commit ?? REFERENCE.commit}:${REFERENCE.dir}/${picture}`], { maxBuffer: 1 << 26 });
     } catch {
       throw new Error(`The reference commit isn't here: git fetch origin wip/gpt-engine-audit`);
     }

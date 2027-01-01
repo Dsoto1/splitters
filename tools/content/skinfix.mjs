@@ -25,6 +25,9 @@
 // The body part is not idempotent (smoothing twice smooths more), so a file records the body fixes it was given
 // (`extras.skinFix` on its skin) and rehand-built.mjs does not apply the same ones again.
 
+// Beside `rigid`, in the same pose and with the same boxes: two layers of cloth lying on each other (a cape over a
+// dress) made to move as one (`near`, `evenNear` below; Cleopatra's).
+
 const HAND_CHAIN = /^(hand|index|middle|ring|pinky|thumb)_/;
 
 /** The options fitHands takes from a look's `fixes.skin` (finger weighting). */
@@ -104,6 +107,134 @@ export function bindRigid({ count, at, J, W, rigOf, regions }) {
     report.push({ joint: region.joint, bound, eased });
   }
   return report;
+}
+
+/**
+ * `fixes.skin.near`: layers of cloth that lie on each other made to move together, on a download's skin in its own
+ * pose. A download's rig weights each layer by itself, so a dress's back rode the trailing leg a few centimetres
+ * further than the cape over it and came through (Cleopatra's, running and crouching). `smooth` can't mend that: it
+ * evens a vertex with its neighbours along the surface, and the two layers share none there. Each region is
+ * `{ box, reach?, cover? }` (`cover`: `cutCovered` below): `box` as in `bindRigid`; every vertex inside takes the mean weights of all the vertices within
+ * `reach` (a share of the height, 0.04 unless set) of it, nearer ones counting more, whichever layer they are on (a
+ * distance front to back counts a quarter), so layers behind one another get nearly the same weights. Vertices in the outer `reach` of the box ease back to their own.
+ * `at`, `J`, `W` as in `bindRigid`; returns how many vertices each region evened.
+ */
+export function evenNear({ count, at, J, W, regions }) {
+  const pos = Array.from({ length: count }, (_, v) => at(v));
+  const low = pos.reduce((m, p) => Math.min(m, p[1]), Infinity);
+  const H = pos.reduce((m, p) => Math.max(m, p[1]), -Infinity) - low;
+  /** How much of a distance front to back counts: a cape's layers lie behind one another. */
+  const DEPTH = 0.25;
+  const report = [];
+  for (const region of regions) {
+    const reach = (region.reach ?? 0.04) * H;
+    const boxes = (Array.isArray(region.box[0]) ? region.box : [region.box]).map((b) => [b[0] * H, low + b[1] * H, b[2] * H, b[3] * H, low + b[4] * H, b[5] * H]);
+    // How deep a point lies in the deepest of the boxes (under 0 outside them all).
+    const depth = (p) => Math.max(...boxes.map((b) => Math.min(p[0] - b[0], b[3] - p[0], p[1] - b[1], b[4] - p[1], p[2] - b[2], b[5] - p[2])));
+    const inside = pos.map(depth);
+    // Only vertices within reach of the region can count: a cell grid of them, one reach wide.
+    const cells = new Map();
+    const key = (x, y, z) => `${x},${y},${z}`;
+    const cell = (p) => [Math.floor(p[0] / reach), Math.floor(p[1] / reach), Math.floor((p[2] * DEPTH) / reach)];
+    for (let v = 0; v < count; v++) {
+      if (inside[v] < -reach / DEPTH) continue;
+      const k = key(...cell(pos[v]));
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(v);
+    }
+    const J0 = J.slice();
+    const W0 = W.slice();
+    let evened = 0;
+    for (let v = 0; v < count; v++) {
+      if (inside[v] <= 0) continue;
+      const share = Math.min(1, inside[v] / reach);
+      const mean = new Map();
+      let total = 0;
+      const [cx, cy, cz] = cell(pos[v]);
+      for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (let z = cz - 1; z <= cz + 1; z++) {
+        for (const o of cells.get(key(x, y, z)) ?? []) {
+          const d = Math.hypot(pos[o][0] - pos[v][0], pos[o][1] - pos[v][1], (pos[o][2] - pos[v][2]) * DEPTH) / reach;
+          if (d >= 1) continue;
+          const w = (1 - d * d) ** 2;
+          total += w;
+          for (let q = 0; q < 4; q++) if (W0[o * 4 + q] > 0) mean.set(J0[o * 4 + q], (mean.get(J0[o * 4 + q]) ?? 0) + w * W0[o * 4 + q]);
+        }
+      }
+      const acc = new Map([...mean].map(([j, w]) => [j, (w / total) * share]));
+      for (let q = 0; q < 4; q++) if (W0[v * 4 + q] > 0) acc.set(J0[v * 4 + q], (acc.get(J0[v * 4 + q]) ?? 0) + W0[v * 4 + q] * (1 - share));
+      const top = [...acc].filter(([, w]) => w > 1e-6).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const sum = top.reduce((s, [, w]) => s + w, 0);
+      for (let q = 0; q < 4; q++) {
+        J[v * 4 + q] = top[q]?.[0] ?? 0;
+        W[v * 4 + q] = top[q] ? top[q][1] / sum : 0;
+      }
+      evened++;
+    }
+    report.push(evened);
+  }
+  return report;
+}
+
+/**
+ * The `cover` of a `fixes.skin.near` region: the inner layer cut away where the outer one hides it (a dress's back under
+ * a cape), so nothing is left to come through where the cloth folds behind a bent knee. A vertex in the region is hidden
+ * when a surface lies behind it (toward -z, the download's back) within `cover` (a share of the height) and that surface
+ * faces back too; a triangle that faces back goes when its corners and those beside them are hidden, which leaves a rim
+ * of the inner layer under the outer one's edge. What faces front (the cape's lining, the dress's inside, seen between
+ * the legs) stays. Returns the triangles kept.
+ */
+export function cutCovered({ count, at, indices, regions }) {
+  const pos = Array.from({ length: count }, (_, v) => at(v));
+  const low = pos.reduce((m, p) => Math.min(m, p[1]), Infinity);
+  const H = pos.reduce((m, p) => Math.max(m, p[1]), -Infinity) - low;
+  const spot = pos.map((p) => p.map((c) => Math.round(c * 1e4)).join());
+  let kept = Array.from(indices);
+  for (const region of regions) {
+    if (!region.cover) continue;
+    const boxes = (Array.isArray(region.box[0]) ? region.box : [region.box]).map((b) => [b[0] * H, low + b[1] * H, b[2] * H, b[3] * H, low + b[4] * H, b[5] * H]);
+    const within = (p) => boxes.some((b) => p[0] >= b[0] && p[0] <= b[3] && p[1] >= b[1] && p[1] <= b[4] && p[2] >= b[2] && p[2] <= b[5]);
+    // The triangles facing back, in columns one cell wide.
+    const cell = 0.02 * H;
+    const columns = new Map();
+    const facing = (i) => {
+      const [a, b, c] = [pos[kept[i]], pos[kept[i + 1]], pos[kept[i + 2]]];
+      return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    };
+    for (let i = 0; i < kept.length; i += 3) {
+      const [a, b, c] = [pos[kept[i]], pos[kept[i + 1]], pos[kept[i + 2]]];
+      const area = facing(i);
+      if (area >= -1e-12) continue;
+      for (let x = Math.floor(Math.min(a[0], b[0], c[0]) / cell); x <= Math.floor(Math.max(a[0], b[0], c[0]) / cell); x++) {
+        for (let y = Math.floor(Math.min(a[1], b[1], c[1]) / cell); y <= Math.floor(Math.max(a[1], b[1], c[1]) / cell); y++) {
+          const k = `${x},${y}`;
+          if (!columns.has(k)) columns.set(k, []);
+          columns.get(k).push([a, b, c, area]);
+        }
+      }
+    }
+    const hidden = new Map();
+    for (let v = 0; v < count; v++) {
+      if (hidden.has(spot[v]) || !within(pos[v])) continue;
+      const [x, y, z] = pos[v];
+      hidden.set(spot[v], (columns.get(`${Math.floor(x / cell)},${Math.floor(y / cell)}`) ?? []).some(([a, b, c, area]) => {
+        const u = ((b[0] - x) * (c[1] - y) - (b[1] - y) * (c[0] - x)) / area;
+        const w = ((c[0] - x) * (a[1] - y) - (c[1] - y) * (a[0] - x)) / area;
+        if (u < 0 || w < 0 || u + w > 1) return false;
+        const gap = z - (u * a[2] + w * b[2] + (1 - u - w) * c[2]);
+        return gap > 0.002 * H && gap < region.cover * H;
+      }));
+    }
+    // A vertex beside one that shows keeps its triangles.
+    const rim = new Set();
+    for (let i = 0; i < kept.length; i += 3) {
+      const t = [spot[kept[i]], spot[kept[i + 1]], spot[kept[i + 2]]];
+      if (t.some((k) => !hidden.get(k))) for (const k of t) rim.add(k);
+    }
+    const out = [];
+    for (let i = 0; i < kept.length; i += 3) if (facing(i) >= 0 || [0, 1, 2].some((q) => rim.has(spot[kept[i + q]]))) out.push(kept[i], kept[i + 1], kept[i + 2]);
+    kept = out;
+  }
+  return new Uint32Array(kept);
 }
 
 /**

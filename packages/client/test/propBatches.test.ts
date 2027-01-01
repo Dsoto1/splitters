@@ -7,7 +7,8 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/meshLODLevel';
-import { PROP_BATCH_MIN, PROP_SECTOR, PropBatches, joinsPropBatch, propLoadOrder, propSectorSize } from '../src/game/propBatches.ts';
+import { PROP_BATCH_MIN, PROP_SECTOR, PropBatches, joinsPropBatch, propLoadOrder, propSectorSize, sightOf } from '../src/game/propBatches.ts';
+import { setPropLodZoom } from '../src/game/propLod.ts';
 import { PROP_FADE_MS } from '../src/game/propFade.ts';
 import { buildShadowProxies, proxyable } from '../src/game/shadowProxy.ts';
 
@@ -349,6 +350,136 @@ describe('prop fades between levels of detail (game/propFade.ts)', () => {
     // A respawn 30 m on: straight to full detail.
     batches.update(new Vector3(54, 0, 0), 2000);
     expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+  });
+
+  for (const merge of [false, true]) {
+    it(`a scope up and down, standing still (${merge ? 'a square' : 'a batch'}): the far copy at full detail in that very update, and back; an optic that eases in: a frame later`, async () => {
+      setPropLodZoom(1);
+      const { s, batches, far } = await walk(merge);
+      const still = new Vector3(5, 0, 0);
+      const ahead = sightOf({ x: 1, y: 0, z: 0 }, 0.4, 16 / 9);
+      batches.update(still, 900);
+      batches.update(still, 1300);
+      expect(batches.copyState(far)).toMatchObject({ level: 1, fading: false, drawnHere: true });
+      const buffers = s.geometries.length;
+      const meshes = s.meshes.length;
+      for (let i = 0; i < 5; i++) {
+        batches.reachChanged(setPropLodZoom(4)!, ahead);
+        batches.update(still, 1400 + i * 100);
+        expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+        expect(setPropLodZoom(4)).toBeNull();
+        batches.reachChanged(setPropLodZoom(1)!);
+        batches.update(still, 1450 + i * 100);
+        // (Down again it follows a frame later: more detail than needed is nothing to see.)
+        batches.update(still, 1460 + i * 100);
+        expect(batches.copyState(far)).toMatchObject({ level: 1, fading: false, drawnHere: true });
+      }
+      expect(shownFades(s)).toEqual([]);
+      expect([s.geometries.length, s.meshes.length]).toEqual([buffers, meshes]);
+      // Eased in: in small steps, one change, swapped in the next update.
+      const said = [1.2, 1.5, 1.9, 2.4, 3, 3.5, 3.5].map((z) => setPropLodZoom(z)).filter(Boolean);
+      expect(said).toEqual(['ease']);
+      batches.reachChanged('ease', ahead);
+      batches.update(still, 3000);
+      expect(batches.copyState(far)).toMatchObject({ level: 1, fading: false, drawnHere: true });
+      batches.update(still, 3016);
+      expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+      setPropLodZoom(1);
+    });
+  }
+
+  it('a scope up: what it shows in that update, the rest of the map a square at a time after it; down again before it is through, nothing is left behind', async () => {
+    setPropLodZoom(1);
+    const s = scene();
+    const src = sources(s, 'tree', true);
+    const batches = new PropBatches(s, async () => src, 15, false, true, true, true);
+    // One ahead, and others all round in squares of their own.
+    const at = [[60, 0], [-400, 0], [0, 400], [0, -400], [-400, 400], [400, -400]].map(([x, z], i) => placed(s, `p${i}`, x!, z!));
+    await Promise.all(at.map((n) => batches.add('tree', n, false, null, false, false, 2)));
+    const eye = new Vector3(0, 0, 0);
+    for (let t = 0; t < 4; t++) batches.update(eye, t);
+    const levels = () => at.map((n) => batches.copyState(n)!.level);
+    expect(levels()).toEqual([1, 1, 1, 1, 1, 1]);
+    const ahead = sightOf({ x: 1, y: 0, z: 0 }, 0.05, 16 / 9);
+    batches.reachChanged(setPropLodZoom(32)!, ahead);
+    batches.update(eye, 100);
+    expect(levels()).toEqual([0, 1, 1, 1, 1, 1]);
+    for (let t = 0; t < 12; t++) batches.update(eye, 101 + t);
+    expect(levels()).toEqual([0, 0, 0, 0, 0, 0]);
+    // Down and up and down again at once: they end as the last one wants them.
+    batches.reachChanged(setPropLodZoom(1)!);
+    batches.update(eye, 200);
+    batches.reachChanged(setPropLodZoom(32)!, ahead);
+    batches.update(eye, 201);
+    batches.reachChanged(setPropLodZoom(1)!);
+    batches.update(eye, 202);
+    // A few steps on meanwhile: those that wait still get their turn, by where you are then.
+    for (let t = 0; t < 14; t++) batches.update(new Vector3(0, 0, Math.min(t, 5) * 2), 203 + t);
+    expect(levels()).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(at.every((n) => batches.copyState(n)!.drawnHere)).toBe(true);
+    // A jump while some wait: all at once.
+    batches.reachChanged(setPropLodZoom(32)!, ahead);
+    batches.update(eye, 300);
+    batches.update(new Vector3(0, 0, 60), 301);
+    expect(levels()).toEqual([0, 0, 0, 0, 0, 0]);
+    setPropLodZoom(1);
+  });
+
+  it('the rest follows from the view\'s edge outwards; quick scoping leaves no work piled up', async () => {
+    setPropLodZoom(1);
+    const s = scene();
+    const src = sources(s, 'tree', true);
+    const batches = new PropBatches(s, async () => src, 15, false, true, true, true);
+    // All round at 400 m, each in a square of its own, in no order: by how far they stand from straight ahead.
+    const angles = [180, 60, 120, 30, 90, 150];
+    const at = angles.map((a) => placed(s, `p${a}`, Math.cos((a * Math.PI) / 180) * 400, Math.sin((a * Math.PI) / 180) * 400));
+    await Promise.all(at.map((n) => batches.add('tree', n, false, null, false, false, 2)));
+    const eye = new Vector3(0, 0, 0);
+    for (let t = 0; t < 4; t++) batches.update(eye, t);
+    const ahead = sightOf({ x: 1, y: 0, z: 0 }, 0.05, 16 / 9);
+    // (Each square takes the whole of its frame's share here.)
+    const clock = performance.now.bind(performance);
+    let c = 0;
+    performance.now = () => (c += 5);
+    try {
+      batches.reachChanged(setPropLodZoom(32)!, ahead);
+      batches.update(eye, 100);
+      expect(batches.stats().waiting).toBe(6);
+      const order: number[] = [];
+      for (let t = 1; t <= 6; t++) {
+        batches.update(eye, 100 + t);
+        at.forEach((n, i) => batches.copyState(n)!.level === 0 && !order.includes(angles[i]!) && order.push(angles[i]!));
+        expect(order.length).toBe(t);
+      }
+      expect(order).toEqual([30, 60, 90, 120, 150, 180]);
+      // An optic that eases in changes nothing in its own frame and begins with what is in the middle of the view.
+      batches.reachChanged(setPropLodZoom(1)!);
+      for (let t = 1; t <= 7; t++) batches.update(eye, 150 + t);
+      expect(batches.stats().waiting).toBeUndefined();
+      setPropLodZoom(32);
+      const side = (90 * Math.PI) / 180;
+      batches.reachChanged('ease', sightOf({ x: Math.cos(side), y: 0, z: Math.sin(side) }, 1, 16 / 9));
+      batches.update(eye, 160);
+      expect(batches.stats().waiting).toBe(6);
+      batches.update(eye, 161);
+      expect(at.filter((n) => batches.copyState(n)!.level === 0)).toEqual([at[angles.indexOf(90)]]);
+      for (let t = 1; t <= 6; t++) batches.update(eye, 161 + t);
+      expect(batches.stats().waiting).toBeUndefined();
+      // Up, a shot, down, up, three times within a second: only what the last of them still needs waits.
+      let t = 200;
+      for (let i = 0; i < 6; i++) {
+        batches.reachChanged(setPropLodZoom(i % 2 ? 32 : 1)!, i % 2 ? ahead : null);
+        for (let f = 0; f < 3; f++) batches.update(eye, (t += 16));
+        expect(batches.stats().waiting ?? 0).toBeLessThanOrEqual(6);
+      }
+      for (let f = 0; f < 6; f++) batches.update(eye, (t += 16));
+      expect(batches.stats().waiting).toBeUndefined();
+      expect(at.map((n) => batches.copyState(n)!.level)).toEqual([0, 0, 0, 0, 0, 0]);
+      expect(at.every((n) => batches.copyState(n)!.drawnHere)).toBe(true);
+    } finally {
+      performance.now = clock;
+      setPropLodZoom(1);
+    }
   });
 
   it('a copy whose model comes in after the start dithers in; ?perfoff=propfade (fade off) swaps and pops as before', async () => {

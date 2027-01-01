@@ -236,6 +236,15 @@ function cropToBox(prim, { min, max }) {
   console.log(`  cropped to the box: ${kept.length / 3} of ${idx.length / 3} triangles`);
 }
 
+/** An accessor's numbers as the shader reads them (a built file's are packed into 16 bits). */
+function floats(accessor) {
+  const n = accessor.getElementSize();
+  const out = new Float32Array(accessor.getCount() * n);
+  const e = [];
+  for (let i = 0; i < accessor.getCount(); i++) out.set(accessor.getElement(i, e), i * n);
+  return out;
+}
+
 /**
  * `lod: [ratio, distance]`: a lower level of detail beside the mesh (a node whose extras say `lod: 1` and the
  * `distance` in metres from which it is drawn; the game's ModelLibrary takes it out of the model and hands it to
@@ -243,8 +252,8 @@ function cropToBox(prim, { min, max }) {
  * fit it), cut to `ratio` of the triangles, the charts' seams allowed to collapse where their sides sit together.
  */
 export function addLod(doc, prim, [ratio, distance]) {
-  const P = new Float32Array(prim.getAttribute('POSITION').getArray());
-  const UV = new Float32Array(prim.getAttribute('TEXCOORD_0')?.getArray() ?? new Float32Array((P.length / 3) * 2));
+  const P = floats(prim.getAttribute('POSITION'));
+  const UV = prim.getAttribute('TEXCOORD_0') ? floats(prim.getAttribute('TEXCOORD_0')) : new Float32Array((P.length / 3) * 2);
   const idx = new Uint32Array(prim.getIndices().getArray());
   const target = Math.floor((idx.length / 3) * ratio) * 3;
   let [cut] = MeshoptSimplifier.simplifyWithAttributes(idx, P, 3, UV, 2, [0.5, 0.5], null, target, 0.05, ['Permissive']);

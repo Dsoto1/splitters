@@ -31,7 +31,6 @@
   "view": {
     "model": "guns/laser_blaster_pistol.glb",
     "held": { "medium": "guns/laser_blaster_pistol.medium.glb", "high": "guns/laser_blaster_pistol.high.glb" },
-    "fallback": "weapons/pulse_pistol.glb",
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#46c8ff",
     "hold": { "style": "pistol", "grip": [0, -0.035, -0.09], "support": [-0.02, -0.045, -0.08], "rake": 22, "trigger": [0, -0.002, -0.029], "strap": [0, -0.022, -0.052], "web": [0, 0.014, -0.094] },

@@ -1,0 +1,20 @@
+[
+ {
+  "from": "prop.lightpost",
+  "model": "kit.lamp.post",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.lightpost_double",
+  "model": "kit.lamp.post_double",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.lantern_post",
+  "model": "kit.lamp.lantern_post",
+  "variant": 0,
+  "scale": 1
+ }
+]

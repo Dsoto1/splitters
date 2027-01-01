@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_USE, Movers, PhysicsWorld, ScenarioBodies, TICK_DT, buildMapGeometry, emptyInput, stepMovement, TICK_RATE, blockBoxes, carriedTransform, initPhysics, legTicks, liftLinks, loadMap, moverDefs, moverPose, validateMap, type MapEntity } from '../src/index.ts';
+import { BUTTON_JUMP, BUTTON_USE, Movers, PhysicsWorld, ScenarioBodies, TICK_DT, buildMapGeometry, emptyInput, stepMovement, TICK_RATE, blockBoxes, carriedTransform, initPhysics, legTicks, liftLinks, loadMap, moverDefs, moverPose, validateMap, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
 import { initNavigation } from '../src/match.ts';
-import { act, block, button, codes, cond, loaded, rule, start, twoRooms } from './kit20.ts';
+import { act, block, button, codes, cond, loaded, rule, start, twoRooms, type Driver } from './kit20.ts';
+import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -139,6 +140,98 @@ describe('movers', () => {
     }
     expect(Math.abs(state.pos.y - d.me.move.pos.y)).toBeLessThan(0.01);
     expect(state.pos.y).toBeGreaterThan(1);
+  });
+
+  /** A car with a floor, a roof and rails on three sides (open to the east), in a yard: a lift's cab or a tram's, by where it goes. */
+  const carMap = (to: [number, number, number], speed = 6): MapDocument => {
+    const map = makeMap([0, 1, 2].flatMap((x) => [0, 1, 2].map((z) => ({ id: `yard_${x}${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 as const }))), [[0, 0, 0]]);
+    map.entities.push(
+      block('floor', [4, 0, 8], { size: [3.2, 0.3, 3.2] }),
+      block('roof', [4, 3.5, 8], { size: [3.2, 0.2, 3.2] }),
+      block('rail_w', [2.5, 0.3, 8], { size: [0.2, 1, 2.8] }),
+      block('rail_n', [4, 0.3, 9.5], { size: [2.8, 1, 0.2] }),
+      block('rail_s', [4, 0.3, 6.5], { size: [2.8, 1, 0.2] }),
+      mover('mover_car', ['floor', 'roof', 'rail_w', 'rail_n', 'rail_s'], [[0, 0, 0], to], { position: [4, 0, 8], speed, wait: 1 }),
+    );
+    return map;
+  };
+  /** Where the car of `carMap` is now, from where it was placed. */
+  const carAt = (d: Driver): Vec3 => d.match.scenario.movers.pose(0, d.match.tick).offset;
+  /** A jump in the car as it is now: how high over its floor, and whether the body lands on it again. */
+  const jumpInCar = (d: Driver): { high: number; landed: boolean } => {
+    let high = 0;
+    for (let t = 0; t < 60; t++) {
+      d.input({ buttons: t < 2 ? BUTTON_JUMP : 0 });
+      high = Math.max(high, d.me.move.pos.y - carAt(d).y - 0.3);
+      if (t > 10 && d.me.move.grounded) return { high, landed: d.me.alive && Math.abs(d.me.move.pos.y - carAt(d).y - 0.3) < 0.1 };
+    }
+    return { high, landed: false };
+  };
+
+  it('a jump in a lift going up or down, or in a tram, is a jump as on the ground: whoever is inside a car goes with it', () => {
+    const still = start(carMap([0, 12, 0]));
+    still.place(4, 0.3, 8);
+    const ground = jumpInCar(still).high;
+    expect(ground).toBeGreaterThan(0.9);
+    for (const [to, way] of [[[0, 12, 0], 1], [[0, 12, 0], -1], [[12, 0, 0], 1]] as [[number, number, number], number][]) {
+      const d = start(carMap(to));
+      d.place(4, 0.3, 8);
+      // Well on its way: 4 m from where it set out.
+      const gone = () => carAt(d).x + carAt(d).y;
+      if (way < 0) while (gone() < 11.99) d.input();
+      while (way > 0 ? gone() < 4 : gone() > 8) d.input();
+      const jump = jumpInCar(d);
+      expect(d.of('kill')).toEqual([]);
+      expect(jump.landed).toBe(true);
+      expect(Math.abs(jump.high - ground)).toBeLessThan(0.15);
+      // Still in the middle of the car.
+      expect(Math.abs(d.me.move.pos.x - carAt(d).x - 4)).toBeLessThan(0.2);
+    }
+  });
+
+  it('prediction jumps in a moving car exactly like the server', () => {
+    const d = start(carMap([0, 12, 0]));
+    d.place(4, 0.3, 8);
+    while (carAt(d).y < 11.99) d.input();
+    while (carAt(d).y > 9) d.input();
+    const sent = d.match.scenario.fullState().es!.find(([i]) => d.match.map.entities[i]?.kind === 'mover')!;
+    const physics = new PhysicsWorld(buildMapGeometry(d.match.map));
+    const bodies = new ScenarioBodies(physics, d.match.map);
+    const client = new Movers(d.match.map);
+    client.decode(sent[0], sent[1], sent[2]);
+    const collider = physics.createPlayerCollider();
+    let state = { ...d.me.move, pos: { ...d.me.move.pos } };
+    let tick = d.match.tick;
+    let apart = 0;
+    for (let k = 0; k < 50; k++) {
+      const buttons = k < 2 ? BUTTON_JUMP : 0;
+      d.input({ buttons });
+      tick++;
+      for (const t of client.transforms(tick)) bodies.setTransform(t.block.i, t.center, t.rot);
+      bodies.commit();
+      const ridden = client.carry(state.pos, tick, () => true, !state.grounded);
+      if (ridden) state = { ...state, pos: ridden };
+      state = stepMovement(physics, collider, state, { ...emptyInput(), seq: k, buttons }, 1, TICK_DT, 1, {});
+      apart = Math.max(apart, Math.abs(state.pos.y - d.me.move.pos.y));
+    }
+    expect(apart).toBeLessThan(0.01);
+  });
+
+  it('a lift runs over nobody, however fast: whoever stands beside it stays there, whoever stands under it comes up into the car', () => {
+    // 30 cm beside its open side, and under its floor: down it comes, and waits.
+    for (const speed of [6, 15]) {
+      for (const [x, floor] of [[5.9, 0], [5, 0.3], [4, 0.3]] as const) {
+        const d = start(carMap([0, 12, 0], speed));
+        while (carAt(d).y < 11.99) d.input();
+        d.place(x, 0, 8);
+        while (carAt(d).y > 0.01) d.input();
+        d.run(20);
+        expect(d.of('kill')).toEqual([]);
+        // Pushed out of the way at most: a shoulder's width.
+        expect(Math.abs(d.me.move.pos.x - x)).toBeLessThan(0.15);
+        expect(d.me.move.pos.y).toBeCloseTo(floor, 1);
+      }
+    }
   });
 
   it('lifts that run by themselves become navmesh links both ways', () => {

@@ -89,7 +89,10 @@ describe("sculpting a map's edge in MapMaker", () => {
     const doc = flat('forest', true);
     const { show, places } = await open(doc);
     const before = places();
-    await show(edited(doc, raise((t) => Math.round((-60 - t.origin[0]) / t.spacing))));
+    // (From the line to 8 m past it: the front trees stand there.)
+    await show(edited(doc, (t) => {
+      for (let past = 0; past <= 8; past += t.spacing) raise(() => Math.round((-60 - past - t.origin[0]) / t.spacing))(t);
+    }));
     expect(places()).not.toEqual(before);
   });
 
@@ -127,6 +130,18 @@ describe("sculpting a map's edge in MapMaker", () => {
     expect(places()).toEqual((await open(away)).places());
     await show(sea(doc, -0.5, 160));
     expect(places()).toEqual(before);
+  });
+
+  it.each<Style>(['water', 'coast'])("the %s outside is drawn anew as the map's own sea gets another colour, not for the same one", async (style) => {
+    const doc = sea(flat(style), -0.5, 160);
+    const { show, meshes } = await open(doc);
+    const first = meshes();
+    await show({ ...doc });
+    expect(meshes()).toEqual(first);
+    await show({ ...doc, entities: doc.entities.map((e) => (e.kind === 'water' ? { ...e, tint: '#3e6a5c' } : e)) });
+    const after = meshes();
+    expect(after.length).toBe(first.length);
+    expect(after.some((m) => first.includes(m))).toBe(false);
   });
 
   it("keep the forest's trees standing until the new ones do", async () => {

@@ -222,7 +222,10 @@ describe.each([0, 1, 2, 3] as Rotation[])('the gate corner between straight stan
   });
 
   it('the 45° portcullis blocks its own slab when shut and lets bots through when open', () => {
-    const shut = new Match(played(gateMap(k), true), undefined, 1);
+    // (Locked: one that isn't, and that no rule moves, bots open by hand, so it stops no route.)
+    const doc = played(gateMap(k), true);
+    for (const e of doc.entities) if (e.kind === 'door') e.locked = true;
+    const shut = new Match(doc, undefined, 1);
     const [b] = shut.scenario.blockers(null);
     expect(b, 'a blocker').toBeDefined();
     expect(b!.obox!.half.x).toBeCloseTo(1.5, 6);

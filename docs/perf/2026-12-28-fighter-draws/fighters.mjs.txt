@@ -1,0 +1,46 @@
+// What fighters cost in draws: a Chaos match of 64 with flags on St. Jasper's, every draw call by pass, by what it belongs to and by how many copies it draws.
+//   BASE=<a client served> [MORE='&perfoff=...'] node fighters.mjs <out.json> [low|medium|high] [samples] [seed]
+// The draw calls are counted, not made, so it runs without a graphics card. You run about, look round and fire; bots do the rest.
+import { writeFileSync } from 'node:fs';
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+const [OUT, Q = 'high', N = '60', SEED = '1'] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 2400, height: 1197 } });
+await ctx.addInitScript((q) => {
+  localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0');
+  const P = WebGL2RenderingContext.prototype; window.__tris = 0; window.__copies = 0;
+  for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[f] = function (...a) { const n = /Inst/.test(f) ? a[a.length - 1] : 1; window.__copies += n; window.__tris += ((f.startsWith('drawE') ? a[1] : a[2]) / 3) * n; };
+}, Q);
+const page = await ctx.newPage(); page.setDefaultTimeout(0); const errs = [];
+page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
+await page.goto(`${process.env.BASE}/?offline=st_johns&gamemode=core.ctf&weapons=chaos&test=1&seed=${SEED}&god=1&bots=63${process.env.MORE ?? ''}`);
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && __cs.phase() === 'playing' && __cs.local?.alive, null, { polling: 300 });
+console.log('playing', ((await page.evaluate(() => performance.now())) / 1000).toFixed(0) + ' s');
+await page.evaluate(() => {
+  const v = __cs.view, s = v.scene, bd = (window.__bd = { pass: '', mesh: null, on: false, by: new Map(), post: '' });
+  const norm = (n) => n.replace(/[0-9a-f]{8,}/g, '#').replace(/[0-9]+/g, '#').slice(0, 44);
+  // Whose it is: the avatar (or fallen body) at the top of its parents.
+  const owners = () => { const m = new Map(); for (const a of v.avatars.values()) { m.set(a.root, 'fighter'); if (a.anim?.ch?.root) m.set(a.anim.ch.root, 'fighter'); } for (const c of v.corpses) { m.set(c.a.root, 'fallen'); if (c.a.anim?.ch?.root) m.set(c.a.anim.ch.root, 'fallen'); } return m; };
+  const kind = (m) => { if (!m) return 'screen: ' + norm(bd.post); if (m.renderingGroupId === 1) return 'own hands and gun'; let who = '', top = m; for (let p = m; p; p = p.parent) { const o = bd.own.get(p); if (o) who = o; top = p; } if (m.skeleton) return `body ${/_lod/.test(m.name) ? 'far' : 'near'} (${who || 'other: ' + norm(top.name) + ' ' + norm(m.name) + ' ' + (m.alwaysSelectAsActiveMesh ? 'always' : 'bounds')})`; return `${who ? who + ': ' : ''}${norm(m.name)}${m.hasThinInstances ? ' [thin]' : m.instances?.length ? ' [inst]' : ''}${top !== m && !who ? ' < ' + norm(top.name) : ''}`; };
+  const own = (o, key) => { for (let p = Object.getPrototypeOf(o); p; p = Object.getPrototypeOf(p)) if (Object.prototype.hasOwnProperty.call(p, key)) return p; };
+  const c = s.getEngine()._drawCalls, add = c.addCount.bind(c);
+  c.addCount = (n, f) => { if (bd.on) { const k = `${bd.pass || 'main'}|${kind(bd.mesh)}`; const z = bd.by.get(k) ?? [0, 0, 0]; z[0] += n; bd.by.set(k, z); bd.last = z; } return add(n, f); };
+  const mp = own(s.meshes.find((m) => typeof m._processRendering === 'function' && !m.isAnInstance), '_processRendering'), draw = mp._processRendering;
+  mp._processRendering = function (...a) { const was = bd.mesh; bd.mesh = a[0]?.getClassName ? a[0] : this; const t = window.__tris, q = window.__copies; bd.last = null; try { return draw.apply(this, a); } finally { if (bd.on && bd.last) { bd.last[1] += window.__tris - t; bd.last[2] += window.__copies - q; } bd.mesh = was; } };
+  const rt = []; for (const l of s.lights) for (const g of l.getShadowGenerators?.()?.values() ?? []) rt.push(g.getShadowMap());
+  const rp = own(rt[0], 'render'), r = rp.render; rp.render = function (...a) { const was = bd.pass; bd.pass = this.name.replace(/[0-9]+/g, '#').slice(0, 30); try { return r.apply(this, a); } finally { bd.pass = was; } };
+  for (const p of s.postProcesses) p.onApplyObservable.add(() => { bd.post = p.name; });
+  window.__frames = (n) => new Promise((ok) => { let k = 0; const a = s.onBeforeRenderObservable.add(() => { bd.own = owners(); bd.on = true; }), z = s.onAfterRenderObservable.add(() => { bd.on = false; if (++k >= n) { s.onBeforeRenderObservable.remove(a); s.onAfterRenderObservable.remove(z); ok(); } }); });
+  const t0 = performance.now(); setInterval(() => { const g = window.__cs; if (!g?.input) return; const t = (performance.now() - t0) / 1000, k = Math.floor(t) % 12; g.input.yaw += 0.035 * Math.sin(t / 2.3) + 0.012; g.input.pitch = 0.06 * Math.sin(t / 3); let buttons = 128 * +(k < 3); if (k === 4 || k === 5 || k === 8) buttons |= 2; if (k === 9) buttons |= 4; if (k === 3) buttons |= 1; window.__autoInput = { forward: k === 7 || k === 8 ? 0 : 1, right: Math.sin(t / 1.7), buttons }; }, 33);
+});
+await new Promise((r) => setTimeout(r, 15000));
+const out = [];
+for (let i = 0; i < +N; i++) {
+  const o = await page.evaluate(async () => {
+    const F = 2, bd = window.__bd, v = __cs.view, cam = v.scene.activeCamera; bd.by = new Map(); await __frames(F); const P = v.scene.frustumPlanes; const e = cam.globalPosition; const seen = [];
+    for (const [who, a] of [...[...v.avatars.values()].map((a) => ['fighter', a]), ...v.corpses.map((c) => ['fallen', c.a])]) { const q = a.anim?.ch?.root?.getAbsolutePosition?.(); if (!q || !a.root.isEnabled()) continue; const inside = P.every((p) => p.normal.x * q.x + p.normal.y * (q.y + 0.9) + p.normal.z * q.z + p.d > -1); seen.push([who, inside, +Math.hypot(q.x - e.x, q.y - e.y, q.z - e.z).toFixed(1)]); }
+    return { by: [...bd.by].map(([k, z]) => [k, z[0] / F, Math.round(z[1] / F), z[2] / F]), seen, flags: v.flags?.size ?? null };
+  });
+  o.draws = o.by.reduce((t, x) => t + x[1], 0); out.push(o); await new Promise((r) => setTimeout(r, 1000));
+}
+writeFileSync(OUT, JSON.stringify(out)); console.log('samples', out.length, 'draws mean', (out.reduce((t, o) => t + o.draws, 0) / out.length).toFixed(1), 'errors', errs.length, errs[0] ?? ''); await b.close();

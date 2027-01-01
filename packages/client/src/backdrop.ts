@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
@@ -11,17 +12,19 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderEdges, borderStyleAt, shoreSeaLevel, worldBoxBounds, coastHeightAt, coastSides, envVariant, getEnvSpecies, getProp, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, groundStyle, TERRAIN_SURFACES, type Backdrop, type EnvVec3, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { PropBatches } from './game/propBatches.ts';
 import { cloudReady } from './game/cloudShadows.ts';
+import { tellTriangles } from './game/sideCopies.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import type { Observer } from '@babylonjs/core/Misc/observable';
-import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
+import { EnvScatter, type EnvCopy, type SharedWood } from './environment/envScatter.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { versioned } from './assetUrl.ts';
+import { looseGround, MIX_SIZE, MIX_TILES, mixGround, type MixedGround, WAIT_AGAIN_MS } from './outsideGround.ts';
 
 /**
  * How each sky's `light` (content/skies.json) is turned into the scene's lights under the world grade
@@ -29,6 +32,26 @@ import { versioned } from './assetUrl.ts';
  * grade, so shadows and corners read darker against lit faces (contact) at no cost.
  */
 export const LIGHT_BALANCE = { hemi: 0.8, sun: 1.6, bounce: new Color3(0.5, 0.47, 0.43) };
+
+/**
+ * How far out the sky's picture stands (m): as far as the corners of the 1,800 m box it was on, so nothing that box
+ * showed lies behind it. It stands on a round shape of small pieces (a corner every 10 degrees): the box's were over 100
+ * degrees wide, and with a corner exactly beside the picture (a look exactly along a diagonal) a software renderer drew
+ * them over the ground and the houses (docs/LOOK.md, "The sky's shape").
+ */
+const SKY_RADIUS = 1560;
+
+/** How far out from the edge the ground past the border has its rings of points (m); it is drawn straight from one to the next. */
+const GROUND_RINGS = [0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400] as const;
+
+/** A distant ridge's snow thins out over this many metres above and below its snow line, so a crest that dips under the line loses its cap over many columns instead of in one step. */
+const SNOW_FADE = 25;
+
+/** How much of the land at height `y` (m above the ridge's foot) lies under snow, 0 to 1, for a snow line at `line`. */
+export function snowAt(y: number, line: number): number {
+  const t = Math.min(1, Math.max(0, (y - line + SNOW_FADE) / (2 * SNOW_FADE)));
+  return t * t * (3 - 2 * t);
+}
 
 /**
  * Everything past the play area, drawn but never collided with: a photo sky
@@ -49,7 +72,21 @@ export class BackdropVisuals {
     private readonly styler: MapStyler,
     /** With a model library, the belt past the border is dressed with props (in play, not in MapMaker). */
     private readonly models?: ModelLibrary,
-  ) {}
+    /** The side of the land's mixed pictures (outsideGround.ts). */
+    private readonly mixSize = MIX_SIZE,
+    /** `shadowSets`: the belt's trees cast through static batches (envScatter.ts), as a map's forest border does (borderVisuals.ts). */
+    private readonly options: { shadowSets?: boolean | 'first'; wood?: SharedWood } = {},
+  ) {
+    // The engine outlives a match's scene (MapMaker's view after a Test), and a match's view lets its scene go without
+    // disposing this: the watch goes with the scene too, or the engine keeps the ended match in memory.
+    const engine = scene.getEngine();
+    const back = engine.onContextRestoredObservable.add(() => this.outside?.again());
+    const gone = scene.onDisposeObservable.addOnce(() => this.stopWatching());
+    this.stopWatching = () => {
+      engine.onContextRestoredObservable.remove(back);
+      scene.onDisposeObservable.remove(gone);
+    };
+  }
 
   /** Props dressing the belt past the border (dropped with the rest). */
   private nodes: TransformNode[] = [];
@@ -123,12 +160,14 @@ export class BackdropVisuals {
     const rand = seeded(doc.metadata.id);
     this.profile = beltProfile(backdrop, doc.classicStructure.theme);
     this.buildLand(doc, backdrop, area, rand, land);
-    this.buildScenery(backdrop.scenery, area, sky, rand);
+    this.buildScenery(backdrop.scenery, area, sky, rand, this.seaPast(doc, area));
     return backdrop;
   }
 
   /** The land past the border and what stands close by on it. */
   private buildLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, rand: () => number, key: string): void {
+    this.ground = null;
+    if (backdrop.ground === 'none' || backdrop.ground === 'water') this.dropOutside();
     if (backdrop.ground !== 'none') {
       this.buildGround(doc, backdrop, area);
       if (backdrop.ground !== 'water') this.buildBelt(doc, area, rand);
@@ -286,6 +325,66 @@ export class BackdropVisuals {
   dispose(): void {
     this.disposeSky();
     this.disposeScenery();
+    this.dropOutside();
+    this.stopWatching();
+  }
+
+  /** The land's mixed pictures (outsideGround.ts) and the material of its own that shows them, kept while the ground stays the same: MapMaker draws the land again with every stroke at its edge. */
+  private outside: { ground: string; made: { mix: MixedGround; mat: StandardMaterial } | null; land: Mesh; uvs: readonly number[]; gone: boolean; again: () => void } | null = null;
+  private readonly stopWatching: () => void;
+
+  /**
+   * Draws the land past the border in the ground's material as the map has it; where that ground's picture is uneven
+   * enough to show rows, in one of its own with the mixed pictures as soon as they are done (the loading screen waits).
+   */
+  private paintLand(doc: MapDocument, ground: string, land: Mesh, uvs: readonly number[], place?: number): void {
+    const shared = (land.material = this.styler.groundMaterial(ground));
+    const { material, tint } = groundStyle(ground);
+    if (this.outside?.ground === ground) {
+      Object.assign(this.outside, { land, uvs });
+      return this.showMix();
+    }
+    this.dropOutside();
+    if (!perfOn('outsidemix') || !looseGround(material)) return;
+    // After a lost context the pictures are empty (their bytes aren't kept): the ground as it is, and mixed again.
+    const order = place ?? shared.uniqueId; // (The shared one may be made anew by then: MapStyler.merge lets go of what nothing draws with.)
+    const again = () => {
+      const { land: now, uvs: at } = own;
+      this.dropOutside();
+      if (now.isDisposed()) return;
+      now.setVerticesData('uv', [...at]);
+      this.paintLand(doc, ground, now, at, order);
+    };
+    const own: NonNullable<BackdropVisuals['outside']> = { ground, made: null, land, uvs, gone: false, again };
+    this.outside = own;
+    void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed, this.mixSize, place === undefined ? undefined : WAIT_AGAIN_MS).then((mix) => {
+      if (!mix) return;
+      if (own.gone || this.scene.isDisposed) return mix.dispose();
+      const mat = this.styler.ownSurfaceMaterial(doc, material.id, tint, 'backdrop_land');
+      mat.diffuseTexture = mix.colour;
+      mat.bumpTexture = mix.bump;
+      // Solid things are drawn in the order of their materials' numbers (RenderingGroup.PainterSortCompare). This one's is taken
+      // right behind the shared one's: drawn last, the land would come over the hills and the sky already painted behind it.
+      mat.uniqueId = order + 0.5;
+      own.made = { mix, mat };
+      this.showMix();
+    });
+  }
+
+  private showMix(): void {
+    const { made, land, uvs } = this.outside!;
+    if (!made || land.isDisposed()) return;
+    // (The points' places in the picture, not the texture's scale: that would be another shader.)
+    land.setVerticesData('uv', uvs.map((v) => v / MIX_TILES));
+    land.material = made.mat;
+  }
+
+  private dropOutside(): void {
+    if (!this.outside) return;
+    this.outside.gone = true;
+    this.outside.made?.mat.dispose();
+    this.outside.made?.mix.dispose();
+    this.outside = null;
   }
 
   /** Everything past the edge but the sky. */
@@ -325,9 +424,9 @@ export class BackdropVisuals {
     }
   }
 
-  /** A sky picture on a box at infinity; `alpha` below 1 blends it over the one drawn before it (`order` 0, then 1). */
+  /** A sky picture round the camera; `alpha` below 1 blends it over the one drawn before it (`order` 0, then 1, 10 m nearer). */
   private buildSky(sky: SkyDefinition, dim: number, alpha: number, order: number, kept?: Texture): void {
-    const box = CreateBox(order ? 'backdrop_sky_blend' : 'backdrop_sky', { size: 1800 - order * 20, sideOrientation: Mesh.BACKSIDE }, this.scene);
+    const box = CreateSphere(order ? 'backdrop_sky_blend' : 'backdrop_sky', { diameter: 2 * (SKY_RADIUS - order * 10), segments: 16, sideOrientation: Mesh.BACKSIDE }, this.scene);
     box.infiniteDistance = true;
     box.isPickable = false;
     const mat = new StandardMaterial('backdrop_skyMat', this.scene);
@@ -360,8 +459,8 @@ export class BackdropVisuals {
    * and runs out 3 km, easing to a level plain with gentle swells.
    */
   private buildGround(doc: MapDocument, backdrop: Backdrop, area: PlayArea): void {
-    // The ground material past the border (map format v45: the terrain's commonest edge ground itself, Packed Snow as
-    // Packed Snow, when the backdrop is the theme's), or water.
+    // The ground material past the border (groundPastBorder: the terrain's commonest edge ground itself, Packed Snow as
+    // Packed Snow, where the backdrop's ground is of its kind, the map's own backdrop or its theme's), or water.
     const ground = backdrop.ground === 'water' ? 'water' : (backdropGroundSurface(doc) ?? TERRAIN_SURFACES.grass);
     const t = doc.terrain;
     const per = perimeter(area.min, area.max, 4);
@@ -376,10 +475,8 @@ export class BackdropVisuals {
     const past = t ? pastTerrain(area, t) : Infinity;
     const own = t && past <= EDGE_STRIP && (ground !== 'water' || past > 0.01) ? terrainRim(t, area) : null;
     const rim: RimPoint[] = own ?? per.map(([x, z], i) => ({ x, z, y: edgeHeights[i]!, out: 0, far: true }));
-    // The belt stands at the places it always did, on the ground as it is drawn now; the far plain stays where it was.
-    this.ground = { per, edgeHeights: own ? per.map(([x, z]) => rimHeightAt(t!, area, x, z)) : edgeHeights, plain };
     const strip = rim.some((p) => p.out > 0);
-    const rings = [...(strip ? [-1] : []), 0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400];
+    const rings = [...(strip ? [-1] : []), ...GROUND_RINGS];
     // Only the edge itself (ring 0, and the strip) needs every point; the land past it goes on from one about every 4 m.
     const near = strip ? 2 : 1;
     const starts: number[] = [];
@@ -424,18 +521,24 @@ export class BackdropVisuals {
     }
     // (The first point, a corner, always goes on outwards.)
     const farPoints = rim.flatMap((p, i) => (p.far ? [i] : []));
+    const lines: GroundLine[] = [];
     farPoints.forEach((from, f) => {
       const to = farPoints[f + 1] ?? rim.length;
       const a = starts[from]!;
       const b = starts[to % rim.length]!;
       const edge = (i: number) => starts[i % rim.length]! + near - 1;
+      const first = indices.length;
       // The edge's points between two that go on: a fan to the nearer of the two.
       const mid = from + Math.floor((to - from) / 2);
       for (let i = from; i < mid; i++) indices.push(edge(i), a + near, edge(i + 1));
       indices.push(edge(mid), a + near, b + near);
       for (let i = mid; i < to; i++) indices.push(edge(i), b + near, edge(i + 1));
       for (let r = near; r < rings.length - 1; r++) indices.push(a + r, a + r + 1, b + r + 1, a + r, b + r + 1, b + r);
+      lines.push({ inner: edge(from), outer: a + rings.length - 1, first, end: indices.length });
     });
+    // (The belt stands at the places it always did, on the ground as it is drawn: seat.)
+    const shape = water ? '' : JSON.stringify([area, this.profile.berm, this.profile.hills, landKey(doc)]);
+    this.ground = { area, per, points: positions, triangles: indices, lines, at: 0, coasts, shape };
     // Without terrain, the ground also runs under the map itself (just below the lowest floor), so gaps between tiles show ground, not sky.
     if (!t && !water) {
       const c = positions.length / 3;
@@ -460,13 +563,46 @@ export class BackdropVisuals {
       cloudReady(mat);
       this.materials.push(mat);
       mesh.material = mat;
-    } else mesh.material = this.styler.groundMaterial(ground);
+    } else this.paintLand(doc, ground, mesh, uvs);
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
+    tellTriangles(mesh);
     this.meshes.push(mesh);
   }
 
-  private ground: { per: [number, number][]; edgeHeights: number[]; plain: number } | null = null;
+  /**
+   * The ground past the border (null: none is drawn): the map's footprint, the belt's places along its edge, the mesh's
+   * points and triangles, its lines of points outwards, the line looked at last, the coasts that draw land of their own
+   * over it, and what gives the land its shape (nothing: it is water).
+   */
+  private ground: {
+    area: PlayArea;
+    per: [number, number][];
+    points: readonly number[];
+    triangles: readonly number[];
+    lines: readonly GroundLine[];
+    at: number;
+    coasts: ReturnType<typeof coastSides>;
+    shape: string;
+  } | null = null;
+
+  /** Another word whenever the land past the border has another shape (the border's forest stands on it); '' without land. */
+  get landShape(): string {
+    return this.ground?.shape ?? '';
+  }
+
+  /** How high the land past the border lies at (x, z) as it is drawn there; null over the map itself, and where none is drawn. */
+  landAt(x: number, z: number): number | null {
+    const g = this.ground;
+    if (!g?.shape || (x > g.area.min[0] && x < g.area.max[0] && z > g.area.min[1] && z < g.area.max[1])) return null;
+    return (g.coasts.length ? coastHeightAt(g.coasts, x, z) : null) ?? this.drawnAt(x, z);
+  }
+
+  /** Whether a place outside lies in the sea past a shoreline side: past its line, the land there under its sea. */
+  private seaPast(doc: MapDocument, area: PlayArea): (x: number, z: number) => boolean {
+    const shores = borderEdges(doc).flatMap((e) => (e.style === 'water' ? [{ e, sea: shoreSeaLevel(doc, e, area.floor) }] : []));
+    return (x, z) => shores.some(({ e, sea }) => (x - e.a[0]) * e.out[0] + (z - e.a[1]) * e.out[1] > 0 && (this.landAt(x, z) ?? Infinity) < sea);
+  }
 
   /**
    * How far the ground past the border rises at a point `d` metres out: a
@@ -481,27 +617,74 @@ export class BackdropVisuals {
     return 2 * p.berm * smooth(5, 42, d) * (0.55 + 0.45 * n1) + 1.8 * p.hills * smooth(35, 230, d) * n2 * (1 - smooth(550, 1300, d));
   }
 
-  /** The ground height past the border at perimeter sample `i`, `d` metres out (the same surface the ground mesh draws). */
-  private heightAt(i: number, x: number, z: number, d: number, area: PlayArea): number {
+  /**
+   * The height of the ground past the border at (x, z) as it is drawn: on the triangle of its mesh that lies there.
+   * (Its points are up to 30 m apart where things stand: on the curve they lie on, a tree stood up to 3 m off the ground.)
+   */
+  private drawnAt(x: number, z: number): number {
     const g = this.ground!;
-    const k = Math.min(1, d / 60);
-    const swell = Math.sin(x * 0.013) * Math.cos(z * 0.011) * 2.5 * Math.min(1, d / 200);
-    return g.edgeHeights[i]! * (1 - k) + g.plain * k + swell + this.rise(x, z, d);
+    const { points: p, triangles, lines } = g;
+    /** On which side of the way from point `a` to point `b` the place is, seen from above, times twice the area between them. */
+    const side = (a: number, b: number) => (p[b * 3]! - p[a * 3]!) * (z - p[a * 3 + 2]!) - (p[b * 3 + 2]! - p[a * 3 + 2]!) * (x - p[a * 3]!);
+    const past = (l: number) => side(lines[l % lines.length]!.inner, lines[l % lines.length]!.outer) >= 0;
+    // The two lines it lies between (the next place asked for is mostly beside the last one) …
+    for (let k = 0; k < lines.length && !(past(g.at) && !past(g.at + 1)); k++) g.at = (g.at + (past(g.at) ? 1 : lines.length - 1)) % lines.length;
+    // … and the triangle there, from the edge outwards. (Over the map's own ground there is none: the nearest one's slope goes on.)
+    let y = 0;
+    let inside = -Infinity;
+    for (let t = lines[g.at]!.first; t < lines[g.at]!.end && inside < 0; t += 3) {
+      const [a, b, c] = [triangles[t]!, triangles[t + 1]!, triangles[t + 2]!];
+      const [u, v, w] = [side(b, c), side(c, a), side(a, b)];
+      const area = u + v + w;
+      if (!(Math.min(u / area, v / area, w / area) > inside)) continue;
+      inside = Math.min(u / area, v / area, w / area);
+      y = (u * p[a * 3 + 1]! + v * p[b * 3 + 1]! + w * p[c * 3 + 1]!) / area;
+    }
+    return y;
+  }
+
+  /** How high the middle of a thing at (x, z) stands so that no part of its foot hangs over the ground, on a slope as well. */
+  private seat(x: number, z: number, yaw: number, scale: number, foot: Foot): number {
+    const sin = Math.sin(yaw) * scale;
+    const cos = Math.cos(yaw) * scale;
+    let y = this.drawnAt(x, z);
+    for (const [fx, up, fz] of foot) y = Math.min(y, this.drawnAt(x + fx * cos + fz * sin, z + fz * cos - fx * sin) - Math.max(0, up) * scale);
+    return y;
+  }
+
+  /**
+   * How a thing `w` by `l` m is turned at (x, z), whose own turn would be `yaw`: on a hillside its long side goes along
+   * the hill (give or take: `yaw` still tells). It stands level, so lying up and down one its upper end would be deep in the ground.
+   */
+  private turnOn(x: number, z: number, yaw: number, w: number, l: number): number {
+    const r = Math.max(w, l) / 2;
+    const gx = this.drawnAt(x + r, z) - this.drawnAt(x - r, z);
+    const gz = this.drawnAt(x, z + r) - this.drawnAt(x, z - r);
+    if (Math.hypot(gx, gz) < 2 * r * HILLSIDE) return yaw;
+    const along = Math.atan2(gx, gz) + (l > w ? Math.PI / 2 : 0);
+    const off = yaw - along - Math.round((yaw - along) / Math.PI) * Math.PI;
+    return along + off * HILL_SPREAD;
   }
 
   /**
    * Dress the belt past the border so the map's edge blends into the
    * scenery: trees and rocks, cacti, ruins, containers or low city blocks,
-   * thick close in and thinning out, chosen by the theme and scenery.
+   * thick close in and thinning out, chosen by the theme and scenery. It
+   * holds so many things at most; round a long border each stretch keeps the
+   * same share of its own, so no side is left bare.
    */
   private buildBelt(doc: MapDocument, area: PlayArea, rand: () => number): void {
     const p = this.profile;
     const g = this.ground;
     if (!g || (!p.props.length && !p.buildings)) return;
-    const pick = <T>(xs: readonly T[]) => pick3(rand, xs);
-    let placed = 0;
     const budget = Math.round(900 * p.density);
+    /** What could stand there, all the way round: groups of one to three things, each with what puts it there. */
+    const groups: (() => void)[][] = [];
+    let wanted = 0;
+    // (What the far scenery draws from `rand` after this has always followed the things up to the budget: those past it take a sequence of their own.)
+    const more = seeded(`${doc.metadata.id} belt`);
     const copies: EnvCopy[] = [];
+    const rocks: EnvCopy[] = [];
     const props: PropEntity[] = [];
     g.per.forEach(([x, z], i) => {
       // Cliffs, city blocks, forest and sea along the border stand where the belt would; fences and walls are low enough to see it over.
@@ -518,32 +701,58 @@ export class BackdropVisuals {
         const cluster = 1 + Math.floor(rand() * 3);
         const d = d0 + rand() * (d1 - d0);
         const side = (rand() - 0.5) * 4;
-        const model = pick(p.props);
-        for (let c = 0; c < cluster && placed < budget; c++) {
-          const cd = d + (rand() - 0.5) * 6;
-          const cs = side + (rand() - 0.5) * 6;
+        const model = pick3(rand, p.props);
+        const group: (() => void)[] = [];
+        groups.push(group);
+        for (let c = 0; c < cluster; c++) {
+          const own = wanted++ < budget ? rand : more;
+          const cd = d + (own() - 0.5) * 6;
+          const cs = side + (own() - 0.5) * 6;
           const px = x + ox * cd - oz * cs;
           const pz = z + oz * cd + ox * cs;
-          const y = this.heightAt(i, px, pz, Math.max(cd, 6), area);
           const far = 1 + cd / 90;
-          placed++;
-          if (p.buildings && c === 0 && rand() < 0.55) {
-            this.cityBlock(doc, px, y, pz, Math.atan2(ox, oz), rand, far);
+          if (p.buildings && c === 0 && own() < 0.55) {
+            const looks = [own(), own(), own(), own()];
+            group.push(() => this.cityBlock(doc, px, pz, Math.atan2(ox, oz), () => looks.shift()!, far));
             break;
           }
-          if (!this.models || !p.props.length) continue;
-          // Clusters mix in a neighbour or two from the same set.
-          const m = c === 0 || rand() < 0.6 ? model : pick(p.props);
-          if (m.startsWith('env.')) {
-            copies.push({ model: m, x: px, y: y - 0.1, z: pz, yaw: rand() * Math.PI * 2, scale: (0.85 + rand() * 0.5) * Math.min(1.6, far) });
+          if (!this.models || !p.props.length) {
+            group.push(() => undefined);
             continue;
           }
-          const e: PropEntity = { id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y - 0.1, pz], yaw: rand() * Math.PI * 2, scale: (1 + rand() * 0.7) * far * (/^(rock|rocks|cliff)/.test(m) ? 1.5 : 1.2), solid: false, tint: null };
-          props.push(e);
+          // Clusters mix in a neighbour or two from the same set.
+          const m = c === 0 || own() < 0.6 ? model : pick3(own, p.props);
+          const turn = own() * Math.PI * 2;
+          const size = own();
+          group.push(() => {
+            if (m.startsWith('env.')) {
+              const fit = rockFit(m);
+              const scale = fit ? (1 + size * 0.7) * far * fit : (0.85 + size * 0.5) * Math.min(1.6, far);
+              const y = fit ? this.seat(px, pz, turn, scale, rockFoot(m)) : this.drawnAt(px, pz) - 0.1;
+              (fit ? rocks : copies).push({ model: m, x: px, y, z: pz, yaw: turn, scale });
+              return;
+            }
+            const scale = (1 + size * 0.7) * far * 1.2;
+            const [w, , l] = getProp(beltModel(m))?.size ?? [0, 0, 0];
+            const yaw = this.turnOn(px, pz, turn, w * scale, l * scale);
+            const y = this.seat(px, pz, yaw, scale, corners(w, l)) - 0.1;
+            props.push({ id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y, pz], yaw, scale, solid: false, tint: null });
+          });
         }
       }
     });
+    // Whole groups go or stay: as many as the budget's share of what was wanted up to here (all of them where it suffices).
+    let seen = 0;
+    let kept = 0;
+    for (const group of groups) {
+      seen += group.length;
+      if (kept + group.length / 2 > (budget / wanted) * seen || kept + group.length > budget) continue;
+      kept += group.length;
+      for (const put of group) put();
+    }
     this.scatter(copies, false);
+    // In squares as wide as the belt's props: few species, seen all round, so narrow squares only add draws.
+    this.scatter(rocks, false, BLOCK_CELL, false);
     this.placeProps(props);
     this.mergeBlocks();
   }
@@ -562,9 +771,16 @@ export class BackdropVisuals {
     if (this.batches) return this.batches;
     const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false, squares: BELT_SQUARES, receive: true, instanceLod: true });
     this.batches = batches;
+    const eyes: Vector3[] = [];
     this.batchObserver = this.scene.onBeforeRenderObservable.add(() => {
       const cam = this.scene.activeCamera;
-      if (cam) batches.update(cam.globalPosition);
+      if (!cam) return;
+      // Split screen: by the nearest of every player's camera, or a second player at the edge sees the far stand-ins.
+      const views = this.scene.activeCameras;
+      if (!views || views.length < 2) return batches.update(cam.globalPosition);
+      eyes.length = views.length;
+      for (let i = 0; i < views.length; i++) eyes[i] = views[i]!.globalPosition;
+      batches.update(eyes[0]!, undefined, eyes);
     });
     return batches;
   }
@@ -582,19 +798,25 @@ export class BackdropVisuals {
     return this.batches?.stats() ?? null;
   }
 
-  /** Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as stand-ins only. */
-  private scatter(copies: EnvCopy[], farOnly: boolean): void {
+  /**
+   * Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as
+   * stand-ins only. `shadows` false: they cast none (the belt's rocks, as the belt's props: a draw a cascade each, for
+   * shadows nobody could tell were there). The belt's trees do: with `shadowSets` through batches that never change, in
+   * squares as wide as they are drawn in (a second set of small ones would be hundreds of meshes round a large map).
+   */
+  private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200, shadows = true): void {
     if (!copies.length) return;
-    const sc = new EnvScatter(this.scene, { sector: farOnly ? 400 : 200, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt' });
+    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows, wood: this.options.wood, ...(farOnly || !shadows ? {} : { shadowSets: this.options.shadowSets, shadowSquare: sector }) });
     this.scatters.push(sc);
     this.scatterLoads.push(sc.set(copies));
   }
 
-  /** A low city block past the border: a box in façade materials, its long side to the map. */
-  private cityBlock(doc: MapDocument, x: number, y: number, z: number, yaw: number, rand: () => number, far: number): void {
+  /** A low city block past the border: a box in façade materials, its long side to the map, its walls down to the ground at every corner. */
+  private cityBlock(doc: MapDocument, x: number, z: number, yaw: number, rand: () => number, far: number): void {
     const w = (8 + rand() * 10) * Math.min(1.6, far);
     const dpt = 8 + rand() * 8;
-    const h = (6 + rand() * 16) * Math.min(1.8, far);
+    const y = this.seat(x, z, yaw, 1, corners(w, dpt));
+    const h = (6 + rand() * 16) * Math.min(1.8, far) + this.drawnAt(x, z) - y;
     const paint = pick3(rand, squarePaints(doc, this.profile.paints ?? BLOCK_PAINTS, x, z));
     let uv = (a: number, b: number) => new Vector4(0, 0, a / 4, b / 4);
     let roof = uv(w, dpt);
@@ -645,7 +867,7 @@ export class BackdropVisuals {
     }
   }
 
-  private buildScenery(kind: SceneryId, area: PlayArea, sky: SkyDefinition, rand: () => number): void {
+  private buildScenery(kind: SceneryId, area: PlayArea, sky: SkyDefinition, rand: () => number, inSea: (x: number, z: number) => boolean): void {
     if (kind === 'none') return;
     const r0 = Math.max(220, area.radius + 140);
     const base = area.floor - 2;
@@ -670,7 +892,7 @@ export class BackdropVisuals {
         break;
       case 'forest':
         this.ridge(area, r0 + 160, 520, base, rand, { height: [30, 90], roughness: 0.4, low: '#3d5232', high: '#4d6640' });
-        this.trees(area, area.radius + 40, r0 + 180, base, rand);
+        this.trees(area, area.radius + 40, r0 + 180, base, rand, inSea);
         break;
       case 'city':
         this.city(area, r0, r0 + 520, base, rand, night);
@@ -815,7 +1037,8 @@ export class BackdropVisuals {
         const r = radius + depth * (d + jitter * d);
         const y = base + h * k;
         positions.push(area.centre[0] + Math.sin(a) * r, y, area.centre[1] + Math.cos(a) * r);
-        const c = o.snow !== undefined && h * k > o.snow ? snow : Color3.Lerp(low, high, k);
+        const c = Color3.Lerp(low, high, k);
+        if (o.snow !== undefined) Color3.LerpToRef(c, snow, snowAt(h * k, o.snow), c);
         colors.push(c.r, c.g, c.b, 1);
       }
     }
@@ -825,14 +1048,15 @@ export class BackdropVisuals {
       const b = (i + 1) * n + r;
       indices.push(a, b, a + 1, a + 1, b, b + 1);
     }
-    this.addMesh('backdrop_ridge', positions, indices, colors);
+    tellTriangles(this.addMesh('backdrop_ridge', positions, indices, colors));
   }
 
   /**
    * Trees on rolling ground round the map: our pines, spruces and oaks as their far stand-ins (in play), or one cone
-   * mesh of thousands of instances (MapMaker, no model library).
+   * mesh of thousands of instances (MapMaker, no model library). None in the sea past a shore; the others stand where
+   * they would without one.
    */
-  private trees(area: PlayArea, inner: number, outer: number, base: number, rand: () => number): void {
+  private trees(area: PlayArea, inner: number, outer: number, base: number, rand: () => number, inSea: (x: number, z: number) => boolean): void {
     if (this.models) {
       const kinds = [PINE, SPRUCE, PINE, OAK, SPRUCE, MAPLE];
       const copies: EnvCopy[] = [];
@@ -842,7 +1066,7 @@ export class BackdropVisuals {
         const s = 1 + rand() * 0.6 + (r - inner) / 260;
         copies.push({ model: kinds[Math.floor(rand() * kinds.length)]!, x: area.centre[0] + Math.sin(a) * r, y: base + 1.5, z: area.centre[1] + Math.cos(a) * r, yaw: rand() * Math.PI * 2, scale: s });
       }
-      this.scatter(copies, true);
+      this.scatter(copies.filter((c) => !inSea(c.x, c.z)), true);
       return;
     }
     const cone: number[] = [];
@@ -870,13 +1094,15 @@ export class BackdropVisuals {
     const mesh = this.addMesh('backdrop_trees', cone, idx, colors);
     const count = 2600;
     const matrices = new Float32Array(count * 16);
+    let standing = 0;
     for (let i = 0; i < count; i++) {
       const a = rand() * Math.PI * 2;
       const r = inner + Math.sqrt(rand()) * (outer - inner);
       const s = 1.2 + rand() * 1.6 + (r - inner) / 160;
-      Matrix.Compose(new Vector3(s, s * (0.8 + rand() * 0.5), s), Quaternion.Identity(), new Vector3(area.centre[0] + Math.sin(a) * r, base + 1.5, area.centre[1] + Math.cos(a) * r)).copyToArray(matrices, i * 16);
+      const [x, z, tall] = [area.centre[0] + Math.sin(a) * r, area.centre[1] + Math.cos(a) * r, s * (0.8 + rand() * 0.5)];
+      if (!inSea(x, z)) Matrix.Compose(new Vector3(s, tall, s), Quaternion.Identity(), new Vector3(x, base + 1.5, z)).copyToArray(matrices, standing++ * 16);
     }
-    mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
+    mesh.thinInstanceSetBuffer('matrix', matrices.subarray(0, standing * 16), 16, true);
     mesh.alwaysSelectAsActiveMesh = true;
   }
 
@@ -1108,27 +1334,6 @@ function terrainRim(t: TerrainData, area: PlayArea): RimPoint[] {
 /** Every how many of the terrain's edge points the land outside goes on outwards: about every 4 m. */
 const farEvery = (t: TerrainData) => Math.max(1, Math.round(4 / t.spacing));
 
-/** The height the land outside starts from on the way from the area's middle to (x, z), a place at the area's edge: on the line between the two edge points beside it that go on outwards. */
-function rimHeightAt(t: TerrainData, area: PlayArea, x: number, z: number): number {
-  const end = terrainEnd(t);
-  const k = outTo(t.origin, end, area.centre, x, z);
-  // (Held on the grid: rounding may put the place a hair past it, where there is no height.)
-  const at = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-  const ex = at(area.centre[0] + (x - area.centre[0]) * k, t.origin[0], end[0]);
-  const ez = at(area.centre[1] + (z - area.centre[1]) * k, t.origin[1], end[1]);
-  const every = farEvery(t);
-  // Which side it is on, and where along it, in the grid's points.
-  const alongX = Math.min(ez - t.origin[1], end[1] - ez) < Math.min(ex - t.origin[0], end[0] - ex);
-  const last = (alongX ? t.cols : t.rows) - 1;
-  const along = (alongX ? ex - t.origin[0] : ez - t.origin[1]) / t.spacing;
-  const a = Math.min(Math.floor(along / every) * every, last - 1);
-  const b = Math.min(a + every, last);
-  const c = ex - t.origin[0] < end[0] - ex ? 0 : t.cols - 1;
-  const row = ez - t.origin[1] < end[1] - ez ? 0 : t.rows - 1;
-  const y = (i: number) => (alongX ? vertexY(t, i, row) : vertexY(t, c, i));
-  return y(a) + ((y(b) - y(a)) * (along - a)) / (b - a);
-}
-
 /** Where the line from `from` through (x, z) leaves a rectangle, as a share of the way to (x, z): 1 is there, 2 twice as far. */
 function outTo(min: readonly [number, number], max: readonly [number, number], from: readonly [number, number], x: number, z: number): number {
   const dx = x - from[0];
@@ -1146,7 +1351,7 @@ function edgeHeight(doc: MapDocument, x: number, z: number, floor: number): numb
   return vertexY(t, c, r);
 }
 
-function skyFor(backdrop: Backdrop, doc: MapDocument): SkyDefinition {
+export function skyFor(backdrop: Backdrop, doc: MapDocument): SkyDefinition {
   const sky = SKIES.get(backdrop.sky) ?? SKIES.get('plain')!;
   if (sky.id !== 'plain') return sky;
   // The theme's flat colour.
@@ -1256,34 +1461,86 @@ const PINE = 'env.conifer.pine_tall';
 const SPRUCE = 'env.conifer.spruce';
 const LAUREL = 'env.shrub.laurel';
 const SAGUARO = 'env.cactus.saguaro';
-const NATURE = [OAK, OAK, MAPLE, MAPLE, MAPLE, PINE, OAK, MAPLE, LAUREL, 'env.shrub.broadleaf', 'rock_large', 'log_big'] as const;
+// Our own rocks and fallen logs. Looks by number: boulders, outcrop, slab and log 0 bare, 1 moss; the shard 2 snow, 3 sandstone;
+// sandstone 0 tan, 1 red; pebbles 0 grey, 1 sand; spires 0 red.
+const BOULDER = 'env.rock.boulder_round';
+const ANGULAR = 'env.rock.boulder_angular';
+const OUTCROP = 'env.rock.outcrop';
+const SLAB = 'env.rock.slab';
+const SHARD = 'env.rock.boulder_shard';
+const SANDSTONE = 'env.rock.sandstone';
+const SPIRES = 'env.rock.sandstone_spires';
+const PEBBLES = 'env.rock.pebbles';
+const LOG = 'env.deadwood.log';
+const NATURE = [OAK, OAK, MAPLE, MAPLE, MAPLE, PINE, OAK, MAPLE, LAUREL, 'env.shrub.broadleaf', `${BOULDER}#1`, LOG] as const;
 const BELTS: Record<string, BeltProfile> = {
-  none: { berm: 2, hills: 4, props: ['rock_large', 'rock_medium', LAUREL, MAPLE], buildings: false, density: 0.6 },
+  none: { berm: 2, hills: 4, props: [`${BOULDER}#1`, `${ANGULAR}#1`, LAUREL, MAPLE], buildings: false, density: 0.6 },
   hills: { berm: 3.5, hills: 9, props: NATURE, buildings: false, density: 0.8 },
-  forest: { berm: 4, hills: 11, props: [PINE, SPRUCE, SPRUCE, PINE, OAK, MAPLE, SPRUCE, PINE, OAK, LAUREL, 'rock_large', 'log_big'], buildings: false, density: 1.3 },
-  mountains: { berm: 6, hills: 16, props: [PINE, SPRUCE, SPRUCE, 'rock_large', 'rocks_tall', 'rock_spire_tall', 'cliff', 'rock_flat'], buildings: false, density: 0.85 },
-  peaks: { berm: 7, hills: 18, props: [SPRUCE, PINE, 'rock_large', 'rocks_tall', 'cliff', 'cliff_corner'], buildings: false, density: 0.7 },
-  mesas: { berm: 5, hills: 10, props: ['rock_large', 'rocks_tall', 'rock_spire_tall', 'rock_flat', SAGUARO, `${SAGUARO}#1`, 'debris'], buildings: false, density: 0.6 },
-  dunes: { berm: 6, hills: 9, props: ['rock_flat', 'rock_large', SAGUARO, 'env.palm.leaning', 'debris'], buildings: false, density: 0.35 },
-  city: { berm: 0.6, hills: 0, props: ['barrier', 'barrier_high', 'container', 'lightpost', 'kit.bin.waste', 'skip'], buildings: true, density: 0.9 },
-  ocean: { berm: 0.5, hills: 0, props: ['env.palm.coconut', 'env.palm.leaning', 'rock_large', 'rock_flat'], buildings: false, density: 0.4 },
+  forest: { berm: 4, hills: 11, props: [PINE, SPRUCE, SPRUCE, PINE, OAK, MAPLE, SPRUCE, PINE, OAK, LAUREL, `${BOULDER}#1`, LOG], buildings: false, density: 1.3 },
+  mountains: { berm: 6, hills: 16, props: [PINE, SPRUCE, SPRUCE, BOULDER, OUTCROP, SHARD, SHARD, SLAB], buildings: false, density: 0.85 },
+  peaks: { berm: 7, hills: 18, props: [SPRUCE, PINE, ANGULAR, OUTCROP, `${SHARD}#2`, `${SHARD}#2`], buildings: false, density: 0.7 },
+  mesas: { berm: 5, hills: 10, props: [`${SANDSTONE}#1`, `${SHARD}#3`, SPIRES, SLAB, SAGUARO, `${SAGUARO}#1`, `${PEBBLES}#1`], buildings: false, density: 0.6 },
+  dunes: { berm: 6, hills: 9, props: [SLAB, SANDSTONE, SAGUARO, 'env.palm.leaning', `${PEBBLES}#1`], buildings: false, density: 0.35 },
+  city: { berm: 0.6, hills: 0, props: ['kit.depot.guard_frame', 'kit.depot.guard_frame_high', 'kit.station.canister', 'kit.lamp.post', 'kit.bin.waste', 'kit.station.ore_skip'], buildings: true, density: 0.9 },
+  ocean: { berm: 0.5, hills: 0, props: ['env.palm.coconut', 'env.palm.leaning', BOULDER, SLAB], buildings: false, density: 0.4 },
   // Rocks only: no trees or bushes from the props (owner, 2026-11-08: our generated foliage only on new maps).
-  volcano: { berm: 5, hills: 12, props: ['rock_large', 'rocks_tall', 'rock_flat', 'rock_large', 'debris'], buildings: false, density: 0.45 },
+  volcano: { berm: 5, hills: 12, props: [BOULDER, OUTCROP, SLAB, ANGULAR, PEBBLES], buildings: false, density: 0.45 },
 };
+/**
+ * How large each rock and log stands in the belt (they grow with the distance, like the props; plants have their own rule):
+ * boulders 2 m close in and up to 8 m far out. A look with a size of its own is named with its number.
+ */
+const ROCK_FIT: Record<string, number> = {
+  [BOULDER]: 1.5, [ANGULAR]: 1.4, [OUTCROP]: 1.5, [SLAB]: 1.5, [SHARD]: 2.6, [`${SHARD}#3`]: 1.9, [SANDSTONE]: 1.6, [SPIRES]: 0.75, [PEBBLES]: 1.2, [LOG]: 1.3,
+};
+const rockFit = (model: string): number | undefined => ROCK_FIT[model] ?? ROCK_FIT[model.split('#')[0]!];
+
+/** A line of points outwards in the ground past the border: its points at the edge and farthest out, and its triangles up to the next line (their places in the index). */
+interface GroundLine {
+  inner: number;
+  outer: number;
+  first: number;
+  end: number;
+}
+
+/** From this slope on (8 degrees) things past the border lie along the hill, within 14 degrees of it either way (BackdropVisuals.turnOn). */
+const HILLSIDE = 0.14;
+const HILL_SPREAD = 0.15;
+
+/** What of a thing has to be in the ground: places from its middle at scale 1, the second how far up (BackdropVisuals.seat). */
+type Foot = readonly EnvVec3[];
+const corners = (w: number, l: number, up = 0): Foot => [[-w / 2, up, -l / 2], [w / 2, up, -l / 2], [w / 2, up, l / 2], [-w / 2, up, l / 2]];
+const rockFeet = new Map<string, Foot>();
+/**
+ * A rock's foot. Rocks curve in towards the ground, so these are the places all round it below which its outline (its
+ * collision's) turns in by more than 45 degrees: once they are in the ground, nobody sees the rock from below.
+ */
+function rockFoot(model: string): Foot {
+  let foot = rockFeet.get(model);
+  if (!foot) {
+    const [id, look] = model.split('#');
+    const { size: [w, h, l], shapes } = envVariant(getEnvSpecies(id!)!, look === undefined ? look : Number(look));
+    const outline = shapes.flatMap((s) => (s.kind === 'hull' ? s.points : []));
+    const lowest = (a: number) => outline.reduce((p, q) => ((q[0] - p[0]) * Math.sin(a) + (q[2] - p[2]) * Math.cos(a) > q[1] - p[1] ? q : p));
+    foot = outline.length ? [...new Set(Array.from({ length: 64 }, (_, k) => lowest((k * Math.PI) / 32)))] : corners(0.7 * w, 0.7 * l, 0.2 * h);
+    rockFeet.set(model, foot);
+  }
+  return foot;
+}
 const NEON_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_concrete_dark'];
 
 /** Themes whose surroundings are their own, whatever the scenery past them. */
 const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
-  'core.factory': { props: ['container', 'container_wide', 'container_tall', 'barrier_high', 'tank_car', 'kit.crate.factory_long', 'skip', 'kit.sign.cone'], buildings: true },
+  'core.factory': { props: ['kit.station.canister', 'container_wide', 'kit.station.tall_canister', 'kit.depot.guard_frame_high', 'kit.train.tank_wagon', 'kit.crate.factory_long', 'kit.station.ore_skip', 'kit.sign.cone'], buildings: true },
   'core.industrial': { props: ['kit.container.shipping', 'kit.crate.factory_long', 'kit.barrier.concrete', 'kit.drum.steel', 'kit.crate.framed', 'kit.pipe.valve'], buildings: true },
-  'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, 'rock_large', 'kit.wall.stone_broken', LAUREL, OAK] },
+  'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, `${BOULDER}#1`, 'kit.wall.stone_broken', LAUREL, OAK] },
   // Cool glass and concrete: no brick on the neon maps (owner, 2026-12-23).
   'core.neon': { paints: NEON_PAINTS },
   'core.neon_megacity': { paints: NEON_PAINTS },
-  'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', 'rocks_tall', OAK, MAPLE, LAUREL] },
-  'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'gravestone_round', OAK, 'env.hedge.yew'] },
-  'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, 'rock_large', 'cart', 'kit.fence.town', 'rocks_tall'] },
-  'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, 'rock_large', 'rocks_tall'] },
+  'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', `${OUTCROP}#1`, OAK, MAPLE, LAUREL] },
+  'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'kit.hall.headstone_round', OAK, 'env.hedge.yew'] },
+  'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, `${SANDSTONE}#1`, 'kit.camp.cart', 'kit.fence.town', `${SHARD}#3`] },
+  'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, ANGULAR, `${SHARD}#2`] },
 };
 
 /**

@@ -20,6 +20,7 @@ import { SIGHT_EXCLUDED, SIGHT_FITS } from '@tiletrigger/shared/sightFit';
 import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { CharacterAnimator, type MotionState } from '../game/characterAnimator.ts';
+import { attachPieces, type GunPieces } from '../game/gunPieces.ts';
 import { createViewCamera, poseCamera } from '../game/cameraPose.ts';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { fitFirstPersonArms } from '../game/firstPersonArms.ts';
@@ -106,6 +107,13 @@ const RULES: Pick<MatchRules, 'ballistics'> = { ballistics: 'standard' };
  * through the weapons, A toggles the aim, B the placement from before the fit, M the green centre mark; `window.__sights`
  * drives it (pictures, the audit).
  */
+declare global {
+  interface Window {
+    /** The pieces the sheets put on the gun they show (the compact scope: also `optic: 'x2'` for its view). */
+    __pieces?: GunPieces;
+  }
+}
+
 export async function openSightSheet(engine: AbstractEngine): Promise<void> {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.62, 0.7, 0.78, 1);
@@ -265,7 +273,7 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
   async function showNow(weapon: string, opts: ShowOptions): Promise<void> {
     state = { ads: opts.ads ?? 1, fitted: opts.fitted ?? true, arms: opts.arms ?? true, ...(opts.optic ? { optic: opts.optic } : {}), ...(opts.picture ? { picture: opts.picture } : {}), ...(opts.attach ? { attach: opts.attach } : {}) };
     const carried = opticOf(getWeapon(weapon), state.optic);
-    const attachSig = JSON.stringify(state.attach ?? {});
+    const attachSig = JSON.stringify([state.attach ?? {}, window.__pieces ?? null]);
     if (shown?.def.id !== weapon || (shown.anim !== null) !== state.arms || shown.optic?.id !== carried?.id || shown.attachSig !== attachSig) {
       shown?.dispose();
       shown = null;
@@ -284,6 +292,8 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
       attachOptic(scene, node, def, true, carried, (path) => models.instantiate(path, 'sight_scope'));
       const att = Object.fromEntries(Object.entries(state.attach ?? {}).filter(([, k]) => ATTACHMENT_KINDS[k]).map(([s, k]) => [s, { ...ATTACHMENT_KINDS[k]!, id: k }]));
       const attRoot = attachAttachments(node, def, true, att, (path) => models.instantiate(path, 'sight_attachment'));
+      // Gun pieces (game/gunPieces.ts): `window.__pieces`.
+      await attachPieces(node, def.id, true, window.__pieces ?? {}, (path) => models.instantiate(path, 'sight_piece'));
       // Wait for the attachments' models (and their magazine) before the picture.
       if (attRoot) for (let i = 0; i < 200 && (attRoot.metadata?.pending ?? 0) > 0; i++) await new Promise((r) => setTimeout(r, 20));
       // A model optic's glass: a depth-only disc, drawn first, keeps the tube behind it out of the view (view.ts setOptic).

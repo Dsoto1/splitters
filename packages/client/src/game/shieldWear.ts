@@ -30,6 +30,15 @@ export function shieldWearSound(def: WeaponDefinition | undefined, k: 1 | 2 | 3)
   return wood ? [{ id: 'break.crate', gain: k === 2 ? 0.55 : 0.4, rate: k === 2 ? 1.15 : 1.3 }] : [{ id: 'glass.crack', gain: k === 2 ? 1.2 : 0.9 }];
 }
 
+/**
+ * A round or a blow on a shield's face, where it lands (docs/GUNPLAY_SPEC.md, "Shields that block"): a hide one's as wood,
+ * the rest's as metal, as its sparks are (view.ts landRound). `gain`: as loud as a hit on a body; a wall's strikes are
+ * background, and metal's are mixed 18 dB under that.
+ */
+export function shieldStrikeSound(def: WeaponDefinition | undefined): { id: SoundId; gain: number } {
+  return def?.id === 'core.zulu_shield' ? { id: 'impact.wood', gain: 0.8 } : { id: 'impact.metal', gain: 5 };
+}
+
 /** The colour of a broken shield's debris (cosmetic chunks: view.debris), by shield. */
 export function shieldDebrisColour(def: WeaponDefinition | undefined): string {
   switch (def?.id) {

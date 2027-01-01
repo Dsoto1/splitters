@@ -1433,6 +1433,59 @@
       "label": "Freeze: synthesised",
       "variants": 3
     },
+    "fire.emp": {
+      "label": "EMP: a low, round whum (synthesised)",
+      "synth": "empshot",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.hum": {
+      "label": "EMP: the charge humming (synthesised)",
+      "synth": "emphum",
+      "gain": 0.3,
+      "range": "mid",
+      "variants": 1
+    },
+    "emp.burst": {
+      "label": "EMP: the pulse, a soft thump and then quiet (synthesised)",
+      "synth": "empburst",
+      "gain": 0.75,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.down": {
+      "label": "EMP: power leaving, a falling tone cut short (synthesised)",
+      "synth": "empdown",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.up": {
+      "label": "EMP: power back, a rising tone (synthesised)",
+      "synth": "empup",
+      "gain": 0.42,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.jam": {
+      "label": "EMP: your own display jammed, a thin whine (synthesised)",
+      "synth": "empjam",
+      "gain": 0.07,
+      "range": "near",
+      "variants": 1
+    },
+    "emp.back": {
+      "label": "EMP: your own display back, one soft chime (synthesised)",
+      "synth": "empback",
+      "gain": 0.35,
+      "range": "near",
+      "variants": 1
+    },
     "fire.foam": {
       "label": "Barrier Foam: hollow wet thoomp (synthesised)",
       "synth": "foamshot",
@@ -1464,6 +1517,67 @@
       "range": "mid",
       "jitter": 0.05,
       "variants": 3
+    },
+    "rewind.tick": {
+      "label": "Rewind Mine: a tick played backwards (synthesised)",
+      "synth": "rewindtick",
+      "gain": 0.3,
+      "range": "near",
+      "jitter": 0.03,
+      "variants": 2
+    },
+    "rewind.snap": {
+      "label": "Rewind Mine: sent back, clockwork run backwards into a bell (synthesised)",
+      "synth": "rewindsnap",
+      "gain": 0.62,
+      "range": "mid",
+      "jitter": 0.03,
+      "variants": 2
+    },
+    "rewind.fail": {
+      "label": "Rewind Mine: nowhere to go back to, a wheel that sticks (synthesised)",
+      "synth": "rewindfail",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.05,
+      "variants": 2
+    },
+    "rewind.break": {
+      "label": "Rewind Mine: shot, its spring lets go (synthesised)",
+      "synth": "rewindbreak",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.05,
+      "variants": 3
+    },
+    "pickup.rewind": {
+      "label": "Rewind Mine: picked up (Mechanism WindUp_003, SoundMorph)",
+      "gain": 1.16,
+      "range": "mid",
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - MECHANISM/Mechanism - WindUp_003.wav",
+          "start": 12.35,
+          "length": 1.15,
+          "fade": 0.12
+        }
+      ]
+    },
+    "pickup.emp": {
+      "label": "EMP Pulse Disruptor: picked up (ammunition_elements_13, SoundMorph)",
+      "gain": 0.97,
+      "range": "mid",
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/SoundMorph - Future Weapons 2/Future Weapons 2 - Source - ammunition_elements_13.wav",
+          "start": 0.52,
+          "length": 0.7,
+          "fade": 0.15,
+          "level": -2
+        }
+      ]
     },
     "pickup.barrier_foam": {
       "label": "Barrier Foam: picked up (Designed Mega Steam Lever-001, SoundMorph)",
@@ -1661,6 +1775,34 @@
           "length": 0.8
         }
       ]
+    },
+    "dive.bubbles": {
+      "synth": "bubbles",
+      "gain": 0.34,
+      "range": "near",
+      "jitter": 0.1,
+      "variants": 4
+    },
+    "dive.strain": {
+      "synth": "strain",
+      "gain": 0.5,
+      "range": "near",
+      "jitter": 0.06,
+      "variants": 3
+    },
+    "dive.gasp": {
+      "synth": "gasp",
+      "gain": 0.62,
+      "range": "near",
+      "jitter": 0.05,
+      "variants": 2
+    },
+    "dive.breath": {
+      "synth": "breath",
+      "gain": 0.3,
+      "range": "near",
+      "jitter": 0.06,
+      "variants": 3
     },
     "glass.crack": {
       "synth": "crack",
@@ -2033,10 +2175,165 @@
       "jitter": 0.08,
       "variants": [
         {
-          "pack": "sonniss-gdc-2020",
-          "file": "PMSFX - Bullet Bys &Impacts/PM_BBI_Bullet_Passby_Whizzby_Airy_5.wav",
-          "start": 5.031,
-          "length": 0.6
+          "pack": "freesound-cc0",
+          "file": "789222.ogg",
+          "start": 0.02,
+          "length": 0.42,
+          "fade": 0.2,
+          "freesound": 789222
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "789221.ogg",
+          "start": 0.03,
+          "length": 0.32,
+          "fade": 0.15,
+          "freesound": 789221
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "886465.ogg",
+          "start": 0.08,
+          "length": 0.36,
+          "fade": 0.15,
+          "freesound": 886465
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "886465.ogg",
+          "start": 1.2,
+          "length": 0.36,
+          "fade": 0.15,
+          "freesound": 886465
+        }
+      ]
+    },
+    "bullet.crack": {
+      "gain": 0.6,
+      "range": "near",
+      "jitter": 0.07,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "505238.ogg",
+          "start": 0.592,
+          "length": 0.32,
+          "fade": 0.2,
+          "freesound": 505238
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "529925.ogg",
+          "start": 0.208,
+          "length": 0.3,
+          "fade": 0.18,
+          "freesound": 529925
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "791469.ogg",
+          "start": 0.922,
+          "length": 0.3,
+          "fade": 0.2,
+          "freesound": 791469
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "791469.ogg",
+          "start": 2.826,
+          "length": 0.3,
+          "fade": 0.2,
+          "freesound": 791469
+        }
+      ]
+    },
+    "bullet.snap": {
+      "gain": 0.6,
+      "range": "near",
+      "jitter": 0.12,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "885624.ogg",
+          "start": 0.181,
+          "length": 0.1,
+          "fade": 0.06,
+          "punch": "gun",
+          "freesound": 885624
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "791469.ogg",
+          "start": 0.492,
+          "length": 0.1,
+          "fade": 0.07,
+          "level": -2.5,
+          "punch": "gun",
+          "freesound": 791469
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "523403.ogg",
+          "start": 0.168,
+          "length": 0.07,
+          "fade": 0.05,
+          "level": -5,
+          "freesound": 523403
+        }
+      ]
+    },
+    "bullet.ricochet": {
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.12,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "187533.ogg",
+          "start": 5.945,
+          "length": 0.5,
+          "fade": 0.25,
+          "freesound": 187533
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "148840.ogg",
+          "start": 0.018,
+          "length": 0.32,
+          "fade": 0.16,
+          "freesound": 148840
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "187533.ogg",
+          "start": 5.468,
+          "length": 0.12,
+          "fade": 0.06,
+          "level": -2,
+          "freesound": 187533
+        }
+      ]
+    },
+    "bullet.thup": {
+      "gain": 0.45,
+      "range": "near",
+      "jitter": 0.12,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "319222.ogg",
+          "start": 0.285,
+          "length": 0.2,
+          "fade": 0.1,
+          "freesound": 319222
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "319229.ogg",
+          "start": 0.333,
+          "length": 0.2,
+          "fade": 0.1,
+          "freesound": 319229
         }
       ]
     },
@@ -3164,6 +3461,23 @@
         }
       ]
     },
+    "loop.flag": {
+      "label": "Flag flapping (loop)",
+      "gain": 0.5,
+      "range": "near",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "154794.ogg",
+          "start": 47.5,
+          "length": 10,
+          "loop": 1.5,
+          "kbps": 40,
+          "freesound": 154794
+        }
+      ]
+    },
     "loop.flare": {
       "label": "Flare burning (loop)",
       "gain": 0.41,
@@ -3357,6 +3671,87 @@
         }
       ]
     },
+    "place.clock": {
+      "label": "Tower clock (one bell)",
+      "synth": "bell",
+      "gain": 0.25,
+      "range": "far",
+      "jitter": 0,
+      "lazy": true,
+      "variants": 1
+    },
+    "place.bird.cardinal": {
+      "label": "Bird: northern cardinal",
+      "gain": 0.07,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "572420.ogg",
+          "start": 0.35,
+          "length": 3.7,
+          "fade": 0.25,
+          "denoise": 12,
+          "freesound": 572420
+        }
+      ]
+    },
+    "place.bird.chickadee": {
+      "label": "Bird: black-capped chickadee",
+      "gain": 0.115,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "703254.ogg",
+          "start": 0,
+          "length": 1.3,
+          "fade": 0.12,
+          "denoise": 12,
+          "freesound": 703254
+        }
+      ]
+    },
+    "place.bird.titmouse": {
+      "label": "Bird: tufted titmouse",
+      "gain": 0.065,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "271150.ogg",
+          "start": 0,
+          "length": 1.28,
+          "fade": 0.1,
+          "denoise": 12,
+          "freesound": 271150
+        }
+      ]
+    },
+    "place.bird.sparrow": {
+      "label": "Bird: white-crowned sparrow",
+      "gain": 0.07,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "695297.ogg",
+          "start": 0,
+          "length": 2.2,
+          "fade": 0.12,
+          "denoise": 12,
+          "freesound": 695297
+        }
+      ]
+    },
     "ambience.nature": {
       "label": "Ambience: Woods (bed)",
       "gain": 1.0,
@@ -3376,7 +3771,7 @@
     },
     "ambience.campus": {
       "label": "Ambience: Campus (bed)",
-      "gain": 0.155,
+      "gain": 0.078,
       "lazy": true,
       "variants": [
         {
@@ -3410,7 +3805,7 @@
     },
     "ambience.indoor.hall": {
       "label": "Ambience indoors: Hall (bed)",
-      "gain": 0.17,
+      "gain": 0.085,
       "lazy": true,
       "variants": [
         {

@@ -1,7 +1,7 @@
 // studio.mjs <base url>: one browser that photographs a map from fixed places. STUDIO=<folder> holds request-1.json, request-2.json …:
 // { "map": <map file>, "out": <picture folder>, "hour": 15, "w": 1200, "h": 675, "views": [{ "name", "eye": [x,y,z], "at": [x,y,z], "fov": 1.0 }] }.
 // It takes them in order and waits for the next; a file named "stop" ends it when the next request isn't there. A request for the map
-// that is open keeps the page ("fresh": true loads it again). GRAPHICS=high|low. A view may hold "probe": a line of JavaScript, run in the page after the picture; its result is printed.
+// that is open keeps the page ("fresh": true loads it again). GRAPHICS=high|low. "query": "&perfoff=shadowcache" adds a switch to the page's address. A view may hold "probe": a line of JavaScript, run in the page after the picture; its result is printed.
 import { readFileSync, mkdirSync, existsSync, writeFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright');
@@ -18,16 +18,18 @@ await ctx.route(new RegExp(`/assets/${id}-[^/]+\\.js|/maps/${id}\\.json`), async
   await route.fulfill({ response: res, body: `const m=JSON.parse(${JSON.stringify(text)});export default m;${named.map(([, as]) => `export const ${as}=m[${JSON.stringify(as)}];`).join('')}` });
 });
 const src = (f) => readFileSync(f, 'utf8');
+// The day cycle starts at 12:00 and doesn't count backwards: an hour before noon is the next day's (8 = 32), else the picture shows noon.
+const hourOn = (h) => (h < 12 ? h + 24 : h);
 for (let n = Number(process.env.START ?? 1); ; n++) {
   const f = `${D}/request-${n}.json`; while (!existsSync(f)) { if (existsSync(`${D}/stop`)) { await browser.close(); console.log('studio closed'); process.exit(0); } await new Promise((r) => setTimeout(r, 500)); }
   await new Promise((r) => setTimeout(r, 200)); const q = JSON.parse(src(f)); const t0 = Date.now(), el = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s';
   mkdirSync(q.out, { recursive: true });
   try {
-    const key = `${q.map} ${statSync(q.map).mtimeMs} ${q.hour ?? 15} ${q.w ?? 1200}x${q.h ?? 675}`;
+    const key = `${q.query ?? ''} ${q.map} ${statSync(q.map).mtimeMs} ${q.hour ?? 15} ${q.w ?? 1200}x${q.h ?? 675}`;
     if (!page || key !== open || q.fresh) {
     if (page) await page.close(); page = null; open = '';
     text = JSON.stringify(JSON.parse(src(q.map))); page = await ctx.newPage(); page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
-    await page.goto(`${base}/?offline=${id}&test=1`, { timeout: 180000 });
+    await page.goto(`${base}/?offline=${id}&test=1${q.query ?? ''}`, { timeout: 180000 });
     await page.waitForFunction(() => window.__match && window.__cs?.view?.scene && window.__cs?.local?.inventory?.size > 0, null, { timeout: 240000 });
     await page.waitForFunction(() => window.__cs.view.scene.isReady() && window.__cs.view.scene.getFrameId() > 8, null, { timeout: 200000 }).catch(() => console.log('not all ready', el()));
     await page.waitForFunction(() => window.__cs.phase() !== 'waiting', null, { timeout: 200000 }).catch(() => console.log('still waiting', el()));
@@ -37,7 +39,7 @@ for (let n = Number(process.env.START ?? 1); ; n++) {
     const f0 = await page.evaluate(() => window.__cs.view.scene.getFrameId()); await page.waitForFunction((f0) => window.__cs.view.scene.getFrameId() > f0 + 3, f0, { timeout: 60000 }).catch(() => {});
     await page.evaluate(() => { const view = window.__cs.view; view.scene.getEngine().stopRenderLoop(); view.scene.getEngine().resize(); for (const a of view.avatars?.values() ?? []) { a.root.setEnabled(false); a.placeholder?.setEnabled(false); a.ragdoll?.root?.setEnabled?.(false); } view.clearCorpses?.(); window.__photo = view.photoCamera(); });
     await page.evaluate(src(`${HERE}page-render.js`)); await page.evaluate(() => { window.dispatchEvent(new Event('resize')); window.__cs.view.scene.getEngine().resize(true); });
-    await page.evaluate(src(`${HERE}page-camera.js`)); await page.evaluate(src(`${HERE}page-hour.js`).replaceAll('(12-12)', `(${Number(q.hour ?? 15)}-12)`)); await page.evaluate(src(`${HERE}page-levels.js`));
+    await page.evaluate(src(`${HERE}page-camera.js`)); await page.evaluate(src(`${HERE}page-hour.js`).replaceAll('(12-12)', `(${hourOn(Number(q.hour ?? 15))}-12)`)); await page.evaluate(src(`${HERE}page-levels.js`));
     console.log('loaded', el(), 'entities', await page.evaluate(() => window.__match.map?.entities?.length ?? null));
     open = key;
     } else console.log('page kept');

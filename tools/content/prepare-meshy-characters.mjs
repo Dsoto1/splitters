@@ -56,7 +56,7 @@ import { findLandmarks, landmarkPicture } from './landmarks.mjs';
 import { addPlugs, plugGeometry } from './plugs.mjs';
 import { fbxToDocument } from './fbx.mjs';
 import { fitHands } from './hands.mjs';
-import { bindRigid, bodySkin, fingerSkin, fixBodySkin, moveJoints } from './skinfix.mjs';
+import { bindRigid, bodySkin, cutCovered, evenNear, fingerSkin, fixBodySkin, moveJoints } from './skinfix.mjs';
 import { keepArmsToArms } from './armweights.mjs';
 import { seatLegs } from './legseat.mjs';
 import { SIDE_DEPTH, capTears, cleanSkin, tearStretched } from './skinclean.mjs';
@@ -458,6 +458,18 @@ function pose(skel, verts, ual, c) {
     const done = bindRigid({ count, at: (v) => [at[v * 3], at[v * 3 + 1], at[v * 3 + 2]], J, W, rigOf: skel.rig ?? names.map((n) => JOINT_MAP[n]), regions: c.skin.rigid });
     for (const r of done) console.log(`  skin: ${r.bound} vertices bound whole to ${r.joint} (fixes.skin.rigid), ${r.eased} round them eased toward it`);
   }
+  // Layers of cloth lying on each other made to move together (`fixes.skin.near`, skinfix.mjs), in the same pose.
+  if (c.skin?.near) {
+    const at = new Float32Array(count * 3);
+    for (let v = 0; v < count; v++) at.set(restAt(v), v * 3);
+    W = Float32Array.from(W);
+    J = J.slice();
+    const place = (v) => [at[v * 3], at[v * 3 + 1], at[v * 3 + 2]];
+    const done = evenNear({ count, at: place, J, W, regions: c.skin.near });
+    const all = verts.indices.length;
+    verts = { ...verts, indices: cutCovered({ count, at: place, indices: verts.indices, regions: c.skin.near }) };
+    console.log(`  skin: ${done.join(' + ')} vertices evened with those near them (fixes.skin.near), ${(all - verts.indices.length) / 3} triangles under another layer cut`);
+  }
   // Re-pose: walk the joints parents first, turning the listed bones to the rig's directions.
   const index = new Map(names.map((n, i) => [n, i]));
   let rot = new Array(names.length);
@@ -476,7 +488,8 @@ function pose(skel, verts, ual, c) {
       posed[i] = rest[i];
     }
     // (A heeled shoe keeps the download's foot pitch: pointed the rig's flat way, its heel block came under the ankle.)
-    const rule = (c.feet && !c.heels ? [...REPOSE, ...REPOSE_FEET] : REPOSE).find((r) => r[0] === names[i]);
+    // (A download without toe joints, Annie Oakley's: nothing to point the foot by; it is levelled on its sole below.)
+    const rule = (c.feet && !c.heels ? [...REPOSE, ...REPOSE_FEET] : REPOSE).find((r) => r[0] === names[i] && index.has(r[1]));
     if (rule) {
       const child = index.get(rule[1]);
       const now = norm(qrot(rot[i], sub(rest[child], rest[i])));
@@ -516,13 +529,22 @@ function pose(skel, verts, ual, c) {
       for (let k = 1; k < 4; k++) if (W[v * 4 + k] > W[v * 4 + best]) best = k;
       return J[v * 4 + best];
     };
+    /** The middle of the skin a foot joint holds (null for too little of it). */
+    const footMiddle = (f) => {
+      let [m, k] = [[0, 0, 0], 0];
+      for (let v = 0; v < count; v++) if (major(v) === f) [m, k] = [add(m, placed(v)), k + 1];
+      return k < 20 ? null : scale(m, 1 / k);
+    };
     // Turning moves which points are lowest, so measure again after each turn (three passes settle it).
     for (let pass = 0; pass < 3; pass++) {
       let turned = false;
       for (const S of ['Left', 'Right']) {
         const [f, t] = [index.get(`${S}Foot`), index.get(`${S}ToeBase`)];
-        if (f === undefined || t === undefined) continue;
-        const ahead = norm([posed[t][0] - posed[f][0], 0, posed[t][2] - posed[f][2]]);
+        if (f === undefined) continue;
+        // (No toe joint in the download, Annie Oakley's: ahead is where most of the foot lies from its ankle.)
+        const front = t === undefined ? footMiddle(f) : posed[t];
+        if (!front) continue;
+        const ahead = norm([front[0] - posed[f][0], 0, front[2] - posed[f][2]]);
         const side = norm(cross([0, 1, 0], ahead));
         const pts = [];
         for (let v = 0; v < count; v++) {
@@ -1193,7 +1215,8 @@ async function build(c, src, out, { keep = () => true, ratio = FULL_RATIO, lod =
     const parent = j.getParentNode();
     const parentIsJoint = parent && ual.has(parent.getName());
     let t;
-    if (reverse.has(name)) t = src.posed.get(reverse.get(name));
+    // (A joint the download lacks, its toes: the rig's offset from its parent.)
+    if (src.posed.has(reverse.get(name))) t = src.posed.get(reverse.get(name));
     else if (parentIsJoint) t = add(place(parent), sub(ual.get(name).t, ual.get(parent.getName()).t));
     else t = ual.get(name).t;
     target.set(name, t);

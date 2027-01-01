@@ -1,0 +1,14 @@
+{
+  "$comment": "The coverage map gets the Arched Window Heads (St. Jasper's Aldergrove Hall), as over a two-floor hall: its tiles hang down to the ground. SEED=263.",
+  "steps": [
+    {
+      "op": "piece",
+      "what": "Arched Window Heads",
+      "piece": "setpiece.window_heads",
+      "x": -19,
+      "y": 7,
+      "z": 2,
+      "rot": 0
+    }
+  ]
+}

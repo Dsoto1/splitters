@@ -619,7 +619,8 @@ export class HostPanel {
         : [
             // Small scores step by one (a capture, a round); big ones by more (10, 50, 100).
             field('Score limit', 'Score that wins (0: none).', stepper({ value: r.scoreLimit, min: 0, max: SCORE_LIMIT_MAX, step: r.scoreLimit < 50 ? 1 : scoreStep(r.scoreLimit), id: 'hc-score', label: 'score limit', onChange: (v) => ((r.scoreLimit = v), redraw()) }), { restart: true }),
-            field('Time limit', 'Minutes until the match ends (∞: none).', stepper({ value: Math.round(r.timeLimitSeconds / 60), min: 0, max: 120, id: 'hc-minutes', fmt: (v) => (v ? `${v} min` : '∞'), onChange: (v) => ((r.timeLimitSeconds = v * 60), redraw()) }), { restart: true }),
+            // Fort Wars plays to its score: Match Setup and the server's rules offer it no time limit either (serverRules.ts, `time`).
+            ...(s.mode === 'core.forts' ? [] : [field('Time limit', 'Minutes until the match ends (∞: none).', stepper({ value: Math.round(r.timeLimitSeconds / 60), min: 0, max: 120, id: 'hc-minutes', fmt: (v) => (v ? `${v} min` : '∞'), onChange: (v) => ((r.timeLimitSeconds = v * 60), redraw()) }), { restart: true })]),
           ];
     const win = r ? [card('To win', null, el('div', { class: 'field-grid' }, ...fields), ...suggestion)] : [];
 

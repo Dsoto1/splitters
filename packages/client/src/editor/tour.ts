@@ -1,5 +1,6 @@
 import {
   coreCatalog,
+  dressable,
   skipTour,
   startTour,
   TOUR_OFF,
@@ -14,7 +15,6 @@ import {
 import { testMode } from '../testMode.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
-import { dressable } from './editorParts.ts';
 
 /** The steps the count covers ("Step 1 of 4"): the ones between the welcome and the closing card. */
 const COUNTED = TOUR_STEPS.filter((s) => s.on !== 'button');

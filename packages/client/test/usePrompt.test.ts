@@ -8,7 +8,7 @@ import { usePrompt, type UsePlayer, type UseWorld } from '../src/game/usePrompt.
  * place, aim, team and seat, with their own keys or controller buttons in it.
  */
 
-const physics = { createBox: () => ({}), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
+const physics = { createBox: () => ({ translation: () => ({ x: NaN, y: NaN, z: NaN }) }), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
 const BUGGY = 0;
 const DOOR = 1;
 const BUTTON = 2;
@@ -27,7 +27,7 @@ function world(over: Partial<UseWorld> = {}, doors: Record<number, readonly [num
   const mounts = new MountState(map, physics);
   return {
     map,
-    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i] } as never,
+    scenario: { usable: (i: number) => i === DOOR || i === BUTTON, state: (i: number) => doors[i], doorOpens: (i: number) => (doors[i]?.[0] ?? 0) > 50, doorWaits: () => false } as never,
     mounts,
     tipped: () => false,
     ...over,
@@ -37,8 +37,8 @@ function world(over: Partial<UseWorld> = {}, doors: Record<number, readonly [num
 /** A snapshot row for a mount: who sits where (-1: nobody). */
 const seats = (index: number, at: readonly [number, number, number], who: number[], supply?: number): MountSnapshot => [index, at[0], at[1], at[2], 0, 0, 0, 100, 1, ...who, ...(supply === undefined ? [] : [supply])];
 
-const KEYS: Record<string, string> = { use: 'E', jump: 'Space', vehicleUp: 'Space', vehicleCamera: 'V', forward: 'W', back: 'S' };
-const PAD: Record<string, string> = { use: 'RB', jump: 'A', vehicleUp: 'A', vehicleCamera: 'R3', forward: 'Stick up', back: 'Stick down' };
+const KEYS: Record<string, string> = { use: 'E', jump: 'Space', vehicleUp: 'Space', vehicleCamera: 'V', crouch: 'C', forward: 'W', back: 'S' };
+const PAD: Record<string, string> = { use: 'RB', jump: 'A', vehicleUp: 'A', vehicleCamera: 'R3', crouch: 'B', forward: 'Stick up', back: 'Stick down' };
 
 /** A player standing at `at`, looking along `yaw`. */
 function player(slot: number, at: readonly [number, number, number], over: Partial<UsePlayer> = {}, state: Record<string, unknown> = {}): UsePlayer {
@@ -46,7 +46,7 @@ function player(slot: number, at: readonly [number, number, number], over: Parti
   const local = { alive: true, state: { pos, grounded: true, velY: 0, ...state }, eye: { x: pos.x, y: pos.y + PLAYER.eyeHeight, z: pos.z }, ziplines: [], team: () => 0, weapon: null, jetFuel: null, glider: false, physics: null };
   return { local: local as never, slot, yaw: 0, pitch: 0, team: null, seat: null, holding: false, key: (a) => KEYS[a] ?? a, moveKeys: () => 'WASD', ...over };
 }
-const pad = (over: Partial<UsePlayer> = {}): Partial<UsePlayer> => ({ key: (a) => PAD[a] ?? a, moveKeys: () => 'the left stick', ...over });
+const pad = (over: Partial<UsePlayer> = {}): Partial<UsePlayer> => ({ key: (a) => PAD[a] ?? a, moveKeys: () => 'the left stick', pad: true, ...over });
 
 describe('the use prompt', () => {
   it('is each player\'s own: beside the buggy it offers the driver\'s seat, across the yard nothing', () => {
@@ -125,12 +125,26 @@ describe('the use prompt', () => {
     expect(usePrompt(world({}, { [BUTTON]: [0, 0] }), player(1, [59, 0, 0], pad({ yaw })))).toEqual({ text: 'Not working', denied: true, useHere: true });
   });
 
+  it('a line that names its own buttons, or none, says so: no Use key goes in front of it', () => {
+    const w = world();
+    const up: [number, number, number] = [200, 30, 0];
+    for (const state of [{ chute: 1, grounded: false }, { chute: 2, grounded: false }, { chute: 0, grounded: false, velY: -20 }]) {
+      const p = player(0, up, {}, state);
+      Object.assign(p.local, { physics: { raycastWorld: () => null } });
+      const said = usePrompt(w, p);
+      expect(said.text, JSON.stringify(state)).toMatch(/parachute|glid/i);
+      expect(said.plain, said.text!).toBe(true);
+    }
+    expect(usePrompt(w, player(0, [2, 0, 0])).plain).toBeFalsy();
+  });
+
   it('hanging from a zipline or a parachute it names their own buttons', () => {
     const w = world();
     expect(usePrompt(w, player(0, [200, 30, 0], {}, { zip: 0, grounded: false })).text).toBe('Zipline: Space or E to let go');
     expect(usePrompt(w, player(1, [200, 30, 0], pad(), { zip: 0, grounded: false })).text).toBe('Zipline: A or RB to let go');
-    expect(usePrompt(w, player(0, [200, 30, 0], {}, { chute: 1, grounded: false })).text).toBe('Parachute: steer with WASD, crouch to cut away');
-    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 1, grounded: false })).text).toBe('Parachute: steer with the left stick, crouch to cut away');
+    expect(usePrompt(w, player(0, [200, 30, 0], {}, { chute: 1, grounded: false })).text).toBe('Parachute: steer with WASD, C to cut away');
+    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 1, grounded: false })).text).toBe('Left stick: steer · B: cut away');
+    expect(usePrompt(w, player(1, [200, 30, 0], pad(), { chute: 2, grounded: false })).text).toBe('Glider: left stick · B: let go');
   });
 
   it('a player who is down gets no prompt, wherever they fell', () => {

@@ -114,8 +114,16 @@ export class Palette {
 
   // ------------------------------------------------------------ building
 
-  /** A collapsible group in a pane; returns the grid to add pieces to. */
-  group(container: HTMLElement, id: string, title: string, opts: { open?: boolean; grid?: string; note?: string } = {}): HTMLElement {
+  /** The notes that can change (a key's name in them), each with what it says now. */
+  private readonly notes: { el: HTMLElement; says: () => string }[] = [];
+
+  /** Write the notes that can change again (MapMaker coming back into view: a key may be another one since). */
+  renewNotes(): void {
+    for (const { el, says } of this.notes) el.textContent = says();
+  }
+
+  /** A collapsible group in a pane; returns the grid to add pieces to. A `note` that can change is given as what says it (renewNotes). */
+  group(container: HTMLElement, id: string, title: string, opts: { open?: boolean; grid?: string; note?: string | (() => string) } = {}): HTMLElement {
     const sec = document.createElement('section');
     sec.className = 'ed-group';
     sec.dataset.group = id;
@@ -133,7 +141,9 @@ export class Palette {
     if (opts.note) {
       const n = document.createElement('p');
       n.className = 'ed-note';
-      n.textContent = opts.note;
+      const says = opts.note;
+      if (typeof says === 'function') this.notes.push({ el: n, says });
+      n.textContent = typeof says === 'function' ? says() : says;
       body.append(n);
     }
     const grid = document.createElement('div');
@@ -221,9 +231,14 @@ export class Palette {
     return el.dataset.cardTip ?? '';
   }
 
-  /** Counts on the group heads; called once everything is registered and after filtering. */
-  refresh(): void {
-    for (const sec of this.root.querySelectorAll<HTMLElement>('.ed-group')) {
+  /**
+   * Counts on the group heads; called once everything is registered and after filtering. `grid`: only that list's cards
+   * came or went (the map's own pieces, drawn again after an edit to one), so only its group is counted again.
+   */
+  refresh(grid?: HTMLElement): void {
+    const group = grid?.closest<HTMLElement>('.ed-group');
+    const root = group ?? this.root;
+    for (const sec of group ? [group] : this.root.querySelectorAll<HTMLElement>('.ed-group')) {
       const cards = [...sec.querySelectorAll<HTMLElement>('[data-key]')];
       const shown = cards.filter((c) => !c.hidden).length;
       const small = sec.querySelector(':scope > .ed-group-head small');
@@ -231,7 +246,7 @@ export class Palette {
       // A group with pieces, all filtered out, folds away; groups of controls (no pieces) stay.
       sec.hidden = cards.length > 0 && shown === 0;
     }
-    for (const head of this.root.querySelectorAll<HTMLElement>('.tile-cat, .mat-cat')) {
+    for (const head of root.querySelectorAll<HTMLElement>('.tile-cat, .mat-cat')) {
       let any = false;
       for (let n = head.nextElementSibling; n && !n.classList.contains('tile-cat') && !n.classList.contains('mat-cat'); n = n.nextElementSibling) if (!(n as HTMLElement).hidden) any = true;
       head.hidden = !any;

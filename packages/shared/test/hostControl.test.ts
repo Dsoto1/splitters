@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, initPhysics, parseClientMessage, rulesForMode, rulesForTravel, suggestedLimits, type GameMode } from '../src/index.ts';
+import { BREAKTHROUGH_POOL_MAX, DEFAULT_RULES, initPhysics, parseClientMessage, rulesForMode, rulesForTravel, suggestedLimits, type GameMode, type HostRulesPatch } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -154,5 +154,22 @@ describe('host controls mid-match', () => {
     expect(parseClientMessage(JSON.stringify({ t: 'host', cmd: { c: 'nuke' } }))).toBeNull();
     expect(parseClientMessage(JSON.stringify({ t: 'admin', token: 'abc' }))).toEqual({ t: 'admin', token: 'abc' });
     expect(parseClientMessage(JSON.stringify({ t: 'hello', protocol: 3, name: 'A', admin: 'abc' }))).toEqual({ t: 'hello', protocol: 3, name: 'A', admin: 'abc' });
+  });
+
+  it("every rule a server's admin changes arrives, and Breakthrough's wait for the next match as the others do", () => {
+    const read = (rules: unknown) => parseClientMessage(JSON.stringify({ t: 'host', cmd: { c: 'rules', rules } }));
+    // (Required: a rule added to HostRulesPatch and not here doesn't compile; without its line in parseHostCommand it fails here.)
+    const all: Required<HostRulesPatch> = { scoreLimit: 30, timeLimitSeconds: 600, friendlyFire: 'half', respawnDelayTicks: 120, mixPickups: true, dropWeapons: false, breakthroughPool: 8, breakthroughSectorSeconds: 300, breakthroughSwap: true, weaponSet: 'military', weather: 'rain', dayCycle: 20 };
+    expect(read(all)).toEqual({ t: 'host', cmd: { c: 'rules', rules: all } });
+    for (const edge of [{ breakthroughPool: 1 }, { breakthroughPool: BREAKTHROUGH_POOL_MAX }, { breakthroughSectorSeconds: 60 }, { breakthroughSectorSeconds: 1800 }, { breakthroughSwap: false }]) expect(read(edge)).toEqual({ t: 'host', cmd: { c: 'rules', rules: edge } });
+    for (const bad of [{ breakthroughPool: 0 }, { breakthroughPool: BREAKTHROUGH_POOL_MAX + 1 }, { breakthroughPool: 2.5 }, { breakthroughPool: '8' }, { breakthroughSectorSeconds: 59 }, { breakthroughSectorSeconds: 1801 }, { breakthroughSwap: 1 }]) expect(read(bad), JSON.stringify(bad)).toBeNull();
+    const { match, control } = setup('core.breakthrough', 4);
+    const three = { breakthroughPool: 8, breakthroughSectorSeconds: 300, breakthroughSwap: true };
+    const msg = read(three);
+    if (msg?.t !== 'host' || msg.cmd.c !== 'rules') throw new Error('not a change of rules');
+    expect(control.apply(msg.cmd).notice).toContain('changed the rules for the next match');
+    expect(control.state().pending).toEqual(three);
+    expect(control.nextRules()).toMatchObject(three);
+    match.destroy();
   });
 });

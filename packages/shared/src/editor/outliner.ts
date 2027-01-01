@@ -1,5 +1,8 @@
 import type { MapDocument, MapEntity } from '../map/schema.ts';
 import { coreCatalog } from '../map/catalog.ts';
+import { groupTree } from '../map/groupTree.ts';
+import type { MapGroup } from '../map/schema.ts';
+import { groupName } from './groups.ts';
 import { entityLabel, entityNumberKey, levelName, type Selection } from './operations.ts';
 
 /**
@@ -8,7 +11,7 @@ import { entityLabel, entityNumberKey, levelName, type Selection } from './opera
  * in the map file. The list is drawn virtualised (outlineWindow), so 8,192 things (the entity cap) stay quick.
  */
 
-export type OutlineKind = 'tile' | 'setpiece' | 'entity';
+export type OutlineKind = 'tile' | 'setpiece' | 'entity' | 'group';
 
 export interface OutlineEntry {
   id: string;
@@ -21,6 +24,8 @@ export interface OutlineEntry {
   search: string;
   /** A structure's copy (docs/STRUCTURE_DESIGNER.md section 6): listed under a heading with the structure's name. */
   sub?: string;
+  /** How many groups it lies in, one in another (a group in a group). */
+  depth?: number;
 }
 
 /** The outliner's group for each kind of entity (several kinds share one: doors, objectives…). */
@@ -57,7 +62,7 @@ export const OUTLINE_ENTITY_GROUPS: Record<MapEntity['kind'], string> = {
 };
 
 /** The order groups are listed in. */
-export const OUTLINE_GROUP_ORDER: readonly string[] = ['Tiles', 'Set pieces', 'Spawns', 'Objectives', 'Pickups', 'Vehicles', 'NPC squads', 'Figures', 'Prizes', 'Props', 'Blocks', 'Doors', 'Climbing', 'Jump pads', 'Movers', 'Portals', 'Logic & triggers', 'Traps', 'Destructibles', 'Targets', 'Lights', 'Liquids', 'Drop routes'];
+export const OUTLINE_GROUP_ORDER: readonly string[] = ['Groups', 'Tiles', 'Set pieces', 'Spawns', 'Objectives', 'Pickups', 'Vehicles', 'NPC squads', 'Figures', 'Prizes', 'Props', 'Blocks', 'Doors', 'Climbing', 'Jump pads', 'Movers', 'Portals', 'Logic & triggers', 'Traps', 'Destructibles', 'Targets', 'Lights', 'Liquids', 'Drop routes'];
 
 /** The level an entity stands on (as MapMaker's level filter counts it). */
 export const entityLevelOf = (e: MapEntity, levelHeight: number): number => Math.floor((e.position[1] + 0.5) / levelHeight);
@@ -81,6 +86,20 @@ export function outlineEntries(doc: MapDocument, pieceName: (piece: string) => s
     counts.set(key, n);
     out.push(entry(e.id, 'entity', OUTLINE_ENTITY_GROUPS[e.kind], entityLabel(doc, e, n), entityLevelOf(e, lh)));
   }
+  if (!doc.groups?.length) return out;
+  // The groups after them, each followed by those in it: how many things it holds in all, on the lowest level of theirs.
+  const levels = new Map(out.map((e) => [e.id, e.level]));
+  const tree = groupTree(doc.groups);
+  const add = (g: MapGroup, depth: number): { things: number; level: number } => {
+    const at = out.length;
+    out.push(entry(g.id, 'group', 'Groups', groupName(g), 0));
+    const inner = (tree.children.get(g.id) ?? []).map((c) => add(c, depth + 1));
+    const things = g.members.length + inner.reduce((sum, c) => sum + c.things, 0);
+    const level = Math.min(...g.members.map((m) => levels.get(m) ?? Infinity), ...inner.map((c) => c.level));
+    out[at] = { ...out[at]!, name: `${groupName(g)} (${things})`, level: Number.isFinite(level) ? level : 0, ...(depth ? { depth } : {}) };
+    return { things, level };
+  };
+  for (const g of tree.groups) if (!tree.parent.has(g.id)) add(g, 0);
   return out;
 }
 
@@ -132,6 +151,11 @@ export function outlineRows(entries: readonly OutlineEntry[], opts: { query?: st
         if (sopen) for (const e of items) rows.push({ type: 'item', entry: e });
       }
       for (const e of list) if (!e.sub) rows.push({ type: 'item', entry: e });
+      continue;
+    }
+    // Groups: each with those in it under it, so in one list.
+    if (label === 'Groups') {
+      for (const e of list) rows.push({ type: 'item', entry: e });
       continue;
     }
     const levels = new Map<number, OutlineEntry[]>();

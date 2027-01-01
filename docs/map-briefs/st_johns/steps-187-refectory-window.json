@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1187. The refectory's window behind the closed slot (with step 186): the one opening filled in the wall's own pale stone, flush inside, so that nobody looks into the shaft. Its neighbours stay"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 34,
+   "z": -76.25,
+   "pos": [
+    34,
+    0.9,
+    -76.25
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.2,
+    "Thickness": 2.1,
+    "Depth": 0.5
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   },
+   "what": "the opening closed"
+  },
+  {
+   "op": "paint",
+   "id": "block_cqoj5bach4",
+   "material": "core.collegiate_trim",
+   "tint": "#e0dbcc",
+   "what": "in the hall's own tint"
+  }
+ ]
+}

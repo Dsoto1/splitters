@@ -1,0 +1,354 @@
+{
+ "$comment": "St. Jasper's step 24 (SEED=202): the tennis court on Tamarack Street gets a real fence, a net and its lines; the four black walls go (owner, 25 December 2026). Drafted and checked by the Architecture session (docs/verify/2026-12-24-stj-architecture/COURT.md on wip/stj-architecture), the look and the open street end approved by lane B's lead.",
+ "steps": [
+ {
+  "op": "note",
+  "text": "The court on Tamarack Street: the black walls out, a real court fence with two gateways and a net in, a court of its true size with its lines, windscreens"
+ },
+ {
+  "op": "delete",
+  "what": "the four black walls and the two strips along the floor",
+  "ids": [
+   "block_2442",
+   "block_2443",
+   "block_2444",
+   "block_2445",
+   "block_2446",
+   "block_2447"
+  ]
+ },
+ {
+  "op": "set",
+  "what": "the slab reaches about 3 m further at both ends, and goes down into the ground there",
+  "id": "block_2441",
+  "fields": {
+   "Width": 29.4,
+   "Thickness": 0.4
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_2441",
+  "to": [
+   -3.879,
+   -0.31,
+   -123.954
+  ]
+ },
+ {
+  "op": "paint",
+  "from": [
+   -4.303,
+   8,
+   -137.448
+  ],
+  "at": [
+   -4.303,
+   0.09,
+   -137.448
+  ],
+  "material": "core.paint_matte",
+  "tint": "#5a3a30"
+ },
+ {
+  "op": "place",
+  "what": "the court inside the lines",
+  "pick": "scenario:block:solid",
+  "x": -3.879,
+  "z": -123.954,
+  "pos": [
+   -3.879,
+   0.018,
+   -123.954
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 10.77,
+   "Thickness": 0.1,
+   "Depth": 23.57
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   -3.879,
+   6.118,
+   -123.954
+  ],
+  "at": [
+   -3.879,
+   0.118,
+   -123.954
+  ],
+  "material": "core.paint_matte",
+  "tint": "#2b5240"
+ },
+ {
+  "op": "place",
+  "what": "the outside lines: a white plate under the green one, 10 cm of it show all round",
+  "pick": "scenario:block:solid",
+  "x": -3.879,
+  "z": -123.954,
+  "pos": [
+   -3.879,
+   0.004,
+   -123.954
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 10.97,
+   "Thickness": 0.1,
+   "Depth": 23.77
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   -3.508,
+   6.104,
+   -112.125
+  ],
+  "at": [
+   -3.508,
+   0.104,
+   -112.125
+  ],
+  "material": "core.paint_matte",
+  "tint": "#e9e6dc"
+ },
+ {
+  "op": "place",
+  "what": "a singles line",
+  "pick": "scenario:block:solid",
+  "x": -7.992,
+  "z": -123.825,
+  "pos": [
+   -7.992,
+   0.031,
+   -123.825
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 0.08,
+   "Thickness": 0.1,
+   "Depth": 23.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   -7.992,
+   6.131,
+   -123.825
+  ],
+  "at": [
+   -7.992,
+   0.131,
+   -123.825
+  ],
+  "material": "core.paint_matte",
+  "tint": "#e9e6dc"
+ },
+ {
+  "op": "place",
+  "what": "a singles line",
+  "pick": "scenario:block:solid",
+  "x": 0.234,
+  "z": -124.083,
+  "pos": [
+   0.234,
+   0.031,
+   -124.083
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 0.08,
+   "Thickness": 0.1,
+   "Depth": 23.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   0.234,
+   6.131,
+   -124.083
+  ],
+  "at": [
+   0.234,
+   0.131,
+   -124.083
+  ],
+  "material": "core.paint_matte",
+  "tint": "#e9e6dc"
+ },
+ {
+  "op": "place",
+  "what": "a service line",
+  "pick": "scenario:block:solid",
+  "x": -4.08,
+  "z": -130.351,
+  "pos": [
+   -4.08,
+   0.031,
+   -130.351
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 8.23,
+   "Thickness": 0.1,
+   "Depth": 0.08
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   -4.08,
+   6.131,
+   -130.351
+  ],
+  "at": [
+   -4.08,
+   0.131,
+   -130.351
+  ],
+  "material": "core.paint_matte",
+  "tint": "#e9e6dc"
+ },
+ {
+  "op": "place",
+  "what": "a service line",
+  "pick": "scenario:block:solid",
+  "x": -3.678,
+  "z": -117.557,
+  "pos": [
+   -3.678,
+   0.031,
+   -117.557
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 8.23,
+   "Thickness": 0.1,
+   "Depth": 0.08
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   -3.678,
+   6.131,
+   -117.557
+  ],
+  "at": [
+   -3.678,
+   0.131,
+   -117.557
+  ],
+  "material": "core.paint_matte",
+  "tint": "#e9e6dc"
+ },
+ {
+  "op": "place",
+  "what": "the centre line",
+  "pick": "scenario:block:solid",
+  "x": -3.879,
+  "z": -123.954,
+  "pos": [
+   -3.879,
+   0.032,
+   -123.954
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 0.08,
+   "Thickness": 0.1,
+   "Depth": 12.8
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   -3.785,
+   6.132,
+   -120.956
+  ],
+  "at": [
+   -3.785,
+   0.132,
+   -120.956
+  ],
+  "material": "core.paint_matte",
+  "tint": "#e9e6dc"
+ },
+ {
+  "op": "place",
+  "what": "the fence, its two gateways and the net: one piece",
+  "pick": "prop:kit.fence.tennis_court",
+  "x": -3.879,
+  "z": -123.954,
+  "pos": [
+   -3.879,
+   0.09,
+   -123.954
+  ],
+  "facing": 1.8
+ },
+ {
+  "op": "place",
+  "what": "the windscreen at the south end, all along: cloth, bullets go through",
+  "pick": "scenario:block:solid",
+  "x": -4.334,
+  "z": -138.447,
+  "pos": [
+   -4.334,
+   0.13,
+   -138.447
+  ],
+  "facing": 1.8,
+  "fields": {
+   "Width": 16.2,
+   "Thickness": 1.75,
+   "Depth": 0.1
+  },
+  "rowSelects": {
+   "Material": "core.canvas"
+  }
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -4.334,
+    -138.447
+   ],
+   "r": 0.2
+  },
+  "surface": "solids",
+  "material": "core.canvas",
+  "tint": "#50a196"
+ }
+]
+}

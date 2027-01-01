@@ -1,0 +1,391 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "Old paths of one look that run straight on into each other, joined: the map may hold 64 paths, and this frees three"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last",
+   "what": "the street east of the green: the second part taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_21642052_6",
+   "point": "last"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    88.1,
+    -12.92
+   ],
+   "end": "end",
+   "what": "the street east of the green: and laid on at the first one's end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    93.07,
+    -13.48
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    108.55,
+    -13.25
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    121.33,
+    -13.74
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    134.11,
+    -14.22
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    146.89,
+    -14.71
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    159.66,
+    -15.19
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    172.44,
+    -15.67
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    185.22,
+    -16.16
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_21640287_4",
+   "at": [
+    198,
+    -16.64
+   ],
+   "end": "end"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_5qmyw79azn",
+   "point": "last",
+   "what": "the cobbled walk by the volleyball court: the second part taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_5qmyw79azn",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_5qmyw79azn",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_5qmyw79azn",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_5qmyw79azn",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_5qmyw79azn",
+   "point": "last"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_wm74yeusjn",
+   "at": [
+    -124.8,
+    -9.5
+   ],
+   "end": "start",
+   "what": "the cobbled walk by the volleyball court: and laid on at the first one's end"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_wm74yeusjn",
+   "at": [
+    -130.5,
+    -18
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_wm74yeusjn",
+   "at": [
+    -136,
+    -30.96
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_wm74yeusjn",
+   "at": [
+    -137,
+    -45.96
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_wm74yeusjn",
+   "at": [
+    -143.2,
+    -60.8
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathadd",
+   "id": "path_wm74yeusjn",
+   "at": [
+    -143.4,
+    -63.9
+   ],
+   "end": "start"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last",
+   "what": "the brick round, two halves: taken up"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_fm3bupx3qm",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last",
+   "what": "its other half"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "path_k4ivezb7zf",
+   "point": "last"
+  },
+  {
+   "op": "path",
+   "what": "the brick round as one, its ends joined",
+   "style": "brick",
+   "width": 2.4,
+   "closed": true,
+   "points": [
+    [
+     -75.6,
+     -2.1
+    ],
+    [
+     -74.52,
+     -2.27
+    ],
+    [
+     -73.12,
+     -3.12
+    ],
+    [
+     -72.27,
+     -4.52
+    ],
+    [
+     -72.1,
+     -5.6
+    ],
+    [
+     -72.27,
+     -6.68
+    ],
+    [
+     -73.12,
+     -8.07
+    ],
+    [
+     -74.52,
+     -8.93
+    ],
+    [
+     -75.6,
+     -9.1
+    ],
+    [
+     -76.68,
+     -8.93
+    ],
+    [
+     -78.07,
+     -8.07
+    ],
+    [
+     -78.93,
+     -6.68
+    ],
+    [
+     -79.1,
+     -5.6
+    ],
+    [
+     -78.93,
+     -4.52
+    ],
+    [
+     -78.07,
+     -3.12
+    ],
+    [
+     -76.68,
+     -2.27
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+// Draws and triangles of one map, view by view, nobody else about: every start, four ways round (St. Jasper's: 41 x 4 = 164 views).
+//   BASE=<a client served: vite's dev server or a finished build> [MAP=st_johns] [MORE='&perfoff=kitgrain'] node walk.mjs <out.json> [low|medium|high] [passes]
+// Out: one row a view: { draws, ms (the page's own time for a picture; in software only a hint), act (active meshes), at, by: [["pass|mesh", draws, triangles], ...] }.
+// The draw calls are counted, not made, so it runs without a graphics card. Always count with the step switched off as well: equal numbers mean the step isn't on.
+
+import { writeFileSync } from 'node:fs';
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+const [OUT, Q = 'high', N = '1'] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 2400, height: 1197 } });
+await ctx.addInitScript((q) => {
+  localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0');
+  const P = WebGL2RenderingContext.prototype; window.__tris = 0;
+  for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[f] = function (...a) { window.__tris += ((f.startsWith('drawE') ? a[1] : a[2]) / 3) * (/Inst/.test(f) ? a[a.length - 1] : 1); };
+}, Q);
+const page = await ctx.newPage(); page.setDefaultTimeout(0);
+page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
+await page.goto(`${process.env.BASE}/?offline=${process.env.MAP ?? 'st_johns'}&gamemode=core.tdm&test=1&seed=1&god=1&sim=main&bots=1&govern=${process.env.GOVERN ?? 'auto'}${process.env.MORE ?? ''}`);
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && __cs.phase() === 'playing' && __cs.local?.alive && window.__match, null, { polling: 300 });
+console.log('playing', ((await page.evaluate(() => performance.now())) / 1000).toFixed(0) + ' s', await page.evaluate(() => window.__match?.rules?.weaponSet ?? window.__match?.weaponSet ?? '?').catch(() => '?'));
+await page.evaluate(() => {
+  const s = __cs.view.scene, e = s.getEngine(), c = e._drawCalls, add = c.addCount.bind(c);
+  const bd = (window.__bd = { pass: '', mesh: null, on: false, by: new Map() });
+  const kind = (m) => {
+    if (!m) return bd.post ? 'screen: ' + bd.post : 'no mesh';
+    const n = m.name, up = []; for (let p = m; p; p = p.parent) up.push(p.name);
+    const path = up.join('<');
+    if (m.renderingGroupId === 1) return 'own hands and gun';
+    if (m.skeleton) return 'character: body';
+    if (/^(gv_|sc_flame|fx|vfx)/i.test(n)) return 'effect: ' + n.replace(/[0-9]+/g, '#').slice(0, 26);
+    return n.replace(/[0-9]+/g, '#').slice(0, 34) + (m.parent ? ' < ' + m.parent.name.replace(/[0-9]+/g, '#').slice(0, 22) : '');
+  };
+  c.addCount = (n, f) => { if (bd.on) { const k = `${bd.pass || 'main'}|${kind(bd.mesh)}`; const v = bd.by.get(k) ?? [0, 0]; v[0] += n; bd.by.set(k, v); } return add(n, f); };
+  const own = (o, key) => { for (let p = Object.getPrototypeOf(o); p; p = Object.getPrototypeOf(p)) if (Object.prototype.hasOwnProperty.call(p, key)) return p; };
+  const mp = own(s.meshes.find((m) => typeof m._processRendering === 'function' && !m.isAnInstance), '_processRendering'), draw = mp._processRendering;
+  mp._processRendering = function (...a) { const was = bd.mesh; bd.mesh = a[0]?.getClassName ? a[0] : this; const t = window.__tris; try { return draw.apply(this, a); } finally { if (bd.on) { const k = `${bd.pass || 'main'}|${kind(bd.mesh)}`; const v = bd.by.get(k); if (v) v[1] += window.__tris - t; } bd.mesh = was; } };
+  const rt = []; for (const l of s.lights) for (const g of l.getShadowGenerators?.()?.values() ?? []) rt.push(g.getShadowMap());
+  const rp = own(rt[0], 'render'), r = rp.render; rp.render = function (...a) { const was = bd.pass; bd.pass = this.name.replace(/[0-9]+/g, '#').slice(0, 30); try { return r.apply(this, a); } finally { bd.pass = was; } };
+  for (const p of s.postProcesses) p.onApplyObservable.add(() => { bd.post = p.name; });
+  const me = __match.slots[__cs.slot], o = __match.step; window.__at = null;
+  __match.step = function (...a) { const r = o.apply(this, a); if (window.__at) { me.health = 1e4; me.move.pos = { x: __at[0], y: __at[1] + 0.05, z: __at[2] }; me.move.velY = 0; } return r; };
+  window.__frames = (n, on) => new Promise((ok) => { let k = 0, t = 0; const ms = []; const a = s.onBeforeRenderObservable.add(() => { t = performance.now(); bd.on = on; }), z = s.onAfterRenderObservable.add(() => { ms.push(performance.now() - t); bd.on = false; if (++k >= n) { s.onBeforeRenderObservable.remove(a); s.onAfterRenderObservable.remove(z); ok(ms); } }); });
+});
+const out = [];
+const spots = await page.evaluate(() => __match.map.entities.filter((e) => e.kind === 'spawn').map((e) => e.position).map((p) => (Array.isArray(p) ? p : [p.x, p.y, p.z])));
+console.log('starts', spots.length, ((await page.evaluate(() => performance.now())) / 1000).toFixed(0) + ' s');
+await new Promise((r) => setTimeout(r, 4000));
+for (let i = 0; i < +N; i++) for (const p of spots) for (let k = 0; k < 4; k++) {
+  const o = await page.evaluate(async ([p, yaw]) => {
+    const bd = window.__bd, F = 3; window.__at = p; __cs.input.yaw = yaw; __cs.input.pitch = 0; const cam = () => __cs.view.scene.activeCamera.globalPosition; for (let q = 0; q < 40 && Math.hypot(cam().x - p[0], cam().z - p[2]) > 1; q++) await __frames(2, false); await __frames(3, false); bd.by = new Map(); const ms = await __frames(F, true);
+    return { off: +Math.hypot(cam().x - p[0], cam().z - p[2]).toFixed(2), ms: ms.sort((a, b) => a - b)[1], act: __cs.view.scene.getActiveMeshes().length, by: [...bd.by].map(([k, v]) => [k, +(v[0] / F).toFixed(2), Math.round(v[1] / F)]) };
+  }, [p, (k * Math.PI) / 2 + 0.4]);
+  o.at = [...p, k]; o.draws = Math.round(o.by.reduce((a, x) => a + x[1], 0)); out.push(o);
+}
+console.log('views not reached', out.filter((o) => !(o.off < 1.2)).length);
+const q = (a, f) => [...a].sort((x, y) => x - y)[Math.floor(a.length * f)];
+console.log('views', out.length, 'draws middle', q(out.map((o) => o.draws), .5), '95th', q(out.map((o) => o.draws), .95), 'mean', (out.reduce((a, o) => a + o.draws, 0) / out.length).toFixed(1), '| page ms middle', q(out.map((o) => o.ms), .5).toFixed(2), '95th', q(out.map((o) => o.ms), .95).toFixed(2), 'mean', (out.reduce((a, o) => a + o.ms, 0) / out.length).toFixed(2), '| meshes', q(out.map((o) => o.act), .5));
+writeFileSync(OUT, JSON.stringify(out)); await b.close();

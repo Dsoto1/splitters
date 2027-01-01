@@ -6,9 +6,10 @@
       "id": "kit.hopper.round",
       "displayName": "Hopper",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a round hopper, a square plinth, a cone widening up from it, a hooped drum loaded or lidded to its rim, the size of the Kenney round hopper (3.355 × 3 × 3.355 m); collides as seven boxes for its forty-one, solid to the rim (that bin was a pit); explodes as it did; plays as concrete, as that did."
+        "1": "First version: a round hopper, a square plinth, a cone widening up from it, a hooped drum loaded or lidded to its rim, the size of the Kenney round hopper (3.355 × 3 × 3.355 m); collides as seven boxes for its forty-one, solid to the rim (that bin was a pit); explodes as it did; plays as concrete, as that did.",
+        "2": "Drawn again (look only): rolled hoops, a flanged throat, ribs that run down the cone, a framed hatch and louvres in the plinth. Size, solid, looks and breaking as before."
       },
       "size": [
         3.355,
@@ -98,7 +99,7 @@
             "seams": 6
           },
           "look": {
-            "paint": "#2f5f8a",
+            "paint": "#3c5f7e",
             "hoop": "#8b9094",
             "base": "#2a2d31",
             "load": "#26272a",
@@ -111,9 +112,10 @@
       "id": "kit.hopper.tall",
       "displayName": "Tall Hopper",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a tall square hopper, a panelled column, a funnel widening up from it, a square bin with a ring beam and ribs, loaded or lidded to its rim, the size of the Kenney high square hopper (2.979 × 4 × 2.979 m); collides as six boxes for its thirty-seven, open under the funnel and the bin as it was, solid to the rim (that bin was a pit); plays as concrete, as that did."
+        "1": "First version: a tall square hopper, a panelled column, a funnel widening up from it, a square bin with a ring beam and ribs, loaded or lidded to its rim, the size of the Kenney high square hopper (2.979 × 4 × 2.979 m); collides as six boxes for its thirty-seven, open under the funnel and the bin as it was, solid to the rim (that bin was a pit); plays as concrete, as that did.",
+        "2": "Drawn again (look only): a flanged funnel, a rolled ring beam, tapered ribs, a framed hatch, a slumped heap of ore, a grate or a hinged hatch on top. Size, solid, looks and breaking as before."
       },
       "size": [
         2.979,
@@ -161,10 +163,10 @@
             "top": "lid"
           },
           "look": {
-            "paint": "#c9a227",
+            "paint": "#bd9a34",
             "beam": "#3a3d42",
             "base": "#3a3d42",
-            "lid": "#b08c1f",
+            "lid": "#a38438",
             "grime": 0.3
           }
         },

@@ -81,7 +81,7 @@ describe('a projectile gun fired from the hands', () => {
     expect(shots).toHaveLength(1);
   });
 
-  it('there are 27 of them', () => expect(LAUNCHERS).toHaveLength(27));
+  it('there are 28 of them', () => expect(LAUNCHERS).toHaveLength(28));
 
   for (const def of LAUNCHERS)
     it(`${def.id}: one shot a discharge, whatever it launches`, () => {

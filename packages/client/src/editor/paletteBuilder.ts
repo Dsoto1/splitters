@@ -13,6 +13,7 @@ import {
   FACADE_LABELS,
   getKitFamily,
   getProp,
+  isPropGroup,
   getStylePack,
   isCoveredTile,
   isListedTile,
@@ -21,8 +22,10 @@ import {
   MOUNT_MODELS,
   newMapDocument,
   NPC_PALETTE,
+  picturedFromBehind,
   SCENARIO_PALETTE,
   setPieceParts,
+  isMyLook,
   styleSampleBuilding,
   type SetPieceLibrary,
   STYLE_PACKS,
@@ -34,6 +37,7 @@ import {
   type MapDocument,
   type MountModel,
   type PaintScope,
+  type PathKind,
   type PieceScope,
   type PropDefinition,
   type ScenarioPaletteKey,
@@ -45,7 +49,7 @@ import {
 import { materialThumbnail } from '../materials/patterns.ts';
 import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
-import { $, escapeHtml, listsSayAll, small } from './editorDom.ts';
+import { $, escapeHtml, listsSayAll, small, button } from './editorDom.ts';
 import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
 import { Palette } from './palette.ts';
@@ -54,7 +58,6 @@ import {
   PROP_GROUPS,
   offeredProps,
   propGroup,
-  RETIRED_CARDS,
   VEHICLE_PROP_CATEGORIES,
   isDoorLeaf,
   scenarioGroup,
@@ -66,7 +69,6 @@ import {
   themeGroundOrder,
   themeStylePacks
 } from './paletteCatalog.ts';
-import { type PathKind } from './pathTool.ts';
 import { isRetiredTile } from './retiredTiles.ts';
 import { changeStructureTheme } from './themeChangeDialog.ts';
 import { tileIcon } from './tileIcon.ts';
@@ -152,8 +154,6 @@ export class PaletteBuilder {
     for (const entry of SCENARIO_PALETTE) {
       // (MapMaker 2c) A door is the opening's option on the wall's card, not a palette piece.
       if (isDoorLeaf(entry.key)) continue;
-      // The Steam Train is made of retired props: no card until we have a train of our own (those on maps stay).
-      if (RETIRED_CARDS.has(entry.key)) continue;
       const b = document.createElement('button');
       b.className = 'tile-btn';
       b.dataset.tool = `scenario:${entry.key}`;
@@ -359,13 +359,32 @@ export class PaletteBuilder {
     }
   }
 
-  /** The note under the picker: the pack's look, or which packs This map's themes puts first. */
+  /** The pack's note shows its whole text (its More), whichever pack is picked, until the page is closed. */
+  private packNoteWhole = false;
+
+  /** The note under the picker: the pack's look (two lines of it, the rest behind More: the cards stay in reach), or which packs This map's themes puts first. */
   private renderPackNote(): void {
     const note = $('ed-pack-note');
     const pack = this.stylePack;
     if (pack) {
       note.hidden = false;
-      note.textContent = `${pack.style}. ${pack.blurb} Dress rooms with the ${pack.facades.map((f) => FACADE_LABELS[f]).join(' or ')} facade in the tile inspector${pack.demo ? `; demo map: ${pack.demo}` : ''}.`;
+      const text = document.createElement('div');
+      text.className = 'ed-pack-text';
+      text.textContent = `${pack.style}. ${pack.blurb} Dress rooms with the ${pack.facades.map((f) => FACADE_LABELS[f]).join(' or ')} facade in the tile inspector${pack.demo ? `; demo map: ${pack.demo}` : ''}.`;
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'ed-link';
+      const say = () => {
+        text.classList.toggle('whole', this.packNoteWhole);
+        more.textContent = this.packNoteWhole ? 'Less' : 'More';
+        more.setAttribute('aria-expanded', String(this.packNoteWhole));
+      };
+      more.addEventListener('click', () => {
+        this.packNoteWhole = !this.packNoteWhole;
+        say();
+      });
+      say();
+      note.replaceChildren(text, more);
       return;
     }
     note.hidden = this.view !== THEMES_VIEW;
@@ -621,7 +640,7 @@ export class PaletteBuilder {
   /** Vehicles and turrets in the Entities tab (pictures from the atlas), then parked vehicles (props). */
   buildMountPalette(): void {
     const groups = {
-      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
+      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: () => `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
       turret: this.app.palette.group($('ed-mounts'), 'vehicles:turrets', 'Turrets & Sentries'),
     };
     for (const id of MOUNT_MODELS) {
@@ -657,10 +676,24 @@ export class PaletteBuilder {
     });
   }
 
+  /** Dress → Props, first: Dress a room… (dressTool.ts). */
+  private dressRow(): HTMLElement {
+    const b = button('Dress a room…', () => this.app.setTool({ kind: 'dressroom' }));
+    b.id = 'ed-dress-tool';
+    b.dataset.tool = 'dressroom';
+    b.title = 'Furnish a room in one step: click a tile room or a building’s room, or drag a rectangle on any floor; then pick what it is in Properties';
+    const el = document.createElement('div');
+    el.className = 'ed-row ed-sp-actions';
+    el.append(b);
+    return el;
+  }
+
   /** Props by theme group (each one atlas), then by their own category; Nature and parked vehicles have their own tabs. */
   buildPropPalette(): void {
     // Retired props (RETIRED_PROPS: the two old asset packs, and what our species and kit families replaced) have no card; maps placing them still load.
     const offered = new Map(offeredProps());
+    $('ed-props').prepend(this.dressRow());
+    this.app.propGroups.buildPalette($('ed-props'));
     PROP_GROUPS.forEach((g, i) => {
       const grid = this.app.palette.group($('ed-props'), `props:${g.id}`, g.label, { open: i === 0 });
       for (const cat of g.categories) {
@@ -704,7 +737,7 @@ export class PaletteBuilder {
       b.dataset.material = def.id;
       b.innerHTML = `<img alt="" src="${materialThumbnail(def)}"><span class="lbl">${escapeHtml(def.displayName)}</span>`;
       b.addEventListener('click', () => {
-        this.app.paint.paintStyle = { ...this.app.paint.paintStyle, material: def.id };
+        this.app.paint.pickMaterial(def.id);
         this.app.setTool({ kind: 'paint' });
         this.syncPaintUi();
       });
@@ -736,16 +769,21 @@ export class PaletteBuilder {
     tints.addEventListener('click', (e) => {
       const t = (e.target as HTMLElement).dataset.tint;
       if (t === undefined) return;
-      this.app.paint.paintStyle = { ...this.app.paint.paintStyle, tint: t || null };
+      this.app.paint.pickTint(t || null);
       this.app.setTool({ kind: 'paint' });
       this.syncPaintUi();
     });
     $<HTMLInputElement>('ed-tint-custom').addEventListener('input', (e) => {
-      this.app.paint.paintStyle = { ...this.app.paint.paintStyle, tint: (e.target as HTMLInputElement).value.toLowerCase() };
+      this.app.paint.pickTint((e.target as HTMLInputElement).value.toLowerCase());
       this.app.setTool({ kind: 'paint' });
       this.syncPaintUi();
     });
-    $<HTMLSelectElement>('ed-scope').addEventListener('change', (e) => (this.app.paint.paintScope = (e.target as HTMLSelectElement).value as PaintScope));
+    $<HTMLInputElement>('ed-tint-only').addEventListener('change', (e) => {
+      this.app.paint.colourOnly = (e.target as HTMLInputElement).checked;
+      this.app.setTool({ kind: 'paint' });
+      this.syncPaintUi();
+    });
+    $<HTMLSelectElement>('ed-scope').addEventListener('change', (e) => this.app.paint.setScope((e.target as HTMLSelectElement).value as PaintScope));
     $<HTMLSelectElement>('ed-piece-scope').addEventListener('change', (e) => {
       this.app.paint.pieceScope = (e.target as HTMLSelectElement).value as PieceScope;
       this.app.hover.updateHover();
@@ -755,12 +793,17 @@ export class PaletteBuilder {
 
   /** Reflect the current brush in the palette. */
   syncPaintUi(): void {
-    for (const b of document.querySelectorAll<HTMLElement>('.mat-btn')) b.classList.toggle('active', b.dataset.material === this.app.paint.paintStyle.material);
+    const alone = this.app.paint.colourOnly;
+    $<HTMLInputElement>('ed-tint-only').checked = alone;
+    for (const b of document.querySelectorAll<HTMLElement>('.mat-btn')) b.classList.toggle('active', !alone && b.dataset.material === this.app.paint.paintStyle.material);
     for (const b of document.querySelectorAll<HTMLElement>('#ed-tints .swatch')) b.classList.toggle('active', (b.dataset.tint || null) === (this.app.paint.paintStyle.tint ?? null));
     const def = coreMaterials.get(this.app.paint.paintStyle.material);
     const brush = $<HTMLImageElement>('ed-brush');
     if (def) brush.src = materialThumbnail(def, this.app.paint.paintStyle.tint ?? null, 40);
-    $('ed-brush-label').textContent = `${def?.displayName ?? this.app.paint.paintStyle.material}${this.app.paint.paintStyle.tint ? ` · ${this.app.paint.paintStyle.tint}` : ''}`;
+    const tint = this.app.paint.paintStyle.tint;
+    brush.hidden = alone;
+    if (alone) $('ed-brush-label').textContent = `Colour only: ${tint ?? 'none'}, on the material that is there`;
+    else $('ed-brush-label').textContent = `${def?.displayName ?? this.app.paint.paintStyle.material}${this.app.paint.paintStyle.tint ? ` · ${this.app.paint.paintStyle.tint}` : ''}`;
     if (this.app.paint.paintStyle.tint) $<HTMLInputElement>('ed-tint-custom').value = this.app.paint.paintStyle.tint;
   }
 
@@ -789,17 +832,17 @@ export class PaletteBuilder {
     }
     if (kind === 'style') {
       // (MapMaker 3.2) A style card's picture: the sample house (shared styleSampleBuilding) in that style, from the
-      // front corner; '@theme' the map theme's. A style of yours is keyed by its materials, so a change redraws it.
+      // front corner; '@theme' the map theme's. A style of yours is keyed by its materials and trim, so a change redraws it.
       const style = id === '@theme' ? '' : id;
       const lib = this.app.pieces.pickLib;
       if (style && !lib.packs.has(style)) return null;
       const { def, placement } = styleSampleBuilding(style || undefined);
       const { doc, models } = this.setPieceThumbDoc(def, placement, style ? undefined : this.app.doc.classicStructure.theme, lib);
-      const key = `style:${style ? `${style}:${JSON.stringify(lib.packs.get(style)?.roles ?? {}).length}` : `@${this.app.doc.classicStructure.theme}`}`;
+      const key = `style:${style ? `${style}:${isMyLook(style) ? JSON.stringify([lib.packs.get(style)?.roles, lib.packs.get(style)?.building]) : ''}` : `@${this.app.doc.classicStructure.theme}`}`;
       return this.app.thumbs.getMap(key, doc, models, size);
     }
-    if (kind === 'setpiece') {
-      const def = this.app.pieceDef(id);
+    if (kind === 'setpiece' || kind === 'propgroup') {
+      const def = kind === 'propgroup' ? this.app.propGroups.def(id) : this.app.pieceDef(id);
       if (!def) return null;
       const { doc, models } = this.setPieceThumbDoc(def);
       // A structure's saved thumbnail angle (Use this view for the thumbnail; docs/STRUCTURE_DESIGNER.md section 3):
@@ -808,7 +851,7 @@ export class PaletteBuilder {
       const dir = t ? ([-Math.sin(t.yaw) * Math.cos(t.pitch), -Math.sin(t.pitch), -Math.cos(t.yaw) * Math.cos(t.pitch)] as const) : undefined;
       // The player's pieces change as they save over them, or edit this map's version: the picture is keyed by their content.
       const version = def.building ? `${JSON.stringify(def).length}:${def.building.rev ?? 0}:${this.app.pieces.myPiecesRev}` : this.app.pieces.versionOf(def);
-      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${version}` : id, doc, models, size, dir);
+      return this.app.thumbs.getMap(id.startsWith('setpiece.') ? id : `${id}:${version}`, doc, models, size, dir);
     }
     return null;
   }
@@ -827,6 +870,7 @@ export class PaletteBuilder {
       stair: icon('<path d="M10 44h8v-7h8v-7h8v-7h8v-7h6v28H10z" fill="#cfd6e4"/>'),
       ceiling: icon('<rect x="8" y="12" width="40" height="7" fill="#cfd6e4"/><path d="M12 19v26M44 19v26" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
       roof: icon('<rect x="8" y="22" width="40" height="7" fill="#c9a27a"/><rect x="8" y="15" width="4" height="7" fill="#cfd6e4"/><rect x="44" y="15" width="4" height="7" fill="#cfd6e4"/><path d="M12 29v16M44 29v16" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
+      roofway: icon('<path d="M6 46h7v-6h7v-6h7v-6h7v18z" fill="#cfd6e4"/><path d="M24 24v-14h20v14" fill="none" stroke="#c9a27a" stroke-width="4"/><path d="M36 24h14" stroke="#c9a27a" stroke-width="4"/>'),
       ladder: icon('<path d="M18 8v40M38 8v40M18 16h20M18 26h20M18 36h20" stroke="#cfd6e4" stroke-width="4" fill="none"/>'),
       deck: icon('<rect x="8" y="20" width="40" height="6" fill="#c9a27a"/><path d="M12 26v20M44 26v20" stroke="#cfd6e4" stroke-width="3"/><path d="M8 12h40M8 12v8M48 12v8" stroke="#8fa0b8" stroke-width="2" fill="none"/>'),
       passage: icon('<path d="M8 46h6v-6h6v-6h6v-6h6v-6h6v-6h6v-6h12v36z" fill="#cfd6e4"/><path d="M36 46v-14a6 6 0 0 1 12 0v14z" fill="#2a3040"/>'),
@@ -873,7 +917,7 @@ export class PaletteBuilder {
       const label = style === 'open' ? 'Leave open' : EDGE_STYLE_LABELS[style];
       card(openings, `buildopen:${style}`, label, edgeIcon(style === 'open' ? 'open' : style), style === 'open' ? 'Leave open: an outer wall taken out (a railing comes in phase 2 where there is a drop)' : `Opening: ${label} in a wall (on open ground its wall stands with it)`, 'opening door window arch building parts', () => ({ ...last(), part: 'opening', style }));
     }
-    const stairs = this.app.palette.group($('ed-parts'), 'parts:stairs', 'Stairs and ladders', { note: 'Click a bay: it climbs one storey and the floor above opens over it. R turns it.' });
+    const stairs = this.app.palette.group($('ed-parts'), 'parts:stairs', 'Stairs and ladders', { note: 'Click a bay: it climbs one storey and the floor above opens over it. R turns it. Porch steps: click a door.' });
     card(stairs, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
     // (MapMaker 2b) Fitted stairs: each in its socket, arriving where its shape leads.
     card(stairs, 'buildstair:l', 'L stair', PART_ICONS.stair!, 'L stair: click a bay: up it and the next, a landing, then right across the bay beside (3 bays); arrives right of its top (R turns it)', 'l stair stairs quarter turn landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'l' }));
@@ -881,6 +925,9 @@ export class PaletteBuilder {
     card(stairs, 'buildstair:spiral', 'Spiral stair', PART_ICONS.stair!, 'Spiral stair: click a bay: three quarters of a turn round a newel in 2 × 2 bays, stepped onto from the bay right of it and arriving over that bay (R turns it)', 'spiral stair stairs winding newel tower building parts way up', () => ({ ...last(), part: 'stair', stair: 'spiral' }));
     card(stairs, 'buildstair:ramp', 'Ramp', PART_ICONS.stair!, 'Ramp: click a bay: a slope up it and the next bay, one storey (R turns it); the floor above opens over it', 'ramp slope incline building parts way up', () => ({ ...last(), part: 'stair', stair: 'ramp' }));
     card(stairs, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
+    // The two ways the owner's "more stair options" had left (12 December): out onto a flat roof, and up to one door from the ground.
+    card(stairs, 'buildstair:roof', 'Roof access', PART_ICONS.roofway!, 'Roof access: click a bay on the top floor: a stair to the flat roof, its opening walled and roofed, with a door onto the roof (R turns it)', 'roof access stair stairs hatch bulkhead penthouse building parts way up', () => ({ ...last(), part: 'stair', stair: 'roof' }));
+    card(stairs, 'buildstair:porch', 'Porch steps', PART_ICONS.steps!, 'Porch steps: click a door, an arch or an open side that stands above the ground: a few steps up to it, 2 m at most (Shift+click takes them out). A whole house raised: Plinth on its card', 'porch steps stoop doorstep door entrance ground building parts way up', () => ({ ...last(), part: 'stair', stair: 'porch' }));
     // (v75) Decks and steps: a bay's own floor raised to a height (a lookout, a stage, a scaffold's planks), and the
     // flights between heights.
     const decks = this.app.palette.group($('ed-parts'), 'parts:decks', 'Decks and steps', { note: 'A deck is a bay’s own floor raised over the level’s: drag bays. Steps climb to the deck beside them: click a bay, R turns them.' });
@@ -928,13 +975,14 @@ export class PaletteBuilder {
 
   /**
    * What a set piece's palette picture is drawn from: the piece alone on an empty map, in its first look (the theme that
-   * look is for), unturned; its props as models (tools/content/palette-items.ts hashes the same inputs).
+   * look is for), unturned, but half round for one known by the side behind, and for a prop group, whose front is there; its props as models (tools/content/palette-items.ts
+   * hashes the same inputs).
    */
   setPieceThumbDoc(def: SetPieceDefinition, given?: SetPiecePlacement, givenTheme?: string, library: SetPieceLibrary = this.app.setPieceLib): { doc: MapDocument; models: { file: string; position: [number, number, number]; yaw: number; scale: number }[] } {
     // A style card (MapMaker 3.2) gives its placement (the sample house in the style) and the theme it is shown in.
     const pack = given ? (given.pack ? library.packs.get(given.pack) : undefined) : def.packs[0] ? library.packs.get(def.packs[0]) : undefined;
     const theme = givenTheme ?? pack?.themes[0] ?? this.app.doc.classicStructure.theme;
-    const placement: SetPiecePlacement = given ?? { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
+    const placement: SetPiecePlacement = given ?? { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: picturedFromBehind.has(def.id) || isPropGroup(def) ? 2 : 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
     const { tiles, entities } = setPieceParts(placement, def, theme, library);
     const base = newMapDocument('thumb');
     const doc: MapDocument = { ...base, terrain: null, classicStructure: { ...base.classicStructure, theme, tiles }, entities: entities.filter((e) => e.kind === 'block') };

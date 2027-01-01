@@ -1,39 +1,30 @@
 import { dismissFirstLaunchNote, firstLaunchNote, setupLine } from '../firstLaunch.ts';
 import { roomLightsOn, saveRoomLights } from '../game/roomLights.ts';
-import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { unlistedMapNotice } from './mapNotice.ts';
 import {
   COMBAT_RULE_KEYS,
   type CombatRules,
   BREAKTHROUGH_POOL_MAX,
   breakthroughSectors,
-  CHARACTER_BRANCHES,
   CHARACTER_GROUP_LABELS,
-  CHARACTER_PROFILES,
   CORE_LOOKS,
   EXPERIMENTAL_SECTION,
   characterSections,
   characterTier,
-  lookVariants,
   botCastLabel,
   botSetLabel,
   getWeaponSet,
   matchWeaponSet,
   mapWeaponSet,
-  THROWABLE_DEFS,
   weaponSetList,
   WEATHER_PRESETS,
   mapDayCycle,
   isWeatherChoice,
   mapWeather,
   weatherLabel,
-  type BotProfile,
   type BotSet,
   NPC_LOOKS,
   PLAYER_NPC_LOOKS,
-  NPC_ROLE_SPECS,
-  npcLookRole,
-  lookBranch,
   lookGroup,
   validLookId,
   playerLookId,
@@ -45,7 +36,6 @@ import {
   raceTrack,
   MODE_LABELS,
   isTeamMode,
-  LOOK_BIOS,
   AKIMBO_READY,
   BIG_MATCH,
   PARTY_PRESETS,
@@ -64,6 +54,7 @@ import {
   playerCap,
   presetPatch,
   rulesFromSetup,
+  sameProgress,
   setVariant,
   DEFAULT_FIRETEAM_SIZE,
   fireteamMode,
@@ -88,15 +79,16 @@ import {
   type MatchSetup,
   type TeamAssign,
   getLook,
+  mapPickTeams,
   mapTeams,
   WEAPON_CATEGORIES,
-  partInfo,
   type GameMode,
   type Career,
   vouchedLine,
   emptyVouched,
   type LobbyListing,
   needsNewerGame,
+  olderGame,
   MAP_FORMAT_VERSION,
   type MapDocument,
   type MatchDefaults,
@@ -106,10 +98,6 @@ import {
   regionLabel,
   usernameProblem,
   type Region,
-  STAT_SPECS,
-  classStats,
-  lookStats,
-  type StatKey,
   CLASS_DEFS,
   CLASS_IDS,
   careerAccuracy,
@@ -135,26 +123,33 @@ import {
   type SetupKind,
 } from '@tiletrigger/shared';
 import { withStripArrows } from './stripArrows.ts';
-import { drawCategoryTabs, drawKindTabs, KIND_LABEL } from './mapCategoriesUi.ts';
-import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, startFresh, syncCareer, unsentNote } from '../careerStats.ts';
+import { drawCategoryTabs, drawKindTabs } from './mapCategoriesUi.ts';
+import { splitHistorical } from './design/historicalSplit.ts';
+import { recentUnlocks } from '../recentUnlocks.ts';
+import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, matchOwner, startFresh, syncCareer, unsentNote } from '../careerStats.ts';
 import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
+import { endWords, offeredSetup, waveRows } from './waves.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
+import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
+import { STICK_FEELS, STICK_FEEL_LABELS, stickFeelOf } from '../game/stickFeel.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
 import { loadSteerMode, saveSteerMode, type SteerMode } from '../game/steerMode.ts';
 import { currentAccount, signIn, signInAvailable, signOut } from '../account.ts';
-import { cachedProfile, checkUsername, loadProfile, myRegion, saveProfile, setRegion } from '../profile.ts';
+import { cachedProfile, checkUsername, loadProfile, myRegion, savePref, saveProfile, setRegion } from '../profile.ts';
 import { installTooltips } from './tooltip.ts';
 import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { FIRST_PERSON_LABELS, FIRST_PERSON_MODES, FRAME_CAPS, GRAPHICS_QUALITIES, RENDER_SCALES, RENDER_SCALE_LABELS, currentFrameCap, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, saveFirstPersonMode, saveFrameCap, saveGraphicsQuality, saveRenderScale, type FirstPersonMode, type FrameCap, type GraphicsQuality, type RenderScale } from '../game/graphicsSettings.ts';
-import { TWO_LAYOUTS, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, type TwoLayout } from '../game/twoLayout.ts';
+import { TWO_LAYOUTS, TWO_LAYOUT_LABELS, loadTwoLayout, phoneTouch, saveTwoLayout, type TwoLayout } from '../game/twoLayout.ts';
 import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
-import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
+import { CAPTION_MODES, captionMode, saveCaptionMode, type CaptionMode } from '../game/captionPrefs.ts';
+import { COLOUR_VISIONS, colourVision, saveColourVision, type ColourVision } from '../game/colourVision.ts';
+import { reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
 import { MIN_TOUCH_OPACITY, TOUCH_SIZES, TOUCH_SIZE_LABELS, saveTouchLayout, touchLayout, type TouchSize } from '../game/touchLayout.ts';
 import { AIM_LABELS, AIM_MODES, CROUCH_LABELS, CROUCH_MODES, SHAKE_LABELS, SHAKE_LEVELS, combatPrefs, saveCombatPrefs, type AimMode, type CrouchMode, type ShakeLevel } from '../game/combatPrefs.ts';
@@ -166,32 +161,38 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
-import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
+import type { CollectionPage } from './design/collection.ts';
+import { HOME_ART } from './design/homeArt.generated.ts';
+import { home, type DirectMatch, type HomeArt, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
+import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, openWindow, playerButton, sign, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
+import { familyOf, otherSide } from './design/modeFamilies.ts';
+import { modeOrder } from './design/modeSigns.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
-import { sixTeamSizes } from './design/setupTabs.ts';
+import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchLineup, couchSeats, seatsAfterMenuMove, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
+import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide, type CouchSeat } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
+import { didNotLoad, placeBefore, withLook } from './menuAgain.ts';
 import type { MenuScene } from './menuScene.ts';
-import type { ArmoryPage } from './armory.ts';
+import type { ArmoryPage } from './design/armoryPage.ts';
+import type { Lock } from './design/characterCard.ts';
 import { weaponIcon } from './weaponIcons.ts';
 import { autoReloadOn, damageNumbersOn, noticedCueOn, saveAutoReload, saveDamageNumbers, saveNoticedCue, saveSprayReadout, sprayReadoutOn } from '../game/combatReadoutPrefs.ts';
 import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STYLES, markerSetting, saveMarkers, crosshairSetting, hitmarkerSetting, saveCrosshair, saveHitmarker, type HitmarkerStyle } from '../game/crosshair.ts';
 import type { PortraitRenderer } from './portraits.ts';
-import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
 import { bindFullscreenButton, browserTookEscape, fullscreenSupported, isFullscreen, releasePointer, toggleFullscreen } from '../fullscreen.ts';
 import { PAD, glyphs, hintMode, lastPadIndex, menuPadOk, menuPadOwner, onPadPress, onPadScroll } from '../inputMode.ts';
 import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
-import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
+import { MODE_SHORT, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, againSetup, countedPlay, followedSkill, loadQuickPrefs, matchSize, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSize, quickSkill, quickSkillNote, saveQuickPrefs, sizeLine, steadyNext, type QuickMode, type QuickSize } from './quickPlay.ts';
-import type { StoryScreenOptions } from './storyScreen.ts';
+import type { AtlasKept, AtlasPage, MissionMap, Skill } from './design/atlas.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, resetStory, syncStoryProgress } from '../campaign/storyProgress.ts';
@@ -250,7 +251,11 @@ function mapCard(m: ArcadeMap, on: boolean, note?: string, fav?: { on: boolean; 
   return { card, draw: pic.draw };
 }
 
-/** Maps the Featured sort puts first and badges (the home screen shows the first). */
+/** Whose painting stands on Home while yours has none: Balam's. */
+const HOME_LOOK = 'core.aztecjaguar';
+/** Quick Match's choices, by what they play. */
+const QUICK_IDS: Readonly<Record<QuickMode | 'again', string>> = { again: 'qp-again', 'core.tdm': 'qp-tdm', 'core.deathmatch': 'qp-dm', 'core.ctf': 'qp-ctf' };
+/** Maps the Featured sort puts first and badges (Home shows the first while there is nothing to play again). */
 const FEATURED_MAPS: readonly string[] = ['sandgate', 'canyon', 'st_johns'];
 
 /** How the map list is shown (kept in this browser). */
@@ -275,13 +280,15 @@ const MAP_TABS: readonly (readonly [Exclude<MapTab, 'all' | 'featured'>, string,
   ['picks', 'Community', 'Community Picks: players’ maps that earned it by being played'],
 ];
 
+/** The lists that stand over the maps themselves, one press away; Mine and Community are in the Filter window. */
+type LineTab = Extract<MapTab, 'all' | 'favs' | 'recent'>;
+const LINE_TABS: readonly (readonly [LineTab, string, string])[] = [['all', 'All', 'Every map'], ...MAP_TABS.filter((t): t is readonly [Exclude<LineTab, 'all'>, string, string] => t[0] === 'favs' || t[0] === 'recent')];
+
 /** The group main.ts gives the player's own maps. */
 const OWN_GROUP = 'Your';
 const RECENT_MAPS = 12;
 /** '1' while Custom match's bot skill follows a new player's first matches (FrontEnd.followSkill). */
 const SKILL_FOLLOWS_KEY = 'tiletrigger.botSkillFollows';
-/** How long (ms) the pointer or the focus rests on a Character Select tile before its files are fetched. */
-const PREFETCH_DWELL_MS = 120;
 const BROWSE_KEY = 'tiletrigger.mapBrowse';
 function loadBrowsePrefs(): MapBrowsePrefs {
   // Custom (every map) until a tab is picked: the list as it was before the tabs (an owner question).
@@ -320,6 +327,8 @@ export interface SetupRow {
   label: string;
   tip: string;
   control: HTMLElement;
+  /** It takes a line of its own. */
+  whole?: boolean;
 }
 export type FootParts = ReturnType<FrontEnd['footParts']>;
 /** (Players: who shares this screen, docs/SPLIT_SCREEN.md; chosen before the match, so not in the pause menu's copy.) */
@@ -367,8 +376,10 @@ export const PICK_GROUP = 'Community Pick';
  * take maps with no group).
  */
 export const EXPERIMENTAL_GROUP = 'Experimental';
-/** One of our own maps (it has a built-in card picture), core or experimental. */
+/** One of our own maps (it has a built-in card picture; a Story map has its place and its lock), core or experimental. */
 const isBuiltInEntry = (m: ArcadeMap): boolean => !m.group || m.group === EXPERIMENTAL_GROUP;
+/** Our own map with this key, whatever its tier: never a player's own or a community map that carries the same one. */
+export const ownEntry = (maps: readonly ArcadeMap[], key: string): ArcadeMap | undefined => maps.find((m) => m.key === key && isBuiltInEntry(m));
 
 export interface ArcadeMap {
   key: string;
@@ -394,6 +405,12 @@ export interface ArcadeMap {
 /** Play → match setup's settings (saved as `cs.arcade`; older saves load too). */
 export type ArcadeSetup = MatchSetup;
 
+/** The 3D scene behind the menu and what draws portraits: files of their own (main.ts). */
+export interface Scenery {
+  scene: MenuScene;
+  portraits: PortraitRenderer;
+}
+
 export interface FrontEndHooks {
   openEditor(): void;
   /** `host`: online from the start (Match setup's Host online, the Host tab's Host online without its restart): listed in the game browser when there's a hub, and a join code. */
@@ -414,15 +431,29 @@ export interface FrontEndHooks {
   /** P5: what MapMaker can do with a map (ours: a copy of your own; yours: itself; else nothing), and opening it there. */
   mapEditKind?(key: string): 'copy' | 'edit' | null;
   editMap?(key: string): void;
+  /** The 3D canvas into a place on the page (the character page's stage: design/stage.ts), and back over the window (null). */
+  placeCanvas?(host: HTMLElement | null): void;
 }
 
-/** The main menu's groups (FrontEnd.navItems). */
-type NavGroup = 'play' | 'make' | 'collect';
-
-/** Options' cog, a small line icon (24 × 24, the text colour). Our own drawing. */
-const COG = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9Z';
-
 type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory' | 'couch';
+/** Each as Back to it says it. */
+const SCREEN_NAMES: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'Characters', armory: 'the Armory', couch: 'the main menu' };
+/** Where the menu is, and what of it stands only in memory: for the game loaded anew (menuAgain.ts). */
+interface MenuPlace {
+  screen: ScreenId;
+  /** Where the Collection was opened from (Profile's own is in `own`). */
+  from: ScreenId;
+  own: object;
+  characters: object;
+  armory: object;
+  /** Where one was on Story's page. */
+  story: object;
+  /** The players on this screen: how many, with which controller and character, on which side. */
+  couch: { seats: number; lineup: CouchSeat[] | null; sides: number[] } | null;
+  /** Change Mode was wanted, over Match Setup; or the Bots window. */
+  modes?: boolean;
+  bots?: boolean;
+}
 /** Profile's career tabs (player profiles, Phase 3). */
 type CareerTab = 'overview' | 'modes' | 'weapons' | 'history';
 
@@ -436,6 +467,7 @@ const SCORE_ROW: Partial<Record<GameMode, { label: string; step: number; min: nu
   'core.forts': { label: 'Captures', step: 1, min: 1, max: 20 },
   'core.koth': { label: 'Hill seconds', step: 10, min: 30, max: 600 },
   'core.elim': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
+  'core.lastman': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.bomb': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.hostage': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.breakthrough': { label: 'Reinforcements', step: 1, min: 1, max: 40 },
@@ -444,6 +476,7 @@ const SCORE_ROW: Partial<Record<GameMode, { label: string; step: number; min: nu
 /** A short line on each mode, under its name in the mode picker. */
 const MODE_LINES: Record<GameMode, string> = {
   'core.deathmatch': 'Everyone for themselves; most kills wins.',
+  'core.lastman': 'One life a round: last one alive wins.',
   'core.roulette': 'A new character every life; jackpots and picks.',
   'core.tdm': 'Teams score a point per kill.',
   'core.ctf': 'Bring the enemy flag home to score.',
@@ -461,6 +494,7 @@ const MODE_LINES: Record<GameMode, string> = {
 /** One line on each mode, for its (i). */
 const MODE_TIPS: Partial<Record<GameMode, string>> = {
   'core.deathmatch': 'Everyone for themselves. Most kills wins.',
+  'core.lastman': 'Everyone for themselves, one life a round. The last one alive wins it; the fallen watch.',
   'core.roulette': "Free-for-all where everyone plays a new character every life, dealt from their own shuffled deck, with that character's stats and signature weapon. Jackpot rolls, a Giant Slayer bonus for a small character downing a large one, and a pick of three after 3 kills in one life. Its chips add rerolls, swap on kill, a variety bonus, Lunar or teams.",
   'core.tdm': 'Teams score a point per kill. First team to the score wins.',
   'core.ctf': "Grab the enemy flag from their base and bring it to yours while your own flag is home.",
@@ -476,52 +510,6 @@ const MODE_TIPS: Partial<Record<GameMode, string>> = {
   'core.discs': 'Ricochet-style: everyone starts with three bouncing discs and picks them up again where they land, like ammo (any disc will do). A hit knocks you about without hurting; knock someone into the void to score. Power discs (fast, triple, splitting, freeze) lie about the arena.',
 };
 
-const FAMILY_LABEL = { ranger: 'Ranger', peasant: 'Peasant', athlete: 'Sportswear' } as const;
-
-/**
- * A look's character stats as bars (Character Select, while the setup plays with Character stats): each stat across
- * its whole range (STAT_SPECS), the standard body's mark on it, above standard green and below amber.
- */
-function statBars(look: string, sizes: boolean): HTMLElement {
-  const st = lookStats(look, { sizes, stats: true });
-  const std = classStats('standard');
-  const fmt = (k: StatKey, v: number) => (k === 'health' ? String(Math.round(v)) : k === 'armor' ? `${Math.round(v * 100)}%` : `×${v.toFixed(2)}`);
-  return el(
-    'div',
-    { class: 'char-stats', id: 'char-stats' },
-    el('h4', { textContent: 'Stats' }),
-    ...STAT_SPECS.map((sp) => {
-      const v = st[sp.key];
-      const at = (x: number) => `${Math.round(Math.max(0, Math.min(1, (x - sp.min) / (sp.max - sp.min))) * 100)}%`;
-      const diff = v > std[sp.key] + 1e-9 ? 'up' : v < std[sp.key] - 1e-9 ? 'down' : 'same';
-      const bar = el('span', { class: 'stat-bar' }, el('i', { class: `stat-fill ${diff}` }), el('b', { class: 'stat-mark' }));
-      (bar.firstChild as HTMLElement).style.width = at(v);
-      (bar.lastChild as HTMLElement).style.left = at(std[sp.key]);
-      const row = el('div', { class: 'stat-row', title: sp.help }, el('span', { class: 'stat-label', textContent: sp.label }), bar, el('span', { class: 'stat-val', textContent: fmt(sp.key, v) }));
-      row.dataset.stat = sp.key;
-      return row;
-    }),
-  );
-}
-
-/** Character Select's favourites (kept in this browser). */
-const CHAR_FAVS_KEY = 'tiletrigger.charFavs';
-function loadCharFavs(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAR_FAVS_KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 300) : [];
-  } catch {
-    return [];
-  }
-}
-/** Keep or drop a favourite; whether it's kept now. */
-function toggleCharFav(id: string): boolean {
-  const favs = loadCharFavs();
-  const now = !favs.includes(id);
-  storage(CHAR_FAVS_KEY, JSON.stringify(now ? [...favs, id] : favs.filter((x) => x !== id)));
-  return now;
-}
-
 function storage(key: string, value?: string): string | null {
   try {
     if (value !== undefined) localStorage.setItem(key, value);
@@ -536,28 +524,29 @@ function storage(key: string, value?: string): string | null {
  * the menu opens (warmControls), so it's there by the time anyone opens Controls; until then a placeholder stands in.
  */
 let controlsMod: typeof import('./controlsPage.ts') | null = null;
-const warmControls = () => import('./controlsPage.ts').then((m) => (controlsMod = m));
+const warmControls = () => withLook(() => import('./controlsPage.ts')).then((m) => (controlsMod = m));
 /**
- * Story's Operations Database (storyScreen.ts) is its own chunk too, out of the menu's first JS (made room for the
- * main menu's groups, 2026-12-03): fetched with the Controls list shortly after the menu opens; until then Story
- * shows its head and fills in place.
+ * Story's page (storyScreen.ts: the Rift Atlas) is its own chunk too, out of the menu's first JS: fetched shortly after the menu opens;
+ * until then Story shows its head and fills in place.
  */
 let storyMod: typeof import('./storyScreen.ts') | null = null;
-const warmStory = () => import('./storyScreen.ts').then((m) => (storyMod = m));
-function storyPage(o: StoryScreenOptions): HTMLElement {
-  if (storyMod) return storyMod.storyScreen(o);
-  const page = el('div', { class: 'screen story' }, o.head, el('p', { class: 'hint', textContent: 'Loading…' }));
-  void warmStory().then((m) => page.isConnected && page.replaceWith(m.storyScreen(o)), () => page.isConnected && page.lastElementChild?.replaceWith(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })));
-  return page;
-}
-function controlsList(): HTMLElement {
-  if (controlsMod) return controlsMod.controlsPage();
-  // (Filled in place, shown or not: Options builds every tab's rows at once and shows one.)
-  const slot = document.createElement('div');
-  slot.style.display = 'contents';
-  void warmControls().then((m) => slot.replaceChildren(m.controlsPage()), () => undefined);
-  return slot;
-}
+const warmStory = () => withLook(() => import('./storyScreen.ts')).then((m) => (storyMod = m));
+/** Characters (design/collection.ts) likewise: first of the three, as it is the one most likely opened next. */
+let collectionMod: typeof import('./design/collection.ts') | null = null;
+const warmCollection = () => withLook(() => import('./design/collection.ts')).then((m) => (collectionMod = m));
+/** The Armory (design/armoryPage.ts), the Collection's other tab, right after it. */
+let armoryMod: typeof import('./design/armoryPage.ts') | null = null;
+const warmArmory = () => withLook(() => import('./design/armoryPage.ts')).then((m) => (armoryMod = m));
+/** Change Mode (design/modeBrowser.ts), as the pointer or the focus comes to its button. */
+const warmModePage = () => withLook(() => import('./design/modeBrowser.ts'));
+/** Story's rows in Match Setup's map list (setupSectors.ts), the combat rules' rows (combatRows.ts), the Bots window (botManager.ts; in Match Setup with the design's look on it): each as it is wanted. */
+let sectorsMod: typeof import('./setupSectors.ts') | null = null;
+const warmSectors = () => withLook(() => import('./setupSectors.ts')).then((m) => (sectorsMod = m));
+let combatMod: typeof import('./combatRows.ts') | null = null;
+const warmCombat = () => withLook(() => import('./combatRows.ts')).then((m) => (combatMod = m));
+const fetchBots = (designed: boolean) => withLook(() => Promise.all([import('./botManager.ts'), designed ? import('./design/botsWindow.css') : null]));
+/** The two of them are one place: from either, Back leads to where it was opened from. */
+const inCollection = (s: ScreenId): boolean => s === 'characters' || s === 'armory';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -578,31 +567,16 @@ const hintButton = (id: string, keys: HTMLElement[], label: string, title: strin
 };
 
 /**
- * html.calm follows Reduce flashing (the glow on the map picked and Start match is dimmer: style.css), wherever it is
- * changed (Options, the pause menu). One listener for the page, made at module level (M01b): a listener made inside a
- * screen's builder shares that builder's closure context (V8 keeps one per call for all its closures), so it held the
- * first Custom match screen's map list, and the whole screen with it, for the page's life.
- */
-let calmWatched = false;
-function syncCalm(): void {
-  document.documentElement.classList.toggle('calm', reduceFlashing());
-}
-function watchCalm(): void {
-  syncCalm();
-  if (calmWatched) return;
-  calmWatched = true;
-  window.addEventListener(REDUCE_FLASHING_EVENT, syncCalm);
-}
-
-/**
  * The front end (main menu): Home, Arcade setup, Character select, Online and
  * Options screens over the live 3D menu scene, styled after the UI reference
  * board. Keyboard: arrows move, Enter selects, Esc goes back, Q / E switch tabs.
  */
 export class FrontEnd {
   private screen: ScreenId = 'home';
-  /** The main menu's highlighted item: Play to start with (one tap into a match: playNow). */
-  private navIndex = 0;
+  /** The main menu's entry that is lit, kept while the page is. */
+  private readonly homeKept: { at: number; on?: string } = { at: 0 };
+  /** The main menu while it is up (design/home.ts). */
+  private homePage: HomePage | null = null;
   private readonly body = el('div', { class: 'screens' });
   private readonly status = el('p', { id: 'menu-status' });
   private readonly footerHints = el('div', { class: 'hintbar' });
@@ -635,29 +609,25 @@ export class FrontEnd {
     const was = `${this.verified}|${this.name}`;
     this.verified = !!username;
     if (username) this.name = username;
-    // The Profile entry (top right of the main menu) shows the account's state.
-    this.body.querySelector('.profile-entry')?.replaceWith(this.profileEntry());
+    // Who plays, at the main menu's upper right: their name, and what their account still wants.
+    this.homePage?.again();
     document.getElementById('screen-player')?.replaceWith(playerButton(this.player()));
-    if (`${this.verified}|${this.name}` !== was && !this.root.hidden && ['home', 'online', 'options', 'profile'].includes(this.screen)) this.go(this.screen);
+    if (`${this.verified}|${this.name}` !== was && !this.root.hidden && ['online', 'options', 'profile'].includes(this.screen)) this.go(this.screen);
   }
   server: string;
   look: string;
-  /** Character Select's section in view (its jump strip lights it; Q / E step on from it). */
-  private charSection: string | null = null;
-  /** While a jump scrolls the grid, the strip keeps the section asked for (not each one passed on the way). */
-  private charJumping = false;
-  private charGlide = 0;
-  /** Where Character Select was opened from: Back and Choose return there. */
+  /** Where the Collection (Character Select, the Armory) was opened from: Back and Choose return there. */
   private charFrom: ScreenId = 'home';
+  /** Where Profile was opened from (a header's player button, Options): Back returns there. */
+  private profileFrom: ScreenId = 'home';
   /** The character shown on Character Select (clicked, not yet chosen): `look` changes only when it's confirmed. */
   private previewed: string | null = null;
-  /** Character Select's search (this visit) and Favourites-only filter. */
-  private charQuery = '';
-  private charFavsOnly = false;
-  /** A phone's Character Select: the details sheet is pulled up (style.css; docs/MOBILE_AUDIT.md, proposal 4). */
-  private charSheet = false;
-  /** The Armory while it's up (armory.ts, its own chunk: it takes its keys and buttons first). */
-  private armory: ArmoryPage | null = null;
+  /** Character Select's search (this visit) and its Favourites only: the page writes them. */
+  private readonly charKept = { query: '', favsOnly: false, openOnly: false, recent: false };
+  /** The Armory's search, its Favourites only and the weapon shown last (this visit): the page writes them too. */
+  private readonly armoryKept = { query: '', favsOnly: false, shown: '' };
+  /** The page of the design that is up, but Match Setup's (design/: Home, Story, Characters, the Armory): it takes its keys and buttons first. */
+  private collection: CollectionPage | ArmoryPage | AtlasPage | HomePage | null = null;
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   /** The footer's fullscreen hint label shown now, and whether the page listener for it is on. */
   private fsLabel: HTMLElement | null = null;
@@ -667,8 +637,9 @@ export class FrontEnd {
     private readonly root: HTMLElement,
     private readonly maps: readonly ArcadeMap[],
     private readonly hooks: FrontEndHooks,
-    private readonly scene: MenuScene,
-    private readonly portraits: PortraitRenderer,
+    /** The 3D scene behind the menu and what draws portraits; null: their files are still on their way (main.ts waits a while for them, not for ever), and `scenery` brings them. */
+    private live: Scenery | null,
+    private readonly scenery: Promise<Scenery>,
     private readonly audio: AudioSystem,
     params: URLSearchParams,
   ) {
@@ -696,7 +667,7 @@ export class FrontEnd {
       raw = null;
     }
     const savedMap = maps.find((m) => m.key === (raw as { map?: unknown } | null)?.map);
-    const saved = savedMap ? normalizeSetup(raw, savedMap.modes) : null;
+    const saved = savedMap ? offeredSetup(normalizeSetup(raw, savedMap.modes)) : null;
     const first = maps.find((m) => m.key === 'sandgate') ?? maps[0]!;
     // Its map retired or now a training map: the default map, and a line saying so as the menu shows.
     if (!saved) this.notice = unlistedMapNotice((raw as { map?: unknown } | null)?.map, first.metadata.name);
@@ -706,35 +677,8 @@ export class FrontEnd {
     // first matches, then normal (followSkill), until the player picks a skill.
     this.skillFollows = raw === null || storage(SKILL_FOLLOWS_KEY) === '1';
     this.followSkill();
-    // The bottom bar: the news and the privacy page (main menu only; Profile links it too), then the
-    // screen's key hints in groups (hints()). Sign-in and your profile are the Profile entry, top right.
-    // The news reads in full (front-end polish 2): one line in the bar, the whole of it on a click or tap (a card above
-    // the bar; again, Esc or a click elsewhere closes it).
-    const newsText = 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.';
-    const news = el('button', { type: 'button', class: 'news', id: 'news', title: newsText }, el('b', { textContent: 'News' }), el('span', { class: 'news-text', textContent: newsText }));
-    news.setAttribute('aria-expanded', 'false');
-    let closeNews: (() => void) | null = null;
-    news.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (closeNews) return closeNews();
-      const card = el('div', { class: 'news-card panel', id: 'news-card', role: 'status' }, el('b', { textContent: 'News' }), el('p', { textContent: newsText }));
-      this.footer.append(card);
-      news.setAttribute('aria-expanded', 'true');
-      const away = (ev: Event) => {
-        if (ev instanceof KeyboardEvent ? ev.key !== 'Escape' : ev.target instanceof Node && (card.contains(ev.target) || news.contains(ev.target))) return;
-        closeNews?.();
-      };
-      closeNews = () => {
-        card.remove();
-        news.setAttribute('aria-expanded', 'false');
-        window.removeEventListener('pointerdown', away, true);
-        window.removeEventListener('keydown', away, true);
-        closeNews = null;
-      };
-      window.addEventListener('pointerdown', away, true);
-      window.addEventListener('keydown', away, true);
-    });
-    this.footer.append(news, el('a', { class: 'footer-privacy', href: '/privacy/', target: '_blank', rel: 'noopener', textContent: 'Privacy', title: 'How the game uses your data (opens a new tab)' }), this.footerHints);
+    // The bottom bar of the pages the design hasn't reached yet: the screen's key hints in groups (hints()).
+    this.footer.append(this.footerHints);
     this.status.addEventListener('click', () => this.setStatus(''));
     root.replaceChildren(this.body, this.status, this.footer);
     window.addEventListener('keydown', this.keyHandler);
@@ -743,6 +687,7 @@ export class FrontEnd {
     onPadPress((b, pad) => this.onPad(b, pad));
     onPadScroll((px, pad) => menuPadOk(pad, this.menuPadOwner()) && this.padScroll(px));
     this.go('home');
+    if (!live) void scenery.then((s) => ((this.live = s), root.hidden || this.dress()), () => undefined);
     (window as unknown as { __front: FrontEnd }).__front = this;
     void loadProfile().then((p) => {
       this.applyProfile(p?.username ?? null);
@@ -751,7 +696,27 @@ export class FrontEnd {
     });
     // Render every character's portrait in the background while the menu is up, so Character Select opens ready.
     setTimeout(() => void this.warmPortraits(), 1500);
-    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmControls).then(warmStory).catch(() => undefined), 500);
+    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmCollection).then(warmArmory).then(warmControls).then(warmStory).catch(() => undefined), 500);
+  }
+
+  private get scene(): MenuScene | undefined {
+    return this.live?.scene;
+  }
+
+  private get portraits(): PortraitRenderer | undefined {
+    return this.live?.portraits;
+  }
+
+  /** A character's portrait: as soon as what draws them is there. */
+  private portrait(id: string): Promise<string> {
+    return this.portraits?.get(id) ?? this.scenery.then((s) => s.portraits.get(id));
+  }
+
+  /** The 3D scene as this page wants it: whose figure, where they stand, and whether a page covers them. */
+  private dress(): void {
+    this.scene?.setLook(this.previewed ?? this.look);
+    this.scene?.setShot(this.screen === 'home' ? 'home' : 'side');
+    this.scene?.cover(this.screen === 'home' || this.screen === 'play' || this.screen === 'story');
   }
 
   /** Every built-in look with a portrait (tools/content/capture-portraits.mjs renders these for the site). */
@@ -764,7 +729,7 @@ export class FrontEnd {
     const ids = this.portraitLooks();
     for (const id of ids) {
       while (this.root.hidden) await new Promise((r) => setTimeout(r, 2000));
-      await this.portraits.get(id).catch(() => undefined);
+      await this.portrait(id).catch(() => undefined);
     }
   }
 
@@ -780,8 +745,10 @@ export class FrontEnd {
     this.setStatus(status || this.notice || '');
     this.notice = null;
     this.previewed = null;
-    this.scene.setLook(this.look);
+    this.scene?.setLook(this.look);
     if (story) return this.openStory(story);
+    const before = placeBefore() as MenuPlace | null;
+    if (before && before.screen in SCREEN_NAMES && before.from in SCREEN_NAMES) return this.comeBack(before);
     this.go(this.screen === 'characters' || this.screen === 'armory' ? this.screen : 'home');
   }
 
@@ -818,7 +785,9 @@ export class FrontEnd {
   private useLook(look: string): void {
     this.look = validLookId(playerLookId(look));
     storage('cs.look', this.look);
-    this.scene.setLook(this.look);
+    // (Their portrait for the pages that say who plays, and for the match: asked for now, so that it is there when one opens.)
+    void this.portrait(this.look).then((src) => (new Image().src = src), () => undefined);
+    this.scene?.setLook(this.look);
   }
 
   /** The weapon the Armory opens on next (back from a range: the one you held last there); taken by the page. */
@@ -832,31 +801,20 @@ export class FrontEnd {
 
   /** Profile's Loadout… (P3): the Armory opens in its Gunsmith, on the weapon it shows. Taken once. */
   private armoryGunsmith = false;
-  private takeArmoryGunsmith(): boolean {
-    const g = this.armoryGunsmith;
-    this.armoryGunsmith = false;
-    return g;
-  }
-
-  private takeArmoryShow(): string | undefined {
-    const id = this.armoryShow ?? undefined;
-    this.armoryShow = null;
-    return id;
-  }
-
   private go(screen: ScreenId): void {
     clearInterval(this.browserTimer);
-    this.armory?.leave();
-    this.armory = null;
-    if (this.screen === 'characters' && screen !== 'characters') this.scene.resetSpin();
+    if (this.screen === 'characters' && screen !== 'characters') this.scene?.resetSpin();
     // The character shown stays while you switch Character Select's tabs; leaving (or coming back) shows your own.
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
-    // Back (and Choose) on Character Select return to the screen that opened it.
-    if (screen === 'characters' && this.screen !== 'characters') this.charFrom = this.screen;
+    // Back (and Choose) in the Collection return to the screen that opened it; Character Select's search starts empty.
+    // Profile the same. Neither forgets its own way back where the other was opened from it: Back never goes round between the two.
+    if (inCollection(screen) && !inCollection(this.screen) && !(this.screen === 'profile' && inCollection(this.profileFrom))) this.charFrom = this.screen;
+    if (screen === 'profile' && this.screen !== 'profile' && !(inCollection(this.screen) && this.charFrom === 'profile')) this.profileFrom = this.screen;
+    if (screen === 'characters' && this.screen !== 'characters') Object.assign(this.charKept, { query: '', recent: false });
     // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
     // draws into its own root).
     if (screen !== 'play') {
-      this.setupPanel = this.setupView = this.stepKind = null;
+      this.setupPanel = this.setupView = this.stepList = null;
       this.starting.leave();
     }
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
@@ -864,24 +822,23 @@ export class FrontEnd {
     // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
     // (Not when the couch screen opens the Play picker, which sits on the main menu: closing it does.)
     if (couchSeats() > 1 && !this.quickOpen && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
-    if (screen !== 'characters') {
-      this.charSheet = false;
-      this.charQuery = '';
-    }
+    const fromCollection = inCollection(this.screen);
     this.screen = screen;
     this.footer.dataset.screen = screen;
-    this.scene.setLook(this.previewed ?? this.look);
-    this.scene.setShot(screen === 'home' ? 'home' : 'side');
-    this.scene.setLoadBar(null);
-    clearTimeout(this.prefetchTimer);
+    this.dress();
+    this.collection?.leave();
+    this.collection = this.homePage = null;
+    this.scene?.setLoadBar(null);
     // The listeners the old screen put on the page (document, window) go with it (M01b).
     this.screenGone.abort();
     this.screenGone = new AbortController();
     this.modePage = null;
     this.body.replaceChildren(this.build(screen));
     this.footerHints.replaceChildren(...this.hints(screen));
-    if (screen === 'home' && this.quickOpen) this.pickerFocus()?.focus({ preventScroll: true });
-    else if (screen === 'home') (this.body.querySelector('.nav button.on') as HTMLButtonElement | null)?.focus({ preventScroll: true });
+    // (Made with the screen just now.)
+    (this.homePage as HomePage | null)?.focus();
+    // (Back on Match Setup from the Collection: on the card that opened it.)
+    if (screen === 'play' && fromCollection) document.getElementById('setup-character')?.focus({ preventScroll: true });
   }
 
   /**
@@ -890,8 +847,8 @@ export class FrontEnd {
    * (inputMode.ts); each hint that stands for an action is a button doing it.
    */
   private hints(screen: ScreenId): HTMLElement[] {
-    // (Match Setup has a footer of its own: design/matchSetup.ts.)
-    if (screen === 'play') return [];
+    // (Home, Match Setup, Characters, the Armory and Story have a footer of their own: design/home.ts, matchSetup.ts, collectionFrame.ts, atlas.ts.)
+    if (screen === 'home' || screen === 'play' || screen === 'story' || inCollection(screen)) return [];
     const back = () => hintButton('hint-back', glyphs('Esc', 'B', 'b'), 'Back', `Back to ${this.backTarget()} (Esc, controller B)`, () => this.back());
     // (The tab keys and Filter maps' key read the bindings: Options → Controls → Menus.)
     const prev = keyFor('menuPrev');
@@ -905,26 +862,8 @@ export class FrontEnd {
     let moves: HTMLElement[] = [back()];
     let acts: HTMLElement[] = [];
     switch (screen) {
-      case 'home':
-        moves = [hint(glyphs('↑↓', '✛'), 'Navigate'), hintButton('hint-cycle', [...glyphs(prev, 'LB'), ...glyphs(next, 'RB')], 'Next group', `Jump to the menu's next group: Play, Make, Collect: Play, Make, Collect (${prev} / ${next}, controller LB / RB)`, () => this.stepNavGroup(1))];
-        acts = [
-          hintButton('hint-profile', glyphs('P', 'Y', 'y'), 'Profile', 'Your profile: character, name and sign-in (P, controller Y)', () => this.go('profile')),
-          hintButton('hint-options', glyphs('O', '☰'), 'Options', 'Options (O, controller Menu)', () => this.go('options')),
-          main('Select', 'Open the highlighted item (Enter, controller A)', () => this.navItems[this.navIndex]!.act()),
-        ];
-        break;
       case 'couch':
         acts = [hintButton('hint-ok', glyphs('↵', '☰'), 'Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
-        break;
-      case 'characters':
-        moves.push(cycle('Section'));
-        acts = [
-          main('Choose', 'Choose the character shown (Enter, controller A)', () => this.select(this.previewed ?? this.look)),
-        ];
-        break;
-      case 'armory':
-        moves.push(cycle('Category'));
-        acts = [main('Try it', 'Try the weapon shown in the Practice range (Enter, controller A on the one shown)', () => this.armory?.tryIt())];
         break;
       case 'profile':
         acts = [hintButton('hint-change', glyphs('C', 'Y', 'y'), 'Change character', 'Open Character Select (C, controller Y)', () => this.go('characters'))];
@@ -950,11 +889,16 @@ export class FrontEnd {
     return groups;
   }
 
-  /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened Character Select. */
+  /** Where Back goes from this screen: the main menu, or the screen that opened the Collection, Profile or the couch screen. */
+  private backTo(): ScreenId {
+    if (inCollection(this.screen)) return this.charFrom;
+    if (this.screen === 'profile') return this.profileFrom;
+    return this.screen === 'couch' && this.couchFrom === 'play' ? 'play' : 'home';
+  }
+
+  /** That screen's name, for Back's tooltip. */
   private backTarget(): string {
-    const to = this.screen === 'characters' ? this.charFrom : 'home';
-    const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
-    return names[to];
+    return SCREEN_NAMES[this.backTo()];
   }
 
   /** The screen's title with Back before it (top left: back where you came from, as Esc does). */
@@ -965,42 +909,38 @@ export class FrontEnd {
     return el('div', { class: 'screen-head' }, back, el('h2', { innerHTML: title }), ...extra);
   }
 
-  /** Back one level: every screen is one step from the main menu, and Character Select from where it was opened. */
+  /** Back one level: to where this screen was opened from. */
   private back(): void {
-    if (this.screen === 'characters') this.go(this.charFrom === 'characters' ? 'home' : this.charFrom);
-    // Story: a sector's detail goes back to the database first.
-    else if (this.screen === 'story' && this.storyOpen) {
-      this.storyOpen = null;
-      this.go('story');
-    } else if (this.screen === 'couch' && this.couchFrom === 'play') this.go('play');
-    else if (this.screen !== 'home') this.go('home');
+    if (this.screen === 'home') return;
+    const profile = this.screen === 'profile';
+    this.go(this.backTo());
+    // (Back from Profile: on what opened it, who plays in the header or Options' link. Home sees to its own.)
+    if (profile) document.getElementById(this.screen === 'options' ? 'options-edit-name' : 'screen-player')?.focus({ preventScroll: true });
   }
 
-  /** Q / E (LB / RB): the next or previous mode, Character Select section or Options section. */
+  /** Q / E (LB / RB): the next or previous mode, section of characters or weapons, or Options section. */
   private cycle(dir: 1 | -1): void {
     if (this.screen === 'play') {
-      const m = this.currentMap();
-      const i = m.modes.indexOf(this.setup.mode);
-      this.setMode(m.modes[(i + (dir > 0 ? 1 : m.modes.length - 1)) % m.modes.length]!);
+      // (In the order they stand in on the page.)
+      const all = [...this.currentMap().modes].sort((a, b) => modeOrder(a) - modeOrder(b));
+      this.setMode(all[(all.indexOf(this.setup.mode) + (dir > 0 ? 1 : all.length - 1)) % all.length]!);
     } else if (this.screen === 'options') {
       const tabs = FrontEnd.OPTION_TABS;
       this.optionsTab = tabs[(tabs.indexOf(this.optionsTab) + (dir > 0 ? 1 : tabs.length - 1)) % tabs.length]!;
       this.go('options');
-    } else if (this.screen === 'characters') {
-      this.stepSection(dir);
-    } else if (this.screen === 'home') {
-      if (!this.quickOpen) this.stepNavGroup(dir);
-    } else this.armory?.cycle(dir);
+    } else {
+      this.collection?.step(dir);
+    }
   }
 
   /**
    * A controller on Match Setup (owner, 2026-11-23: "unable to really navigate or select a map easily … i also cannot
    * start the match easily"). The d-pad and left stick move a focus ring over the map cards in two dimensions (held,
-   * they repeat), up from the top row onto the list's bars, right off the grid into the settings and left off the
+   * they repeat), up from the top row onto the lists and the search, right off the grid into the settings and left off the
    * settings back to the grid; a focused stepper takes left and right itself. A selects (a card picks its map), B goes
-   * back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the
-   * collections, LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns false for what the menus'
-   * general handling does.
+   * back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the lists
+   * (All, Favourites, Recent), LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns false for
+   * what the menus' general handling does.
    */
   private padPlay(button: number): boolean {
     const f = document.activeElement as HTMLElement | null;
@@ -1024,10 +964,10 @@ export class FrontEnd {
         return true;
       case PAD.lb:
       case PAD.rb: {
-        // They step the collections (All, Story, Arenas, Arcade, Battlegrounds): the ring goes to the first card listed.
-        this.stepKind?.(button === PAD.rb ? 1 : -1);
-        const first = this.body.querySelector<HTMLElement>('#map-cards .map-card');
-        if (first && (!f || card || f === document.body)) this.padFocus(first);
+        // They step the lists over the maps (All, Favourites, Recent): from a map or a list the ring goes to the first card listed, where there is none onto the list itself.
+        const along = !f || f === document.body || !!card || !!f.closest('#map-lists');
+        this.stepList?.(button === PAD.rb ? 1 : -1);
+        if (along) this.padFocus(this.body.querySelector<HTMLElement>('#map-cards .map-card') ?? this.padList());
         return true;
       }
       case PAD.lt:
@@ -1048,9 +988,14 @@ export class FrontEnd {
     return false;
   }
 
-  /** Where the ring starts: the card of the map picked (in view), else the first card. */
+  /** Where the ring starts: the card of the map picked (in view), else the first card, else (no maps listed) the list. */
   private padHome(): HTMLElement | null {
-    return this.body.querySelector<HTMLElement>('#map-cards .map-card.on') ?? this.body.querySelector<HTMLElement>('#map-cards .map-card');
+    return this.body.querySelector<HTMLElement>('#map-cards .map-card.on') ?? this.padZone('cards')[0] ?? this.padList();
+  }
+
+  /** The button of the list that stands under it now. */
+  private padList(): HTMLElement | null {
+    return this.body.querySelector<HTMLElement>('#map-lists .on');
   }
 
   /** Focus `el` with the ring (only a controller's focus shows it) and bring it into view in its scrolling box. */
@@ -1064,7 +1009,7 @@ export class FrontEnd {
 
   /** What a controller can reach in one of Match Setup's zones (shown, enabled, not in a closed part). */
   private padZone(zone: 'cards' | 'bars' | 'panel'): HTMLElement[] {
-    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '.d-panel :is(button, input, select, summary)';
+    const sel = zone === 'cards' ? '#map-cards :is(.map-card, #load-again)' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '.d-panel :is(button, input, select, summary)';
     return [...this.body.querySelectorAll<HTMLElement>(sel)].filter((e) => {
       if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || !e.getClientRects().length) return false;
       const ck = (e as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
@@ -1076,10 +1021,10 @@ export class FrontEnd {
   private padMove(dir: Dir): void {
     const f = document.activeElement as HTMLElement | null;
     const zoneOf = (e: HTMLElement | null): 'cards' | 'bars' | 'panel' | null =>
-      !e ? null : e.closest('#map-cards .map-card') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
+      !e ? null : e.closest('#map-cards :is(.map-card, #load-again)') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
     const zone = zoneOf(f);
     if (!zone || !f) return this.padFocus(this.padHome());
-    const from = zone === 'cards' ? f.closest<HTMLElement>('.map-card')! : f;
+    const from = zone === 'cards' ? (f.closest<HTMLElement>('.map-card') ?? f) : f;
     // A stepper takes left and right: one less or one more.
     const step = zone === 'panel' && (dir === 'left' || dir === 'right') ? f.closest<HTMLElement>('.stepper') : null;
     if (step) {
@@ -1120,12 +1065,15 @@ export class FrontEnd {
         to = on && shown.includes(on) ? on : (pick(shown) ?? shown[0] ?? null);
       }
     }
+    // (Into the modes' row it comes on the mode picked, as onto the maps on the map picked.)
+    const row = dir === 'up' || dir === 'down' ? to?.closest('.d-plays') : null;
+    if (row && !row.contains(from)) to = row.querySelector<HTMLElement>('.on') ?? to;
     if (to) this.padFocus(to);
   }
 
   /** The right stick: scroll the settings when the ring is in them, else the map grid (or the page, where it scrolls as a whole). */
   private padScroll(px: number): void {
-    if (this.root.hidden || this.screen !== 'play' || this.modePage?.scroll(px)) return;
+    if (this.root.hidden || this.collection?.scroll(px) || this.screen !== 'play' || this.modePage?.scroll(px)) return;
     const inPanel = !!(document.activeElement as HTMLElement | null)?.closest('#match-setup');
     const box = this.body.querySelector<HTMLElement>(inPanel ? '#match-setup .setup-body' : '#map-cards');
     if (box) (box.scrollHeight > box.clientHeight + 1 ? box : (box.closest<HTMLElement>('.screen') ?? box)).scrollTop += px;
@@ -1146,12 +1094,12 @@ export class FrontEnd {
     if (!menuPadOk(pad, this.menuPadOwner()) || this.modePage?.pad(button)) return;
     // The couch screen: Player 1's Menu goes on.
     if (this.screen === 'couch' && !document.querySelector('dialog[open]') && button === PAD.start) return this.couchUp?.go();
-    if (this.root.hidden || (!document.querySelector('dialog[open]') && this.armory?.pad(button))) return;
+    if (this.root.hidden || (!document.querySelector('dialog[open]') && this.collection?.pad(button))) return;
     // A window over the menu (the Bots window): B closes what's on top, A presses, the d-pad moves inside it.
     // Match Setup has its own (padPlay): a grid and a panel moved over in two dimensions.
     if (this.screen === 'play' && !document.getElementById('bm-pick-wrap') && !document.getElementById('bot-manager') && !document.querySelector('dialog[open]') && this.padPlay(button)) return;
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
-    const top = dialog ?? document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager') ?? document.getElementById('quick-play');
+    const top = dialog ?? document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager');
     const scope: HTMLElement = top ?? this.root;
     const move = (dir: 1 | -1) => {
       const items = [...scope.querySelectorAll<HTMLElement>('button, input, select, summary, [tabindex="0"]')].filter((e) => !(e as HTMLButtonElement).disabled && e.offsetParent !== null);
@@ -1169,38 +1117,102 @@ export class FrontEnd {
     if (button === PAD.a) {
       const f = document.activeElement as HTMLElement | null;
       if (f && f !== document.body && scope.contains(f)) return f.click();
-      if (!top && this.screen === 'home') return this.navItems[this.navIndex]!.act();
       return;
     }
     if (button === PAD.up || button === PAD.down) {
-      const dir = button === PAD.down ? 1 : -1;
-      if (!top && this.screen === 'home') return this.setNav(this.navIndex + dir);
-      if (!top && this.gridMove(0, dir)) return;
-      return move(dir);
+      return move(button === PAD.down ? 1 : -1);
     }
     if (button === PAD.left || button === PAD.right) {
-      const dir = button === PAD.right ? 1 : -1;
-      if (!top && this.gridMove(dir, 0)) return;
-      return move(dir);
+      return move(button === PAD.right ? 1 : -1);
     }
     if (top) return;
     if (button === PAD.lb || button === PAD.rb) return this.cycle(button === PAD.rb ? 1 : -1);
-    if (this.screen === 'home' && button === PAD.y) return this.go('profile');
-    if (this.screen === 'home' && button === PAD.start) return this.go('options');
     if (this.screen === 'profile' && button === PAD.y) return this.go('characters');
     if (this.screen === 'play' && button === PAD.start) return this.start();
   }
 
+  /** A page whose file or weapon table is on its way (`line`: Loading…): then the page itself, or in the line's place that it did not come. */
+  private arrives(page: HTMLElement, line: HTMLElement, screen: ScreenId, load: () => Promise<unknown>): HTMLElement {
+    const open = () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen));
+    void load().then(open, () => this.missing(line, 'This screen', load, open));
+    return page;
+  }
+
+  /** A part of a page, a file of its own, into `box`: a line until it is there, and that it did not come where it doesn't. `id`: see `missing`. */
+  private comes(box: HTMLElement, wait: string, what: string, load: () => Promise<unknown>, open: () => void, id?: string): void {
+    const line = el('p', { class: 'hint d-note d-none', textContent: wait });
+    box.replaceChildren(line);
+    void load().then(open, () => this.missing(line, what, load, open, {}, id));
+  }
+
+  /** A window over Match Setup, a file of its own, that did not come: a small one says so in its place. `open` shows the window once it is there. */
+  private missingWindow(title: string, what: string, load: () => Promise<unknown>, open: () => void, extra: Pick<MenuPlace, 'modes' | 'bots'>): void {
+    const host = this.setupView?.root;
+    if (this.root.hidden || this.screen !== 'play' || !host || document.querySelector('dialog[open]')) return;
+    const line = el('p', { class: 'd-note' });
+    const box: HTMLDialogElement = openWindow({ id: 'mode-late', cls: 'd-late', label: title, host }, el('b', { class: 'd-name', textContent: title }), el('div', { class: 'd-scroll' }, line));
+    this.missing(line, what, load, () => box.open && (box.close(), open()), extra);
+  }
+
+  /**
+   * In `line`'s place: a part of the menu did not come, and the button that brings it (menuAgain.ts). It has the focus where nothing else has and it is in view
+   * (Options' list of keys isn't); never with an `id` of its own: a part in the middle of a page that is drawn anew with every change.
+   */
+  private missing(line: HTMLElement, what: string, load: () => Promise<unknown>, open: () => void, extra: Pick<MenuPlace, 'modes' | 'bots'> = {}, id?: string): void {
+    const late = didNotLoad({ what, load, open, place: this.pause ? null : () => ({ ...this.place(), ...extra }), id });
+    line.replaceWith(late.line);
+    if (id) return;
+    const free = !document.activeElement || document.activeElement === document.body || document.activeElement.closest('.d-late');
+    if (free && late.button.isConnected && late.button.getBoundingClientRect().bottom <= innerHeight) late.button.focus({ preventScroll: true });
+  }
+
+  /**
+   * What of the menu stands only in memory: the game loaded anew has it again (menuAgain.ts). The match's setup, your look, name, loadouts, stars and
+   * options are saved as they change.
+   */
+  private place(): MenuPlace {
+    if ([this.screen, this.charFrom, this.profileFrom].includes('play')) this.saveSetup();
+    const { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith, profileFrom } = this;
+    const seats = couchSeats();
+    return {
+      screen: this.screen,
+      from: this.charFrom,
+      own: { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith, profileFrom },
+      characters: this.charKept,
+      armory: this.armoryKept,
+      story: this.storyKept,
+      couch: seats > 1 ? { seats, lineup: couchLineup()?.slice() ?? null, sides: Array.from({ length: seats }, (_, i) => couchSide(i)) } : null,
+    };
+  }
+
+  /** The menu where it was as the game was loaded anew. */
+  private comeBack({ screen, from, own, characters, armory, story, couch, modes, bots }: MenuPlace): void {
+    Object.assign(this, own);
+    Object.assign(this.charKept, characters);
+    Object.assign(this.armoryKept, armory);
+    Object.assign(this.storyKept, story);
+    if (couch) {
+      setCouchSeats(couch.seats);
+      setCouchLineup(couch.lineup);
+      couch.sides.forEach((on, i) => i && setCouchSide(i, on));
+    }
+    // (Into the Collection from where it was opened: Back leads there.)
+    if (inCollection(screen)) this.screen = from;
+    // (Profile the same; one opened from the Collection leads on from there.)
+    if (screen === 'profile') Object.assign(this, { screen: this.profileFrom, charFrom: from });
+    if (screen === 'story') return this.openStory();
+    this.go(screen);
+    if (modes) this.changeMode();
+    // (The Bots window is about the map's teams: once the map is there.)
+    if (bots) void this.currentMap().load().then(() => this.screen === 'play' && document.getElementById('arcade-botset')?.click(), () => undefined);
+  }
+
   private build(screen: ScreenId): HTMLElement {
-    // Character Select (the loadout) and Profile (optics, favourite and career weapons) show weapons: they wait for the
-    // weapon table, which the menu loads apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait).
-    if ((screen === 'characters' || screen === 'profile') && !weaponTableNow()) {
-      const page = el('div', { class: `screen ${screen}` }, el('p', { class: 'hint', textContent: 'Loading…' }));
-      void loadWeaponTable().then(
-        () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
-        () => page.isConnected && page.replaceChildren(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })),
-      );
-      return page;
+    // Profile (optics, favourite and career weapons) shows weapons: it waits for the weapon table, which the menu loads
+    // apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait). So does Character Select (characters).
+    if (screen === 'profile' && !weaponTableNow()) {
+      const line = el('p', { class: 'hint', textContent: 'Loading…' });
+      return this.arrives(el('div', { class: 'screen profile' }, this.head('Your <em>Profile</em>'), line), line, screen, loadWeaponTable);
     }
     switch (screen) {
       case 'home':
@@ -1219,132 +1231,114 @@ export class FrontEnd {
         return this.options();
       case 'profile':
         return this.profile();
-      case 'armory': {
-        // Test my loadout (owner, 2026-11-24; on Profile until 2026-11-28): the Training Range alone with your class and optics; Back there comes here again.
-        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', }, 'Try my loadout', el('span', { class: 'armory-test-tail', textContent: ' in the range' }));
-        test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
-        const page = el('div', { class: 'screen characters armory' }, this.head('<span class="title-lead">Weapon </span><em>Armory</em>', test));
-        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow(), gunsmith: this.takeArmoryGunsmith() })));
-        return page;
-      }
+      case 'armory':
+        return this.weaponry();
     }
   }
 
   // ---------------------------------------------------------------- home
 
   /**
-   * The main menu in three groups (owner, 2026-12-01: "Play make collect", after the motto): **Play** (the ways to
-   * play, each with a line saying what it is: Play, the quick picker with Again first; Story; Custom match, the old
-   * Local; Online; the largest; docs/EXPERIENCE_REVIEW.md 7.2, P1), **Make** (MapMaker; Bots once a Bot Manager
-   * page exists) and **Collect** (Characters, Armory). Options and Profile are icon buttons in the top corner
-   * (profileEntry), so they never fall off a short window. Up / down walk every entry in this order, across the
-   * groups; Q / E (LB / RB) jump to the next group's first entry.
+   * The main menu's entries (docs/design/MENU_REDESIGN.md, "Home"): the ways to play first, then Story, the Collection (Characters; the Armory is its
+   * second tab) and MapMaker. Up and down walk all of them, Q and E (LB and RB) go from one group to the other.
    */
-  private static readonly NAV_GROUPS: readonly (readonly [NavGroup, string])[] = [['play', 'Play'], ['make', 'Make'], ['collect', 'Collect']];
-  private readonly navItems: { id: string; label: string; line?: string; act: () => void; group: NavGroup; shown?: () => boolean }[] = [
-    // Play: the quick picker (Again, TDM, DM, CTF, Pick map and rules…); Quick Play merged into it (P1). Again's match is
-    // preloaded while the menu sits idle (preloadPlay), so it starts at once.
-    { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
-    { id: 'nav-story', label: 'Story', line: 'The campaign, map by map', act: () => (setCouchSeats(1), this.openStory()), group: 'play' },
-    // (Was Local; its screen's rework is P2.)
-    { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => (setCouchSeats(1), this.go('play')), group: 'play' },
-    // Split screen (owner, 2026-12-12: its own entry, not hidden in Match setup's Players tab): Custom match with two
-    // players on this screen, opened on who plays with what. (Two on a screen online goes in Online, with step 4.)
-    // (Not on a phone or tablet without a controller: splitScreenHere.)
-    { id: 'nav-split', label: 'Split screen', line: 'Two players on this screen', act: () => this.openSplit(), group: 'play', shown: splitScreenHere },
-    { id: 'nav-online', label: 'Online', line: 'Join a game or play with friends', act: () => this.go('online'), group: 'play' },
-    { id: 'nav-mapmaker', label: 'MapMaker', act: () => this.hooks.openEditor(), group: 'make' },
-    { id: 'nav-characters', label: 'Characters', act: () => this.go('characters'), group: 'collect' },
-    { id: 'nav-armory', label: 'Armory', act: () => this.go('armory'), group: 'collect' },
+  private readonly homeEntries: readonly HomeEntry[] = [
+    // Its choices (Play again, three modes, a map and rules of your own) open in the list's place. The first one's match is preloaded while the
+    // menu sits idle (preloadPlay), so it starts at once.
+    { id: 'nav-go', label: 'Quick Match', sign: 'play', tip: 'A match against bots, set up for you', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
+    { id: 'nav-play', label: 'Custom Match', sign: 'sliders', tip: 'Your map, mode, bots and rules', act: () => (setCouchSeats(1), this.go('play')), group: 'play' },
+    // (Two players on this screen: not on a phone or tablet without a controller, splitScreenHere.)
+    { id: 'nav-split', label: 'Split Screen', sign: 'halves', tip: 'Two players on this screen', act: () => this.openSplit(), group: 'play', shown: splitScreenHere },
+    { id: 'nav-online', label: 'Online', sign: 'globe', tip: 'Join a game or play with friends', act: () => this.go('online'), group: 'play' },
+    { id: 'nav-story', label: 'Story', sign: 'compass', tip: 'The campaign, map by map', act: () => (setCouchSeats(1), this.openStory()), group: 'more' },
+    { id: 'nav-characters', label: 'Collection', sign: 'star', tip: 'Your characters, and the Armory with every weapon', act: () => this.go('characters'), group: 'more' },
+    { id: 'nav-mapmaker', label: 'MapMaker', sign: 'grid', tip: 'Make maps of your own', act: () => this.hooks.openEditor(), group: 'more' },
   ];
 
-  /** Q / E (LB / RB) on the main menu: the highlight to the first entry of the next (or previous) group. */
-  private stepNavGroup(dir: 1 | -1): void {
-    const groups = FrontEnd.NAV_GROUPS.map(([g]) => g).filter((g) => this.navItems.some((n) => n.group === g));
-    const at = groups.indexOf(this.navItems[this.navIndex]!.group);
-    const to = groups[(at + dir + groups.length) % groups.length]!;
-    this.setNav(this.navItems.findIndex((n) => n.group === to));
+  /** The painting Home stands on: the one of the character you play as, where they have one and it comes, else Balam's. */
+  homeArt(look = HOME_ART[this.look] ? this.look : HOME_LOOK): HomeArt {
+    const { v, face, beside } = HOME_ART[look]!;
+    return { src: `${import.meta.env.BASE_URL}art/characters/${look}.webp?v=${v}`, name: this.lookName(look), face, beside, ...(look === HOME_LOOK ? {} : { other: this.homeArt(HOME_LOOK) }) };
   }
 
   private home(): HTMLElement {
-    const nav = el('nav', { class: 'nav', ariaLabel: 'Main menu' });
-    const lists = new Map<NavGroup, HTMLElement>();
-    for (const [g, title] of FrontEnd.NAV_GROUPS) {
-      if (!this.navItems.some((n) => n.group === g)) continue;
-      const list = el('div', { class: 'nav-items' });
-      lists.set(g, list);
-      const head = el('h2', { class: 'nav-head', id: `nav-head-${g}`, textContent: title });
-      const box = el('section', { class: `nav-group nav-${g}` }, head, list);
-      box.setAttribute('aria-labelledby', head.id);
-      nav.append(box);
-    }
-    this.navItems.forEach((item, i) => {
-      const b = el('button', { id: item.id }, el('span', { class: 'nav-label', textContent: item.label }));
-      if (item.line) b.append(el('small', { class: 'nav-line', textContent: item.line }));
-      b.classList.toggle('on', i === this.navIndex);
-      b.hidden = !this.navShown(i);
-      if (item.group !== 'play') b.classList.add('minor');
-      b.addEventListener('mouseenter', () => this.setNav(i));
-      b.addEventListener('click', item.act);
-      lists.get(item.group)!.append(b);
+    const page = home({
+      entries: this.homeEntries,
+      kept: this.homeKept,
+      art: this.homeArt(),
+      player: () => this.player(),
+      account: () => {
+        const { text, cls } = this.accountState();
+        return { text: text.replace(/^✓ /, ''), place: cls === 'guest' ? 'Playing locally' : 'Signed in', wants: cls === 'pick' };
+      },
+      options: () => this.go('options'),
+      signIn: () => (!currentAccount() && signInAvailable() ? () => void signIn() : null),
+      direct: this.directMatch(),
+      quick: {
+        open: this.quickOpen,
+        choices: () => this.quickChoices(),
+        // (A new player's first matches: the line says they are against Easy bots, quickPlay.ts quickSkillNote.)
+        note: () => ['A match against bots, on a map picked for you.', quickSkillNote(loadQuickPrefs())].filter(Boolean).join(' '),
+        first: () => (this.againPick() ? QUICK_IDS.again : QUICK_IDS[loadQuickPrefs().mode ?? 'core.tdm']),
+        tutorial: () => this.hooks.playTutorial(),
+        practice: () => this.hooks.playPractice(),
+        turn: (open) => (open ? this.openQuickPlay() : this.closeQuickPlay()),
+      },
+      version: __APP_VERSION__,
+      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups. We updated our privacy policy on 28 December 2026: open Privacy, beside News.',
+      privacy: '/privacy/',
+      note: this.homeNote(),
     });
-    const featured = this.maps.find((m) => m.key === FEATURED_MAPS[0]) ?? this.maps[0]!;
-    const featuredPic = mapThumbs(featured, isBuiltInEntry(featured));
-    featuredPic.pic.classList.add('featured-pic');
-    featuredPic.plan.classList.add('card-plan');
-    // The featured card (front-end polish 2): the blurb, the modes apart from it as tags (DM, TDM and CTF first), and a
-    // visible Play (straight into a match against bots on it, like the picker's) beside Rules… (Custom match on it).
-    const quick = QUICK_MODES.find((q) => featured.modes.includes(q));
-    const modeOrder = [...featured.modes].sort((a, b) => (QUICK_MODES.includes(a as QuickMode) ? QUICK_MODES.indexOf(a as QuickMode) : 9) - (QUICK_MODES.includes(b as QuickMode) ? QUICK_MODES.indexOf(b as QuickMode) : 9));
-    const shownModes = modeOrder.slice(0, 3);
-    const modeTags = el('span', { class: 'card-modes featured-modes' }, ...shownModes.map((x) => el('i', { textContent: MODE_SHORT[x], title: MODE_LABEL[x] })), ...(modeOrder.length > shownModes.length ? [el('i', { class: 'more', textContent: `+${modeOrder.length - shownModes.length}`, title: modeOrder.slice(3).map((x) => MODE_LABEL[x]).join(', ') })] : []));
-    const playFeatured = el('button', { type: 'button', class: 'primary featured-play', id: 'featured-play', textContent: 'Play', title: quick ? `${MODE_LABEL[quick]} on ${featured.metadata.name}, against bots` : `Custom match on ${featured.metadata.name}` });
-    playFeatured.addEventListener('click', () => {
-      if (quick) return void this.startQuick(quick, featured.key);
-      this.pickMap(featured.key);
-      this.go('play');
-    });
-    const rulesFeatured = el('button', { type: 'button', class: 'featured-rules', id: 'featured-rules', textContent: 'Rules…', title: `Custom match on ${featured.metadata.name}: choose the mode, bots and rules` });
-    rulesFeatured.addEventListener('click', () => {
-      this.pickMap(featured.key);
-      this.go('play');
-    });
-    const card = el(
-      'section',
-      { class: 'featured panel', ariaLabel: `Featured map: ${featured.metadata.name}` },
-      featuredPic.pic,
-      el(
-        'div',
-        { class: 'meta' },
-        el('div', { class: 'meta-text' }, el('div', { class: 'kicker', textContent: 'Featured map' }), el('h3', { textContent: featured.metadata.name }), el('p', { class: 'featured-blurb', textContent: featured.blurb }), modeTags),
-        featuredPic.plan,
-      ),
-      el('div', { class: 'featured-acts' }, playFeatured, rulesFeatured, ...this.editMapButton(featured.key, 'featured-edit', 'Edit a copy')),
-    );
-    requestAnimationFrame(featuredPic.draw);
-    const offer = this.firstRun();
-    return el(
-      'div',
-      { class: `screen home${offer ? ' first-visit' : ''}${this.quickOpen ? ' picking' : ''}` },
-      el('h1', { class: 'logo' }, el('span', { class: 'tile', textContent: 'Tile ' }), el('span', { class: 'trigger', textContent: 'Trigger' })),
-      el('p', { class: 'logo-sub', textContent: 'Make. Play. Die. Repeat.' }),
-      el('p', { class: 'logo-version', textContent: `v${__APP_VERSION__}` }),
-      nav,
-      this.profileEntry(),
-      card,
-      ...this.setupNote(offer),
-      ...(this.quickOpen ? [this.quickPanel()] : []),
-    );
+    this.collection = this.homePage = page;
+    return page.root;
   }
 
-  // ---------------------------------------------------------------- Story: the Operations Database
+  /** The match one press away: what was played last, as it was (a valid replay), else the featured map in its first quick mode. Said as it will be: mode, map, size, against whom. */
+  private directMatch(): DirectMatch {
+    const again = this.againPick();
+    const map = this.maps.find((m) => m.key === (again?.key ?? FEATURED_MAPS[0])) ?? this.maps[0]!;
+    const mode = again?.mode ?? QUICK_MODES.find((q) => map.modes.includes(q)) ?? null;
+    const thumbs = mapThumbs(map, isBuiltInEntry(map));
+    thumbs.pic.classList.add('h-shot');
+    const name = map.metadata.name;
+    const size = again ? this.againSize(again.mode, again.key) : mode && this.quickSizeOf(mode, map.key);
+    const about = mode ? [this.sizeShort(size), this.against(again)].filter(Boolean).join(' · ') : 'Your mode, bots and rules';
+    return {
+      id: again ? 'home-again' : 'featured-play',
+      tag: again ? 'Play again' : 'Featured map',
+      sign: again ? 'again' : 'star',
+      map: name,
+      picture: thumbs.pic,
+      start: mode ? `Start ${MODE_LABEL[mode]}` : 'Set up a match',
+      about,
+      tip: mode ? `${MODE_LABEL[mode]} on ${name}${again ? ' again' : ''}, ${about}` : `Custom match on ${name}`,
+      act: () => {
+        if (mode) return void this.startQuick(mode, map.key, !!again);
+        this.pickMap(map.key);
+        this.go('play');
+      },
+    };
+  }
 
-  /** The sector (or discovered convergence) open in the database, or null: the list. */
-  private storyOpen: string | null = null;
+  /** A match's size in a word: "8v8", or how many play where everyone is for themselves. */
+  private sizeShort(s: QuickSize | null | undefined): string {
+    return !s ? '' : s.teams && s.teams.length > 1 ? s.teams.join('v') : `${s.players} players`;
+  }
+
+  /** Whom that match is against: bots, and how good they are where that isn't the usual; a setup of your own may have none. */
+  private against(again: { mode: QuickMode; key: string } | null): string {
+    const prefs = loadQuickPrefs();
+    const custom = again ? againSetup(prefs, again.mode, again.key) : null;
+    if (custom && custom.bots === 0) return 'no bots';
+    const skill = custom?.skill ?? quickSkill(prefs);
+    return skill === 'normal' ? 'vs bots' : `vs ${skill} bots`;
+  }
+
+  // ---------------------------------------------------------------- Story: the Rift Atlas
 
   /** Why this map can't be hosted yet (a Story map not won), or null; a player's own and community maps never are. */
   private hostLock(m: ArcadeMap): string | null {
-    return m.group ? null : (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key));
+    return isBuiltInEntry(m) ? (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key)) : null;
   }
 
   /** A map's name by its key (a prize bubble's hint names its map). */
@@ -1362,21 +1356,23 @@ export class FrontEnd {
     return u ? unlockHint(u, this.mapName, myUnlockProgress()) : null;
   }
 
-  /** Story's list of sectors; `owner`: that sector's page, its next mission's button in focus (back from a match). */
+  /** Story, where one was last; `owner`: on that sector's row, its next mission's button in focus (back from a match). */
   private openStory(owner: string | null = null): void {
-    this.storyOpen = owner;
+    // (Where one was on its page stays for the visit; after a match it opens on what comes next there.)
+    if (owner) Object.assign(this.storyKept, { place: owner, mission: null });
     this.go('story');
     const focus = () => {
-      const id = owner && this.storyOpen === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
+      const id = owner && this.storyKept.place === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
       if (id) this.body.querySelector<HTMLButtonElement>(`#${CSS.escape(id)}`)?.focus({ preventScroll: false });
     };
-    // (Its page's code may still be on its way: storyPage draws it in a moment later.)
+    // (Its page's code may still be on its way: story() draws it in a moment later.)
     if (owner) void warmStory().then(focus, () => undefined);
-    // Signed in: the account's progress joins this device's, then the database redraws.
+    // Signed in: the account's progress joins this device's; where that changes anything, the page is drawn again.
+    const had = myStoryProgress();
     void syncStoryProgress().then(() => {
-      if (this.root.hidden || this.screen !== 'story') return;
-      // (The button in focus keeps it.)
-      const at = owner && this.body.contains(document.activeElement) ? document.activeElement!.id : '';
+      if (this.root.hidden || this.screen !== 'story' || sameProgress(had, myStoryProgress())) return;
+      // (What is in focus keeps it.)
+      const at = this.body.contains(document.activeElement) ? document.activeElement!.id : '';
       this.go('story');
       const same = at ? document.getElementById(at) : null;
       if (same) same.focus({ preventScroll: true });
@@ -1384,33 +1380,45 @@ export class FrontEnd {
     });
   }
 
+  /** Where one was on Story's page, what one picked there, for as long as the menu is open. */
+  private readonly storyKept: AtlasKept = { place: null, mission: null, skill: null };
+
+  /** Story (design/atlas.ts lays it out): the Rift Atlas. Here: the maps, the player's progress, how a mission starts. */
   private story(): HTMLElement {
-    const entry = (k: string) => this.maps.find((m) => m.key === k);
-    return storyPage({
-      head: this.head('Operations <em>Database</em>'),
+    if (!storyMod) return this.pageWaits('Story', 'Rift Atlas', 'story', { home: () => this.go('home'), back: { label: 'Home', tip: 'Back to the main menu (Esc)', go: () => this.back() }, player: this.player() }, warmStory);
+    const quick = loadQuickPrefs();
+    this.collection = storyMod.atlas({
+      home: () => this.go('home'),
+      player: this.player(),
       data: CAMPAIGN,
       progress: myStoryProgress(),
-      open: this.storyOpen,
-      mapName: (k) => entry(k)?.metadata.name ?? k,
-      mapPicture: (k) => {
-        const e = entry(k);
-        if (!e) return null;
-        const t = mapThumbs(e, isBuiltInEntry(e));
-        requestAnimationFrame(t.draw);
-        return t.pic;
-      },
-      lookName: (id) => this.lookName(id),
-      select: (id) => {
-        this.storyOpen = id;
-        this.go('story');
-      },
-      launch: (owner, map) => void this.launchStory(owner, map),
+      kept: this.storyKept,
+      map: (key) => this.missionMap(key),
+      someone: (id) => ({ name: this.lookName(id), picture: () => this.portrait(id) }),
+      most: deviceMaxPlayers(),
+      skill: { now: quickSkill(quick), why: quickSkillNote(quick) },
+      launch: (owner, map, skill) => this.launchStory(owner, map, skill),
     });
+    return this.collection.root;
   }
 
-  /** A Story stage: a bot match on its map (Easy bots for a new player's first matches, then normal) (its mode and size from the campaign data, else Quick Play's), started like Match Setup's Start. */
-  private async launchStory(owner: string, key: string): Promise<void> {
-    const entry = this.maps.find((m) => m.key === key);
+  /** A map as its mission shows it, before it has loaded. */
+  private missionMap(key: string): MissionMap | null {
+    const m = ownEntry(this.maps, key);
+    if (!m) return null;
+    return {
+      name: m.metadata.name,
+      modes: m.modes,
+      picture: pictureSource(m, isBuiltInEntry(m)),
+      wide: isBuiltInEntry(m) ? storyMod?.storyPicture(m) : null,
+      hour: storyMod?.startHour(m),
+      recommended: (mode) => (m.map ? mapPlayerCaps(m.map, mode).recommended : m.recommended?.[mode]) ?? m.metadata.recommendedPlayers.max,
+    };
+  }
+
+  /** A Story stage: a bot match on its map (its mode and size from the campaign data, else Quick Play's) against bots as good as its page says, started like Match Setup's Start. */
+  private async launchStory(owner: string, key: string, skill: Skill): Promise<void> {
+    const entry = ownEntry(this.maps, key);
     if (!entry) return this.setStatus('That map is not here.');
     const sector = CAMPAIGN.sectors.find((x) => x.id === owner);
     const stage = sector?.maps.find((x) => x.map === key) ?? {};
@@ -1424,12 +1432,10 @@ export class FrontEnd {
     if (this.root.hidden) return;
     // The map's own mode and size (campaign/storyMatch.ts), scaled to this device.
     const setup = storyStageSetup(stage, sector?.expedition.crew ?? 10, map, entry.key, entry.modes, deviceMaxPlayers());
-    const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers()).max);
-    // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13), and a
-    // Story stage counts as one of them (quickPlay.ts, `countedPlay`).
-    const prefs = loadQuickPrefs();
-    const skill = quickSkill(prefs);
-    saveQuickPrefs(countedPlay(prefs));
+    const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers(), setup).max);
+    // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13; until they
+    // pick a difficulty on Story's page), and a Story stage counts as one of them (quickPlay.ts, `countedPlay`).
+    saveQuickPrefs(countedPlay(loadQuickPrefs()));
     (window as unknown as { __story: unknown }).__story = { owner, map: entry.key, mode: setup.mode, fill, teams: rules.teamSizes ?? null, skill };
     this.hooks.playLocal(map, rules, fill, skill, false, null, false, { owner, map: entry.key });
   }
@@ -1459,50 +1465,24 @@ export class FrontEnd {
   }
 
   /**
-   * A first launch's line (firstLaunch.ts): what was set up for this device and Change in Options; on a first visit
-   * also Tutorial · 2 min and Not now (the tutorial offered once, P1); ✕ closes it when there's no offer to answer.
-   * Steady: no flash, no blink.
+   * What the main menu says once: what was set up for this device on a first launch (firstLaunch.ts), with Change in Options; on a first visit also
+   * the tutorial, offered once (P1). Steady: no flash, no blink.
    */
-  private setupNote(offer: boolean): HTMLElement[] {
+  private homeNote(): HomeNote | null {
     const s = firstLaunchNote();
-    if (!s && !offer) return [];
-    const gone = () => {
+    const offer = this.firstRun();
+    if (!s && !offer) return null;
+    const answered = () => {
       dismissFirstLaunchNote();
       this.firstRunOn = false;
-      document.getElementById('setup-note')?.remove();
-      document.querySelector('.screen.home')?.classList.remove('first-visit');
     };
-    const parts: (HTMLElement | string)[] = [el('span', { class: 'setup-note-text', textContent: s ? setupLine(s) : 'New here? A short tutorial on the Training Range: moving, shooting, grenades and a buggy.', title: s ? setupLine(s) : '' })];
-    if (s) {
-      const opts = el('button', { type: 'button', class: 'setup-note-opts', id: 'setup-note-options', textContent: 'Change in Options' });
-      opts.addEventListener('click', () => {
-        dismissFirstLaunchNote();
-        this.go('options');
-      });
-      parts.push(opts);
-    }
-    if (offer) {
-      const start = el('button', { type: 'button', class: 'primary', id: 'first-run-start', textContent: 'Tutorial · 2 min', title: 'A two-minute tutorial on the Training Range: moving, shooting, grenades and a buggy. Skip it any time; Options → General has it later' });
-      const later = el('button', { type: 'button', id: 'first-run-dismiss', textContent: 'Not now', title: 'Options → General has the tutorial any time' });
-      start.addEventListener('click', () => {
-        this.firstRunOn = false;
-        dismissFirstLaunchNote();
-        this.hooks.playTutorial();
-      });
-      later.addEventListener('click', gone);
-      parts.push(el('span', { class: 'first-run', id: 'first-run', role: 'group', ariaLabel: 'New here?' }, start, later));
-    } else {
-      const close = el('button', { type: 'button', class: 'setup-note-close', id: 'setup-note-close', textContent: '✕', title: 'Close' });
-      close.setAttribute('aria-label', 'Close');
-      close.addEventListener('click', gone);
-      parts.push(close);
-    }
-    return [el('div', { class: `setup-note${offer ? ' with-offer' : ''}`, id: 'setup-note', role: 'region', ariaLabel: s ? 'Set up for this device' : 'New here?' }, ...parts)];
-  }
-
-  /** Whether the main menu's entry `i` shows (Split screen only where splitScreenHere). */
-  private navShown(i: number): boolean {
-    return this.navItems[i]?.shown?.() ?? true;
+    return {
+      label: s ? 'Set up for this device' : 'New here?',
+      text: s ? setupLine(s) : 'New here? A short tutorial on the Training Range: moving, shooting, grenades and a buggy.',
+      options: s ? () => (dismissFirstLaunchNote(), this.go('options')) : undefined,
+      offer: offer ? { start: () => (answered(), this.hooks.playTutorial()), later: answered } : undefined,
+      close: answered,
+    };
   }
 
   /**
@@ -1515,11 +1495,7 @@ export class FrontEnd {
     const on = splitScreenHere();
     if (!on && couchSeats() > 1) setCouchSeats(1);
     if (this.screen === 'home') {
-      this.navItems.forEach((item, i) => {
-        const b = document.getElementById(item.id);
-        if (b) b.hidden = !this.navShown(i);
-      });
-      if (!this.navShown(this.navIndex)) this.setNav(this.navIndex + 1);
+      this.homePage?.again();
     } else if (this.screen === 'play' && !this.pause && this.setupPanel?.isConnected) {
       this.refreshSetup();
     }
@@ -1559,7 +1535,7 @@ export class FrontEnd {
       look: this.look,
       looks,
       lookName: (id) => this.lookName(id),
-      portrait: (id) => this.portraits.get(id),
+      portrait: (id) => this.portrait(id),
       p1Pad: this.couchP1Pad,
       account: currentAccount()?.sub ?? null,
       // (Every class: none is locked.)
@@ -1567,7 +1543,7 @@ export class FrontEnd {
       sections: this.charSections().map((x) => ({ id: x.id, label: x.label, looks: x.looks.map((l) => l.id) })),
       // Each guest's per-gun sights: the Armory's guns that take more than one (the optics table loads with them).
       guns: async () => {
-        const [{ opticChoices }, { armorySections }] = await Promise.all([import('../game/optics.ts'), import('./armoryData.ts')]);
+        const [{ opticChoices }, { armorySections }] = await withLook(() => Promise.all([import('../game/optics.ts'), import('./armoryData.ts')]));
         return armorySections()
           .flatMap((x) => x.weapons)
           .map((w) => ({ id: w.id, name: w.displayName, choices: opticChoices(w) }))
@@ -1603,83 +1579,76 @@ export class FrontEnd {
     return [el('p', { class: 'pane-sum couch-line', id: 'setup-couch-line' }, el('span', { textContent: `${n} players on this screen · ` }), change)];
   }
 
+  /**
+   * Which side each other player of this screen starts on, to choose (COUCH-SIDES; the owner, 2026-12-10): the teams by
+   * name, or with random sides, whose names nobody knows yet, with player 1 or against.
+   */
+  private couchSides(sizes: readonly number[], teams: readonly { name: string }[]): CouchSideRow[] {
+    const n = couchSeats();
+    const you = setupYourTeam(this.setup, sizes.length);
+    // (Random: the same picture from any side, with the room the smallest has.)
+    const room = you === null ? sizes.map(() => Math.min(...sizes)) : sizes;
+    const first = you ?? 0;
+    const at = couchTeams(n, room, first);
+    const named = (t: number) => {
+      if (you !== null) return teams[t]!.name;
+      return t === 0 ? 'With Player 1' : teams.length === 2 ? 'Against Player 1' : `${t} ${t === 1 ? 'team' : 'teams'} on`;
+    };
+    return Array.from({ length: n - 1 }, (_, k) => k + 1).map((i) => ({
+      seat: i,
+      name: seatName(i),
+      team: at[i]!,
+      options: room.map((size, t) => ({ team: t, label: named(t), off: at.filter((x, j) => x === t && j !== i).length < size ? null : `${named(t)}: full (${size} ${size === 1 ? 'player' : 'players'} at most)` })),
+      set: (t) => {
+        // (Everyone's as it stands: where a side had no room, what is seen is what was chosen.)
+        at.forEach((x, j) => j && setCouchSide(j, ((j === i ? t : x) - first + sizes.length) % sizes.length));
+        this.refreshSetup();
+      },
+    }));
+  }
+
   private openQuickPlay(): void {
     this.quickOpen = true;
-    this.go('home');
+    if (this.homePage) this.homePage.quick(true);
+    else this.go('home');
   }
 
   private closeQuickPlay(): void {
     this.quickOpen = false;
     // Back from the Play picker the couch screen opened: one player on this screen again.
     if (couchSeats() > 1) setCouchSeats(1);
-    this.go('home');
+    if (this.homePage) this.homePage.quick(false);
+    else this.go('home');
   }
 
   /**
-   * The Play picker (P1; Quick Play merged in): **Again** (the mode and map played last) first, then Team Deathmatch,
-   * Deathmatch and Capture the Flag (each naming the map it will play, steady from one visit to the next: quickPlay.ts
-   * steadyNext), then **Pick map and rules…** (Custom match). The tutorial and the Practice range stay as small links.
+   * Quick Match's choices (P1): **Play again** (the mode and map played last, as they were) first, then Team Deathmatch, Deathmatch and Capture the
+   * Flag, each naming the map it will play (steady from one visit to the next: quickPlay.ts steadyNext) and its size, then **Pick map and rules**
+   * (Custom match).
    */
-  private quickPanel(): HTMLElement {
-    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves', 'core.ctf': 'Take their flag, guard yours' };
-    const ids: Record<QuickMode, string> = { 'core.tdm': 'qp-tdm', 'core.deathmatch': 'qp-dm', 'core.ctf': 'qp-ctf' };
+  private quickChoices(): QuickChoice[] {
     const name = (k: string) => this.maps.find((m) => m.key === k)?.metadata.name ?? k;
-    const modes = el('div', { class: 'qp-modes' });
-    // Each choice says the size of the match it starts (T02): Again's as it was played, a mode's as Play sets it up.
-    const size = (s: QuickSize | null) => (s ? [sizeLine(s)] : []);
+    const line = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
     const again = this.againPick();
-    if (again) {
-      const b = el('button', { type: 'button', class: 'qp-mode qp-again', id: 'qp-again', title: `${MODE_LABEL[again.mode]} on ${name(again.key)} again, against bots` }, el('span', { class: 'qp-pick-icon', textContent: '↻' }), el('b', { textContent: 'Again' }), el('small', { textContent: [MODE_LABEL[again.mode], name(again.key), ...size(this.againSize(again.mode, again.key))].join(' · ') }));
-      b.dataset.again = again.mode;
-      b.dataset.map = again.key;
-      b.addEventListener('click', () => void this.startQuick(again.mode, again.key, true));
-      modes.append(b);
-    }
-    for (const mode of QUICK_MODES) {
-      const key = this.nextFor(mode);
-      const b = el('button', { type: 'button', class: 'qp-mode', id: ids[mode] }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }), ...(key ? [el('small', { class: 'qp-map', textContent: `on ${name(key)}` }), ...size(this.quickSizeOf(mode, key)).map((t) => el('small', { class: 'qp-size', textContent: t }))] : []));
-      b.dataset.mode = mode;
-      if (key) b.dataset.map = key;
-      b.disabled = !key;
-      b.addEventListener('click', () => key && void this.startQuick(mode, key));
-      modes.append(b);
-    }
-    // Pick map and rules…: Custom match (on a phone, the full-screen map picker; docs/MOBILE_AUDIT.md, proposal 2).
-    const pick = el('button', { type: 'button', class: 'qp-mode qp-pick', id: 'qp-pick' }, el('span', { class: 'qp-pick-icon', textContent: '▦' }), el('b', { textContent: 'Pick map and rules…' }), el('small', { textContent: 'Custom match: any map, mode, bots and rules' }));
-    pick.addEventListener('click', () => {
-      this.quickOpen = false;
-      this.go('play');
-    });
-    modes.append(pick);
-    const close = el('button', { type: 'button', class: 'qp-close', title: 'Close (Esc)', textContent: '✕' });
-    close.dataset.cancel = '';
-    close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', () => this.closeQuickPlay());
-    const tutorial = el('button', { type: 'button', class: 'qp-link', id: 'qp-tutorial', textContent: 'Tutorial · 2 min' });
-    tutorial.addEventListener('click', () => this.hooks.playTutorial());
-    // The Practice range (a training map: on no map list): every weapon on its racks, targets at marked distances, alone.
-    const practice = el('button', { type: 'button', class: 'qp-link', id: 'qp-practice', title: 'Every weapon on the racks, targets at marked distances, the scopes, slide and peek: alone, no bots, no score', textContent: 'Practice range' });
-    practice.addEventListener('click', () => this.hooks.playPractice());
-    const panel = el(
-      'div',
-      { class: 'quick-play panel', id: 'quick-play', role: 'dialog', ariaLabel: 'Play' },
-      el('div', { class: 'qp-head' }, el('h3', { textContent: 'Play' }), close),
-      // (A new player's first matches: the line says they are against Easy bots, quickPlay.ts quickSkillNote.)
-      el('p', { class: 'qp-sub', id: 'qp-sub', textContent: ['A match against bots, on a map picked for you.', quickSkillNote(loadQuickPrefs())].filter(Boolean).join(' ') }),
-      modes,
-      el('div', { class: 'qp-foot' }, tutorial, practice),
-    );
-    // Arrows move between the choices.
-    panel.addEventListener('keydown', (e) => {
-      if (!e.key.startsWith('Arrow')) return;
-      const items = [...panel.querySelectorAll<HTMLButtonElement>('.qp-mode:not(:disabled), .qp-link')];
-      const at = items.indexOf(document.activeElement as HTMLButtonElement);
-      const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
-      items[(at + step + items.length) % items.length]?.focus();
-      e.preventDefault();
-      e.stopPropagation();
-    });
-    return panel;
+    return [
+      ...(again
+        ? [{ id: QUICK_IDS.again, label: 'Play again', about: line(MODE_LABEL[again.mode], name(again.key), this.sizeShort(this.againSize(again.mode, again.key))), sign: sign('again'), data: { again: again.mode, map: again.key }, act: () => void this.startQuick(again.mode, again.key, true) }]
+        : []),
+      ...QUICK_MODES.map((mode) => {
+        const key = this.nextFor(mode);
+        return { id: QUICK_IDS[mode], label: MODE_LABEL[mode], about: key ? line(name(key), this.sizeShort(this.quickSizeOf(mode, key))) : 'No map for it here', sign: modeIcon(mode), data: { mode, ...(key ? { map: key } : {}) }, act: key ? () => void this.startQuick(mode, key) : null };
+      }),
+      {
+        id: 'qp-pick',
+        label: 'Pick map and rules',
+        about: 'Any map, mode, bots and rules',
+        sign: sign('sliders'),
+        act: () => {
+          this.quickOpen = false;
+          this.go('play');
+        },
+      },
+    ];
   }
 
   /** The size Play sets a mode up at on a map (quickPlay.ts quickSize): from the map once loaded, else from the index. */
@@ -1693,11 +1662,6 @@ export class FrontEnd {
   private againSize(mode: QuickMode, key: string): QuickSize | null {
     const prefs = loadQuickPrefs();
     return (prefs.mode === mode && prefs.last === key ? prefs.size : undefined) ?? (againSetup(prefs, mode, key) ? null : this.quickSizeOf(mode, key));
-  }
-
-  /** The picker's first choice, focused as it opens: Again, else the mode played last, else Team Deathmatch. */
-  private pickerFocus(): HTMLButtonElement | null {
-    return this.body.querySelector<HTMLButtonElement>('#qp-again') ?? this.body.querySelector<HTMLButtonElement>(`#quick-play [data-mode="${loadQuickPrefs().mode ?? 'core.tdm'}"]:not(:disabled)`) ?? this.body.querySelector<HTMLButtonElement>('#quick-play .qp-mode:not(:disabled)');
   }
 
   /**
@@ -1726,7 +1690,7 @@ export class FrontEnd {
         return this.setStatus(`${entry.metadata.name} failed to load`);
       }
       setup = custom ?? quickSetup(mode, map, entry.key, deviceMaxPlayers());
-      ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max));
+      ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers(), setup).max));
     }
     if (this.root.hidden) return;
     // The bots' skill as this tap finds it (a preload may be older than the last match), before this match is counted;
@@ -1804,51 +1768,10 @@ export class FrontEnd {
     return this.playReady;
   }
 
-  private setNav(i: number): void {
-    const n = this.navItems.length;
-    // A hidden entry (Split screen on a phone without a controller) is passed over, in the direction moved.
-    const step = i < this.navIndex ? -1 : 1;
-    let k = ((i % n) + n) % n;
-    for (let t = 0; t < n && !this.navShown(k); t++) k = (k + step + n) % n;
-    this.navIndex = k;
-    this.body.querySelectorAll('.nav button').forEach((b, j) => b.classList.toggle('on', j === this.navIndex));
-    // (Quick Play's choice open over the menu keeps the keyboard.)
-    if (!this.quickOpen) (this.body.querySelectorAll('.nav button')[this.navIndex] as HTMLButtonElement | undefined)?.focus({ preventScroll: true });
-  }
-
   /** Your account's state in a word or two, for the Profile entry: Guest, ✓ Signed in, or Pick a username. */
   private accountState(): { text: string; cls: 'guest' | 'in' | 'pick' } {
     if (!currentAccount()) return { text: 'Guest', cls: 'guest' };
     return cachedProfile()?.username ? { text: '✓ Signed in', cls: 'in' } : { text: 'Pick a username', cls: 'pick' };
-  }
-
-  /**
-   * The main menu's top corner (owner, 2026-11-30: Options and Profile as icon buttons, always in view on every window
-   * size): Profile (your character's portrait, a dot for the account's state: Guest, signed in, or a username to
-   * pick) and Options (a cog). Signed out, where sign-in is offered, Sign in sits beside them. Each button's
-   * tooltip is its name for screen readers.
-   */
-  private profileEntry(): HTMLElement {
-    const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
-    const state = this.accountState();
-    // Your name and the account's state beside the portrait (front-end polish 2): Guest, Signed in or Pick a username.
-    const who = el('span', { class: 'badge-who' }, el('b', { class: 'badge-name', textContent: this.displayName }), el('small', { class: `badge-state ${state.cls}`, textContent: state.text.replace(/^✓ /, '') }));
-    const badge = el('button', { type: 'button', class: 'player-badge corner-btn panel with-name', id: 'profile-badge', title: `Profile: ${this.displayName} (${state.text}). P, controller Y` }, el('span', { class: 'badge-pic' }, img, el('i', { class: `acct-dot ${state.cls}` })), who);
-    badge.setAttribute('aria-label', badge.title);
-    badge.addEventListener('click', () => this.go('profile'));
-    const options = el('button', { type: 'button', class: 'corner-btn panel', id: 'nav-options', title: 'Options. O, controller ☰' }, lineIcon(COG));
-    options.setAttribute('aria-label', options.title);
-    options.addEventListener('click', () => this.go('options'));
-    const box = el('div', { class: 'profile-entry menu-corner' });
-    if (!currentAccount() && signInAvailable()) {
-      const signin = el('button', { type: 'button', class: 'cta', id: 'sign-in', textContent: 'Sign in' });
-      signin.dataset.tip = 'Optional: a ToshiroPlay account (Google) gets you a username. Playing never needs one.';
-      signin.addEventListener('click', () => void signIn());
-      box.append(signin);
-    }
-    box.append(badge, options);
-    return box;
   }
 
   lookName(id: string): string {
@@ -1877,8 +1800,8 @@ export class FrontEnd {
   private setupPanel: HTMLElement | null = null;
   /** The page it stands on, while Match Setup is the screen (design/matchSetup.ts). */
   private setupView: MatchSetupView | null = null;
-  /** The next or previous collection of maps (a controller's LB / RB), while Match Setup is the screen. */
-  private stepKind: ((dir: 1 | -1) => void) | null = null;
+  /** The next or previous of the lists over the maps (a controller's LB / RB), while Match Setup is the screen. */
+  private stepList: ((dir: 1 | -1) => void) | null = null;
   /** Change Mode, while it is open over Match Setup (design/modeBrowser.ts). */
   private modePage: ModeBrowser | null = null;
   /** What had the focus in the setup as the line about the next map took its place: it has it again once the map is in. */
@@ -1928,6 +1851,9 @@ export class FrontEnd {
   }
 
   /** The most players this device runs, and how its limit is named ("24 per team is this computer's limit"). */
+  /** The map and mode on which Custom size was pressed, before its size differs from the recommended one. */
+  private customSize: string | null = null;
+
   private device(): { max: number; name: string } {
     if (this.pause) return { max: this.pause.max, name: 'this match' };
     return { max: deviceMaxPlayers(), name: couchSeats() > 2 ? 'three or four on one screen' : isTouchDevice() ? 'this device' : 'this computer' };
@@ -1955,7 +1881,7 @@ export class FrontEnd {
     f(this.setup);
     // Score and time that follow the size: stored as what they'll play (the setup saves as it reads).
     const map = this.currentMap().map;
-    if (map) this.setup = withSetupLimits(this.setup, map, playerCap(this.setup.mode, map, this.device().max).max);
+    if (map) this.setup = withSetupLimits(this.setup, map, playerCap(this.setup.mode, map, this.device().max, this.setup).max);
     this.stopped = stopped;
     this.saveSetup();
     this.refreshSetup();
@@ -2105,12 +2031,12 @@ export class FrontEnd {
       });
       this.modePage = own;
     };
-    import('./design/modeBrowser.ts').then(opened, () => this.setStatus('Change Mode did not load: check your connection and try again.'));
+    void warmModePage().then(opened, () => this.missingWindow('Change Mode', 'Change Mode', warmModePage, () => this.changeMode(), { modes: true }));
   }
 
   /** Who plays, for a screen's header (design/parts.ts): your picture, name and level. It opens Profile. */
   private player(): PlayerOptions {
-    return { name: this.displayName, level: levelOf(careerXp(myCareer().career)).level, picture: this.portraits.get(this.look), open: () => this.go('profile') };
+    return { name: this.displayName, level: levelOf(careerXp(myCareer().career)).level, picture: this.portrait(this.look), open: () => this.go('profile') };
   }
 
   /**
@@ -2120,18 +2046,18 @@ export class FrontEnd {
    */
   private arcade(): HTMLElement {
     // (The glow on the map picked is dimmer with Reduce flashing on where today's cards stand: style.css, html.calm.)
-    watchCalm();
     const flipFavourite = (key: string) => {
       const on = !this.browse.favs.includes(key);
       this.browse.favs = on ? [...this.browse.favs, key] : this.browse.favs.filter((k) => k !== key);
       saveBrowsePrefs(this.browse);
       view.star(key, on);
+      numbers();
     };
     const view = matchSetup({
       home: () => this.go('home'),
       back: { label: 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() },
       player: this.player(),
-      character: { name: this.lookName(this.look), picture: this.portraits.get(this.look), open: () => this.go('characters') },
+      character: { look: this.look, name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
       tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),
@@ -2140,9 +2066,10 @@ export class FrontEnd {
       scroll: { at: () => this.setupScroll, to: (y) => (this.setupScroll = y) },
       folds: { open: (id) => this.folds.has(id), set: (id, open) => void (open ? this.folds.add(id) : this.folds.delete(id)) },
       query: this.mapQuery,
+      lists: { all: LINE_TABS.map(([id, label, tip]) => ({ id, label, tip })), pick: (id) => pickList(id as LineTab) },
       favourite: { on: (key) => this.browse.favs.includes(key), flip: flipFavourite },
     });
-    const { search, filter, count, cards, searchable } = view.list;
+    const { search, filter, count, cards, searchable, lists } = view.list;
     // Picking a map redraws the setup only: the list stays where it was.
     cards.classList.toggle('list', this.browse.view === 'list');
     cards.addEventListener('scroll', () => (this.mapScroll = cards.scrollTop), { passive: true });
@@ -2177,9 +2104,18 @@ export class FrontEnd {
       if (k !== 'custom' && (this.mapTab === 'mine' || this.mapTab === 'picks')) this.mapTab = 'all';
       redraw();
     };
-    this.stepKind = (dir) => {
-      const order = Object.keys(KIND_LABEL) as SetupKind[];
-      pickKind(order[(order.indexOf(this.browse.kind) + dir + order.length) % order.length]!);
+    // All, Favourites and Recent, over the maps: what the filters leave of them. (Story lists sectors: from there each leads back to the maps.)
+    const pickList = (t: LineTab) => {
+      if (t === this.mapTab && this.browse.kind !== 'story') return;
+      this.mapTab = t;
+      if (this.browse.kind === 'story') this.browse.kind = 'custom';
+      redraw();
+    };
+    this.stepList = (dir) => {
+      const order = LINE_TABS.map(([t]) => t);
+      // (From Mine or Community, which only the Filter window has: as from All.)
+      const at = Math.max(0, order.indexOf(this.mapTab as LineTab));
+      pickList(order[(at + dir + order.length) % order.length]!);
     };
 
     // The Filter window (design/mapFilter.ts): what there is to pick, and what a pick does.
@@ -2230,16 +2166,37 @@ export class FrontEnd {
     });
 
     // ---- the maps listed: a tile each (design/parts.ts), picked with a press
+    const asked = () => this.mapQuery.trim().toLowerCase();
+    const inTab = (m: ArcadeMap, tab: MapTab): boolean => {
+      if (tab === 'picks' || m.group === PICK_GROUP) return tab === 'picks' && m.group === PICK_GROUP;
+      if (tab === 'featured') return !m.group && FEATURED_MAPS.includes(m.key);
+      return tab === 'all' || (tab === 'mine' ? m.group === OWN_GROUP : (tab === 'recent' ? this.browse.recent : this.browse.favs).includes(m.key));
+    };
+    // What a list has in a collection once the mode filter, the category and the search are through (`shown`); Custom also takes
+    // the community maps (Community Picks) under All maps, which leaves them to their own tab (so with picks on the hub, Custom
+    // counts them beyond All maps' total: `base`).
+    const under = (tab: MapTab, kind: SetupKind) => {
+      const [q, cat] = [asked(), this.mapCat];
+      const found = (m: ArcadeMap) => !q || m.metadata.name.toLowerCase().includes(q) || m.blurb.toLowerCase().includes(q) || m.modes.some((x) => MODE_LABEL[x].toLowerCase().includes(q));
+      const base = this.listedMaps().filter((m) => inSetupKind(kindOf(m), kind)).map((m, i) => ({ m, i })).filter(({ m }) => (inTab(m, tab) || (tab === 'all' && m.group === PICK_GROUP)) && playsTicked(m) && found(m));
+      const plain = base.filter(({ m }) => inTab(m, tab));
+      return { base, plain, shown: cat ? base.filter(({ m }) => inMapCategory(catOf(m), cat)) : plain };
+    };
+    // The lists over the maps: which is on, how many maps each has. (Story lists sectors: none is on there.)
+    const numbers = () => {
+      const kind = this.browse.kind;
+      lists(kind === 'story' ? null : this.mapTab, Object.fromEntries(LINE_TABS.map(([t]) => [t, under(t, kind === 'story' ? 'custom' : kind).shown.length])));
+    };
     const filters = () => this.browse.modes.length + (this.mapCat ? 1 : 0) + (this.mapTab === 'all' ? 0 : 1) + (this.browse.kind === 'custom' ? 0 : 1);
-    let storyRows: typeof import('./setupSectors.ts') | null = null;
     const drawCards = () => {
       const current = this.currentMap();
       const lazy = lazyPlans(cards);
-      const q = this.mapQuery.trim().toLowerCase();
+      const q = asked();
       const favs = new Set(this.browse.favs);
       const kind = this.browse.kind;
       const listed = this.listedMaps();
-      const n = filters();
+      // (The sign counts what only its window holds: Favourites and Recent stand over the maps in plain sight.)
+      const n = filters() - (this.mapTab === 'favs' || this.mapTab === 'recent' ? 1 : 0);
       filter.classList.toggle('on', n > 0);
       filter.setAttribute('aria-label', n ? `Filter maps: ${n} on` : 'Filter maps');
       filter.title = `Filter maps${n ? ` (${n} on)` : ''}: collections, your lists, game modes, categories and sort (${keyFor('menuFilter')})`;
@@ -2270,7 +2227,7 @@ export class FrontEnd {
           badge,
           note: !m.group && FEATURED_MAPS.includes(m.key) ? 'Featured' : undefined,
           // A Story map not won, or one still to unlock (net/unlocks.ts): how it opens, on the tile itself.
-          lock: lock ? { why: lock, how: (m.group ? null : this.lockHint('map', m.key)) ?? 'Win it in Story' } : null,
+          lock: lock ? { why: lock, how: (isBuiltInEntry(m) ? this.lockHint('map', m.key) : null) ?? 'Win it in Story' } : null,
           favourite: { on: favs.has(m.key), flip: () => flipFavourite(m.key) },
           pick: (t) => pick(m, t),
         });
@@ -2278,49 +2235,37 @@ export class FrontEnd {
         if (thumbs) queueMicrotask(() => lazy(tile, thumbs.draw));
         return tile;
       };
-      searchable(kind !== 'story');
-      if (kind === 'story') {
+      // (Mine, Favourites, Recent and the categories narrow any collection.)
+      const tab = this.mapTab;
+      const recent = this.browse.recent;
+      const cat = this.mapCat;
+      const story = kind === 'story';
+      searchable(!story);
+      numbers();
+      if (story) {
         count.textContent = `${CAMPAIGN.sectors.length} sector${CAMPAIGN.sectors.length === 1 ? '' : 's'}`;
         // Its own chunk, the first time (the menu's first download stays under budget).
         const fill = (mod: typeof import('./setupSectors.ts')) =>
           this.browse.kind === 'story' &&
           mod.drawStoryRows(cards, {
             card: (key, note) => {
-              const m = listed.find((x) => x.key === key && !x.group);
+              const m = ownEntry(listed, key);
               return m ? tileFor(m, note?.startsWith('Locked') ? undefined : note) : null;
             },
             pickConvergence: (c) => {
-              const first = listed.find((x) => x.key === c.maps[0] && !x.group);
+              const first = ownEntry(listed, c.maps[0]!);
               if (!first) return;
               pick(first, null);
               drawCards();
             },
             name: (key) => listed.find((x) => x.key === key)?.metadata.name ?? key,
           });
-        if (storyRows) fill(storyRows);
-        else {
-          cards.replaceChildren(el('p', { class: 'd-note d-none', textContent: 'Loading the sectors…' }));
-          void import('./setupSectors.ts').then((mod) => {
-            storyRows = mod;
-            if (cards.isConnected && this.browse.kind === 'story') drawCards();
-          });
-        }
+        if (sectorsMod) fill(sectorsMod);
+        else this.comes(cards, 'Loading the sectors…', 'The list of sectors', warmSectors, () => cards.isConnected && this.browse.kind === 'story' && drawCards());
         return;
       }
-      const built = listed.filter((m) => inSetupKind(kindOf(m), kind)).map((m, i) => ({ m, i }));
-      // (Mine, Favourites, Recent and the categories narrow any collection.)
-      const tab = this.mapTab;
-      const recent = this.browse.recent;
-      const cat = this.mapCat;
-      const inTab = (m: (typeof this.maps)[number]) =>
-        tab === 'picks' ? m.group === PICK_GROUP : m.group !== PICK_GROUP && (tab === 'all' || (tab === 'mine' ? m.group === OWN_GROUP : tab === 'featured' ? !m.group && FEATURED_MAPS.includes(m.key) : tab === 'recent' ? recent.includes(m.key) : favs.has(m.key)));
-      // The maps the tab, the mode filter and the search leave; Custom also takes the community maps (Community Picks) under
-      // All maps, which leaves them to their own tab (so with picks on the hub, Custom counts them beyond All maps' total).
-      const found = (m: ArcadeMap) => !q || m.metadata.name.toLowerCase().includes(q) || m.blurb.toLowerCase().includes(q) || m.modes.some((x) => MODE_LABEL[x].toLowerCase().includes(q));
-      const base = built.filter(({ m }) => (inTab(m) || (tab === 'all' && m.group === PICK_GROUP)) && playsTicked(m) && found(m));
-      const plain = base.filter(({ m }) => inTab(m));
+      const { base, plain, shown } = under(tab, kind);
       catCounts = { counts: categoryCounts(base.map(({ m }) => catOf(m))), total: plain.length };
-      const shown = cat ? base.filter(({ m }) => inMapCategory(catOf(m), cat)) : plain;
       const rank = (key: string) => {
         const f = FEATURED_MAPS.indexOf(key);
         return f < 0 ? FEATURED_MAPS.length : f;
@@ -2396,7 +2341,7 @@ export class FrontEnd {
     }
     if (!view) return this.todaySetup(panel, this.setupParts(current, map, TODAYS_KIT));
     const p = this.setupParts(current, map, DESIGN_KIT);
-    view.draw(p, isBuiltInEntry(current), this.footParts(p.players), this.besides(p));
+    view.draw(p, isBuiltInEntry(current), this.footParts(setupPlayers(this.setup, map, p.cap.max)), this.besides(p));
   }
 
   /**
@@ -2413,12 +2358,14 @@ export class FrontEnd {
     const forts = s.mode === 'core.forts';
     const breakthrough = s.mode === 'core.breakthrough';
     const dev = this.device();
-    // What this setup plays here: at most what this device runs.
-    const cap = playerCap(s.mode, map, dev.max);
-    const players = setupPlayers(s, map, cap.max);
+    // What this setup plays here: at most what this device runs, and everyone at this screen, however few it was kept with.
+    const cap = playerCap(s.mode, map, dev.max, s);
+    const here = couchSeats();
+    const full = { ...s, bots: Math.max(s.bots, here - 1) };
+    const players = setupPlayers(full, map, cap.max);
     const sizes = team ? setupTeams(s, map, cap.max) : [];
     const pickPlayers = current.bots + 1;
-    const fit = setupFit(s, map, { deviceMax: dev.max, device: dev.name, pickPlayers });
+    const fit = setupFit(full, map, { deviceMax: dev.max, device: dev.name, pickPlayers });
     // Score and time: the suggestion for this size, or the player's own.
     const lim = setupLimits(s, map, cap.max);
 
@@ -2428,13 +2375,13 @@ export class FrontEnd {
     const made = `Made for ${rec.min}–${rec.max} players; ${spawnCount} spawn points.`;
     // Breakthrough: up to each sector's time, for each round.
     const btLength = breakthrough ? Math.max(1, breakthroughSectors(map).length) * lim.minutes * (s.btSwap ? 2 : 1) : 0;
-    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? 'Until the last wave' : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
+    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? (s.fall === 'turn' ? '4 min' : 'Until the last wave') : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
     // The weapon set in play, when it isn't Standard (the map's default or the setup's own; none with fixed weapons).
     const factSet = s.spears || s.discs || s.mode === 'core.discs' ? null : getWeaponSet(matchWeaponSet({ weaponSet: s.weaponSet }, map));
     const facts = el(
       'div',
       { class: 'setup-facts', id: 'setup-summary' },
-      el('span', { class: 'fact-players', title: `Made for ${rec.min}–${rec.max} players. Bots fill every place you don't.` }, setupSummary(s, map, 1, cap.max)),
+      el('span', { class: 'fact-players', title: `Made for ${rec.min}–${rec.max} players. Bots fill every place you don't.` }, setupSummary(full, map, here, cap.max)),
       el('span', { class: 'fact-time', title: coop ? 'Ends through the mission' : 'How long it runs' }, length),
       // The mode, in the header that stays while the setup scrolls: a phone only (style.css; docs/MOBILE_AUDIT.md,
       // proposal 11), where the mode tiles scroll out of sight.
@@ -2517,11 +2464,12 @@ export class FrontEnd {
     const byHand = !coop && (!lim.auto.score || (!forts && !lim.auto.time));
     const suggested = byHand ? { words: [`${lim.suggested.scoreLimit}`, ...(forts ? [] : [lim.suggested.minutes ? `${lim.suggested.minutes} min` : 'no time limit'])].join(' · '), size: sizeText, back: () => this.followSize() } : null;
 
-    // How it ends, in words: "120 points", "15 min".
+    // How it ends, in words: "120 points", "15 min"; and as Start match says it: "First to 120", "15 min".
     const ends = coop ? [length] : limitsText(s.mode, lim, { score: true, time: !forts }).split(', ');
+    const goal = coop || breakthrough ? [length] : [`First to ${lim.scoreLimit}`, forts || !lim.minutes ? length : `${lim.minutes} min`];
 
     // ---- sizes worked out for this map and device (any change makes it Custom), and the party bundles
-    const presets = sizePresets(s.mode, map, { teams: team ? sizes.length : undefined, deviceMax: dev.max, device: dev.name, pickPlayers });
+    const presets = sizePresets(s.mode, map, { teams: team ? sizes.length : undefined, deviceMax: dev.max, device: dev.name, waves: s, pickPlayers });
     const onPreset = matchingPreset(s, map, presets, cap.max);
     const unit = coop ? 'in the squad' : 'players';
     // Teams and free-for-all: one row of layout chips (1v1 … 32v32, FFA; the map's pick first when it's another
@@ -2566,7 +2514,10 @@ export class FrontEnd {
     const assign = s.assign ?? 'balanced';
     const sides = team ? mapTeams(map, sizes.length) : [];
     const you = team ? setupYourTeam(s, sizes.length) : null;
-    const people = sizes.map((_, i) => (you === i ? 1 : 0));
+    // The team each player of this screen starts on (couchSeats.ts); with random sides nobody's is known.
+    const seated = you === null ? [] : couchTeams(here, sizes, you);
+    const others = sizes.map((_, i) => seated.filter((t, k) => k && t === i).length);
+    const people = sizes.map((_, i) => (you === i ? 1 : 0) + others[i]!);
     const even = this.evenTeams && sizes.every((n) => n === sizes[0]);
     const nameOf = (i: number) => s.teamNames?.[i] || sides[i]!.name;
     const colorOf = (i: number) => s.teamColors?.[i] || sides[i]!.color;
@@ -2576,6 +2527,7 @@ export class FrontEnd {
       state: { sizes, names: sizes.map((_, i) => nameOf(i)), colors: sizes.map((_, i) => colorOf(i)), emblems: sizes.map((_, i) => s.teamEmblems?.[i] ?? ''), you },
       countLocked: isTwoTeamMode(s.mode) ? `${MODE_LABEL[s.mode]} is always two teams.` : null,
       youLabel: 'You',
+      ...(here > 1 ? { people: others } : {}),
       cap,
       device: dev.name,
       mode: s.mode,
@@ -2603,7 +2555,7 @@ export class FrontEnd {
           count: () => teamCount(editing),
           countTip: editing.countLocked ?? `How many teams play (2 to ${MAX_TEAMS}).`,
           /** Who is on which: its name, colour and size, and whether you start on it. */
-          sides: sizes.map((size, i) => ({ name: nameOf(i), color: colorOf(i), size, you: you === i })),
+          sides: sizes.map((size, i) => ({ name: nameOf(i), color: colorOf(i), size, you: you === i, others: others[i]! })),
           setEven: (on: boolean) => setEvenTeams(editing, on),
           // Per team: every team that many players (even teams), the cap saying whose limit it is.
           perTeam: ui.stepper({
@@ -2636,8 +2588,30 @@ export class FrontEnd {
           pieces: () => teamPieces(editing),
         }
       : null;
+    // Recommended or a size of your own (CUSTOM-SIZE): Recommended is the map's own teams, or its players without teams, and the way back to it.
+    const best = Math.max(here, Math.min(cap.max, pickPlayers));
+    const own = team ? mapPickTeams(map, s.mode, cap.max) : null;
+    const atBest = own ? sizes.join() === own.join() : players === best;
+    const size = {
+      custom: !atBest || this.customSize === `${s.map} ${s.mode}`,
+      words: own ? (own.length <= 4 ? own.join('v') : `${own.length} teams of ${own[0]}`) : `${best} players`,
+      recommend: () => {
+        this.customSize = null;
+        if (atBest) return this.refreshSetup();
+        if (own) this.evenTeams = own.every((n) => n === own[0]);
+        this.change((x) => {
+          if (!own) return void (x.bots = best - 1);
+          delete x.teams;
+          if (x.playerTeam !== undefined && x.playerTeam >= own.length) x.playerTeam = own.length - 1;
+        });
+      },
+      customise: () => {
+        this.customSize = `${s.map} ${s.mode}`;
+        this.refreshSetup();
+      },
+    };
     const word = coop ? 'squadmate' : 'bot';
-    const bots = players - 1;
+    const bots = Math.max(0, players - here);
     const solo = team
       ? null
       : {
@@ -2650,10 +2624,11 @@ export class FrontEnd {
             max: cap.max,
             id: 'arcade-bots',
             label: `${word}s`,
-            onChange: (v) => (v > cap.max - 1 ? this.change((x) => (x.bots = cap.max - 1), capMessage(cap, { device: dev.name })) : this.change((x) => (x.bots = v))),
+            // (The setup counts everyone but you: its bots and the others at this screen.)
+            onChange: (v) => (v > cap.max - here ? this.change((x) => (x.bots = cap.max - 1), capMessage(cap, { device: dev.name })) : this.change((x) => (x.bots = v + here - 1))),
           }),
           total: coop ? `Squad of ${players}` : `Total: ${players} combatants`,
-          line: `${peopleAndBots(1, bots, word)}${coop ? ' on your side' : ''}. Hosting online, friends who join take bots' places.`,
+          line: `${peopleAndBots(here, bots, word)}${coop ? ' on your side' : ''}. Hosting online, friends who join take bots' places.`,
         };
     const playlist = s.mode === 'core.coop' && PLAYLISTS.length && !this.pause
       ? { tip: `Play a chain of co-op maps: win one and you go on to the next${PLAYLISTS.map((p) => `\n\n${p.name} (${p.maps.length} maps): ${p.description}`).join('')}`, control: ui.choice([['', 'Just this map'], ...PLAYLISTS.map((p): ChoiceOption<string> => [p.id, `${p.name} (${p.maps.length})`])], s.playlist ?? '', (v) => this.change((x) => (x.playlist = v || undefined))) }
@@ -2668,7 +2643,7 @@ export class FrontEnd {
     const combatSet = COMBAT_RULE_KEYS.filter((k) => s[k] !== undefined).length;
     const combatChanged = combatSet ? [{ id: 'combat', value: `Combat rules (${combatSet})` }] : [];
     const combatBox = el('div', { id: 'setup-combat-rows' });
-    const combatReady = import('./combatRows.ts').then((m) => combatBox.replaceChildren(...m.combatRows(s, map, (k, v) => this.change((x) => (v === undefined ? delete (x as CombatRules)[k] : ((x as CombatRules)[k] = v as never))))));
+    const combatReady = this.combatRows(combatBox, s, map);
     const extras: { id: string; label: string; tip: string; changed: boolean; value: string; control: HTMLElement; disabled?: string | null }[] = [
       { id: 'ff', label: 'Friendly fire', tip: 'Team modes and co-op: whether your shots and blasts hurt teammates. A team kill earns nothing.', changed: !!s.friendlyFire, value: `Friendly fire ${s.friendlyFire === 'half' ? 'half' : 'full'}`, control: ui.choice([['off', 'Off'], ['half', 'Half'], ['on', 'Full']], s.friendlyFire ?? 'off', (v) => this.change((x) => (x.friendlyFire = v === 'off' ? undefined : (v as 'half' | 'on')))), disabled: team || coop ? null : `No teammates in ${MODE_LABEL[s.mode]}.` },
       { id: 'respawn', label: 'Respawn delay', tip: `Seconds before you are back in. Rounds modes (Elimination, Bomb, Hostage) and Zombies wait for the next round or wave instead. Default here: ${respawnDefault} s.`, changed: s.respawn !== undefined, value: `Respawn ${s.respawn} s`, control: ui.stepper({ value: s.respawn ?? respawnDefault, min: 0, max: 30, id: 'arcade-respawn', fmt: (v) => `${v} s`, onChange: (v) => this.change((x) => (x.respawn = v === respawnDefault ? undefined : v)) }) },
@@ -2720,9 +2695,9 @@ export class FrontEnd {
     const changed = [...live(extras), ...combatChanged, ...live(arsenal), ...live(botRules)].sort((a, b) => (RULE_RANK[a.id] ?? 50) - (RULE_RANK[b.id] ?? 50));
     const reset = el('button', { type: 'button', class: 'link rule-reset', id: 'setup-reset', textContent: 'Reset', title: 'Back to the standard rules (every variant off)' });
     reset.addEventListener('click', () => this.change((x) => {
-      for (const k of ['spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
+      for (const k of ['enemies', 'fall', 'spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
     }));
-    const modeRows: SetupRow[] = [];
+    const modeRows: SetupRow[] = waveRows(s, ui, (f) => this.change(f));
     if (forts) {
       modeRows.push(
         { label: 'Cycles', tip: 'Build-then-fight rounds before the match ends. Pieces stand until they are broken; each build phase you can rebuild with the points they cost.', control: ui.stepper({ value: s.fortCycles ?? 1, min: 1, max: 5, id: 'arcade-fort-cycles', onChange: (v) => this.change((x) => (x.fortCycles = v)) }) },
@@ -2735,7 +2710,7 @@ export class FrontEnd {
     const skillLabel = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[s.skill] ?? s.skill;
     const botsSummary = `${skillLabel} bots${s.botStyle ? ` · ${s.botStyle === 'arena' ? 'Arena' : 'Tactical'}` : ''}${s.botCast !== undefined ? ` · ${botCastLabel(s.botCast)}` : map.botCast?.length ? ` · ${botCastLabel(map.botCast)}` : ''}${s.themedNames === false ? ' · General names' : ''}${s.botSet ? ` · ${s.botSet.name} (${s.botSet.entries.length})` : ''}`;
     const perTeam = team
-      ? [el('p', { class: 'setup-hint', textContent: `Bots per team: ${mapTeams(map, sizes.length).map((t, i) => `${s.teamNames?.[i] || t.name} ${sizes[i]! - ((s.assign === 'fixed' ? Math.min(sizes.length - 1, s.playerTeam ?? 0) : 0) === i && s.assign !== 'random' ? 1 : 0)}`).join(' · ')}${s.assign === 'random' ? ' (one less wherever you land)' : ''}. Each team's size is in Match setup, Teams & players.` })]
+      ? [el('p', { class: 'setup-hint', textContent: `Bots per team: ${mapTeams(map, sizes.length).map((t, i) => `${s.teamNames?.[i] || t.name} ${Math.max(0, sizes[i]! - people[i]!)}`).join(' · ')}${s.assign === 'random' ? ` (${whereverYouLand(here).toLowerCase()})` : ''}. Each team's size is in Match setup, Teams & players.` })]
       : [];
     const botOptions = {
       ranks: { id: 'arcade-ranks', label: 'Ranks & badges', tip: "Every player and bot wears a rank: its title before the name and a badge in their group's style, in the kill feed, on the scoreboards and over heads. Just for show. The same switch as Options → Ranks & badges, for every match.", on: ranksOn(), set: (on: boolean) => void saveRanksOn(on) },
@@ -2743,9 +2718,9 @@ export class FrontEnd {
     };
 
     return {
-      current, map, s, team, coop, forts, players, sizes, cap, most, fit, length, ends, stopped: this.stopped,
+      current, map, s, team, coop, forts, players, here, sizes, cap, most, fit, length, ends, goal, stopped: this.stopped,
       description: map.metadata.description || current.blurb, made, facts, toggleFit, fitBlock, fixFit: fixLayout, graphics,
-      modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party,
+      modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party, size,
       teams, solo, playlist,
       extras, arsenal, botRules, live, changed, reset, modeRows, timeRowOff, combat: { changed: combatSet, rows: combatBox, ready: combatReady },
       bots: {
@@ -2806,7 +2781,7 @@ export class FrontEnd {
     if (tiles > 6) modeChips.classList.add('rows2');
     // The mode in a line, on the title's line; what the score and time follow, beside them where there's room.
     const essentials = numbered({ n: 1, id: 'setup-essentials', title: 'Game mode', icon: GLYPHS.gamepad, extra: [el('p', { class: 'setup-hint mode-line', textContent: MODE_LINES[s.mode] })] }, modeChips);
-    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: `${MODE_LABEL[s.mode]} ends through the mission, not a score or a clock.` })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
+    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: endWords(s, MODE_LABEL[s.mode]) })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
     const settings = numbered({ n: 2, id: 'setup-settings', title: 'Match settings', icon: GLYPHS.gear }, el('div', { class: 'win-row' }, el('div', { class: 'field-grid', id: 'setup-win' }, ...win), ...p.limitsLine));
     const variantChips = variants.length
       ? [el('div', { class: 'variant-row', id: 'setup-variants', role: 'group' }, ...variants.map((v) => {
@@ -2935,10 +2910,11 @@ export class FrontEnd {
    * What stands in Match Setup besides its settings (design/setupTabs.ts, design/mapSheet.ts): the way to Change Mode; the line
    * about who shares this screen; and what the map's sheet says of the map itself.
    */
-  private besides({ current, map }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
+  private besides({ current, map, sizes, teams }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
     return {
-      modes: { near: () => void import('./design/modeBrowser.ts').then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
+      modes: { near: () => void warmModePage().then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
       couch: this.couchLine(),
+      sides: teams && !this.pause ? this.couchSides(sizes, teams.sides) : [],
       about: {
         inspired: inspired(current.key)[0]?.textContent ?? null,
         community: current.contentHash ? { by: current.metadata.author ?? null, report: reportButton(current.contentHash, map.metadata.name) } : null,
@@ -3100,19 +3076,32 @@ export class FrontEnd {
     ];
   }
 
+  /** The combat rules' rows into their fold. Done once they stand in it, at the first asking or a later one (menuAgain.ts). */
+  private combatRows(box: HTMLElement, s: ArcadeSetup, map: MapDocument): Promise<void> {
+    const fill = () => box.replaceChildren(...combatMod!.combatRows(s, map, (k, v) => this.change((x) => (v === undefined ? delete (x as CombatRules)[k] : ((x as CombatRules)[k] = v as never)))));
+    if (combatMod) return Promise.resolve(fill());
+    return new Promise((there) => this.comes(box, 'Loading the combat rules…', 'The combat rules', warmCombat, () => there(fill()), 'combat-again'));
+  }
+
   /** Your own bots (a bot set) in parts: what they are, Random (back to random ones), and Edit bots… (the Bots window). */
   private botSetRow(map: MapDocument, sizes: readonly number[], players: number) {
     const s = this.setup;
     const edit = el('button', { type: 'button', id: 'arcade-botset', textContent: s.botSet ? 'Edit bots…' : 'Name your bots…', title: 'Your own bots: names, looks, skill, style, team and squad' });
     // The Bots window loads on first open (botManager.ts; the menu's first download is on a budget).
     let opening = false;
+    const gone = el('p', { class: 'hint', role: 'alert', textContent: 'The Bots window did not load: check your connection and press the button again.' });
     edit.addEventListener('click', async () => {
       if (document.getElementById('bot-manager') || opening) return;
       // (Over the pause menu the window needs the mouse: a lock held, or asked for and granted late, is let go.)
       if (this.pause) releasePointer();
       opening = true;
+      gone.remove();
       // (In Match Setup with the design's look on it; over the pause menu it keeps its own.)
-      const [{ botManager }] = await Promise.all([import('./botManager.ts'), this.pause ? null : import('./design/botsWindow.css')]).finally(() => (opening = false));
+      const load = () => fetchBots(!this.pause);
+      const came = await load().catch(() => null).finally(() => (opening = false));
+      // (Over a match its own button asks again: a line says so.)
+      if (!came) return this.pause ? edit.closest('.row')?.after(gone) : this.missingWindow('Your bots', 'The Bots window', load, () => document.getElementById('arcade-botset')?.click(), { bots: true });
+      const [{ botManager }] = came;
       if (document.getElementById('bot-manager')) return;
       const sides = sizes.length ? mapTeams(map, sizes.length) : [];
       const win = botManager({
@@ -3120,8 +3109,8 @@ export class FrontEnd {
         teams: sides.map((t, i) => ({ name: s.teamNames?.[i] || t.name, color: s.teamColors?.[i] || t.color })),
         presets: BOT_SET_PRESETS,
         applyLabel: 'Use these bots',
-        note: `Bots join in this order${sizes.length ? ', each on its team (Auto: wherever needed)' : ''}. ${players} players in all, you included.`,
-        players: Math.max(0, players - 1),
+        note: `Bots join in this order${sizes.length ? ', each on its team (Auto: wherever needed)' : ''}. ${players} players in all, ${couchSeats() > 1 ? `the ${couchSeats()} at this screen` : 'you'} included.`,
+        players: Math.max(0, players - couchSeats()),
         onApply: (set) => this.change((x) => (set ? (x.botSet = set) : delete x.botSet)),
         onClose: () => (document.getElementById('arcade-botset') as HTMLElement | null)?.focus(),
       });
@@ -3141,7 +3130,7 @@ export class FrontEnd {
   /**
    * The layout chips (owner, 2026-11-19, in place of the More layouts list): the map's pick when it's another shape,
    * 1v1, 2v2, 4v4, 8v8, 16v16, 32v32 (as far as this device and mode run) and FFA. A team layout moves a
-   * free-for-all to Team Deathmatch (FFA moves teams to Deathmatch) when the map has it; a chip that can't work here
+   * free-for-all to the same game in teams, FFA the other way (sideMode), when the map has it; a chip that can't work here
    * is greyed with the reason. `pick`: the map's own team layout (team modes); `sizes`: the teams now (null: FFA).
    */
   private layoutChips(current: ArcadeMap, pick: readonly number[] | undefined, sizes: readonly number[] | null, cap: number): HTMLElement {
@@ -3166,7 +3155,7 @@ export class FrontEnd {
       box.append(b);
       return b;
     };
-    const teamOff = isTeamMode(s.mode) ? null : teamModes.length ? null : 'No team mode on this map.';
+    const teamOff = this.sideOff('teams', teamModes);
     const fixed = [1, 2, 4, 8, 16, 32].filter((n) => n * 2 <= most);
     const pickKey = pick?.join(',');
     const pickFixed = pick && pick.length === 2 && pick[0] === pick[1] && fixed.includes(pick[0]!);
@@ -3180,21 +3169,21 @@ export class FrontEnd {
       }
     }
     const players = sizes ? sizes.reduce((a, b) => a + b, 0) : 0;
-    chip('ffa', 'FFA', 'ffa', sizes ? `Free-for-all: everyone for themselves, ${Math.min(players, deviceMaxPlayers())} players.` : 'Free-for-all: everyone for themselves. How many: Bots, below.', isTeamMode(s.mode) && !ffaModes.length ? 'No free-for-all on this map.' : null);
+    chip('ffa', 'FFA', 'ffa', sizes ? `Free-for-all: everyone for themselves, ${Math.min(players, deviceMaxPlayers())} players.` : 'Free-for-all: everyone for themselves. How many: Bots, below.', this.sideOff('ffa', ffaModes));
     return box;
   }
 
   /**
    * Six team sizes in one press (Match Setup's design): the six largest of 1v1 to 32v32 that the map takes in this mode
    * and the device runs, with the map's own among them, marked; every other size is on the steppers. In a mode without
-   * teams none is lit and a press goes to Team Deathmatch where the map has it (pickLayout). `own`: the map's own team
+   * teams none is lit and a press goes to the same game in teams (sideMode). `own`: the map's own team
    * layout (team modes); `sizes`: the teams now (null: no teams).
    */
   private sixSizes(current: ArcadeMap, map: MapDocument, own: readonly number[] | undefined, sizes: readonly number[] | null) {
     const teamModes = current.modes.filter((m) => isTeamMode(m));
     const ffaModes = current.modes.filter((m) => !isTeamMode(m) && !isCoopMode(m));
-    const mode = sizes ? this.setup.mode : teamModes.includes('core.tdm') ? 'core.tdm' : (teamModes[0] ?? 'core.tdm');
-    const off = teamModes.length ? null : 'No team mode on this map.';
+    const mode = sizes ? this.setup.mode : (this.sideMode('teams', teamModes) ?? 'core.tdm');
+    const off = this.sideOff('teams', teamModes);
     return sixTeamSizes(Math.min(this.device().max, mapPlayerCaps(map, mode).max), own).map((teams) => {
       const label = teams.length <= 4 ? teams.join('v') : `${teams.length} teams`;
       const value = teams.join(',');
@@ -3213,13 +3202,26 @@ export class FrontEnd {
     });
   }
 
+  /** The mode a layout of the other kind goes to from the one set up (design/modeFamilies.ts): Elimination stays Elimination; any other goes to Deathmatch where the map has it. */
+  private sideMode(to: 'ffa' | 'teams', pool: readonly GameMode[]): GameMode | null {
+    return otherSide(this.setup.mode, to, pool);
+  }
+
+  /** Why such a layout can't be picked: the map doesn't have it, or it is still to unlock. */
+  private sideOff(to: 'ffa' | 'teams', pool: readonly GameMode[]): string | null {
+    if (isTeamMode(this.setup.mode) === (to === 'teams')) return null;
+    const mode = this.sideMode(to, pool);
+    if (mode) return this.unlockLock('mode', mode);
+    return pool.length ? `This map doesn’t play ${familyOf(this.setup.mode)!.label} ${to === 'ffa' ? 'as a Free-for-All' : 'in Teams'}.` : to === 'ffa' ? 'No free-for-all on this map.' : 'No team mode on this map.';
+  }
+
   /** A layout chip picked: `value` team sizes ("4,4") or "ffa"; the mode moves between teams and free-for-all where it must. */
   private pickLayout(value: string, teamModes: readonly GameMode[], ffaModes: readonly GameMode[]): void {
     if (value === 'ffa') {
       const players = isTeamMode(this.setup.mode) ? setupTeams(this.setup, this.currentMap().map!, deviceMaxPlayers()).reduce((a, b) => a + b, 0) : null;
       return this.change((x) => {
         if (!isTeamMode(x.mode)) return;
-        x.mode = ffaModes.includes('core.deathmatch') ? 'core.deathmatch' : ffaModes[0]!;
+        x.mode = this.sideMode('ffa', ffaModes) ?? x.mode;
         x.scoreLimit = BASE_RULES[x.mode].scoreLimit;
         x.scoreAuto = true;
         if (players) x.bots = Math.max(1, Math.min(deviceMaxPlayers(), players) - 1);
@@ -3230,7 +3232,7 @@ export class FrontEnd {
     this.change((x) => {
       if (!isTeamMode(x.mode)) {
         const pool = sizes.length > 2 ? teamModes.filter((m) => !isTwoTeamMode(m)) : teamModes;
-        x.mode = pool.includes('core.tdm') ? 'core.tdm' : pool[0]!;
+        x.mode = this.sideMode('teams', pool) ?? x.mode;
         x.scoreLimit = BASE_RULES[x.mode].scoreLimit;
         x.scoreAuto = true;
       }
@@ -3246,7 +3248,7 @@ export class FrontEnd {
     const fallback = this.maps.find((m) => m.key === 'sandgate') ?? this.maps[0]!;
     const gone = found && !this.maps.some((m) => m.key === savedKey) ? unlistedMapNotice(savedKey, fallback.metadata.name) : null;
     const map = found && (gone ? fallback : this.maps.find((m) => m.key === savedKey));
-    const setup = found && map ? normalizeSetup(gone ? { ...(found.setup as object), map: map.key } : found.setup, map.modes) : null;
+    const setup = found && map ? offeredSetup(normalizeSetup(gone ? { ...(found.setup as object), map: map.key } : found.setup, map.modes)) : null;
     if (!setup) {
       this.setStatus(`"${name}" can't be loaded: its map isn't here any more.`);
       return void this.refreshSetup();
@@ -3324,9 +3326,9 @@ export class FrontEnd {
     this.browse.recent = [m.key, ...this.browse.recent.filter((k) => k !== m.key)].slice(0, RECENT_MAPS);
     saveBrowsePrefs(this.browse);
     // What fits here: this device's limit (a setup saved on a bigger computer plays smaller on a phone).
-    const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers()).max);
+    const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers(), this.setup).max);
     const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist && PLAYLISTS.some((p) => p.id === this.setup.playlist);
-    const spectate = this.footParts(setupPlayers(this.setup, m.map, playerCap(this.setup.mode, m.map, this.device().max).max)).watch.on;
+    const spectate = this.footParts(setupPlayers(this.setup, m.map, playerCap(this.setup.mode, m.map, this.device().max, this.setup).max)).watch.on;
     this.watching = false;
     // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots); on any mode, a co-op
     // playlist too, it is one of a new player's first matches (quickPlay.ts quickPlays).
@@ -3448,454 +3450,101 @@ export class FrontEnd {
 
   /** Character Select's sections, in CHARACTER_GROUPS order: each group anyone is in (listed by name), then Experimental when anyone is. */
   private charSections(roster = this.roster()): { id: string; label: string; looks: { id: string; name: string }[] }[] {
-    return characterSections(roster);
+    return splitHistorical(characterSections(roster));
   }
 
   /**
-   * Character Select: one grid that scrolls through every section (a compact header each: name and count),
-   * with a jump strip above it that lights the section in view; a chip, or Q / E (LB / RB), scrolls to one.
+   * Character Select (design/collection.ts lays it out as the owner's pictures do): everyone there is, the one shown live before
+   * their painting, and who they are. Here: who is listed, whose look you have, what is still locked and what a pick does.
    */
   private characters(): HTMLElement {
-    const sections = this.charSections();
-    const selected = this.previewed ?? this.look;
-    // The tile a variant look stands under: its base's.
-    const tileOf = (id: string) => lookVariants(CORE_LOOKS, id)[0]?.id ?? id;
-    const mine = tileOf(this.look);
-
-    // Q / E (LB / RB) at the ends of the strip: buttons too.
-    const bumper = (dir: 1 | -1) => {
-      // On a touch screen an arrow instead of the key caps (style.css).
-      const b = el('button', { type: 'button', class: 'bumper-btn', title: `${dir > 0 ? 'Next' : 'Previous'} section (${dir > 0 ? 'E' : 'Q'})` }, ...glyphs(dir > 0 ? 'E' : 'Q', dir > 0 ? 'RB' : 'LB'), el('span', { class: 'bumper-arrow', textContent: dir > 0 ? '▶' : '◀' }));
-      b.setAttribute('aria-label', `${dir > 0 ? 'Next' : 'Previous'} section`);
-      b.addEventListener('click', () => this.cycle(dir));
-      return b;
-    };
-    const chips = el('div', { class: 'char-jump-chips' });
-    for (const s of sections) {
-      const n = s.looks.length;
-      // The count is in the section's header (and the chip's tooltip), so the strip fits on one line.
-      const chip = el('button', { type: 'button', class: 'char-chip', title: `${s.label}: ${n} character${n === 1 ? '' : 's'}`, textContent: s.label });
-      chip.dataset.section = s.id;
-      chip.addEventListener('click', () => this.jumpToSection(s.id));
-      chips.append(chip);
-    }
-    // Search by name, and Favourites only (the star on a portrait keeps one; docs/MOBILE_AUDIT.md, proposal 4).
-    const search = el('input', { type: 'search', id: 'char-search', class: 'char-search', placeholder: 'Search…', value: this.charQuery, maxLength: 30, autocomplete: 'off' });
-    search.setAttribute('aria-label', 'Search characters');
-    const favsOnly = el('button', { type: 'button', id: 'char-favs-only', class: `char-favs-only${this.charFavsOnly ? ' on' : ''}`, title: 'Favourites only', textContent: '★' });
-    favsOnly.setAttribute('aria-pressed', String(this.charFavsOnly));
-    favsOnly.setAttribute('aria-label', 'Favourites only');
-    const jump = el('nav', { class: 'char-jump' }, bumper(-1), withStripArrows(chips), bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
-    jump.setAttribute('aria-label', 'Character sections');
-
-    const grid = el('div', { class: 'char-grid loading' });
-    const favs = new Set(loadCharFavs());
-    // The shipped pictures appear together once they're all decoded (not face by face); a portrait drawn live
-    // here (a look new since the last capture) shimmers in its own tile until it's ready,
-    // instead of holding back the whole grid.
-    // Live ones start once the shipped ones are up: drawing one blocks the page (it reads the picture back from the
-    // GPU), which held the whole grid back for seconds.
-    const pending: Promise<void>[] = [];
-    const live: (() => void)[] = [];
-    const makeTile = (c: { id: string; name: string }): HTMLElement => {
-      const img = el('img', { alt: c.name });
-      const tile = el('button', { class: `char-tile${c.id === mine ? ' on' : ''}${c.id === tileOf(selected) ? ' previewing' : ''}`, title: c.name }, img, el('span', { textContent: c.name }));
-      // Your current character wears a badge; the one shown (previewed) is outlined.
-      if (c.id === mine) tile.append(el('em', { class: 'chosen-badge', textContent: 'Chosen' }));
-      // A character still to unlock (net/unlocks.ts): a silhouette with a padlock and how to earn them.
-      const lockedHint = c.id === mine ? null : this.lockHint('character', c.id);
-      if (lockedHint) {
-        tile.classList.add('locked');
-        tile.title = `${c.name}: ${lockedHint}`;
-        tile.append(lockBadge(lockedHint));
-      }
-      // A favourite's star (a span: buttons can't hold buttons), shown on hover, focus, a touch screen, or when kept.
-      const fav = favs.has(c.id);
-      const star = el('span', { class: `char-fav${fav ? ' on' : ''}`, role: 'button', tabIndex: -1, title: fav ? 'Favourite: tap to drop' : 'Keep as a favourite', textContent: fav ? '★' : '☆' });
-      star.setAttribute('aria-pressed', String(fav));
-      star.setAttribute('aria-label', `Favourite: ${c.name}`);
-      const flip = (e: Event) => {
-        e.stopPropagation();
-        e.preventDefault();
-        const now = toggleCharFav(c.id);
-        if (now) favs.add(c.id);
-        else favs.delete(c.id);
-        for (const s of grid.querySelectorAll<HTMLElement>(`.char-tile[data-look="${CSS.escape(c.id)}"] .char-fav`)) {
-          s.classList.toggle('on', now);
-          s.textContent = now ? '★' : '☆';
-          s.setAttribute('aria-pressed', String(now));
-        }
-        if (this.charFavsOnly) filter();
-      };
-      star.addEventListener('click', flip);
-      star.addEventListener('pointerdown', (e) => e.stopPropagation());
-      tile.append(star);
-      const load = () =>
-        this.portraits.get(c.id).then(
-          async (src) => {
-            img.src = src;
-            await img.decode().catch(() => undefined);
-          },
-          () => undefined,
-        );
-      if (SHIPPED_PORTRAITS[c.id]) pending.push(load());
-      else {
-        tile.classList.add('loading');
-        live.push(() => void load().then(() => tile.classList.remove('loading')));
-      }
-      tile.dataset.look = c.id;
-      // A click (tap, Enter, controller A) shows them; nothing happens on hover, so the mouse is free to turn
-      // them round. Enter / A again on the one shown, a double-click or the Choose button picks them.
-      tile.addEventListener('click', (e) => (e.detail === 0 && this.previewed === c.id ? this.select(c.id) : this.preview(c.id)));
-      tile.addEventListener('dblclick', () => this.select(c.id));
-      // Resting on a tile (the pointer, or keyboard / controller focus) fetches that character's files, and its
-      // row neighbours' after it: a pick then has them, or most of them, already.
-      tile.addEventListener('pointerenter', () => this.prefetchSoon(tile));
-      tile.addEventListener('focus', () => this.prefetchSoon(tile));
-      tile.addEventListener('pointerleave', () => clearTimeout(this.prefetchTimer));
-      return tile;
-    };
-    for (const s of sections) {
-      const tiles = el('div', { class: 'char-sec-tiles' }, ...s.looks.map(makeTile));
-      // A place kept for a character the story unlocks (the Chrono Crew's 14th): an Unknown tile until then.
-      for (const _ of vacantCollectionPlaces(s.id, myStoryProgress().characters)) {
-        const unknown = el('div', { class: 'char-unknown', title: 'Unknown: joins the crew when the story is complete' }, el('b', { textContent: '?' }), el('span', { textContent: 'Unknown' }));
-        unknown.setAttribute('aria-label', 'Unknown crew member, locked');
-        tiles.append(unknown);
-      }
-      const sec = el('section', { class: 'char-sec' }, el('h4', { class: 'char-sec-head' }, el('span', { textContent: s.label }), el('b', { textContent: String(s.looks.length) })), tiles);
-      sec.dataset.section = s.id;
-      sec.setAttribute('aria-label', s.label);
-      grid.append(sec);
-    }
-    // The search and Favourites only: tiles that don't match hide, and so do sections (and their chips) left empty.
-    const empty = el('p', { class: 'char-empty', hidden: true });
-    grid.append(empty);
-    const filter = () => {
-      const q = this.charQuery.trim().toLowerCase();
-      let shown = 0;
-      for (const sec of grid.querySelectorAll<HTMLElement>('.char-sec')) {
-        let n = 0;
-        for (const t of sec.querySelectorAll<HTMLElement>('.char-tile[data-look]')) {
-          const name = (t.title || '').toLowerCase();
-          const ok = (!q || name.includes(q)) && (!this.charFavsOnly || favs.has(t.dataset.look!));
-          t.hidden = !ok;
-          if (ok) n++;
-        }
-        for (const u of sec.querySelectorAll<HTMLElement>('.char-unknown')) u.hidden = !!q || this.charFavsOnly;
-        sec.hidden = n === 0 && (!!q || this.charFavsOnly);
-        chips.querySelector<HTMLElement>(`.char-chip[data-section="${CSS.escape(sec.dataset.section!)}"]`)?.toggleAttribute('hidden', sec.hidden);
-        shown += n;
-      }
-      empty.hidden = shown > 0;
-      empty.textContent = this.charFavsOnly && !favs.size ? 'No favourites yet: the star on a portrait keeps one here.' : `No characters match${q ? ` "${this.charQuery.trim()}"` : ''}${this.charFavsOnly ? ' among your favourites' : ''}.`;
-      onScroll();
-    };
-    search.addEventListener('input', () => {
-      this.charQuery = search.value;
-      grid.scrollTop = 0;
-      filter();
+    const frame = this.collectionHead();
+    const live = this.live;
+    if (!collectionMod || !weaponTableNow() || !live) return this.pageWaits('Collection', 'Characters', 'characters', frame, () => Promise.all([warmCollection(), loadWeaponTable(), this.scenery]));
+    const story = myStoryProgress();
+    this.collection = collectionMod.collection({
+      ...frame,
+      ...live,
+      place: (host) => this.hooks.placeCanvas?.(host),
+      // A place kept for a character the story unlocks (the Chrono Crew's 14th): an Unknown until then.
+      sections: this.charSections().map((s) => ({ ...s, unknown: vacantCollectionPlaces(s.id, story.characters).length })),
+      yours: this.look,
+      shown: this.previewed,
+      kept: this.charKept,
+      recent: recentUnlocks(matchOwner()),
+      name: (id) => this.lookName(id),
+      // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
+      lock: (id) => this.lockOn('character', id),
+      // (A variant is its own unlock, shared campaign/unlocks.ts, off for now behind CHARACTER_LOCKS_ON: all are open.)
+      open: (id) => characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), story)),
+      match: this.matchNow(),
+      looked: (id) => (this.previewed = id),
+      equip: (id) => this.select(id),
+      armory: (weapon) => {
+        this.armoryShow = weapon ?? null;
+        this.go('armory');
+      },
+      gone: this.screenGone.signal,
     });
-    favsOnly.addEventListener('click', () => {
-      this.charFavsOnly = !this.charFavsOnly;
-      favsOnly.classList.toggle('on', this.charFavsOnly);
-      favsOnly.setAttribute('aria-pressed', String(this.charFavsOnly));
-      grid.scrollTop = 0;
-      filter();
-    });
-    void Promise.all(pending).then(() => {
-      grid.classList.remove('loading');
-      for (const start of live) start();
-    });
-    // Fade the bottom edge while there's more below; light the section in view.
-    const onScroll = () => {
-      grid.classList.toggle('more', grid.scrollTop + grid.clientHeight < grid.scrollHeight - 4);
-      if (!this.charJumping) this.markSection(this.sectionInView(grid));
-    };
-    grid.addEventListener('scroll', onScroll, { passive: true });
-    // Your own scrolling (wheel, trackpad, touch, the scroll bar) takes over from a jump under way.
-    const takeOver = () => {
-      cancelAnimationFrame(this.charGlide);
-      this.charJumping = false;
-    };
-    for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) grid.addEventListener(ev, takeOver, { passive: true });
-    new ResizeObserver(onScroll).observe(grid);
-    if (this.charQuery || this.charFavsOnly) requestAnimationFrame(filter);
-    // Open on your character (or the one shown): their section scrolled to, unless they're in the first view.
-    this.charSection = null;
-    requestAnimationFrame(() => {
-      const t = grid.querySelector<HTMLElement>(`.char-tile[data-look="${CSS.escape(tileOf(selected))}"]`);
-      if (t && t.offsetTop + t.offsetHeight > grid.clientHeight) grid.scrollTop = (t.closest<HTMLElement>('.char-sec')?.offsetTop ?? 0);
-      this.markSection(this.sectionInView(grid));
-    });
-
-    const info = el('div', { class: `char-info panel${this.charSheet ? ' sheet-open' : ''}`, id: 'char-info' });
-    this.fillInfo(info, selected);
-    // The loading bar under the hero's feet while a pick loads (MenuScene places and fills it).
-    const bar = el('div', { class: 'char-loadbar', id: 'char-loadbar' }, el('i'));
-    bar.setAttribute('aria-hidden', 'true');
-    this.scene.setLoadBar(bar);
-    return el('div', { class: 'screen characters' }, this.head('Character <em>Select</em>'), jump, grid, info, this.spinZone(), bar);
-  }
-
-  private prefetchTimer = 0;
-
-  /** After a short rest on a tile, prefetch its character (and, at low priority, the tiles either side of it). */
-  private prefetchSoon(tile: HTMLElement): void {
-    clearTimeout(this.prefetchTimer);
-    this.prefetchTimer = window.setTimeout(() => {
-      const id = tile.dataset.look;
-      if (!id || !tile.isConnected) return;
-      const near = [tile.previousElementSibling, tile.nextElementSibling].flatMap((t) => (t instanceof HTMLElement && t.dataset.look && !t.hidden ? [t.dataset.look] : []));
-      this.scene.prefetch(id, near);
-    }, PREFETCH_DWELL_MS);
-  }
-
-  /** The section at the top of the grid's view (the last one once the grid is scrolled to its end). */
-  private sectionInView(grid: HTMLElement): string | null {
-    const secs = [...grid.querySelectorAll<HTMLElement>('.char-sec:not([hidden])')];
-    if (!secs.length) return null;
-    if (grid.scrollTop > 0 && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 2) return secs[secs.length - 1]!.dataset.section!;
-    let at = secs[0]!;
-    for (const s of secs) if (s.offsetTop <= grid.scrollTop + 24) at = s;
-    return at.dataset.section!;
-  }
-
-  /** Light a section's chip in the jump strip (and keep the chip in view on a narrow strip). */
-  private markSection(id: string | null): void {
-    if (!id || id === this.charSection) return;
-    this.charSection = id;
-    const strip = this.body.querySelector<HTMLElement>('.char-jump-chips');
-    for (const c of strip?.querySelectorAll<HTMLElement>('.char-chip') ?? []) {
-      const on = c.dataset.section === id;
-      c.classList.toggle('on', on);
-      c.setAttribute('aria-current', on ? 'true' : 'false');
-      if (on && strip && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2;
-    }
-  }
-
-  /** Scroll Character Select's grid to a section; `focus` (Q / E, LB / RB) also moves the focus to its first portrait. */
-  private jumpToSection(id: string, focus = false): void {
-    const grid = this.body.querySelector<HTMLElement>('.char-grid');
-    const sec = grid?.querySelector<HTMLElement>(`.char-sec[data-section="${CSS.escape(id)}"]`);
-    if (!grid || !sec) return;
-    this.markSection(id);
-    this.glideGrid(grid, Math.min(sec.offsetTop, grid.scrollHeight - grid.clientHeight));
-    if (focus) sec.querySelector<HTMLElement>('.char-tile')?.focus({ preventScroll: true });
+    return this.collection.root;
   }
 
   /**
-   * Scroll the grid to `top` over a quarter of a second (at once with reduced motion). Our own easing,
-   * not scrollTo's smooth: a second smooth scrollTo while one is starting (Q, Q) left the grid where it was.
+   * The Armory (design/armoryPage.ts lays it out): every weapon there is, the one shown live in its ring, its Gunsmith. Here: which one was asked for,
+   * whose look you have, what is still locked, and the way into the range.
    */
-  private glideGrid(grid: HTMLElement, top: number): void {
-    cancelAnimationFrame(this.charGlide);
-    const from = grid.scrollTop;
-    const d = top - from;
-    if (Math.abs(d) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      grid.scrollTop = top;
-      this.charJumping = false;
-      return;
-    }
-    this.charJumping = true;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / 260);
-      grid.scrollTop = from + d * (1 - (1 - k) ** 3);
-      if (k < 1) this.charGlide = requestAnimationFrame(step);
-      else this.charJumping = false;
-    };
-    this.charGlide = requestAnimationFrame(step);
-  }
-
-  /** Q / E (LB / RB) on Character Select: the previous or next section (round from the last to the first). */
-  private stepSection(dir: 1 | -1): void {
-    const ids = [...this.body.querySelectorAll<HTMLElement>('.char-sec:not([hidden])')].map((s) => s.dataset.section!);
-    if (!ids.length) return;
-    const i = Math.max(0, ids.indexOf(this.charSection ?? ids[0]!));
-    this.jumpToSection(ids[(i + dir + ids.length) % ids.length]!, true);
-  }
-
-  /**
-   * Arrow keys / d-pad over Character Select's portraits: left and right go to the previous or next one
-   * (on across the end of a row or section), up and down to the nearest one in the row above or below,
-   * in this section or the next. False when the focus isn't on the grid (the caller moves it as usual).
-   */
-  private gridMove(dx: number, dy: number): boolean {
-    if (this.screen !== 'characters') return false;
-    const grid = this.body.querySelector<HTMLElement>('.char-grid');
-    const f = document.activeElement as HTMLElement | null;
-    if (!grid || (f && f !== document.body && !grid.contains(f))) return false;
-    const tiles = [...grid.querySelectorAll<HTMLElement>('.char-tile')].filter((t) => !t.hidden && !t.closest('[hidden]'));
-    const from = f && grid.contains(f) ? f : (grid.querySelector<HTMLElement>('.char-tile.previewing') ?? tiles[0]);
-    if (!from) return false;
-    let to: HTMLElement | undefined;
-    if (!f || !grid.contains(f)) to = from;
-    else if (dx) to = tiles[tiles.indexOf(from) + dx];
-    else {
-      const r = from.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const rows = tiles.map((t) => ({ t, r: t.getBoundingClientRect() })).filter(({ r: o }) => (dy > 0 ? o.top >= r.bottom - 2 : o.bottom <= r.top + 2));
-      if (rows.length) {
-        const rowTop = dy > 0 ? Math.min(...rows.map((o) => o.r.top)) : Math.max(...rows.map((o) => o.r.top));
-        to = rows.filter((o) => Math.abs(o.r.top - rowTop) < 2).sort((a, b) => Math.abs(a.r.left + a.r.width / 2 - cx) - Math.abs(b.r.left + b.r.width / 2 - cx))[0]?.t;
-      }
-    }
-    if (!to) return true;
-    to.focus({ preventScroll: true });
-    // Into view below the section's sticky header.
-    const g = grid.getBoundingClientRect();
-    const t = to.getBoundingClientRect();
-    const head = (to.closest('.char-sec')?.querySelector<HTMLElement>('.char-sec-head')?.offsetHeight ?? 0) + 6;
-    if (t.top < g.top + head) grid.scrollTop -= g.top + head - t.top;
-    else if (t.bottom > g.bottom - 6) grid.scrollTop += t.bottom - g.bottom + 6;
-    return true;
-  }
-
-  /** Over the hero, beside the grid: drag (mouse or touch) to turn them round and see the whole look; or the turn buttons. */
-  private spinZone(): HTMLElement {
-    const zone = el('div', { class: 'char-spin', title: 'Drag to turn' });
-    let last: { x: number; t: number } | null = null;
-    let speed = 0;
-    zone.addEventListener('pointerdown', (e) => {
-      zone.setPointerCapture(e.pointerId);
-      last = { x: e.clientX, t: e.timeStamp };
-      speed = 0;
-      this.scene.spin(0);
+  private weaponry(): HTMLElement {
+    const frame = this.collectionHead();
+    const scene = this.scene;
+    if (!armoryMod || !weaponTableNow() || !scene) return this.pageWaits('Collection', 'Armory', 'armory', frame, () => Promise.all([warmArmory(), loadWeaponTable(), this.scenery]));
+    const shown = this.armoryShow;
+    const gunsmith = this.armoryGunsmith;
+    this.armoryShow = null;
+    this.armoryGunsmith = false;
+    this.collection = armoryMod.armoryPage({
+      ...frame,
+      scene,
+      audio: this.audio,
+      place: (host) => this.hooks.placeCanvas?.(host),
+      yours: this.look,
+      crew: [{ id: this.look, name: this.lookName(this.look) }, ...this.roster().filter((l) => l.id !== this.look)],
+      shown,
+      gunsmith,
+      kept: this.armoryKept,
+      lock: (id) => this.lockOn('weapon', id),
+      match: this.matchNow(),
+      play: (id) => this.hooks.playPractice(id),
+      // Try my loadout (owner, 2026-11-24): the Training Range alone with your class and optics; Back there comes here again.
+      loadout: () => this.hooks.playRange(),
+      say: (text) => this.setStatus(text),
+      characters: () => this.go('characters'),
+      gone: this.screenGone.signal,
     });
-    zone.addEventListener('pointermove', (e) => {
-      if (!last) return;
-      // A drag across a quarter of the window is about half a turn.
-      const turn = ((e.clientX - last.x) / Math.max(320, window.innerWidth)) * Math.PI * 2 * 1.2;
-      const dt = Math.max(1, e.timeStamp - last.t) / 1000;
-      speed = speed * 0.5 + (turn / dt) * 0.5;
-      this.scene.spin(turn);
-      last = { x: e.clientX, t: e.timeStamp };
-    });
-    const end = (e: PointerEvent) => {
-      if (!last) return;
-      // A flick keeps turning; a drag that stopped before letting go doesn't.
-      this.scene.spin(0, e.timeStamp - last.t < 80 ? Math.max(-12, Math.min(12, speed)) : 0);
-      last = null;
-    };
-    zone.addEventListener('pointerup', end);
-    zone.addEventListener('pointercancel', end);
-    const turn = (dir: number, label: string, text: string) => {
-      const b = el('button', { class: 'spin-btn', title: label, textContent: text });
-      b.setAttribute('aria-label', label);
-      b.addEventListener('pointerdown', (e) => e.stopPropagation());
-      b.addEventListener('click', () => this.scene.spin(0, dir * 5.2));
-      return b;
-    };
-    // The turn keys (, and .) are shown here, by the buttons that do the same, rather than in the bottom bar.
-    zone.append(el('div', { class: 'spin-bar' }, turn(-1, 'Turn left (,)', '⟲'), el('span', { class: 'spin-label' }, 'Drag to turn', el('kbd', { class: 'g-kbm', textContent: ', .' })), turn(1, 'Turn right (.)', '⟳')));
-    return zone;
+    return this.collection.root;
   }
 
-  private fillInfo(info: HTMLElement, id: string): void {
-    const l = getLook(id);
-    const name = this.lookName(id);
-    const img = el('img', { alt: '' });
-    void this.portraits.get(id).then((src) => (img.src = src), () => undefined);
-    const outfits = [...new Set(l.parts.map((p) => partInfo(p)?.outfit).filter((x): x is 'ranger' | 'peasant' | 'athlete' => !!x))].map((o) => FAMILY_LABEL[o]).join(' / ');
-    // What you spawn with in the match setup's weapon set (the setup's own, else its map's default; Standard: the mode's).
-    const kitSet = getWeaponSet(matchWeaponSet({ weaponSet: this.setup.weaponSet }, this.currentMap().map ?? null));
-    // A set's grenades are dealt one a life (weaponSets.ts throwableFor): all of them named, or frags.
-    const { getWeapon, setThrowables, withThematic } = weapons();
-    const grenades = (setThrowables(kitSet) ?? ['frag' as const]).map((k) => THROWABLE_DEFS[k].displayName);
-    const grenade = grenades.length > 1 ? `${grenades.join(' / ')}, one each life` : grenades[0]!;
-    const loadout = el(
-      'div',
-      { class: 'loadout' },
-      el('h4', { textContent: kitSet.id === 'standard' ? 'Loadout' : `Loadout · ${kitSet.name}` }),
-      // The character's thematic loadout in place of the kit's weapons in its slots (shared sim/characterLoadouts.ts).
-      ...withThematic(kitSet.spawn ?? DEFAULT_RULES[this.setup.mode]?.startingWeapons ?? DEFAULT_RULES['core.deathmatch'].startingWeapons, id).map((w) => {
-        const icon = weaponIcon(w, 'wicon large');
-        const own = thematicLoadout(id)?.includes(w);
-        const span = el('span', { title: own ? `${getWeapon(w).displayName}: ${name}'s own (your class or Try it pick still wins)` : getWeapon(w).displayName }, ...(icon ? [icon] : []), getWeapon(w).displayName);
-        if (own) span.dataset.thematic = w;
-        return span;
-      }),
-      ...(kitSet.randomGun ? [el('span', { title: `A random main gun of the ${kitSet.name} set, a new one each life` }, '＋ A random gun each life')] : []),
-      el('span', { title: `${grenade} (${keyFor('throw')})` }, `● ${grenades.length > 3 ? 'A grenade of the set each life' : grenade}`),
-    );
-    // Character stats (shown while the match setup plays with them): each against everyone's range.
-    const stats = this.setup.stats === false ? null : statBars(id, this.setup.sizes !== false);
-    const chosen = id === this.look;
-    // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
-    const locked = chosen ? null : this.lockHint('character', id);
-    const choose = el('button', { id: 'char-choose', class: `primary${locked ? ' locked' : ''}`, disabled: chosen || !!locked, textContent: chosen ? 'Chosen' : locked ? `Locked: ${locked}` : `Choose ${name}`, title: chosen ? 'Your character now' : locked ? `${this.unlockLock('character', id)}` : `Play as ${name} (Enter, controller A)` });
-    choose.addEventListener('click', () => this.select(id));
-    const role = npcLookRole(id);
-    if (role) {
-      // An NPC skin: their look only; you keep a player's body, health and loadout.
-      const group = lookGroup(id);
-      const kind = group ? CHARACTER_GROUP_LABELS[group] : NPC_ROLE_SPECS[role].creature ? 'Creature' : 'Soldier';
-      info.replaceChildren(this.sheetToggle(), img, el('div', { class: 'who' }, el('h3', { textContent: name }), el('p', { textContent: `Play as the ${name}. Looks only: same hitbox, health and loadout as everyone else.` }), el('div', { class: 'tags' }, el('span', { textContent: 'NPC' }), el('span', { textContent: kind }))), loadout, el('div', { class: 'char-actions' }, choose));
-      return;
-    }
-    const bot = CHARACTER_PROFILES[id];
-    const style = bot ? botStyleLine(bot) : '';
-    // A character with variant looks (the chimp): its picker, each look shown on a click and chosen with Choose. Each
-    // variant is its own unlock (shared campaign/unlocks.ts), off for now behind CHARACTER_LOCKS_ON, so all are open.
-    const variants = lookVariants(CORE_LOOKS, id);
-    const unlocks = variants.length ? unlockState(startingCharacters(CORE_LOOKS), myStoryProgress()) : null;
-    const picker = variants.length
-      ? el(
-          'div',
-          { class: 'char-variants', id: 'char-variants', role: 'group' },
-          ...variants.map((v) => {
-            const open = characterUnlocked(v.id, unlocks!);
-            const b = el('button', { type: 'button', class: `char-variant${v.id === id ? ' on' : ''}${open ? '' : ' locked'}`, title: open ? `${v.variant}: ${v.name}` : `${v.variant}: locked (unlock it in Story or by playing)`, textContent: open ? v.variant! : `🔒 ${v.variant}` });
-            b.dataset.look = v.id;
-            b.setAttribute('aria-pressed', String(v.id === id));
-            b.addEventListener('click', () => this.preview(v.id));
-            return b;
-          }),
-        )
-      : null;
-    picker?.setAttribute('aria-label', 'Variants');
-    info.replaceChildren(
-      this.sheetToggle(),
-      img,
-      el('div', { class: 'who' }, el('h3', { textContent: name }), el('p', { textContent: LOOK_BIOS[id] ?? '' }), ...(style ? [el('p', { class: 'bot-style', textContent: style })] : []), el('div', { class: 'tags' }, ...(lookGroup(id) ? [el('span', { textContent: CHARACTER_GROUP_LABELS[lookGroup(id)!] })] : []), ...(lookBranch(id) ? [el('span', { textContent: CHARACTER_BRANCHES.find((b) => b.id === lookBranch(id))!.label })] : []), ...(l.whole ? [el('span', { textContent: 'Original' })] : [el('span', { textContent: l.body === 'male' ? 'Male' : 'Female' }), el('span', { textContent: outfits })]))),
-      ...(picker ? [picker] : []),
-      ...(stats ? [stats] : []),
-      loadout,
-      el('div', { class: 'char-actions' }, choose),
-    );
+  /** The Collection's header: the way back to where it was opened from, who plays. */
+  private collectionHead(): HeaderOptions {
+    const from: Partial<Record<ScreenId, string>> = { play: 'Match setup', profile: 'Profile', online: 'Online' };
+    return { home: () => this.go('home'), back: { label: from[this.charFrom] ?? 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() }, player: this.player() };
   }
 
-  /**
-   * A phone's details sheet (style.css: Character Select on a phone): its handle pulls it up or lets it down. Down, the
-   * sheet is a strip with the name and Choose; up, everything (stats, loadout).
-   */
-  private sheetToggle(): HTMLElement {
-    const b = el('button', { type: 'button', class: 'char-sheet-toggle', id: 'char-sheet-toggle', title: this.charSheet ? 'Hide the details' : 'Show the details' }, el('span', { textContent: this.charSheet ? '▾' : '▴' }));
-    b.setAttribute('aria-expanded', String(this.charSheet));
-    b.setAttribute('aria-label', this.charSheet ? 'Hide the details' : 'Show the details');
-    b.addEventListener('click', () => this.setCharSheet(!this.charSheet));
-    return b;
+  /** A page of the design while its chunk (or the weapon table) is on its way, or didn't come: then the page itself. */
+  private pageWaits(over: string, name: string, screen: ScreenId, frame: HeaderOptions, load: () => Promise<unknown>): HTMLElement {
+    const line = el('p', { class: 'd-note', role: 'status', textContent: 'Loading…' });
+    const page = el('div', { class: `screen ${screen === 'story' ? 'story' : 'collection'} tt-design` }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker(over), title(name), line))));
+    return this.arrives(page, line, screen, load);
   }
 
-  private setCharSheet(open: boolean): void {
-    this.charSheet = open;
-    const info = this.body.querySelector<HTMLElement>('.char-info');
-    if (!info) return;
-    info.classList.toggle('sheet-open', open);
-    info.querySelector('.char-sheet-toggle')?.replaceWith(this.sheetToggle());
+  /** The match as it is set up now: what one starts it with is said of characters and of weapons. */
+  private matchNow() {
+    return { setup: this.setup, map: this.currentMap().map ?? null };
   }
 
-  private preview(id: string): void {
-    this.previewed = id;
-    // A phone: the details come up with the character shown (a tap on the one already up lets the sheet stay).
-    this.charSheet = true;
-    this.body.querySelector('.char-info')?.classList.add('sheet-open');
-    this.scene.setLook(id);
-    const tile = lookVariants(CORE_LOOKS, id)[0]?.id ?? id;
-    for (const t of this.body.querySelectorAll<HTMLElement>('.char-tile[data-look]')) t.classList.toggle('previewing', t.dataset.look === tile);
-    const info = this.body.querySelector('.char-info');
-    if (info) this.fillInfo(info as HTMLElement, id);
+  /** What still locks this for you: how it opens in a few words, and in a sentence. */
+  private lockOn(kind: UnlockKind, id: string): Lock | null {
+    const how = this.lockHint(kind, id);
+    return how ? { how, why: this.unlockLock(kind, id)! } : null;
   }
 
   /** Choose: they're yours, and you're back where Character Select was opened from (Profile shows them). */
@@ -3904,7 +3553,7 @@ export class FrontEnd {
     if (!characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), myStoryProgress()))) return this.setStatus(`${this.lookName(id)} is locked: unlock them in Story or by playing.`);
     if (id !== this.look && this.unlockLock('character', id)) return this.setStatus(this.unlockLock('character', id)!);
     this.useLook(id);
-    this.go(this.charFrom === 'characters' ? 'home' : this.charFrom);
+    this.go(this.charFrom);
   }
 
   // ---------------------------------------------------------------- online & options
@@ -3913,7 +3562,7 @@ export class FrontEnd {
     const name = el('input', { id: 'name', value: this.name, maxLength: 24, autocomplete: 'off', disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
     const server = el('input', { id: 'server', value: this.server, autocomplete: 'off' });
     const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    void this.portrait(this.look).then((src) => (img.src = src), () => undefined);
     const change = el('button', { textContent: 'Change' });
     change.addEventListener('click', () => this.go('characters'));
     const join = el('button', { class: 'primary', id: 'join-online', type: 'submit', textContent: 'Join server' });
@@ -3998,8 +3647,9 @@ export class FrontEnd {
     const addBtn = el('button', { class: 'tab', textContent: 'Add' });
     const run = async () => {
       status.textContent = 'Looking…';
-      const { scanLan } = await import('../game/lan.ts');
-      const { games, blocked } = await scanLan();
+      const lan = await import('../game/lan.ts').catch(() => null);
+      if (!lan) return void (status.textContent = 'The search did not load: check your connection and press Scan again.');
+      const { games, blocked } = await lan.scanLan();
       status.textContent = `${games.length} found`;
       list.replaceChildren(
         ...(games.length
@@ -4018,8 +3668,7 @@ export class FrontEnd {
       void import('../game/lan.ts').then(({ saveLanHosts, savedLanHosts }) => {
         saveLanHosts([...savedLanHosts(), v]);
         add.value = '';
-        void run();
-      });
+      }, () => undefined).then(run);
     });
     scan.addEventListener('click', () => void run());
     // Looking on this computer (localhost) makes browsers ask "access other apps and services on this
@@ -4057,8 +3706,10 @@ export class FrontEnd {
     const row = (g: LobbyListing) => {
       // A game on a map format this build can't read (GPT audit MV01): shown, not hidden, so the player knows to reload.
       const newer = needsNewerGame(g.mf);
-      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : g.players >= g.max ? 'Full' : 'Join' });
-      join.disabled = newer || g.players >= g.max;
+      // The other way round, its host's page older than this one: the match would send this page away again (rejoinPolicy.ts).
+      const older = olderGame(g.mf);
+      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : older ? 'Older' : g.players >= g.max ? 'Full' : 'Join' });
+      join.disabled = newer || older || g.players >= g.max;
       join.addEventListener('click', () => this.hooks.joinCode(g.code, this.displayName));
       const dedicated = g.hostType === 'dedicated';
       const hosted = el('span', { class: `gb-tag${dedicated ? ' dedicated' : ''}`, textContent: dedicated ? 'Dedicated host' : 'Player-hosted' });
@@ -4070,6 +3721,13 @@ export class FrontEnd {
         const update = el('span', { class: 'gb-tag update', textContent: 'Needs a newer game version' });
         update.dataset.tip = `This game runs a newer map format (v${g.mf}; yours reads up to v${MAP_FORMAT_VERSION}). Reload the page to update.`;
         tags.push(update);
+      }
+      if (older) {
+        const behind = el('span', { class: 'gb-tag update', textContent: dedicated ? 'Server on an older version' : 'Host on an older version' });
+        behind.dataset.tip = dedicated
+          ? `This server runs an older version of the game (map format v${g.mf}; yours is v${MAP_FORMAT_VERSION}). Try again later, or pick another game.`
+          : `This game's host runs an older version (map format v${g.mf}; yours is v${MAP_FORMAT_VERSION}). Ask them to reload their page, or pick another game.`;
+        tags.push(behind);
       }
       if (g.community) {
         const community = el('span', { class: 'gb-tag community', textContent: 'Community map' });
@@ -4143,7 +3801,7 @@ export class FrontEnd {
   private nameCard(into?: HTMLElement): HTMLElement {
     const card = into ?? el('div', { class: 'prof-namecard', id: 'profile-namecard' });
     const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    void this.portrait(this.look).then((src) => (img.src = src), () => undefined);
     const tag = this.verified ? el('span', { class: 'acct verified', textContent: '✓' }) : el('span', { class: 'acct guest', textContent: 'Guest' });
     card.replaceChildren(img, el('div', { class: 'nc-text' }, el('div', { class: 'nc-name' }, el('b', { textContent: this.displayName }), tag), el('small', { textContent: this.lookName(this.look) })));
     return card;
@@ -4162,7 +3820,7 @@ export class FrontEnd {
 
     // Your character.
     const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    void this.portrait(this.look).then((src) => (img.src = src), () => undefined);
     const change = el('button', { type: 'button', class: 'primary', id: 'profile-change-character', title: 'Open Character Select (C, controller Y)', textContent: 'Change character' });
     change.addEventListener('click', () => this.go('characters'));
     const group = lookGroup(this.look);
@@ -4195,7 +3853,7 @@ export class FrontEnd {
     const weapons = el('button', { type: 'button', id: 'profile-armory', title: 'Open the Armory: every weapon, its sights, and Try my loadout in the range', textContent: 'Weapons' });
     weapons.addEventListener('click', () => this.go('armory'));
     const testRow = el('div', { class: 'prof-test' }, weapons, el('small', { class: 'hint', textContent: 'Every weapon in the Armory: try one in the range, or your whole loadout.' }));
-    const loadout = el('section', { class: 'prof-sec', id: 'profile-loadout' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
+    const loadout = el('section', { class: 'prof-sec' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
     // Sights and attachments live in the Armory (the player's menus P3, 2026-12-10): Loadout… opens its Gunsmith. A
     // section of its own: under the emblem on a wide screen, after the loadout everywhere else (style.css: `order`).
     const toSmith = el('button', { type: 'button', id: 'profile-loadout', title: 'The Armory\'s Gunsmith: the sights and attachments on each gun', textContent: 'Loadout…' });
@@ -4571,24 +4229,22 @@ export class FrontEnd {
     const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashingSetting() });
     calmFlashes.id = 'opt-reduce-flashing';
     calmFlashes.addEventListener('change', () => saveReduceFlashing(calmFlashes.checked));
-    // Colour vision (game/colourVision.ts, its key written out here to keep that file out of the menu): read as a match
-    // starts; signed in, the account's (the profile's `prefs`) and saved there too, like Sound captions (game/prefSync.ts).
-    const cvNow = (currentAccount() && cachedProfile()?.prefs.colourVision) || storage('tiletrigger.colourVision');
-    const colourVisionSel = el('select', { id: 'opt-colour-vision' }, ...['default', 'redgreen', 'tritan'].map((v, i) => el('option', { value: v, textContent: ['Default', 'Red-green (deuteranopia, protanopia)', 'Tritanopia (blue-yellow)'][i], selected: v === cvNow })));
+    // Colour vision (game/colourVision.ts): read as a match starts; signed in, the account's (the profile's `prefs`) and
+    // saved there too, like Sound captions (game/prefSync.ts). Written through its own file: the match reads the choice
+    // from memory (test/settingWriters.test.ts).
+    const cvNow = (currentAccount() && cachedProfile()?.prefs.colourVision) || colourVision();
+    const colourVisionSel = el('select', { id: 'opt-colour-vision' }, ...COLOUR_VISIONS.map((v, i) => el('option', { value: v, textContent: ['Default', 'Red-green (deuteranopia, protanopia)', 'Tritanopia (blue-yellow)'][i], selected: v === cvNow })));
     colourVisionSel.addEventListener('change', () => {
-      storage('tiletrigger.colourVision', colourVisionSel.value);
-      if (currentAccount()) void saveProfile({ prefs: { ...cachedProfile()?.prefs, colourVision: colourVisionSel.value } }).catch(() => undefined);
+      saveColourVision(colourVisionSel.value as ColourVision);
+      savePref('colourVision', colourVisionSel.value);
     });
-    // Sound captions (game/captionPrefs.ts, its key and event written out here to keep that file out of the menu's
-    // first load): off by default; signed in, the account's (the profile's `prefs`) and saved there too; a match
-    // brings this browser in step with the account as it starts (game/prefSync.ts).
-    const capKey = 'tiletrigger.captions';
-    const capNow = (currentAccount() && cachedProfile()?.prefs.captions) || storage(capKey);
-    const captions = el('select', { id: 'opt-captions' }, ...['off', 'on', 'dir'].map((m, i) => el('option', { value: m, textContent: ['Off', 'On', 'On, with direction'][i], selected: m === capNow })));
+    // Sound captions (game/captionPrefs.ts): off by default; signed in, the account's (the profile's `prefs`) and saved
+    // there too; a match brings this browser in step with the account as it starts (game/prefSync.ts).
+    const capNow = (currentAccount() && cachedProfile()?.prefs.captions) || captionMode();
+    const captions = el('select', { id: 'opt-captions' }, ...CAPTION_MODES.map((m, i) => el('option', { value: m, textContent: ['Off', 'On', 'On, with direction'][i], selected: m === capNow })));
     captions.addEventListener('change', () => {
-      storage(capKey, captions.value);
-      window.dispatchEvent(new Event('tiletrigger:captions'));
-      if (currentAccount()) void saveProfile({ prefs: { ...cachedProfile()?.prefs, captions: captions.value } }).catch(() => undefined);
+      saveCaptionMode(captions.value as CaptionMode);
+      savePref('captions', captions.value);
     });
     // Combat accessibility (game/combatPrefs.ts): aim held or toggled, camera shake, controller vibration; the pause menu has them too.
     const combat = combatPrefs();
@@ -4675,10 +4331,11 @@ export class FrontEnd {
     const padZoomVal = el('output', { textContent: `${mouse.padZoom.toFixed(2)}×` });
     const padDead = el('input', { type: 'range', min: '0.05', max: '0.3', step: '0.01', value: String(mouse.padDeadzone) });
     const padDeadVal = el('output', { textContent: mouse.padDeadzone.toFixed(2) });
+    const padFeel = el('select', { id: 'opt-pad-feel' }, ...STICK_FEELS.map((f) => el('option', { value: f, textContent: STICK_FEEL_LABELS[f], selected: f === mouse.padFeel })));
     const invert = el('input', { type: 'checkbox', checked: mouse.invertY });
     const assist = el('select', { id: 'opt-aim-assist' }, ...AIM_ASSIST_CHOICES.map((l) => el('option', { value: l, textContent: AIM_ASSIST_LABELS[l], selected: l === mouse.aimAssist })));
     const mouseChanged = () => {
-      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: aimAssistChoice(assist.value) });
+      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, padFeel: stickFeelOf(padFeel.value), invertY: invert.checked, aimAssist: aimAssistChoice(assist.value) });
       sensVal.textContent = `${(Number(sens.value) || 1).toFixed(1)}×`;
       zoomSensVal.textContent = `${(Number(zoomSens.value) || 1).toFixed(2)}×`;
       padLookVal.textContent = `${(Number(padLook.value) || 1).toFixed(2)}×`;
@@ -4690,8 +4347,16 @@ export class FrontEnd {
     sens.addEventListener('input', mouseChanged);
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged);
     zoomSens.addEventListener('input', mouseChanged);
+    padFeel.addEventListener('change', mouseChanged);
     invert.addEventListener('change', mouseChanged);
     assist.addEventListener('change', mouseChanged);
+    // The third-person camera's shoulder (game/shoulder.ts): the first player's; the pause menu has each player's own.
+    const shoulder = loadShoulderPrefs();
+    const tpSide = el('select', { id: 'opt-tp-shoulder' }, ...([['right', 'Right shoulder'], ['left', 'Left shoulder']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: (v === 'left') === shoulder.left })));
+    const tpSwap = el('select', { id: 'opt-tp-swap' }, ...([['slide', 'Slide'], ['cut', 'At once']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: (v === 'slide') === shoulder.slide })));
+    const tpKeep = el('input', { type: 'checkbox', checked: shoulder.keep });
+    tpKeep.id = 'opt-tp-keep';
+    for (const c of [tpSide, tpSwap, tpKeep]) c.addEventListener('change', () => saveShoulderPrefs({ left: tpSide.value === 'left', slide: tpSwap.value === 'slide', keep: tpKeep.checked }));
     // A TURN relay for Host game / Join by code when networks block direct connections.
     const relay = loadRelay();
     const relayUrl = el('input', { value: relay?.url ?? '', placeholder: 'turn:relay.example.com:3478', autocomplete: 'off' });
@@ -4718,6 +4383,7 @@ export class FrontEnd {
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
       ['Third person / vehicle camera', 'Tap R3'],
+      ['Swap shoulder (third person, while aiming)', 'LT + L3'],
       ['Respawn / class screen (not while aiming)', 'D-pad down'],
     ];
     const bindingList = (rows: [string, string][]) => el('div', { class: 'controls' }, ...rows.map(([a, k]) => el('div', {}, el('span', { textContent: a }), kbd(k))));
@@ -4794,7 +4460,13 @@ export class FrontEnd {
         row('Room lights', toggle(roomLights), 'On by default: lamps light the rooms around them. Off, they still glow but the sun and sky light everything: try it if dark squares show on lit walls (and tell us). On a phone at Low graphics lamps only glow, and rooms are lit a little brighter instead. Also in the pause menu (Settings).'),
         row('Render scale', renderScale, 'Pixels drawn per screen point. Native on a Retina screen is four times the work; Auto is barely softer and much cooler and quieter on laptops.'),
         unsavedNote,
-        row('Two players', twoLayout, 'How two players share this screen. Automatic: top and bottom, or side by side on a very wide screen (more than twice as wide as it is high).'),
+        row(
+          'Two players',
+          twoLayout,
+          phoneTouch(isTouchDevice(), innerWidth, innerHeight)
+            ? 'How two players share this screen. Automatic: side by side. With top and bottom the touch buttons cover part of the lower view.'
+            : 'How two players share this screen. Automatic: top and bottom, or side by side on a very wide screen (more than twice as wide as it is high).',
+        ),
         row('Frame cap', frameCap, 'Most frames drawn a second. 60 is smooth and keeps laptops cool.'),
         row('First person', firstPerson, 'Full body: look down and see your character, legs and feet. Arms only: just your arms on the gun. The gun handles the same either way.'),
         row('Performance overlay', toggle(perfOverlay), 'Frame time and what each frame costs, top left in a match (F3). If the game runs slowly, Pause → Settings → Copy performance report gives a report to send.'),
@@ -4805,10 +4477,14 @@ export class FrontEnd {
         row('Mouse sensitivity', el('span', { class: 'opt-range' }, sens, sensVal)),
         row('Stick look', el('span', { class: 'opt-range' }, padLook, padLookVal), "The controller's right stick, apart from the mouse slider. 1.00× is the standard turn speed."),
         row('Stick aim', el('span', { class: 'opt-range' }, padZoom, padZoomVal), 'The right stick while aiming down the sights or through a scope; as Zoom sensitivity is for the mouse.'),
+        row('Stick feel', padFeel, 'Classic: as it always was. Quick: the view goes exactly the way you push, turns faster, and faster still while the stick is held right over to a side (not while aiming).'),
         row('Stick dead zone', el('span', { class: 'opt-range' }, padDead, padDeadVal), 'How far a stick must move before it counts. Raise it if the view drifts on its own.'),
         row('Zoom sensitivity', el('span', { class: 'opt-range' }, zoomSens, zoomSensVal), 'Look speed when aiming down the sights or through a scope. At 1.00× the view moves on screen just as it does in hip fire; lower is steadier, higher is quicker.'),
         row('Invert look', toggle(invert), 'Mouse up looks down.'),
         row('Vehicle steering', steer, 'Look to steer: cars, buggies and hovercraft turn toward where you look (A / D still steer too), and the view stays where you point it. Classic: A and D steer and the view turns with the vehicle. Applies from your next match.'),
+        row('Third-person camera', tpSide, 'The shoulder it looks over. The gun stays in the same hand.'),
+        row('Shoulder swap', tpSwap, 'How the camera changes sides when you swap in a match (J, or L3 while aiming): across in a sixth of a second, or at once.'),
+        row('Remember a swap', toggle(tpKeep), 'On: your next match starts on the side you swapped to. Off: every match starts on the side chosen above.'),
         row('Auto-reload', toggle(autoReload), 'On by default: an empty magazine reloads by itself once the gun is ready, without a trigger pull. Sprinting or a quick melee still break a reload.'),
         row('Aim assist', assist, isTouchDevice() ? 'Gently pulls your sights onto enemies near the crosshair: a help with touch controls. Auto is Off on a touch screen; Low is gentler, High stronger. A host may allow it on controllers only, or not at all.' : `How strongly your sights are pulled onto enemies near the crosshair, and, on a controller, how much the stick slows while you are on one. Auto: Standard while you play with a controller, Off with a mouse. Low is gentler, High stronger. A host may allow it on controllers only, or not at all. Helps on a touchpad too: look with the arrow keys, fire with ${keysFor('fire')} and aim with ${keysFor('aim')}. Controllers work too (click into the game first).`),
         ...(isTouchDevice()
@@ -4822,7 +4498,7 @@ export class FrontEnd {
             ]
           : []),
         el('h3', { class: 'opt-sub', textContent: 'Keyboard and mouse' }),
-        controlsList(),
+        this.controlsList(),
         el('h3', { class: 'opt-sub', textContent: 'Controller' }),
         controller,
       ]],
@@ -4885,6 +4561,17 @@ export class FrontEnd {
     );
   }
 
+  /** The keys (controlsPage.ts, a file of its own); filled in place, shown or not: Options builds every tab's rows at once and shows one. */
+  private controlsList(): HTMLElement {
+    if (controlsMod) return controlsMod.controlsPage();
+    const line = el('span', {});
+    const slot = el('div', {}, line);
+    slot.style.display = 'contents';
+    const open = () => slot.replaceChildren(controlsMod!.controlsPage());
+    void warmControls().then(open, () => this.missing(line, 'The list of keys', warmControls, open));
+    return slot;
+  }
+
   /** The section of Options last open (Q / E step through them). */
   private optionsTab = 'general';
   private static readonly OPTION_TABS = ['general', 'display', 'controls', 'hud', 'accessibility', 'online'];
@@ -4894,7 +4581,14 @@ export class FrontEnd {
   private onKey(e: KeyboardEvent): void {
     if (this.root.hidden || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return;
     // A window open over the menu (Filter maps) takes the keys: Escape closes it, not the screen under it.
-    if (document.querySelector('dialog[open]') || this.armory?.key(e)) return;
+    if (document.querySelector('dialog[open]')) return;
+    // (So does the Bots window, no <dialog>: a key that reaches the page while it stands gives it the focus back, and nothing starts behind it.)
+    const bots = document.getElementById('bot-manager');
+    if (bots) {
+      if (['Enter', ' ', 'Escape', 'Tab'].includes(e.key)) e.preventDefault();
+      return bots.focus({ preventScroll: true });
+    }
+    if (this.collection?.key(e)) return;
     if (e.key === 'Escape') {
       // One level per press, and never a press the browser used (leaving fullscreen, a held Esc repeating).
       if (browserTookEscape(e)) return;
@@ -4918,26 +4612,8 @@ export class FrontEnd {
       if (e.repeat || (t && t !== document.body && t.closest('button, select, textarea, summary, a[href], [contenteditable="true"], [role="button"]'))) return;
       e.preventDefault();
       this.couchUp?.go();
-    } else if (this.screen === 'home' && this.quickOpen) {
-      // Quick Play's choice is open: its own buttons take the keys.
-    } else if (this.screen === 'home' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-      e.preventDefault();
-      this.setNav(this.navIndex + (e.key === 'ArrowDown' ? 1 : -1));
-    } else if (this.screen === 'home' && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement && !e.target.closest('.nav'))) {
-      // (Enter on another button, the Profile entry or the featured map, presses that one.)
-      e.preventDefault();
-      this.navItems[this.navIndex]!.act();
-    } else if (this.screen === 'home' && e.key === 'p') {
-      this.go('profile');
-    } else if (this.screen === 'home' && e.key === 'o' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      this.go('options');
-    } else if (this.screen === 'home' && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      // Q / E: the next group's first entry (Play, Make, Collect).
-      this.stepNavGroup(isMenuKey('menuNext', e.code) ? 1 : -1);
     } else if (this.screen === 'profile' && e.key === 'c' && !(e.target instanceof HTMLSelectElement)) {
       this.go('characters');
-    } else if (this.screen === 'characters' && e.key.startsWith('Arrow') && this.gridMove(e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0)) {
-      e.preventDefault();
     } else if (this.screen === 'play' && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement || (e.target as HTMLElement | null)?.tagName === 'SUMMARY')) {
       e.preventDefault();
       // (Held down, Enter starts once: never the one that opened this screen.)
@@ -4946,14 +4622,9 @@ export class FrontEnd {
       // F: the Filter maps window (never while typing: a text box's keys returned above; nor with a window open).
       e.preventDefault();
       this.openMapFilter();
-    } else if ((this.screen === 'play' || this.screen === 'options' || this.screen === 'characters') && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && !(this.screen !== 'characters' && e.target instanceof HTMLSelectElement) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if ((this.screen === 'play' || this.screen === 'options' || this.screen === 'story' || inCollection(this.screen)) && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && (inCollection(this.screen) || !(e.target instanceof HTMLSelectElement)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // The menus' tab keys (Q / E by default; Options → Controls → Menus).
       this.cycle(isMenuKey('menuNext', e.code) ? 1 : -1);
-    } else if (this.screen === 'characters' && (e.key === ',' || e.key === '.')) {
-      this.scene.spin(0, e.key === '.' ? 5.2 : -5.2);
-    } else if (this.screen === 'characters' && e.key === 'Enter' && this.previewed && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      this.select(this.previewed);
     }
   }
 }
@@ -4971,13 +4642,4 @@ function swatch(color: string): HTMLElement {
   s.className = 'swatch';
   s.style.background = color;
   return s;
-}
-
-/** How a character plays as a bot, in a line: its style, two strongest traits and favourite weapon. */
-function botStyleLine(p: BotProfile): string {
-  const style = p.tags.includes('ARENA') ? 'Arena' : p.tags.includes('TACTICAL') ? 'Tactical' : p.tags.includes('BERSERKER') ? 'Berserker' : p.tags.includes('SNIPER') ? 'Sniper' : 'Balanced';
-  const traits: [keyof BotProfile, string][] = [['aggression', 'aggressive'], ['accuracy', 'accurate'], ['selfPreservation', 'cautious'], ['tacticalAwareness', 'tactical'], ['itemGreed', 'item hunter'], ['exploration', 'explorer'], ['pursuitPersistence', 'relentless'], ['teamLoyalty', 'team player'], ['objectivePriority', 'objective-minded'], ['rangePreference', 'long range']];
-  const top = traits.map(([k, label]) => [p[k] as number, label] as const).filter(([v]) => v >= 70).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, l]) => l);
-  const fav = p.weaponPreferences[0] ? weapons().getWeapon(p.weaponPreferences[0]).displayName : null;
-  return `As a bot: ${style}${top.length ? ` · ${top.join(', ')}` : ''}${fav ? ` · favours the ${fav}` : ''}`;
 }

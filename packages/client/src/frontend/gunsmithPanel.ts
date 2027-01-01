@@ -50,7 +50,7 @@ export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['
   for (const slot of slots) {
     const pick = gunsmithPick(d, slot, picks);
     const now = slot.choices.find((c) => c.id === pick);
-    const card = el('button', { type: 'button', class: `gunsmith-slot${slot.id === state.slot ? ' on' : ''}${slot.later ? ' later' : ''}`, disabled: !!slot.later, title: slot.later ? `${slot.name}: coming later` : `${slot.name}: ${now?.name ?? 'none'}` }, el('span', { class: 'gunsmith-slot-name', textContent: slot.name }), el('b', { textContent: slot.later ? 'Coming later' : now?.id ? now.name : 'None' }));
+    const card = el('button', { type: 'button', class: `gunsmith-slot${slot.id === state.slot ? ' on' : ''}${slot.later ? ' later' : ''}`, disabled: !!slot.later, title: slot.later ? `${slot.name}: coming later` : `${slot.name}: ${now?.name ?? 'none'}` }, el('span', { class: 'gunsmith-slot-name', textContent: slot.name }), el('b', { textContent: slot.later ? 'Coming later' : now?.id ? (now.short ?? now.name) : 'None' }));
     card.dataset.slot = slot.id;
     card.setAttribute('role', 'tab');
     card.setAttribute('aria-selected', String(slot.id === state.slot));

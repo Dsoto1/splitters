@@ -5,6 +5,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { MapEntity, type MapDocument, type MapGroup } from '../map/schema.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import type { EditCommand } from './commands.ts';
+import { addGroupsCommand } from './groups.ts';
 import { newId } from './ids.ts';
 import type { Selection } from './operations.ts';
 
@@ -333,12 +334,7 @@ export function addSupportsCommand(
   }
   if (blocks.length > MAX_BLOCKS) return { error: `that would be ${blocks.length} blocks (${MAX_BLOCKS} at most): select less, or space the posts wider` };
   const group: MapGroup = { id: newId('group'), name: 'Supports', members: blocks.map((b) => b.id) };
-  const command: EditCommand = {
-    kind: 'batch',
-    commands: [
-      { kind: 'addEntities', entities: blocks },
-      { kind: 'setGroups', before: doc.groups ?? null, after: [...(doc.groups ?? []), group] },
-    ],
-  };
+  const kept = addGroupsCommand(doc, [group]);
+  const command: EditCommand = { kind: 'batch', commands: [{ kind: 'addEntities', entities: blocks }, ...(kept ? [kept] : [])] };
   return { command, group, posts: posts.length, beams, braces: braceCount, footings, deepest: Math.round(deepest * 100) / 100 };
 }

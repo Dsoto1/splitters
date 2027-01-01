@@ -1,0 +1,72 @@
+// A driven vehicle's hull body waits far under the level between its steps instead of being switched off and on
+// (PhysicsWorld.hullAway): switched off, the next step of the world cost as if every shape in it were new
+// (docs/coordination/2026-12-29-hull-away). It drives as it did, and the same step from the same place ends the same.
+// Two steps in one tick, both touching something, remembered the first's contacts when it was only switched off and on:
+// a rounding (a thousandth of a millimetre) that a wheel on an edge makes a metre of. So the drive is compared with the
+// old way made to forget as well.
+import { appendFileSync } from 'node:fs';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { BUTTON_USE, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, initPhysics, loadMap, type MapDocument, type MapEntity } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+import type { ChassisBody, ChassisPose } from '../src/sim/physics.ts';
+import { makeMap } from './helpers.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+interface World {
+  hullAway(c: ChassisBody): void;
+  hullReady(c: ChassisBody): void;
+  solveChassis: PhysicsWorld['solveChassis'];
+}
+const proto = PhysicsWorld.prototype as unknown as World;
+const built = { away: proto.hullAway, ready: proto.hullReady, solve: proto.solveChassis };
+/** As it was: off between its steps; `forget`: with a step of the world before each, so it remembers no contact. */
+function today(forget = false): void {
+  proto.hullAway = (c) => c.body.setEnabled(false);
+  proto.hullReady = function (this: World, c) {
+    if (forget) {
+      (this as unknown as { dirty: boolean }).dirty = true;
+      (this as unknown as PhysicsWorld).commit();
+    }
+    c.body.setEnabled(true);
+  };
+}
+afterEach(() => {
+  proto.hullAway = built.away;
+  proto.hullReady = built.ready;
+  proto.solveChassis = built.solve;
+});
+
+const block = (id: string, x: number, z: number, size: [number, number, number], pitch = 0): MapEntity =>
+  ({ id, kind: 'block', position: [x, 0, z], yaw: Math.PI / 2, size, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, ...(pitch ? { pitch } : {}) }) as MapEntity;
+const buggy = (id: string, x: number, z: number): MapEntity => ({ id, kind: 'mount', position: [x, 0, z], model: 'troop_buggy', yaw: Math.PI / 2, faction: null, respawnSeconds: null }) as MapEntity;
+
+/** A yard with a ramp, a kerb under the left wheels, a second buggy in the way and a wall at the end. */
+function course(): MapDocument {
+  const tiles = [];
+  for (let x = 0; x < 9; x++) for (let y = 0; y < 5; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+  const map = makeMap(tiles, [[0, 0, 0]]);
+  map.entities.push(buggy('bug_1', 8, 16), block('ramp', 26, 16, [6, 0.4, 7], 0.3), block('kerb', 40, 14.6, [1.6, 0.4, 5], 0.45), buggy('bug_2', 52, 17), block('wall', 64, 16, [16, 3, 1]));
+  const r = loadMap(map);
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.map;
+}
+
+interface Mount {
+  alive: boolean;
+  wreckUntil: number;
+  def: { half: [number, number, number] };
+  pos: { x: number; y: number; z: number };
+  yaw: number;
+  chassisBody?: ChassisBody;
+  rigid?: { vel: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } };
+}
+
+
+it('ram', () => { const F = '/tmp/claude-0/s/944716166288/scratchpad/walk/ram.out'; for (const bunch of [1, 2, 3, 4, 6, 9]) for (const bar of [false, true]) for (const way of ['old', 'new'] as const) { let stuck = 0, pushed = 0, by = 0, past = 0; const ends: string[] = [];
+  for (let k = 0; k < 41; k++) for (const v of [4]) { if (way === 'new') { proto.hullAway = built.away; proto.hullReady = built.ready; } else today(way === 'forget');
+    const map = course(); map.entities = map.entities.filter((e) => !['ramp', 'kerb', 'wall', 'bug_1', 'bug_2'].includes(e.id)); map.entities.push(buggy('bug_1', 24 - v * 2, 16), buggy('bug_2', 34, 14 + k * 0.1)); if (bar) map.entities.push({ id: 'brl_x', kind: 'destructible', model: 'barrel', position: [26, 0, 16], yaw: 0, scale: 1, health: 60, respawnSeconds: null, physical: true } as unknown as MapEntity);
+    const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 }, 3); const me = match.addHuman('me')!; const [a, b] = (match as any).mounts as Mount[]; match.step(); me.move = { pos: { x: a!.pos.x, y: 0, z: 13.6 }, velY: 0, grounded: true }; let seq = 0; let q: any[] = [];
+    for (let t = 0; t < 420; t++) { q.push({ seq: ++seq, forward: t > 10 ? 1 : 0, right: 0, yaw: me.yaw, pitch: 0, buttons: t === 2 ? BUTTON_USE : 0 }); if (t % bunch === bunch - 1) { match.queueInputs(me.slot, q); q = []; } match.step(); }
+    const moved = Math.hypot(b!.pos.x - 34, b!.pos.z - (14 + k * 0.1)); if (moved > 1) pushed++; else if (a!.pos.x < 33) stuck++; else past++; by += moved; ends.push(moved > 1 ? 'P' : a!.pos.x < 33 ? 's' : '.'); match.destroy(); }
+  appendFileSync(F, JSON.stringify({ bunch, bar, way, pushed, stuck, past, by: by / 41, ends: ends.join('') }) + '\n'); } }, 600000);

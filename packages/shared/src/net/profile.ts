@@ -116,7 +116,7 @@ export interface ProfileGuest {
   /** The class they start as (a CLASS_IDS id). */
   cls?: string;
   /** Their controller settings (client couchGuests.ts GuestControls). */
-  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
+  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean; shoulder?: { left: boolean; keep: boolean; slide: boolean } };
   /** The sight they want on every gun that takes it (GUEST_SIGHTS; absent: each gun's own). */
   sight?: string;
   /** Their own sight per gun (weapon id → optic kind), over `sight`. */
@@ -134,7 +134,10 @@ function guestControlsShape(raw: unknown): ProfileGuest['controls'] | null {
   const c = raw as Record<string, unknown>;
   const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   if (!num(c.look, 0.2, 3) || !num(c.aim, 0.2, 3) || !num(c.deadzone, 0.05, 0.3) || typeof c.invert !== 'boolean' || typeof c.rumble !== 'boolean' || typeof c.assist !== 'string' || !ASSISTS.includes(c.assist)) return null;
-  return { look: c.look as number, aim: c.aim as number, deadzone: c.deadzone as number, invert: c.invert, assist: c.assist, rumble: c.rumble };
+  // (Their third-person camera's shoulder, when they changed it; an older hub leaves it off and the seat's own counts.)
+  const s = c.shoulder as Record<string, unknown> | null | undefined;
+  const shoulder = s && typeof s === 'object' && typeof s.left === 'boolean' && typeof s.keep === 'boolean' && typeof s.slide === 'boolean' ? { left: s.left, keep: s.keep, slide: s.slide } : undefined;
+  return { look: c.look as number, aim: c.aim as number, deadzone: c.deadzone as number, invert: c.invert, assist: c.assist, rumble: c.rumble, ...(shoulder ? { shoulder } : {}) };
 }
 
 /** Guests kept on an account (the client keeps as many). */

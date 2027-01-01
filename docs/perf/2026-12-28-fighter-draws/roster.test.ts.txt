@@ -1,0 +1,37 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { expect, it, vi } from 'vitest';
+import { PICKABLE_LOOKS, getLook } from '@tiletrigger/shared';
+import { CharacterLibrary } from '../src/content/characters.ts';
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
+  const real = await orig<typeof import('@babylonjs/core/Loading/sceneLoader')>();
+  return { ...real, LoadAssetContainerAsync: (src: string, scene: Scene, opts: object) => real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + src.replace(/\?.*$/, '').replace(/^\//, ''))), scene, opts) };
+});
+it('counts', async () => {
+  vi.spyOn(BaseTexture.prototype, 'getSize').mockReturnValue({ width: 256, height: 256 });
+  vi.spyOn(BaseTexture.prototype, 'readPixels').mockImplementation(() => Promise.resolve(new Uint8Array(256 * 256 * 4)));
+  const scene = new Scene(new NullEngine({ renderWidth: 64, renderHeight: 64, textureSize: 64, deterministicLockstep: false, lockstepMaxSteps: 1 }));
+  scene.activeCamera = new FreeCamera('eye', new Vector3(0, 1, -5), scene);
+  const lib = new CharacterLibrary(scene, { atlas: true });
+  const rows: object[] = [];
+  const specs = [...(PICKABLE_LOOKS as readonly (string | { id: string })[]).map((l) => ({ id: typeof l === 'string' ? l : l.id, spec: { look: typeof l === 'string' ? l : l.id } })), { id: 'npc', spec: { npc: { color: '#d04a3a', scale: 1 } } }];
+  for (const { id, spec } of specs) {
+    const ch = await lib.create(spec as never, 'b');
+    const meshes = (ch.meshes as Mesh[]).filter((m) => m.getTotalVertices() > 0 && !m.isBlocked && !/_lod/.test(m.name));
+    rows.push({ id, whole: 'look' in spec ? !!getLook((spec as { look: string }).look).whole : false, meshes: meshes.map((m) => {
+      const mat = m.material as PBRMaterial | null; const lod = m.getLODLevels()[0];
+      return { name: m.name, mat: mat?.name, kind: mat?.getClassName(), alphaMode: mat?.transparencyMode ?? null, blend: mat?.needAlphaBlendingForMesh?.(m) ?? null, test: mat?.needAlphaTesting?.() ?? null, twoSided: mat ? !mat.backFaceCulling : null, albedo: mat?.albedoTexture?.name?.slice(-60) ?? null, emissive: !!mat?.emissiveTexture, metallic: !!mat?.metallicTexture, bump: !!mat?.bumpTexture, subs: m.subMeshes.length, tri: m.getTotalIndices() / 3, far: lod?.mesh ? lod.mesh.getTotalIndices() / 3 : null, farSubs: lod?.mesh ? (lod.mesh as Mesh).subMeshes.length : null, castsNoShadow: !!(m.metadata as { castsNoShadow?: boolean } | null)?.castsNoShadow, skin: !!m.skeleton, bones: m.skeleton?.bones.length ?? 0 };
+    }) });
+    ch.dispose();
+  }
+  writeFileSync('/tmp/claude-0/work/roster.json', JSON.stringify(rows));
+  expect(rows.length).toBeGreaterThan(10);
+}, 3_600_000);

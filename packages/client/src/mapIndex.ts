@@ -1,7 +1,7 @@
 import { type GameMode, type MapDocument, type MatchDefaults } from '@tiletrigger/shared';
 import index from 'virtual:map-index';
 import { loadMapContent } from './mapContentLoader.ts';
-import { publishedMapJson } from './publishedMaps.ts';
+import { fileToPlay, publishedMapJson } from './publishedMaps.ts';
 
 /**
  * The built-in maps (maps/*.json). The menu draws from MAP_INDEX, worked out at
@@ -11,7 +11,10 @@ import { publishedMapJson } from './publishedMaps.ts';
  */
 
 /** What a map card shows before the map itself has loaded. */
-export type MapMeta = Pick<MapDocument['metadata'], 'id' | 'name' | 'description' | 'author' | 'recommendedPlayers' | 'thumbnail' | 'tier' | 'category'>;
+export type MapMeta = Pick<MapDocument['metadata'], 'id' | 'name' | 'description' | 'author' | 'recommendedPlayers' | 'thumbnail' | 'tier' | 'category'> & {
+  /** Of a built-in map: the hour a match on it begins at (shared map/dayCycle.ts cycleStartHours); absent, by day; null, a map among the stars. */
+  hour?: number | null;
+};
 
 export interface MapIndexEntry {
   /** The file name without .json. */
@@ -36,15 +39,15 @@ const path = (key: string) => `../../../maps/${key}.json`;
 /** Whether maps/<key>.json is shipped. */
 export const isBuiltInMap = (key: string): boolean => path(key) in FILES;
 
+/** The file built into the site, whatever is published in its place (undefined when there is none). */
+export const shippedMapJson = async (key: string): Promise<unknown> => FILES[path(key)]?.();
+
 /**
  * The file of one of our maps: the version the owner published, if there is one
- * (publishedMaps.ts), else the one built into the site (undefined if neither).
+ * (publishedMaps.ts) and this page can read it, else the one built into the site (undefined if neither).
  */
 export async function builtInMapJson(key: string): Promise<unknown> {
-  const published = await publishedMapJson(key);
-  if (published !== undefined) return published;
-  const load = FILES[path(key)];
-  return load ? load() : undefined;
+  return fileToPlay(await publishedMapJson(key), () => shippedMapJson(key));
 }
 
 /** A built-in map, loaded and checked (null when there is none or it doesn't load). */

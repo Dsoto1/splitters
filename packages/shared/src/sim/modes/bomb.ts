@@ -65,7 +65,11 @@ export class BombMode implements ModeLogic {
   /** The site each defending bot guards this round. */
   private readonly guards = new GuardPosts();
 
+  /** Bomb sites as [entity index, entity]: made once, a match's map stays as it is. */
+  private readonly sites: readonly (readonly [number, BombsiteEntity])[];
+
   constructor(private readonly host: ModeHost) {
+    this.sites = host.map.entities.flatMap((e, i) => (e.kind === 'bombsite' ? [[i, e] as const] : []));
     this.reset();
   }
 
@@ -89,13 +93,8 @@ export class BombMode implements ModeLogic {
     return team === a?.id ? (b?.id ?? team) : team === b?.id ? (a?.id ?? team) : team;
   }
 
-  /** Bomb sites as [entity index, entity]. */
-  sites(): [number, BombsiteEntity][] {
-    return this.host.map.entities.flatMap((e, i) => (e.kind === 'bombsite' ? [[i, e] as [number, BombsiteEntity]] : []));
-  }
-
   private siteAt(p: Vec3): number {
-    for (const [i, e] of this.sites()) {
+    for (const [i, e] of this.sites) {
       if (hypot(p.x - e.position[0], p.z - e.position[2]) <= e.radius && Math.abs(p.y - e.position[1]) < 3) return i;
     }
     return -1;
@@ -304,6 +303,14 @@ export class BombMode implements ModeLogic {
     victim.respawnTick = Infinity;
   }
 
+  /**
+   * Sent back by a Rewind Mine: their planting or defusing is over, wherever they end up (runAction alone only notices
+   * a move sideways). The bomb goes along with its carrier, however long they have had it (owner, 2026-12-24).
+   */
+  rewound(c: Combatant): void {
+    if (this.action?.slot === c.slot) this.action = null;
+  }
+
   onLeave(c: Combatant): void {
     this.guards.drop(c.slot);
     if (this.carrier === c.slot) this.drop(c);
@@ -386,7 +393,7 @@ export class BombMode implements ModeLogic {
     for (const team of [this.attackers, this.defenders]) {
       const home = teamHome(this.host.spawnPoints, this.spawnTeam(team));
       if (!home) continue;
-      for (const [, e] of this.sites()) out.push({ team, from: home, to: { x: e.position[0], y: e.position[1], z: e.position[2] }, kind: team === this.attackers ? 'attack' : 'defend' });
+      for (const [, e] of this.sites) out.push({ team, from: home, to: { x: e.position[0], y: e.position[1], z: e.position[2] }, kind: team === this.attackers ? 'attack' : 'defend' });
     }
     return out;
   }
@@ -398,7 +405,7 @@ export class BombMode implements ModeLogic {
    * somebody defusing it, the others cover close by.
    */
   botGoal(c: Combatant): BotGoal | null {
-    const sites = this.sites();
+    const sites = this.sites;
     if (!sites.length) return null;
     const target = sites[this.round % sites.length]![1];
     const targetPos = { x: target.position[0], y: target.position[1], z: target.position[2] };

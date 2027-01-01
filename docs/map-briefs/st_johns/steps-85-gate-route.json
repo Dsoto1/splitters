@@ -1,0 +1,52 @@
+{
+ "$comment": "St. Jasper's step 85 (SEED=243): a vehicles' route round the south of the parade-field gate, from the campus's brick walk over the avenue and the lawn to the field. Nobody sees it; only bots at the wheel follow it, past the piers and the flagpole's bed. It belongs to step 84, which the owner approved placing (26 December 2026, 22:31 UTC, \"Place the gate\").",
+ "steps": [
+  {
+   "op": "note",
+   "text": "The way round the parade-field gate for bots at the wheel: an undrawn route on the south side, from the brick walk to the field"
+  },
+  {
+   "op": "path",
+   "what": "the route round the south of the gate",
+   "kind": "route",
+   "points": [
+    [
+     -50,
+     -4.1
+    ],
+    [
+     -57,
+     -5.2
+    ],
+    [
+     -63.5,
+     -9.5
+    ],
+    [
+     -70,
+     -13.2
+    ],
+    [
+     -75,
+     -15.7
+    ],
+    [
+     -81,
+     -17.3
+    ],
+    [
+     -90,
+     -14.5
+    ],
+    [
+     -100,
+     -8
+    ],
+    [
+     -112,
+     -3
+    ]
+   ]
+  }
+ ]
+}

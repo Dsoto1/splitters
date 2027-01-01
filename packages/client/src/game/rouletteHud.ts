@@ -16,7 +16,8 @@ import {
   type RoulettePrivate,
 } from '@tiletrigger/shared';
 import type { Hud } from './hud.ts';
-import { hintKey } from './keyBindings.ts';
+import { hintMode } from '../inputMode.ts';
+import { hintDevice, hintKey, touchHints } from './keyBindings.ts';
 import type { InputState } from './input.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { CappedTimer } from './cappedTimer.ts';
@@ -168,10 +169,10 @@ export class RouletteHud {
       const chosen = rp.o && rp.oc !== undefined && rp.oc >= 0 ? rp.o[rp.oc] : null;
       const look = chosen ?? rp.n;
       const d = this.describe(look, false);
-      const key = `${look}|${tokens}|${chosen ? 1 : 0}`;
+      const key = `${look}|${tokens}|${chosen ? 1 : 0}|${hintDevice()}`;
       if (this.next.dataset.key !== key) {
         this.next.dataset.key = key;
-        this.next.innerHTML = `<small>${chosen ? 'You chose' : 'Next up'}</small><b>${escapeHtml(d.name)}</b><span>${escapeHtml(d.line)}</span>${tokens > 0 && !chosen ? `<button type="button" class="rl-reroll" id="rl-reroll">${escapeHtml(hintKey('reload'))}: reroll <small>(${tokens} ${tokens === 1 ? 'token' : 'tokens'})</small></button>` : ''}`;
+        this.next.innerHTML = `<small>${chosen ? 'You chose' : 'Next up'}</small><b>${escapeHtml(d.name)}</b><span>${escapeHtml(d.line)}</span>${tokens > 0 && !chosen ? `<button type="button" class="rl-reroll" id="rl-reroll">${touchHints() ? 'Reroll' : `${escapeHtml(hintKey('reload'))}: reroll`} <small>(${tokens} ${tokens === 1 ? 'token' : 'tokens'})</small></button>` : ''}`;
         this.next.querySelector('button')?.addEventListener('click', () => this.input.chooseRoulette(ROULETTE_SAY_REROLL));
       }
       this.next.hidden = false;
@@ -179,8 +180,8 @@ export class RouletteHud {
   }
 
   private showPick(cards: readonly string[], jackpots: number, tokens: number): void {
-    const key = `${cards.join()}|${jackpots}|${tokens}`;
-    if (this.offerKey === key && !this.pick.hidden) return;
+    const key = `${cards.join()}|${jackpots}|${tokens}|${hintDevice()}`;
+    if (this.offerKey === key && !this.pick.hidden) return this.markCard();
     this.offerKey = key;
     this.pick.innerHTML = '';
     this.pick.append(Object.assign(document.createElement('h3'), { textContent: 'Streak pick: choose your next character' }));
@@ -200,8 +201,15 @@ export class RouletteHud {
       void this.portraitOf?.(look).then((src) => (img.src = src), () => undefined);
       row.append(b);
     });
-    this.pick.append(row, Object.assign(document.createElement('p'), { textContent: `Press 1, 2 or 3 (or click)${tokens > 0 ? ` · ${hintKey('reload')}: reroll the three` : ''}. The first if you don't choose.` }));
+    this.pick.append(row, Object.assign(document.createElement('p'), { textContent: `${touchHints() ? 'Tap a card' : `${hintMode() === 'pad' ? `◀ ▶ choose · ${hintKey('jump')}: take it` : 'Press 1, 2 or 3 (or click)'}${tokens > 0 ? ` · ${hintKey('reload')}: reroll the three` : ''}`}. The first if you don't choose.` }));
     this.pick.hidden = false;
+    this.markCard();
+  }
+
+  /** The card a controller's d-pad is on (input.ts rouletteCursor). */
+  private markCard(): void {
+    const at = hintMode() === 'pad' ? this.input.rouletteCursor : -1;
+    this.pick.querySelectorAll('.rl-pick-card').forEach((c, i) => c.classList.toggle('on', i === at));
   }
 
   private hidePick(): void {

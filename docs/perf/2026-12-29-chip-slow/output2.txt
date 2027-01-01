@@ -1,0 +1,33 @@
+
+== 2026-12-29T16:27 screen 1920x1080@2 cap None scale 0.8 0.8
+   slow seconds, pictures in each: [50, 44, 38, 38, 37, 36, 38, 36, 44, 40, 43, 43, 51, 38, 44, 41, 48, 47, 42, 40, 36, 38, 37, 37, 40, 45, 49, 39, 40, 37, 38, 42, 41, 39]
+   other seconds, how many had so many pictures: {17: 1, 21: 1, 29: 4, 30: 6, 31: 6, 32: 19, 33: 27, 34: 28, 35: 31, 36: 23, 37: 18, 38: 17, 39: 16, 40: 16, 41: 13, 42: 16, 43: 4, 44: 7, 45: 6, 46: 6, 47: 1, 48: 2, 49: 6, 50: 7, 51: 6, 52: 6, 53: 7, 54: 7, 55: 1, 56: 1, 57: 1, 58: 1, 59: 2, 61: 1}
+   chip 60+, page work under 20 ms: 489 pictures, mean 23.68, spread 3.19
+     length (ms): pictures {15: 1, 16: 1, 17: 8, 18: 19, 19: 16, 20: 43, 21: 40, 22: 53, 23: 54, 24: 61, 25: 42, 26: 59, 27: 30, 28: 31, 29: 12, 30: 15, 31: 1, 32: 2, 35: 1}
+     within 1.25 ms of a whole beat of 120 Hz: 29 % (30 % by chance)
+     mean length by page work (3 ms steps): {'9-12': (10, 23.9), '12-15': (210, 23.7), '15-18': (191, 23.4), '18-21': (78, 24.2)}
+   chip under 40, page work under 20 ms: 1390 pictures, mean 20.26, spread 2.60
+     length (ms): pictures {13: 1, 14: 11, 15: 23, 16: 50, 17: 92, 18: 207, 19: 175, 20: 203, 21: 167, 22: 194, 23: 125, 24: 88, 25: 32, 26: 6, 27: 3, 28: 4, 29: 3, 30: 3, 31: 1, 32: 1, 33: 1}
+     within 1.25 ms of a whole beat of 120 Hz: 25 % (30 % by chance)
+     mean length by page work (3 ms steps): {'9-12': (30, 16.0), '12-15': (435, 17.9), '15-18': (599, 20.6), '18-21': (326, 23.1)}
+
+== 2026-12-29T13:53 screen 1920x1080@2 cap None scale 0.8 0.8
+   slow seconds, pictures in each: [41, 40]
+   other seconds, how many had so many pictures: {3: 1, 9: 1, 27: 1, 28: 1, 29: 3, 30: 3, 31: 4, 32: 8, 33: 11, 34: 19, 35: 17, 36: 14, 37: 21, 38: 11, 39: 8, 40: 9, 41: 11, 42: 7, 43: 7, 44: 5, 45: 3, 46: 2, 47: 4, 48: 2, 49: 2, 51: 1, 53: 1, 55: 1, 56: 2}
+   chip 60+, page work under 20 ms: 19 pictures, mean 20.91, spread 2.14
+     length (ms): pictures {17: 2, 18: 2, 19: 1, 21: 5, 22: 6, 23: 1, 24: 1, 25: 1}
+     within 1.25 ms of a whole beat of 120 Hz: 16 % (30 % by chance)
+     mean length by page work (3 ms steps): {'18-21': (13, 22.1)}
+   chip under 40, page work under 20 ms: 489 pictures, mean 20.97, spread 2.22
+     length (ms): pictures {14: 1, 15: 4, 16: 10, 17: 24, 18: 36, 19: 41, 20: 70, 21: 76, 22: 109, 23: 80, 24: 29, 25: 1, 26: 3, 28: 4, 31: 1}
+     within 1.25 ms of a whole beat of 120 Hz: 13 % (30 % by chance)
+     mean length by page work (3 ms steps): {'12-15': (51, 17.2), '15-18': (146, 19.9), '18-21': (289, 22.2)}
+
+== 2026-12-29T02:58 screen 1920x1080@2 cap None scale 0.8 0.8
+   slow seconds, pictures in each: []
+   other seconds, how many had so many pictures: {29: 1, 30: 2, 31: 8, 32: 4, 33: 3, 34: 18, 35: 11, 36: 15, 37: 11, 38: 4, 39: 14, 40: 5, 41: 1, 42: 2, 43: 2, 45: 1}
+   chip 60+ only 0
+   chip under 40, page work under 20 ms: 61 pictures, mean 21.55, spread 2.01
+     length (ms): pictures {17: 1, 18: 2, 19: 3, 20: 15, 21: 14, 22: 8, 23: 6, 24: 10, 26: 1, 28: 1}
+     within 1.25 ms of a whole beat of 120 Hz: 16 % (30 % by chance)
+     mean length by page work (3 ms steps): {'15-18': (11, 20.4), '18-21': (49, 21.9)}

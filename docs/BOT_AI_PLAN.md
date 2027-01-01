@@ -411,12 +411,12 @@ assignment once a second a side.
 ### Phase B part 2, measured (snipers, cover-to-cover advance, playbooks)
 Before: part 1 as landed (main 7c40d0b9). After: `wip/bots-b`, part 2. The same maps both times (main's, with the prop
 scale pass and the ground fix). Samples: part 1's dev sample (33 matches); snipers (Team Deathmatch on Eagle Spires,
-Twin Spires, Sunstone Crag, Diamond Park, St John's and Capitol Mall, maps with scoped pickups and long sightlines;
+Twin Spires, Sunstone Crag, Diamond Park, St Jasper's and Capitol Mall, maps with scoped pickups and long sightlines;
 seeds 1 and 2: 12 matches); every bot Tactical (`--style=tactical`: CTF on Bunker Cross, Serene City, Grand Marquee
 and Sunken Kingdom, Team Deathmatch on Fernwood Moon and Riot Junction, King of the Hill on Shingle Point: 7) and every
 bot Arena (CTF on Bunker Cross and Serene City, Team Deathmatch on Riot Junction: 3); the long CTF maps (Fernwood Moon,
 Sunken Kingdom, Midnight Keel, Capitol Mall, Glacier Line, Riot Junction, Primeval Park, Eagle Spires; seed 1: 8);
-Elimination on Diamond Park, St John's, Capitol Mall and Glasswork Office (seeds 1 and 2: 8). 180 s each.
+Elimination on Diamond Park, St Jasper's, Capitol Mall and Glasswork Office (seeds 1 and 2: 8). 180 s each.
 
 | Dev sample, 33 matches | Before | After |
 |---|---|---|

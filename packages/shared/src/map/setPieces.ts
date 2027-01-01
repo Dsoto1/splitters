@@ -19,22 +19,25 @@
  * turned, a block's roll negated, and an untilted block turned a quarter keeps its yaw with its width and depth
  * swapped (it stays axis-aligned). Props are placed mirrored in position and facing, not in shape.
  */
-import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
-import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
-import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
+import { edgesLeftToNeighbours } from '../editor/buildingJoins.ts';
+import { isAddress, pieceWith } from '../editor/ownChanges.ts';
+import { SIDES, coreCatalog, type FacadeStone, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
+import { FACADE_STONE_SKINS, blockBox, boxCorners, cellKey, edgeKey, rotateSide, rotateXZ, type PlayedStones, type PlayedTrim, type WorldBox } from './geometry.ts';
 import { doorwaysReversed } from './blockDoorways.ts';
-import { deriveStored } from '../editor/building.ts';
-import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
+import { deriveStored, thingParts } from '../editor/building.ts';
+import { boardEnds } from '../editor/buildingShapes.ts';
+import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle, type TrimPiece } from '../editor/buildingTrim.ts';
+import { facesTurned, wallTrim } from '../editor/wallTrim.ts';
 import {
   MAX_TILE_CELL,
   MAX_TILE_LEVEL,
   MapEntity,
   SetPieceDefinition,
   TilePlacement,
-  doorwayOf,
   type DoorStyle,
   type MapDocument,
   type Rotation,
+  type BreakWalls,
   type SetPieceMaterialRole,
   type SetPiecePart,
   type SetPiecePlacement,
@@ -43,9 +46,11 @@ import {
   type SetPieceRoleValuesInput,
   type SurfaceStyle,
   type PostLook,
+  type WallFace,
 } from './schema.ts';
+import { doorMake, doorwayOf, partsMirrored } from './doorMakes.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
-import { DEFAULT_METAL, coreThemes } from './materials.ts';
+import { BAND_PATTERNS, DEFAULT_METAL, coreMaterials, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
 import { shapesGround, structureIssues, withStructureGround } from './structureGround.ts';
 import type { StructureGroundCuts } from './terrainCuts.ts';
@@ -79,7 +84,7 @@ export interface SetPieceLibrary {
 }
 
 /** A look of the player's own (a map's `lookDefs`, or their browser library) as a role pack: the default for no theme. */
-export const lookAsPack = (look: SetPieceLookDef): SetPieceRolePack => ({ id: look.id, displayName: look.displayName, themes: [], roles: look.roles });
+export const lookAsPack = (look: SetPieceLookDef): SetPieceRolePack => ({ id: look.id, displayName: look.displayName, themes: [], roles: look.roles, ...(look.building ? { building: look.building } : {}) });
 
 const lookCache = new WeakMap<readonly SetPieceLookDef[], { library: SetPieceLibrary; out: SetPieceLibrary }>();
 
@@ -114,11 +119,14 @@ export const SET_PIECE_PLAYED_MAX = { tiles: 4096, entities: RESOURCE_BUDGETS.en
 export const setPiecePartId = (placementId: string, index: number): string => `sp_${placementId}_${index}`;
 /** (v66) The id in play of a building's door set on the wall's card (its `ref`): logic names it, whatever the part's index. */
 export const setPieceDoorId = (placementId: string, ref: number): string => `sp_${placementId}_d${ref}`;
-/** A set-piece part's id taken apart: its placement and its part index, or (v66) a door's ref. Null: not a part's id. */
-export function setPiecePartOf(id: string): { placement: string; index: number | null; ref: number | null } | null {
-  const m = /^sp_(.+)_(d?)(\d+)$/.exec(id);
+/** (v80) The id in play of one of a building's own props and lights, by its number (editor/building.ts thingNumbers): the same whatever walls the copy has. */
+export const setPieceThingId = (placementId: string, n: number): string => `sp_${placementId}_t${n}`;
+/** A set-piece part's id taken apart: its placement and its part index, or (v66) a door's ref, or (v80) a building's own prop's or light's number. Null: not a part's id. */
+export function setPiecePartOf(id: string): { placement: string; index: number | null; ref: number | null; thing: number | null } | null {
+  const m = /^sp_(.+)_([dt]?)(\d+)$/.exec(id);
   if (!m) return null;
-  return m[2] ? { placement: m[1]!, index: null, ref: Number(m[3]) } : { placement: m[1]!, index: Number(m[3]), ref: null };
+  const n = Number(m[3]);
+  return { placement: m[1]!, index: m[2] ? null : n, ref: m[2] === 'd' ? n : null, thing: m[2] === 't' ? n : null };
 }
 
 /**
@@ -149,6 +157,27 @@ export function placeCell(p: Pose, def: Pick<SetPieceDefinition, 'footprint'>, d
   const mx = p.mirror ? mirrorWidth(def) - dx : dx;
   const [rx, ry] = rotateXZ(mx, dy, p.rotation);
   return [p.x + rx, p.y + ry];
+}
+
+/** A side of a cell on the map in the piece's own frame (placeCell and placeSide taken back), as an edge key: "dx,dy,dz:S". */
+export function pieceSideOf(p: Pose, def: Pick<SetPieceDefinition, 'footprint'>, cell: readonly [number, number, number], side: Side): string {
+  const back = ((4 - p.rotation) % 4) as Rotation;
+  const [mx, dy] = rotateXZ(cell[0] - p.x, cell[1] - p.y, back);
+  const own = rotateSide(side, back);
+  return `${(p.mirror ? mirrorWidth(def) - mx : mx) + 0},${dy + 0},${cell[2] - p.z}:${p.mirror ? MIRROR_SIDE[own] : own}`;
+}
+
+/** What a placed tile part has of its copy's breakable walls: all of them, or its own among the sides chosen. */
+function partBreakWalls(p: SetPiecePlacement, def: SetPieceDefinition, t: TilePlacement, catalog: TileCatalog): BreakWalls | undefined {
+  if (!p.breakWalls?.sides) return p.breakWalls && { ...p.breakWalls };
+  const { sides, ...rest } = p.breakWalls;
+  const chosen = new Set(sides);
+  const own: string[] = [];
+  for (const c of catalog.get(t.tile)?.cells ?? []) {
+    const [cx, cy] = rotateXZ(c[0], c[1], t.rotation);
+    for (const s of SIDES) if (chosen.has(pieceSideOf(p, def, [t.x + cx, t.y + cy, t.z + c[2]], rotateSide(s, t.rotation)))) own.push(edgeKey(c, s));
+  }
+  return own.length ? { sides: own, ...rest } : undefined;
 }
 
 /** A side of a cell of the piece's frame, on the map. */
@@ -214,6 +243,27 @@ export function setPieceFootprint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def:
   }
   return out;
 }
+
+/**
+ * The 4 m bays a building stands in on the map, storey by storey, as "x,y,z" (bay x spans 4x to 4x + 4 m); null: no
+ * building, it holds its cells whole. Two buildings may share an 8 m cell as long as no bay is both of theirs: a room
+ * drawn half a cell off the grid lies across its cells, and couldn't be set flush against its twin (HALF-CELL-FLUSH).
+ */
+export function setPieceBays(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Partial<Pick<SetPieceDefinition, 'building'>> & Pick<SetPieceDefinition, 'footprint'>): Set<string> | null {
+  if (!def.building) return null;
+  const size = SET_PIECE_GRID.cellSize / 2;
+  const out = new Set<string>();
+  for (const s of def.building.storeys)
+    for (const key of s.bays) {
+      const [bx, by] = key.split(',').map(Number) as [number, number];
+      const [x, , z] = placePoint(p, def, [(bx - 0.5) * size, 0, (by - 0.5) * size]);
+      out.add(`${Math.floor(x / size)},${Math.floor(z / size)},${p.z + s.z}`);
+    }
+  return out.size ? out : null;
+}
+
+/** Whether two placements that claim a cell in common stand clear of each other in it: two buildings with no bay of both. */
+export const clearByBays = (a: ReadonlySet<string> | null | undefined, b: ReadonlySet<string> | null | undefined): boolean => !!a && !!b && ![...(a.size < b.size ? a : b)].some((k) => (a.size < b.size ? b : a).has(k));
 
 /** A placement's ports on the map: the cell, level and side where it meets what is built round it. */
 export function setPiecePorts(p: Pose, def: Pick<SetPieceDefinition, 'footprint' | 'ports'>): { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening' }[] {
@@ -391,6 +441,46 @@ export function placementOptions(p: Pick<SetPiecePlacement, 'overrides'>, def: P
   return out;
 }
 
+/** The wall stone its rooms' Collegiate facade has, where a choice of its options gives one (`facadeStone`; "Stone outside" on St. Jasper's halls). */
+export function facadeStoneOf(p: Pick<SetPiecePlacement, 'overrides'>, def: Pick<SetPieceDefinition, 'options'>): FacadeStone | undefined {
+  if (!def.options?.some((o) => o.choices.some((c) => c.facadeStone))) return undefined;
+  const now = placementOptions(p, def);
+  for (const o of def.options) {
+    const stone = o.choices.find((c) => c.value === now[o.name])?.facadeStone;
+    if (stone) return stone;
+  }
+  return undefined;
+}
+
+/** The options a placement sets that its piece hasn't got, or to a choice it doesn't offer (a newer game's): it is drawn with the first choice, and keeps them. */
+export function oddOptions(p: Pick<SetPiecePlacement, 'overrides'>, def: Pick<SetPieceDefinition, 'options'>): [name: string, value: string][] {
+  return Object.entries(p.overrides?.options ?? {}).filter(([k, v]) => !def.options?.some((o) => o.name === k && o.choices.some((c) => c.value === v)));
+}
+
+/**
+ * A placement about to become ordinary parts (Explode, Save as set piece). A map file can't say a facade has another stone, so a copy that has one goes
+ * back to the first choice whole, front and tower alike, and `note` says so. It says so too of a choice this game doesn't know, which only the set piece holds.
+ */
+export function withStorableFront(p: SetPiecePlacement, def: SetPieceDefinition): { placement: SetPiecePlacement; note?: string } {
+  const odd = oddOptions(p, def);
+  const notes = odd.length ? [`Its choice ${odd.map(([k, v]) => `${k} "${v}"`).join(', ')} is lost: this game doesn't know it, and only the set piece keeps it`] : [];
+  if (!facadeStoneOf(p, def)) return { placement: p, ...(notes.length ? { note: notes[0] } : {}) };
+  const options = { ...p.overrides?.options };
+  const now = placementOptions(p, def);
+  for (const o of def.options ?? []) {
+    const chosen = o.choices.find((c) => c.value === now[o.name]);
+    if (!chosen?.facadeStone) continue;
+    delete options[o.name];
+    notes.unshift(`Its front goes back from ${chosen.label.toLowerCase()} to ${o.choices[0]!.label.toLowerCase()}: only the set piece can have ${chosen.label.toLowerCase()}`);
+  }
+  return { placement: { ...p, overrides: { ...p.overrides, options } }, ...(notes.length ? { note: notes.join('. ') } : {}) };
+}
+
+/** What a copy exploded, or a building saved among other things, loses of what is drawn on it: its style's trim is a set piece's alone (setPieceTrim). */
+export function trimLost(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>): string | undefined {
+  return setPieceTrim(p, def, theme, library).length ? 'The trim of its style (its band, cornice and such) goes: only a set piece’s walls wear it' : undefined;
+}
+
 /** Whether a part is in the piece with these options (its `when` all met: the value, or one of a list; a part without one always is). */
 export function partInPlay(part: { when?: Record<string, string | readonly string[]> }, options: Readonly<Record<string, string>>): boolean {
   if (!part.when) return true;
@@ -447,9 +537,19 @@ export function copyLook(p: SetPiecePlacement, def: SetPieceDefinition, v: { rol
   return storeyPack(v.storey)?.roles[v.role] ?? pack?.roles[v.role];
 }
 
-/** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>`. */
+/**
+ * The option of a built-in piece with doors that says how they open: `near` (its first choice, as every copy placed before
+ * 2026-12-30: they open as one walks up) or `hand` (Use opens and shuts them). MapMaker gives a new copy `hand`
+ * (editor/setPieceEdit.ts): the maps there were keep what they have. Its effect is on the doors here, not on which parts are in play.
+ */
+export const DOORS_OPEN = 'doorsOpen';
+/** A piece's door made to open by itself, whatever its copy says: a sliding part (a sensor door), and a blast or vault door, also where the look gives it. */
+const opensItself = (part: string | { role: 'door' } | undefined, drawn: DoorStyle | undefined): boolean => part === 'sliding' || drawn === 'blast' || drawn === 'vault';
+
+/** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>` (a building's own props and lights, v80, and its named doors by numbers of their own). */
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
   const { pack, material } = placementLooks(p, def, theme, library);
+  // (By number. What a copy leaves out by address, v80, `def` is made without already: editor/ownChanges.ts.)
   const hidden = new Set(p.overrides?.hide ?? []);
   // The look's door, for a door part that leaves its kind to it. In a building such a door stands in the square doorway
   // (an arched doorway's door says so itself: editor/building.ts DOOR_LEAF), so a look whose door is the Arched door
@@ -465,9 +565,14 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
   const tiles: TilePlacement[] = [];
   const entities: MapEntity[] = [];
   const options = placementOptions(p, def);
+  const things = thingParts(def);
+  // The front's own stone (an option's choice) on the piece's blocks that take the style's stone: a tower's walls and merlons. Rooms' inside walls keep the style's.
+  const front = facadeStoneOf(p, def);
+  const blockMaterial: typeof material = front ? (v) => ('role' in v && v.role === 'stone' ? { material: FACADE_STONE_SKINS[front].skin, tint: FACADE_STONE_SKINS[front].tint } : material(v)) : material;
   def.parts.forEach((part, i) => {
     if (hidden.has(i) || !partInPlay(part, options)) return;
-    const id = setPiecePartId(p.id, i);
+    const thing = things.get(i);
+    const id = thing === undefined ? setPiecePartId(p.id, i) : setPieceThingId(p.id, thing);
     // Paint on this one part (format v41) wins over its role and the look: a tile part's surfaces, a block's material.
     const paint = p.overrides?.paint?.[String(i)];
     // Through the map schema: each part as a map file would hold it (its fields in the schema's order).
@@ -480,8 +585,9 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
         if (own && own.family !== p.family && catalog.familiesOf(t.tile).some((d) => d.familyOf!.family === p.family)) t.family = p.family;
         else if (own && own.family === p.family) delete t.family;
       }
-      // Breakable walls (format v54): every wall of every tile part, as the placement says.
-      if (p.breakWalls) t.breakWalls = { ...p.breakWalls };
+      // Breakable walls (format v54): every wall of every tile part, or those the placement names.
+      const breaks = partBreakWalls(p, def, t, catalog);
+      if (breaks) t.breakWalls = breaks;
       if (paint && !('material' in paint)) {
         const s = { ...t.surfaces };
         for (const [slot, v] of Object.entries(paint) as [keyof typeof s, SurfaceStyle | undefined][]) if (v) s[slot] = { material: v.material, tint: v.tint ?? null };
@@ -489,11 +595,16 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
       }
       tiles.push(TilePlacement.parse(t));
     } else {
-      const e = placeEntityPart(p, def, part, id, material, glass, (v) => (typeof v === 'string' ? v : lookDoor()));
+      const e = placeEntityPart(p, def, part, id, blockMaterial, glass, (v) => (typeof v === 'string' ? v : lookDoor()));
       if (paint && 'material' in paint && e.kind === 'block' && !e.glass) {
         e.material = paint.material;
         e.tint = paint.tint ?? null;
       }
+      // The frames of its openings, where the copy (or its look) keeps them in one of their own.
+      const frames = e.kind === 'block' && e.doorways && !e.frames ? roleValue('frames', p, def, pack) : undefined;
+      if (frames && e.kind === 'block') e.frames = { material: frames.material, tint: frames.tint ?? null };
+      // How the copy's doors open: by hand where it says so, but for the doors made to open by themselves.
+      if (e.kind === 'door' && part.kind === 'door' && options[DOORS_OPEN] === 'hand' && !opensItself(part.style, e.style)) e.auto = false;
       entities.push(MapEntity.parse(e));
     }
   });
@@ -591,7 +702,9 @@ function placeEntityPart(
   const position = placePoint(p, def, part.position);
   const yaw = placeYaw(p, 'yaw' in part ? part.yaw : 0);
   if (part.kind === 'block') {
-    const { material: m, glass: g, tint, size, pitch, roll, ...rest } = part;
+    // (A wall's mark says what its style draws on it: markedWallTrim; the block in play is the same block.)
+    const { material: m, glass: g, tint, size, pitch, roll, wall: _wall, ...rest } = part;
+    void _wall;
     const surface = m === null ? undefined : typeof m === 'string' ? { material: m, tint: null } : material(m);
     const tilted = !!(pitch || roll);
     const r = p.rotation % 2 === 1;
@@ -625,6 +738,7 @@ function placeEntityPart(
     const s = style === undefined ? undefined : doorStyle(style);
     const door: Extract<MapEntity, { kind: 'door' }> = { ...rest, id: ref ? setPieceDoorId(p.id, ref) : id, position, yaw };
     if (s) door.style = s as NonNullable<typeof door.style>;
+    if (p.mirror && doorMake(door.style)) door.parts = partsMirrored(door);
     return door;
   }
   if (part.kind === 'prop') {
@@ -648,7 +762,7 @@ export const MAX_PLAYED_TRIM = 16384;
  */
 export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
   const b = def.building;
-  if (!b) return [];
+  if (!b) return markedWallTrim(p, def, theme, library);
   const { pack, material } = placementLooks(p, def, theme, library);
   const trimOf = (z: number): BuildingTrimStyle | undefined => {
     const own = p.pack ? undefined : b.storeys.find((s) => s.z === z)?.style;
@@ -663,26 +777,109 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
   const out: WorldBox[] = [];
   for (const t of buildingTrim(b, d, trimOf, shared).slice(0, MAX_TRIM_PIECES)) {
     if (same && hidden.has(t.part)) continue;
-    const id = setPiecePartId(p.id, same ? t.part : 0);
-    const e = placeEntityPart(p, def, t.block, id, material, () => undefined, () => undefined);
-    if (e.kind !== 'block') continue;
-    // (ART03-G1) A look's shade darkens the tint its material came with (damp: the wall itself, wet).
-    if (t.shade) e.tint = shadeTint(e.tint, t.shade);
-    const box: WorldBox = { ...blockBox(e), kind: 'trim' };
-    // (ART02-G2) A band's texture from its own foot and start (its box before any turn; the copy's lift moves both).
-    if (t.texFoot !== undefined) box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
-    out.push(box);
+    const box = trimBox(p, def, t, setPiecePartId(p.id, same ? t.part : 0), material);
+    if (box) out.push(box);
   }
   return out;
 }
 
+/** The most a band's pattern is stretched or squeezed for whole repeats. */
+export const BAND_STRETCH = 0.12;
+/**
+ * (DYERS-TOOLS C) How a patterned band (materials.ts BAND_PATTERNS) `length` m long shows its pattern: whole repeats between
+ * its ends, stretched or squeezed by BAND_STRETCH at most; where that isn't enough (the short piece beside a door) as it is,
+ * its motif in the band's middle and both ends cut alike (`shift`: where a repeat starts, from the band's start). Null: a
+ * material that is no band, laid as ever.
+ */
+export function bandFit(material: string | null, length: number): { stretch?: number; shift?: number } | null {
+  const def = material ? coreMaterials.get(material) : undefined;
+  if (!def || !BAND_PATTERNS.has(def.pattern)) return null;
+  const whole = Math.max(1, Math.round(length / def.scale));
+  const stretch = length / (whole * def.scale);
+  if (Math.abs(stretch - 1) < 1e-4) return {};
+  if (Math.abs(stretch - 1) <= BAND_STRETCH) return { stretch: round6(stretch) };
+  return { shift: round6((length / 2 - def.scale / 2) % def.scale) };
+}
+
+type TrimBlock = Pick<TrimPiece, 'block' | 'shade' | 'texFoot' | 'stain'>;
+/** One trim piece as the played map has it: a drawn-only box in its look's material (null: a material this build hasn't got, which a style of a player's own may name; validate.ts says so). */
+function trimBox(p: SetPiecePlacement, def: SetPieceDefinition, t: TrimBlock, id: string, material: ReturnType<typeof placementLooks>['material']): WorldBox | null {
+  if (typeof t.block.material === 'string' && !coreMaterials.get(t.block.material)) return null;
+  const e = placeEntityPart(p, def, t.block, id, material, () => undefined, () => undefined);
+  if (e.kind !== 'block') return null;
+  // (ART03-G1) A look's shade darkens the tint its material came with (damp: the wall itself, wet).
+  if (t.shade) e.tint = shadeTint(e.tint, t.shade);
+  const box: WorldBox = { ...blockBox(e), kind: 'trim' };
+  // (ART02-G2) A band's texture from its own foot and start (its box before any turn; the copy's lift moves both).
+  if (t.texFoot !== undefined) {
+    box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
+    const [w, d] = [box.max[0] - box.min[0], box.max[2] - box.min[2]];
+    const fit = bandFit(e.material, Math.max(w, d));
+    if (fit?.stretch) box.texStretch = fit.stretch;
+    if (fit?.shift) box.texOrigin[w >= d ? 0 : 2] = round6(box.texOrigin[w >= d ? 0 : 2] + fit.shift);
+  }
+  // (DAMP-FOOT-DOTS) A stain's edges take the wall's light: which way that is, as the copy stands.
+  if (t.stain) {
+    const [x, y, z] = t.block.position;
+    const [a, b] = [placePoint(p, def, [x, y, z]), placePoint(p, def, [x + t.stain[0], y, z + t.stain[1]])];
+    box.lit = [round6(b[0] - a[0]), 0, round6(b[2] - a[2])];
+  }
+  return box;
+}
+
+/** The faces of a copy's block marked as a wall, in the frame of the block it is on the map (placeEntityPart: turned a quarter it has its width and depth swapped, not its yaw). */
+export function placedWallFaces(p: SetPiecePlacement, def: SetPieceDefinition, part: Extract<SetPiecePart, { kind: 'block' }>, yaw: number): WallFace[] {
+  const [ox, , oz] = placePoint(p, def, [0, 0, 0]);
+  const [c, s] = [Math.cos(part.yaw), Math.sin(part.yaw)];
+  const [bc, bs] = [Math.cos(yaw), Math.sin(yaw)];
+  return facesTurned(part.wall?.faces ?? [], ([nx, nz]) => {
+    const [px, , pz] = placePoint(p, def, [nx * c + nz * s, 0, nz * c - nx * s]);
+    const [x, z] = [px - ox, pz - oz];
+    return [x * bc - z * bs, x * bs + z * bc];
+  });
+}
+
+const hasMarkedWall = (def: SetPieceDefinition): boolean => def.parts.some((q) => q.kind === 'block' && q.wall);
+/** (STYLE-TRIM F1) The trim on the blocks of a piece of one's own that are marked as walls, as this copy's style gives it (editor/wallTrim.ts). */
+function markedWallTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>): WorldBox[] {
+  if (!hasMarkedWall(def)) return [];
+  const { pack, material } = placementLooks(p, def, theme, library);
+  const trim = pack?.building?.trim;
+  if (!trim) return [];
+  const hidden = new Set(p.overrides?.hide ?? []);
+  const options = placementOptions(p, def);
+  return wallTrim(def.parts, trim, MAX_TRIM_PIECES, (i) => !hidden.has(i) && partInPlay(def.parts[i]!, options)).flatMap((t) => trimBox(p, def, t, setPiecePartId(p.id, t.part), material) ?? []);
+}
+
+/**
+ * (GABLE-FOOT, HIP-TEETH) The ends of the boards on a building copy's gable, lean-to or hip in the map's frame
+ * (editor/buildingShapes.ts boardEnds): `trim` boxes as its style's are, but its roof's own, whatever its style gives and
+ * however old its parts are. Each under its board's id and in its board's look as it stands there (`parts`: the copy's,
+ * setPieceParts), so paint on a board goes on over its ends, and a board left out has none.
+ */
+function boardEndTrim(p: SetPiecePlacement, def: SetPieceDefinition, parts: readonly MapEntity[]): WorldBox[] {
+  const roof = def.building?.roof;
+  if (roof !== 'gable' && roof !== 'lean_to' && roof !== 'hip') return [];
+  const placed = new Map(parts.map((e) => [e.id, e] as const));
+  return def.parts.flatMap((q, i) => {
+    const ends = q.kind === 'block' ? boardEnds(q, roof) : [];
+    const id = setPiecePartId(p.id, i);
+    const board = ends.length ? placed.get(id) : undefined;
+    if (board?.kind !== 'block') return [];
+    return ends.flatMap((end): WorldBox[] => {
+      const e = placeEntityPart(p, def, end, id, () => undefined, () => undefined, () => undefined);
+      return e.kind === 'block' ? [{ ...blockBox({ ...e, material: board.material, tint: board.tint }), kind: 'trim' }] : [];
+    });
+  });
+}
+
 const trimCache = new WeakMap<SetPiecePlacement, { def: SetPieceDefinition; theme: string; packs: SetPieceLibrary['packs']; key: string; trim: WorldBox[] }>();
 
-function cachedTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: SetPieceLibrary, left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
+function cachedTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: SetPieceLibrary, parts: readonly MapEntity[], left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
   const key = shared ? [...shared].map(([z, s]) => `${z}:${[...s].sort().join(';')}`).join('|') : '';
   const hit = trimCache.get(p);
   if (hit && hit.def === def && hit.theme === theme && hit.packs === library.packs && hit.key === key) return hit.trim;
-  const trim = setPieceTrim(p, def, theme, library, left, shared);
+  const trim = [...setPieceTrim(p, def, theme, library, left, shared), ...boardEndTrim(p, def, parts)];
   trimCache.set(p, { def, theme, packs: library.packs, key, trim });
   return trim;
 }
@@ -697,6 +894,8 @@ export interface SetPieceExpansion {
   partOf: ReadonlyMap<string, string>;
   /** Each placement's footprint (grid cells) as expanded. */
   footprints: ReadonlyMap<string, readonly [number, number, number][]>;
+  /** The bays each building among them stands in (setPieceBays). */
+  bays: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const cache = new WeakMap<MapDocument, { library: SetPieceLibrary; catalog: TileCatalog; result: SetPieceExpansion }>();
@@ -735,7 +934,8 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   const issues: ValidationIssue[] = [];
   const partOf = new Map<string, string>();
   const footprints = new Map<string, [number, number, number][]>();
-  if (doc.setPieces === undefined && doc.setPieceDefs === undefined && doc.lookDefs === undefined) return { map: doc, issues, partOf, footprints };
+  const bays = new Map<string, ReadonlySet<string>>();
+  if (doc.setPieces === undefined && doc.setPieceDefs === undefined && doc.lookDefs === undefined) return { map: doc, issues, partOf, footprints, bays };
   const pieces = piecesFor(doc, library);
   library = withMapLooks(doc, library);
   // (A map as played's basement cuts, should the document carry some: worked out again below from its set pieces.)
@@ -760,9 +960,10 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   const shared = new Map<string, Map<number, Set<string>>>();
   const left = edgesLeftToNeighbours(placements, pieces, shared);
   const trim: WorldBox[] = [];
+  const stones: Record<string, FacadeStone> = {};
   for (const p of placements) {
     const piece = pieces.get(p.piece);
-    const def = piece && withEdgesLeft(piece, left.get(p.id));
+    const def = piece && pieceWith(piece, p, left.get(p.id));
     if (!def) {
       issues.push({ severity: 'error', code: 'setpiece.unknown', message: `set piece ${p.id} names an unknown piece "${p.piece}"`, targetId: p.id });
       continue;
@@ -777,26 +978,34 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       continue;
     }
     if (p.pack && !library.packs.has(p.pack)) issues.push({ severity: 'warning', code: 'setpiece.pack', message: `set piece ${p.id} names an unknown role pack "${p.pack}": it takes the map's theme`, targetId: p.id });
-    const bad = (p.overrides?.hide ?? []).filter((i) => i >= def.parts.length);
+    // (v80) Addresses and walls of its own are for a copy of a building; one that names nothing there now stays, and does nothing.
+    const bad = (p.overrides?.hide ?? []).filter((i) => (typeof i === 'number' ? i >= def.parts.length : !def.building));
+    if (p.overrides?.edges && !def.building) issues.push({ severity: 'warning', code: 'setpiece.edges', message: `set piece ${p.id} has walls of its own, but ${def.displayName} is not a building of parts: they do nothing`, targetId: p.id });
     if (bad.length) issues.push({ severity: 'warning', code: 'setpiece.hide', message: `set piece ${p.id} hides part ${bad.join(', ')}, which ${def.displayName} doesn't have (it has ${def.parts.length})`, targetId: p.id });
     // Paint on a part (v41) must name a part that takes it: surfaces on a tile part, a material on a block part.
     const misfit = Object.entries(p.overrides?.paint ?? {}).filter(([k, v]) => {
+      if (isAddress(k)) return !def.building || !('material' in v);
       const part = def.parts[Number(k)];
       return !part || (part.kind === 'tile' ? 'material' in v : part.kind !== 'block' || !('material' in v));
     });
     if (misfit.length) issues.push({ severity: 'warning', code: 'setpiece.paint', message: `set piece ${p.id} paints part ${misfit.map(([k]) => k).join(', ')}, which ${def.displayName} has no such surface on (it is left as it is)`, targetId: p.id });
     // Options (v42) the piece has, to a value it offers.
-    const odd = Object.entries(p.overrides?.options ?? {}).filter(([k, v]) => !def.options?.some((o) => o.name === k && o.choices.some((c) => c.value === v)));
+    const odd = oddOptions(p, def);
     if (odd.length) issues.push({ severity: 'warning', code: 'setpiece.option', message: `set piece ${p.id} sets ${odd.map(([k, v]) => `${k} "${v}"`).join(', ')}, which ${def.displayName} doesn't offer (it takes the first choice)`, targetId: p.id });
     const cells = setPieceFootprint(p, def);
     footprints.set(p.id, cells);
+    const stands = setPieceBays(p, def);
+    if (stands) bays.set(p.id, stands);
     if (cells.some(([x, y, z]) => Math.abs(x) > MAX_TILE_CELL || Math.abs(y) > MAX_TILE_CELL || Math.abs(z) > MAX_TILE_LEVEL)) {
       issues.push({ severity: 'error', code: 'setpiece.limit', message: `set piece ${p.id} reaches past the build limit`, targetId: p.id });
       continue;
     }
     const parts = cachedParts(p, def, doc.classicStructure.theme, library, catalog);
     // (MapMaker 3b) A building's trim, drawn only: carried on the map as played (`setPieceTrim`), never stored.
-    if (def.building && trim.length < MAX_PLAYED_TRIM) trim.push(...cachedTrim(p, def, doc.classicStructure.theme, library, left.get(p.id), shared.get(p.id)).slice(0, MAX_PLAYED_TRIM - trim.length));
+    if ((def.building || hasMarkedWall(def)) && trim.length < MAX_PLAYED_TRIM) trim.push(...cachedTrim(p, def, doc.classicStructure.theme, library, parts.entities, left.get(p.id), shared.get(p.id)).slice(0, MAX_PLAYED_TRIM - trim.length));
+    // (Its facade's own stone, drawn only: carried on the map as played, never stored.)
+    const stone = facadeStoneOf(p, def);
+    if (stone) for (const t of parts.tiles) if (t.options?.facade) stones[t.id] = stone;
     for (const t of parts.tiles) partOf.set(t.id, p.id);
     for (const e of parts.entities) partOf.set(e.id, p.id);
     tiles.push(...parts.tiles);
@@ -811,8 +1020,9 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       message: `as played the map has ${allTiles} tiles and ${allEntities} entities (its set pieces add ${tiles.length} and ${entities.length}): at most ${SET_PIECE_PLAYED_MAX.tiles} and ${SET_PIECE_PLAYED_MAX.entities}. Remove some set pieces or other pieces`,
     });
   }
-  const map: MapDocument & { basementCuts?: StructureGroundCuts['basementCuts'] } & PlayedTrim = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
+  const map: MapDocument & { basementCuts?: StructureGroundCuts['basementCuts'] } & PlayedTrim & PlayedStones = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
   if (trim.length) map.setPieceTrim = trim;
+  if (Object.keys(stones).length) map.facadeStones = stones;
   // (v61) The ground step (map/structureGround.ts): structure copies' pads and cuts worked into the ground as made, and
   // every basement's cut (whatever its copy's ground), so everything that reads the map as played (the ground kept
   // under floors, the bores' cuts, navigation, the server) sees the same ground. Never stored: the document keeps the
@@ -824,16 +1034,17 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     if (shaped.cuts.length) map.basementCuts = shaped.cuts;
   }
   issues.push(...structureIssues(doc, pieces));
-  return { map, issues, partOf, footprints };
+  return { map, issues, partOf, footprints, bays };
 }
 
 /**
  * Footprints that overlap: a placement's cells against tiles placed by hand and against other placements (errors, as
- * tiles overlapping tiles are). `cells`: the grid occupancy of the map's own tiles (not the parts).
+ * tiles overlapping tiles are). `cells`: the grid occupancy of the map's own tiles (not the parts). Two buildings overlap
+ * where a bay is in both, not where they only share a cell.
  */
-export function setPieceOverlapIssues(doc: MapDocument, expansion: Pick<SetPieceExpansion, 'footprints'>, cells: ReadonlyMap<string, { placement: TilePlacement }>): ValidationIssue[] {
+export function setPieceOverlapIssues(doc: MapDocument, expansion: Pick<SetPieceExpansion, 'footprints' | 'bays'>, cells: ReadonlyMap<string, { placement: TilePlacement }>): ValidationIssue[] {
   const out: ValidationIssue[] = [];
-  const claimed = new Map<string, string>();
+  const claimed = new Map<string, string[]>();
   for (const [id, fp] of expansion.footprints) {
     let reported = false;
     for (const [x, y, z] of fp) {
@@ -843,25 +1054,31 @@ export function setPieceOverlapIssues(doc: MapDocument, expansion: Pick<SetPiece
         out.push({ severity: 'error', code: 'setpiece.overlap', message: `set piece ${id} and tile ${tile.placement.id} overlap at cell ${key}`, targetId: id });
         reported = true;
       }
-      const other = claimed.get(key);
-      if (other && other !== id && !reported) {
+      const there = claimed.get(key) ?? [];
+      const other = there.find((o) => o !== id && !clearByBays(expansion.bays.get(o), expansion.bays.get(id)));
+      if (other && !reported) {
         out.push({ severity: 'error', code: 'setpiece.overlap', message: `set pieces ${other} and ${id} overlap at cell ${key}`, targetId: id });
         reported = true;
       }
-      claimed.set(key, id);
+      claimed.set(key, [...there, id]);
     }
   }
   return out;
 }
 
-/** The grid cells set pieces claim, each with its placement's id. */
-export function setPieceCells(doc: MapDocument, pieces: ReadonlyMap<string, SetPieceDefinition>, ignore: ReadonlySet<string> = new Set()): Map<string, SetPiecePlacement> {
-  const out = new Map<string, SetPiecePlacement>();
+/** The grid cells set pieces claim, each with the placements that do (more than one: buildings side by side in it). */
+export function setPieceCells(doc: MapDocument, pieces: ReadonlyMap<string, SetPieceDefinition>, ignore: ReadonlySet<string> = new Set()): Map<string, SetPiecePlacement[]> {
+  const out = new Map<string, SetPiecePlacement[]>();
   for (const p of doc.setPieces ?? []) {
     if (ignore.has(p.id)) continue;
     const def = pieces.get(p.piece);
     if (!def) continue;
-    for (const [x, y, z] of setPieceFootprint(p, def)) if (!out.has(cellKey(x, y, z))) out.set(cellKey(x, y, z), p);
+    for (const [x, y, z] of setPieceFootprint(p, def)) {
+      const key = cellKey(x, y, z);
+      const there = out.get(key);
+      if (there) there.push(p);
+      else out.set(key, [p]);
+    }
   }
   return out;
 }

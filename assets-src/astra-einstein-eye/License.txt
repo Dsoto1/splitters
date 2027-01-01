@@ -1,0 +1,14 @@
+Tile Trigger character paintings: Albert Einstein, his eyes straightened
+
+The painting of the game's character Albert Einstein, for the Characters page and the menu's main page, with the iris on
+the viewer's right moved a little outward, so that he no longer looks cross-eyed; nothing else in it changed. Astra (GPT)
+made it for the owner with OpenAI image generation. The owner approved it on 2026-12-28. It takes the place of the
+painting in astra-paintings, whose others stay as they are.
+
+It belongs to the Tile Trigger owner and ships as part of the game (licence "Owned" in content/character-art.json and
+the provenance ledger). Only what tools/content/character-art.mjs makes of it ships: a backdrop and a tile.
+
+What was handed off, and what the pictures are made from, is a full-size PNG (1672 x 940), which isn't in this branch. It
+is in the repository's history only, at commit f6999b948ed049c3e7ba584f85b5dc502561f6e2, in docs/handoffs/einstein (git
+fetch origin f6999b948ed049c3e7ba584f85b5dc502561f6e2); content/character-art.json has its sha256, as the hand-off's own
+list (character-crops.json) does.

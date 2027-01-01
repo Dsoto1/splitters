@@ -42,6 +42,7 @@ const lazy = (f) => ({ t: 'lazy', f });
 /** `true`, or an object of the given shape (a flag that can also carry its own numbers). */
 const trueOr = (of) => ({ t: 'true|', of });
 const vec3 = tup(3);
+const vec2 = tup(2);
 const notes = map(str);
 /** Schema building blocks, for the other data generators (vehicles.mjs, npcs.mjs, pickups.mjs). */
 export const shape = { num, int, str, bool, en, tup, arr, obj, nullable, oneOf, map, lazy, vec3, notes };
@@ -61,14 +62,14 @@ export function schemas(root = ROOT, families = []) {
   const projectile = obj({
     speed: num, gravity: num, fuseSeconds: num, splashRadius: num, splashDamage: num, splashEdgeDamage: num, selfDamageScale: num,
     visual: en(list('PROJECTILE_VISUALS')),
-    'bounce?': num, 'mine?': obj({ armSeconds: num, triggerRadius: num }), 'float?': obj({ seconds: num, height: num }), 'shootable?': bool, 'impactDamage?': num, 'maxBounces?': int,
+    'bounce?': num, 'mine?': obj({ armSeconds: num, triggerRadius: num }), 'float?': obj({ seconds: num, height: num, across: num, each: int, side: int, match: int }), 'rewind?': obj({ seconds: num, each: int }), 'shootable?': bool, 'impactDamage?': num, 'maxBounces?': int,
     'sticky?': en(['world', 'any']), 'homing?': obj({ turnRate: num, range: num }), 'drag?': num,
     'zone?': obj({ kind: en(list('ZONE_KINDS')), radius: num, seconds: num }), 'knockback?': num, 'pull?': bool, 'status?': status,
     'ignites?': bool, 'guided?': obj({ turnRate: num }),
     'cluster?': obj({ count: int, speed: num, spec: lazy(() => projectile) }),
     'walker?': obj({ speed: num }), 'retrievable?': bool, 'heal?': num,
     'airstrike?': obj({ count: int, spacing: num, height: num, bomb: lazy(() => projectile) }),
-    'cover?': obj({ half: vec3, health: num, 'each?': num }), 'ammoBox?': bool, 'disc?': obj({ push: num, lift: num, 'split?': bool }),
+    'cover?': obj({ half: vec3, health: num, 'each?': num }), 'emp?': obj({ radius: num, vehicle: num, turret: num, mine: num, display: num, damage: num }), 'ammoBox?': bool, 'disc?': obj({ push: num, lift: num, 'split?': bool }),
   });
   const kick = { pitch: arr(num, 1), yaw: arr(num), variance: num, delay: int, settle: num, rate: num, visual: num };
   const accuracy = { base: num, move: num, air: num, perShot: num, tight: int, max: num, recovery: num, ads: num, adsTicks: int };
@@ -83,7 +84,7 @@ export function schemas(root = ROOT, families = []) {
     magazine: obj({ type: str, tactical: int, empty: int, out: num, in: num }),
     shell: obj({ type: str, start: int, each: int, end: int }),
   });
-  const hold = obj({ style: en(['pistol', 'long', 'melee']), grip: vec3, 'support?': vec3, 'shoulder?': vec3, 'rake?': num, 'trigger?': vec3, 'strap?': vec3, 'web?': vec3 });
+  const hold = obj({ style: en(['pistol', 'long', 'melee']), grip: vec3, 'support?': vec3, 'shoulder?': vec3, 'rake?': num, 'trigger?': vec3, 'strap?': vec3, 'web?': vec3, 'haft?': bool, 'foregrip?': obj({ lean: num, half: vec2 }) });
   const flash = obj({ effect: str, 'scale?': num });
   const view = obj({
     model: str, 'fallback?': str, viewOffset: vec3, 'modelScale?': vec3, 'modelScale3p?': vec3, 'faceFlip?': bool, tracer: str, 'zoomFov?': num, hold, 'sound?': str, 'reloadSound?': str, 'explosionSound?': str, 'impactSound?': str, 'impact?': en(list('ROUND_IMPACT_LOOKS')), 'activeSound?': str, 'cycle?': obj({ sound: str, at: num }), 'wind?': obj({ sound: str, 'loop?': bool, 'rate?': arr(num), 'gain?': num }), 'beam?': bool,
@@ -105,7 +106,7 @@ export function schemas(root = ROOT, families = []) {
     reloadTicks: int, raiseTicks: int, 'projectile?': projectile, 'ammo?': en(list('AMMO_TYPES')), 'heal?': num, 'guard?': obj({ block: num, arc: num, size: tup(2), 'health?': num, 'blast?': num }), 'offhand?': bool, 'withShield?': bool,
     'deploy?': obj({ boxes: arr(obj({ half: vec3, at: tup(2) }), 1), health: num, model: str }),
     'grapple?': obj({ speed: num }), 'alt?': alt, 'burst?': obj({ count: int, intervalTicks: int }), 'windupTicks?': int,
-    'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'charge?': obj({ maxTicks: int, minScale: num }), 'cone?': obj({ range: num, angle: num, push: num, lift: num }), 'recharge?': obj({ every: num }), 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,
+    'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'charge?': obj({ maxTicks: int, minScale: num, 'reach?': num }), 'cone?': obj({ range: num, angle: num, push: num, lift: num }), 'recharge?': obj({ every: num }), 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,
     'chain?': obj({ jumps: int, range: num, falloff: num }), 'status?': status, 'knockback?': num, 'stoppingPower?': num, 'vehicleDamage?': num,
     'headshot?': num, 'legshot?': num, 'armshot?': num, 'recoil?': obj({ bloom: num, maxBloom: num, recover: num }),
     'ballistic?': nullable(partial(ballistic)), 'accuracy?': partial(accuracy), 'kick?': partial(kick), 'reload?': reload,

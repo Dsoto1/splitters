@@ -138,7 +138,7 @@ it can come from (to be told apart by a recording with more detail, question 2):
 - **The browser's frame work for the game's page** (HUD canvases such as the minimap, animations, accessibility
   updates for an extension; the DOM is about 36,000 nodes).
 
-If it is the graphics card it is in every match, not only in Test: the St. John's recordings read frame time from our
+If it is the graphics card it is in every match, not only in Test: the St. Jasper's recordings read frame time from our
 own `tt:` spans, which only see our script.
 
 ## 6. Ranked fixes
@@ -165,7 +165,7 @@ machine). Old = `?perfoff=padnav,editlight` (or `navstop`) on the same build.
   before). `validateMapPlay` (validate-map, the page fallback) does the same. A map without pads makes no match
   (`mapHasPads`). Same flights, same warnings (`padFlight.test.ts`: both matches of a miss take it, flights equal to
   a build of their own). Iron Maw (10 pads), in node: the pad flights 3.8-4.3 s → 0.68-0.75 s, the whole check
-  7.2 → 4.0 s (warm) and 10.3 → 6.8 s (cold); Eagle Spires (36 pads) 2.3 → 1.4 s; St. John's (no pads) unchanged.
+  7.2 → 4.0 s (warm) and 10.3 → 6.8 s (cold); Eagle Spires (36 pads) 2.3 → 1.4 s; St. Jasper's (no pads) unchanged.
   In MapMaker's worker after an edit on Iron Maw: 9.4 / 9.7 s → 6.2 / 5.8 s. `?perfoff=padnav`.
 - **Fix 2, the check stops at Test.** `editorApp.test()` takes `MapChecks.prebuilt` first, then `MapChecks.pause()`:
   a check still running has its worker terminated (a Recast build can't be interrupted) and none starts during the
