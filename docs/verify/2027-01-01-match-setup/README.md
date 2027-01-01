@@ -22,3 +22,22 @@ The first step, before polish. Local commits; nothing of it is on a check branch
 Different from the reference on purpose: every word is live (the map's full name, its category over it, the mode's own name);
 Offline, Host online and Spectate stand under the rows; "Best with 24 · 64 max" and the map's maker stand under its name; the
 "i" and the fit warning stand beside Find map. The chosen map keeps its place in the list's order.
+
+## After the three mends, and a second visit (4efe938657)
+
+`after-mends.jpg`: St. Jasper's on an upright tablet, an upright phone and a phone on its side; Sandgate, a map without a painting, upright; below, a second visit on a slow line (100 KB/s, 0.4 s delay).
+
+Measured frame by frame on the built site, headless, software renderer:
+
+| | Desktop 1440 × 900 | Phone 390 × 844 |
+|---|---|---|
+| First visit, slow line: dark backing until the small picture | about 1.7 s | about 1.0 s |
+| Second visit: dark backing | none seen | none seen |
+| Second visit: full picture in place of the small one | 0.13 s | 0.06 s |
+| Another map and back: picture | at once | at once |
+| Fetched again on the second visit | nothing | nothing |
+
+On the second visit the small cards in the line of maps are empty in the first drawn frame and there in the next one (about 0.1 s).
+
+Controller (a stubbed pad): coming in by A on Custom Match, and again after B, nothing has the focus until the first press; that press goes to Start match, whether it is a direction or A. B leads back to Custom Match on Home, both times.
+Not tried: a real phone, a real controller, a real slow line.
