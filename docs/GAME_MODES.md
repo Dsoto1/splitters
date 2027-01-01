@@ -223,7 +223,9 @@ A mode without its own takes the **automatic caps** (`autoPlayerCaps`, sim/match
 For example Sandgate: Deathmatch 16 recommended, 48 at most; Team Deathmatch 16 / 48. Citadel Deathmatch 12 / 36;
 Crossroads Deathmatch 11 / 33, TDM 16 / 48; Iron Coast TDM 48 / 128.
 
-Match Setup shows them as a chip ("16 best · up to 48") and in the fit check (more than the most is a problem with
+Match Setup's map picture says "Best with 16 · 64 max": the recommended, and the most the size controls take (this device's and
+the mode's limit, not the map's most, which it was until 1 January 2027); a phone leaves the bots' skill out for it. The pause
+menu shows the map's own as a chip ("16 best · up to 48") and in the fit check (more than the most is a problem with
 a "Use 16" button; more than recommended is busy). Map changes and the rotation keep a match within the most: the
 fill drops to it on a smaller map, and on a dedicated server the next bigger map fills up again to what the admin
 asked for; the rotation skips a map whose most is below the people in the match.

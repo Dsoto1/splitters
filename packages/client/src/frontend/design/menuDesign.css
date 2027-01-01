@@ -910,6 +910,8 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-mode span svg { left: -0.5px; top: 1.5px; width: 9px; height: 8.4px; }
 }
 
+@media (max-width: 899.98px), (max-height: 559.98px) { #menu .tt-design .d-facts .d-skill { display: none; } } /* (what the map is best with, and its most, beside who made it) */
+
 /* ---- The narrowest phones (320 px): facts and creator still on one line, the cards' names whole. */
 @media (max-width: 374.98px) { #menu .tt-design .d-facts { gap: 5px; } }
 @media (max-width: 359.98px) {

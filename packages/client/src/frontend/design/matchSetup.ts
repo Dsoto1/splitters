@@ -236,7 +236,9 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       const what = starts(p, f.watch.on);
       const mode = modeName(p.s.mode);
       const dot = () => el('span', { textContent: '·', ariaHidden: 'true' });
-      facts.replaceChildren(...[botsWords(Math.max(0, p.players - p.here)), p.bots.skillLabel, `${p.most} max`].flatMap((t, i) => [...(i ? [dot()] : []), el('span', { textContent: t })]));
+      facts.replaceChildren(...[botsWords(Math.max(0, p.players - p.here)), p.bots.skillLabel, ...(p.suits ? [`Best with ${p.suits}`] : []), `${p.most} max`].flatMap((t, i) => [...(i ? [dot()] : []), el('span', { textContent: t })]));
+      // (A phone has no room for the skill beside who made the map: it is in Start match's words and on the Bots tab.)
+      if (p.suits) for (const x of [...facts.children].slice(1, 3)) x.classList.add('d-skill');
       size.textContent = what.size;
       place.textContent = `${f.online ? 'Online' : 'Offline'} · ${mode}`;
       fit.hidden = p.fit.level === 'fits';

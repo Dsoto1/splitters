@@ -2475,9 +2475,10 @@ export class FrontEnd {
     // Teams and free-for-all: one row of layout chips (1v1 … 32v32, FFA; the map's pick first when it's another
     // shape); odd layouts from the steppers. Squads keep their sizes worked out for the map.
     const sizeRow = family === 'squad' ? sizeChips(presets, onPreset, `${players} ${unit}`, (p) => this.applyLayout(presetPatch(p)), 'setup-sizes') : this.layoutChips(current, team ? presets.find((p) => p.id === 'pick')?.teams : undefined, team ? sizes : null, cap.max);
-    // The most that play here: what this map takes in this mode (MapMaker's caps, else from its size and spawn points; a
-    // squad's largest size), as far as this device runs it.
-    const most = coop ? Math.max(...presets.map((p) => p.players ?? 1)) : Math.min(cap.max, mapPlayerCaps(map, s.mode).max);
+    // What this map is best with in this mode (none for a squad), and the most the controls below take: this device's and the
+    // mode's limit (a squad's largest size). More than the map is best with is a choice; the fit chip says when it crowds.
+    const suits = coop ? null : Math.min(cap.max, mapPlayerCaps(map, s.mode).recommended);
+    const most = coop ? Math.max(...presets.map((p) => p.players ?? 1)) : cap.max;
     // The design's six in one press; the steppers have every other size.
     const sixSizes = coop
       ? presets.map((p) => ({ id: p.id as string, label: p.label, tip: `${p.value[0]!.toUpperCase()}${p.value.slice(1)}. ${p.tip}`, on: p === onPreset, off: null as string | null, pick: p.id === 'pick', press: () => p !== onPreset && this.applyLayout(presetPatch(p)) }))
@@ -2718,7 +2719,7 @@ export class FrontEnd {
     };
 
     return {
-      current, map, s, team, coop, forts, players, here, sizes, cap, most, fit, length, ends, goal, stopped: this.stopped,
+      current, map, s, team, coop, forts, players, here, sizes, cap, suits, most, fit, length, ends, goal, stopped: this.stopped,
       description: map.metadata.description || current.blurb, made, facts, toggleFit, fitBlock, fixFit: fixLayout, graphics,
       modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party, size,
       teams, solo, playlist,

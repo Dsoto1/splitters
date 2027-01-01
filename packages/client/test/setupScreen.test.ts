@@ -569,6 +569,16 @@ it("everyone at this screen counts: in the map's sheet, and in a setup kept with
   expect(alone(2, 'core.zombies').slice(0, 4)).toEqual(['Squad of 2', 2, 'Squad of 2', '2 players']);
 });
 
+it("says what the map is best with and the most the controls take apart; a crowded size still says so, and the map's own takes that away", () => {
+  const say = (p: SetupParts) => [p.suits, p.most, p.cap.max, p.fit.level];
+  const [six, many, own] = [[6, 6], [12, 12], [8, 8]].map((teams) => worded(1, 'core.tdm', { teams })) as [SetupParts, SetupParts, SetupParts];
+  expect([say(six), say(own)]).toEqual([[16, 24, 24, 'fits'], [16, 24, 24, 'fits']]);
+  expect(say(many).slice(0, 3)).toEqual([16, 24, 24]);
+  expect(many.fit.level).toBe('crowded');
+  // Never more than runs here; a squad has its largest size alone.
+  expect(worded(1, 'core.zombies').suits).toBeNull();
+});
+
 it('+ looks used up exactly where pressing it is stopped: at the most players the map, the mode or this device takes', () => {
   const seen = new Set<string>();
   for (const max of [2, 7, 16, 24, 48, 64]) {

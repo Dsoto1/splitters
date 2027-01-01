@@ -18675,7 +18675,7 @@ async function setupLayoutFlow(browser) {
     who: (await setupFacts(page)).players,
   });
   const owner = await read();
-  check(owner.who === 'You + 47 bots · 24v24' && /^47 bots·Hard·\d+ max 24v24$/.test(owner.picture) && owner.preset === '24v24', `people apart from bots: the owner's setup reads "${owner.who}", on the picture "${owner.picture}", 24v24 one of the sizes in one press (${owner.preset})`);
+  check(owner.who === 'You + 47 bots · 24v24' && /^47 bots·Hard·Best with \d+·\d+ max 24v24$/.test(owner.picture) && owner.preset === '24v24', `people apart from bots: the owner's setup reads "${owner.who}", on the picture "${owner.picture}", 24v24 one of the sizes in one press (${owner.preset})`);
   await setupTab(page, 'rules');
   const rulesTab = await read();
   await setupTab(page, 'match');
