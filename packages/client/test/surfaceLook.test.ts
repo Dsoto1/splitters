@@ -1,8 +1,23 @@
 // STJ-LOOKS, materials (surfaceLook.ts, looks.ts).
-import { describe, expect, it } from 'vitest';
+import { Mesh, NullEngine, Scene } from '@babylonjs/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coreMaterials } from '@tiletrigger/shared';
 import { GLOSS_TOP, HOLLOW_TOP, PLAIN_LOOK, SURFACE_LOOKS, carved, lookLayer } from '../src/surfaceLook.ts';
 import { lookOn } from '../src/looks.ts';
+
+/** Every picture read, in order; `fail` makes the next one fail. */
+const reads = vi.hoisted(() => ({ urls: [] as string[], fail: false }));
+vi.mock('../src/levelMerge.ts', async (load) => ({
+  ...(await load<typeof import('../src/levelMerge.ts')>()),
+  jpegPixels: async (url: string) => {
+    reads.urls.push(url);
+    if (reads.fail) throw new Error('no picture');
+    return new Uint8Array(512 * 512 * 4).fill(128);
+  },
+}));
+const { MapStyler } = await import('../src/mapMeshes.ts');
+const { planLayers } = await import('../src/levelMerge.ts');
+
 
 const N = 8;
 /** A picture N texels square: `f` gives its light, 0 to 1. */
@@ -27,15 +42,6 @@ describe('the materials on trial', () => {
       expect(def, id).toBeTruthy();
       for (const g of l.gloss) expect(g).toBeLessThanOrEqual(GLOSS_TOP);
       expect(!!def!.texture, id).toBe(!l.carve);
-    }
-  });
-  it('are one look for materials with one picture: they share its layer', () => {
-    const byPicture = new Map<string, unknown>();
-    for (const [id, l] of Object.entries(SURFACE_LOOKS)) {
-      const t = coreMaterials.get(id)!.texture;
-      if (!t) continue;
-      if (byPicture.has(t)) expect(byPicture.get(t), id).toBe(l);
-      byPicture.set(t, l);
     }
   });
   it('carve a seam in: its sides face each other, and a plain picture stays flat', () => {
@@ -78,5 +84,51 @@ describe('the materials on trial', () => {
     let sum = 0;
     for (let x = 0; x < N; x++) sum += at(x) / N;
     expect(sum).toBeCloseTo(1, 1);
+  });
+});
+
+describe('the materials on trial, as the level is merged', () => {
+  const scene = new Scene(new NullEngine());
+  /** What a level of one mesh of each material hands over, in this order. */
+  const sources = (ids: string[], rich = true) => {
+    const styler = new MapStyler(scene);
+    styler.richSurfaces = rich;
+    const inside = styler as unknown as { meshes: Mesh[]; styleOf: { set(m: Mesh, s: unknown): void } };
+    for (const id of ids) {
+      const mesh = new Mesh(id, scene);
+      inside.meshes.push(mesh);
+      inside.styleOf.set(mesh, { material: coreMaterials.get(id)! });
+    }
+    return styler.mergeSources();
+  };
+  beforeEach(() => Object.assign(reads, { urls: [], fail: false }));
+
+  it('give finishes with one picture their own relief, whichever comes first, and one colour layer', () => {
+    const pair = ['core.pbr_collegiate_rubble', 'core.pbr_opus_incertum'];
+    for (const ids of [pair, [...pair].reverse()]) {
+      const made = sources(ids);
+      const group = planLayers(made).get(512)!;
+      expect(group.colorLayer.size).toBe(1);
+      expect(group.normalLayer.size).toBe(2);
+      const of = (id: string) => made.find((m) => m.mesh.name === id)!.normalKey!;
+      expect(of(pair[0]!)).toContain(pair[0]);
+      expect(of(pair[1]!)).toContain('plain');
+    }
+    // One look between two finishes is one layer.
+    expect(planLayers(sources(['core.pbr_limestone', 'core.pbr_limestone_buff'])).get(512)!.normalLayer.size).toBe(1);
+  });
+  it('read each picture once for a merge, and again after one that failed', async () => {
+    const made = sources(['core.pbr_collegiate_rubble', 'core.pbr_opus_incertum', 'core.oak_planks']);
+    await Promise.all(made.flatMap((m) => [m.color(), m.normal!()]));
+    expect(reads.urls).toHaveLength(2);
+    expect(await made[2]!.color()).toBe(await made[2]!.color());
+    const again = sources(['core.pbr_limestone']);
+    reads.fail = true;
+    await expect(again[0]!.normal!()).rejects.toThrow('no picture');
+    reads.fail = false;
+    await expect(again[0]!.normal!()).resolves.toHaveLength(512 * 512 * 4);
+  });
+  it('change nothing with the trial off', () => {
+    for (const m of sources(['core.pbr_limestone', 'core.oak_planks'], false)) expect([m.normalKey, m.gloss]).toEqual([undefined, undefined]);
   });
 });

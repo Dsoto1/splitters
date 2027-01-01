@@ -30,7 +30,6 @@ const LIMESTONE: SurfaceLook = { relief: 6, gloss: [1, 7], dull: 0.8, hollow: 0.
 /**
  * What the campus is built of (counted on its save). The gloss is large because a stone's own shine is next to nothing (0.05 to
  * 0.08): twice that can't be told from none. Plain paint is left alone: another picture's relief on it looked like rough plaster.
- * Materials with one picture between them share its layer, so they have one look.
  */
 export const SURFACE_LOOKS: Readonly<Record<string, SurfaceLook>> = {
   'core.pbr_limestone': LIMESTONE,
@@ -124,3 +123,6 @@ export function lookLayer(look: SurfaceLook, color: Uint8Array, normal: Uint8Arr
 
 /** A surface with no look of its own among ones that have: its gloss as it is. */
 export const PLAIN_LOOK: SurfaceLook = { gloss: [1, 1], dull: 0 };
+
+/** A look's name, the same for materials that share it. */
+export const lookName = (look: SurfaceLook): string => Object.keys(SURFACE_LOOKS).find((id) => SURFACE_LOOKS[id] === look) ?? 'plain';

@@ -66,6 +66,8 @@ export interface MergeSource {
   lift?: number;
   /** Shares of the tint, three a corner of the mesh (the lawn's, groundGrass.ts); absent: the tint alone. (A surface with them has no `lift`.) */
   shades?: ArrayLike<number>;
+  /** Names `normal`'s layer where sources with one colour picture have normal maps of their own; absent: `key`. */
+  normalKey?: string;
   /** The blue of `normal` is how hollow each texel lies, its alpha the gloss (surfaceLook.ts; every surface of a level has it, or none). */
   gloss?: boolean;
 }
@@ -185,7 +187,7 @@ export function planLayers(sources: readonly MergeSource[]): Map<number, Layered
     if (!g) groups.set(s.size, (g = { sources: [], colorLayer: new Map(), normalLayer: new Map() }));
     g.sources.push(s);
     if (!g.colorLayer.has(s.key)) g.colorLayer.set(s.key, g.colorLayer.size);
-    if (s.normal && !g.normalLayer.has(s.key)) g.normalLayer.set(s.key, g.normalLayer.size);
+    if (s.normal && !g.normalLayer.has(s.normalKey ?? s.key)) g.normalLayer.set(s.normalKey ?? s.key, g.normalLayer.size);
   }
   return groups;
 }
@@ -201,7 +203,7 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
     if (!g) continue;
     const { positions: pos, normals: nrm, uvs, indices: idx } = g;
     const colorLayer = group.colorLayer.get(s.key)!;
-    const normalLayer = s.normal ? group.normalLayer.get(s.key)! : -1;
+    const normalLayer = s.normal ? group.normalLayer.get(s.normalKey ?? s.key)! : -1;
     const remap = new Map<string, Map<number, number>>();
     for (let t = 0; t + 2 < idx.length; t += 3) {
       const i0 = idx[t]!;
@@ -303,9 +305,10 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     if (group.sources.length < 2) continue;
     // Pixels of each layer (the same texture key once).
     const byKey = new Map(group.sources.map((s) => [s.key, s]));
+    const byNormal = new Map(group.sources.filter((s) => s.normal).map((s) => [s.normalKey ?? s.key, s]));
     const colorKeys = [...group.colorLayer.keys()];
     const normalKeys = [...group.normalLayer.keys()];
-    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byKey.get(k)!.normal!()))]).catch((e: unknown) => {
+    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byNormal.get(k)!.normal!()))]).catch((e: unknown) => {
       // A picture never came, so the level stays as it was built: the sizes merged by now go, or they'd be drawn beside the pieces they were made from.
       // Only what was made here: a material's list of textures holds the clouds' shade too, which every lit material of the match waits for.
       for (const m of out) m.dispose(false, true);

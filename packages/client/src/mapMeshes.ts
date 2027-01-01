@@ -14,7 +14,7 @@ import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGround
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
-import { PLAIN_LOOK, carved, lookLayer, surfaceLook } from './surfaceLook.ts';
+import { PLAIN_LOOK, carved, lookLayer, lookName, surfaceLook } from './surfaceLook.ts';
 import { drawLevel, faceArrays, faceStyle, levelBoxes, takeLevel, type FaceArrays } from './levelDrawing.ts';
 import { sunSkirtMesh } from './game/sunSkirtMesh.ts';
 import { perfOn } from './game/perfSwitches.ts';
@@ -1218,6 +1218,16 @@ export class MapStyler {
   mergeSources(): MergeSource[] {
     const all = [...this.meshes, ...this.terrainMeshes].filter((m) => !m.isDisposed());
     const sources: MergeSource[] = [];
+    // A look reads its surface's picture for the colour and for the relief: read once, kept as long as these sources are, and read again if it failed.
+    const reads = new Map<string, Promise<Uint8Array>>();
+    const once = (key: string, read: () => Promise<Uint8Array>) => (): Promise<Uint8Array> => {
+      let pixels = reads.get(key);
+      if (!pixels) {
+        reads.set(key, (pixels = read()));
+        pixels.catch(() => reads.delete(key));
+      }
+      return pixels;
+    };
     for (const mesh of all) {
       const style = this.styleOf.get(mesh);
       if (!style) continue;
@@ -1228,15 +1238,17 @@ export class MapStyler {
       const power = 16 + def.shine * 96;
       const lift = def.shadeLift ?? 0;
       const picture = (id: string, map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
-      const look = this.richSurfaces ? surfaceLook(def) : null;
+      const look = this.richSurfaces ? (surfaceLook(def) ?? (def.texture ? PLAIN_LOOK : null)) : null;
       if (def.texture) {
-        const color = picture(def.texture, 'color');
-        const normal = picture(def.texture, 'normal');
-        const rich = this.richSurfaces && { gloss: true, normal: async () => lookLayer(look ?? PLAIN_LOOK, ...(await Promise.all([color(), normal()]))) };
-        sources.push({ mesh, key: `img:${def.texture}`, size: 512, color, normal, tint, specular, power, lift, shades: this.shades.get(mesh), ...rich });
+        const key = `img:${def.texture}`;
+        const color = look ? once(key, picture(def.texture, 'color')) : picture(def.texture, 'color');
+        const normal = look ? once(`${key}:relief`, picture(def.texture, 'normal')) : picture(def.texture, 'normal');
+        // Finishes with one picture between them may have looks of their own.
+        const rich = look && { gloss: true, normalKey: `${key}:${lookName(look)}`, normal: async () => lookLayer(look, ...(await Promise.all([color(), normal()]))) };
+        sources.push({ mesh, key, size: 512, color, normal, tint, specular, power, lift, shades: this.shades.get(mesh), ...rich });
       } else if (look) {
         const size = patternSize(def);
-        const color = async () => materialPixels(def, size);
+        const color = once(`pat:${def.id}`, async () => materialPixels(def, size));
         const normal = async () => carved(await color(), size, look.carve ?? 0);
         sources.push({ mesh, key: `pat:${def.id}`, size, color, normal: async () => lookLayer(look, ...(await Promise.all([color(), normal()]))), gloss: true, tint, specular, power, lift, shades: this.shades.get(mesh) });
       } else {
