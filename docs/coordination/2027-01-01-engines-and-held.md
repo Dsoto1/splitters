@@ -23,7 +23,18 @@ The engine's cab reaches 24 cm further forward, which closes the gap between it 
 sparks and marks are metal's. Rounds go through about as little of our engine as of the old one, a precision rifle's through a third less.
 On Dustwater and the Coverage Test the engine isn't solid, as before: rounds on Dustwater meet the train's hidden blocks, which are unchanged.
 
-WALKS
+### Bots before and after
+
+Every way between starts, goals and pickups, and between places within 9 m of the engine, on the map before and after (`findPath`), then matches of the bots (team deathmatch, 3 seeds of 3 minutes).
+
+| map | ways between starts, goals, pickups | lost | longer, worst | mean | near the engine: ways lost, mean | looks near it: opened, shut | no route found | stuck recoveries | within 7 m of the engine | kills |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Rail Stockyard | 2,756 | 0 | 7, 9.9 m | 59.06 → 59.08 m | 0, 12.65 → 12.75 m | 1.4 %, 0.8 % | 0 → 0 | 104 → 110 | 2 → 2 | 152 → 154 |
+| Undergate Transit | 6,320 | 0 | 1, 5.5 m | 98.38 → 98.38 m | 0, 9.46 → 9.47 m | 4.5 %, 0.9 % | 1 → 0 | 99 → 89 | 0 → 0 | 138 → 130 |
+| Dustwater | 2,352 | 0 | 0 | same | same | none | the same match, tick for tick | | 0 → 0 | 228 |
+| Coverage Test | 1,056 | 0 | 0 | same | same | none | the same match, tick for tick | | 0 → 0 | 421 |
+
+The navigation audit finds the same on all four: no trap, no error.
 
 Dustwater's train over a whole run, out and back (120 m each way, 16 s a leg at most): the engine keeps its 1.5 m from the boiler block at every tick, never turns, and moves as far in a tick as the old one.
 
