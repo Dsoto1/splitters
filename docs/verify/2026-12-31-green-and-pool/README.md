@@ -58,7 +58,7 @@
 - **Left alone:** the parade field, and the ground kept for Wexcombe's paving: x 19 to 37.5, z -77 to -58. The wedge's own corners (x, z), to about half a metre:
   (20, -76.3), (28, -76.3), (28, -68.3), the tail (36.3, -68.3), (36.3, -60.3), then along the walk (34.3, -61.5), (25.4, -68.8), (20, -68.7).
 - **Not on the map: the earth.** Worn ground inside path corners and by doors, and soil under grown trees and at walls, 44 patches of two to four cells, is a
-  finished list (`docs/map-briefs/st_johns/prepared-ground-earth.json`). It looks natural on High, where painted borders fade (on Medium too, by the code; not looked at). On Low they are straight and each
+  finished list (on the map since 1 January as [step 198](../../map-briefs/st_johns/steps-198-earth.json), 78 of its 126 cells). It looks natural on High, where painted borders fade (on Medium too, by the code; not looked at). On Low they are straight and each
   patch is a brown square, so it waits until Low draws them soft:
 
 ![The earth: High; Low as it is now (from the first trial, with single cells); Low with soft borders, on a private copy](7-earth.jpg)
