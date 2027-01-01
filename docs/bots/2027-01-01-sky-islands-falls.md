@@ -41,6 +41,10 @@ while `this.onGiveWay` is set, that is while the bot stands on such a floor. Map
 
 Kills 1,710 before, 1,712 after. Not run on the other maps with such floors, and it has no test yet.
 
+**Not built: it does nothing on the maps people can pick** (main 3dba521a9a, Team Deathmatch, 12 bots, 5 minutes). On Sunstone Crag, Fernwood Moon and
+Hollowmere Manor (seeds 1 to 4) no bot crouched on such a floor, and every match was the same before and after. On Cinder Foundry (seeds 1 to 8) they
+crouched there 4.9 s in all; falls with the floor 37 before, 33 after, deaths without a killer 67 and 71, kills 706 and 681: chance.
+
 ## Other cures tried (none worth keeping)
 
 | Cure | Seeds 1–4 | Seeds 5–8 |
