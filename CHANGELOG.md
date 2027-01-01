@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Our own steam locomotive stands in Rail Stockyard and Undergate Transit and pulls Dustwater's train, in place of the old one.
+- MapMaker: the Bench with a Leaning Back, Short Round Column, Round-headed Headstone, Statue of a Rearing Stag, Bare Forked Tree and Canisters on a Trolley are a little fuller and give better cover.
 - Bots use a bridge or floor again in the next round after it was broken in the last one.
 - Controller: the hints on the screen name your controller's buttons in more places (map, wheel, parachute, Fort Wars, the tutorial), in PlayStation's or Nintendo's own words on theirs, and change at once when you switch device.
 - Roulette on a controller: D-pad left and right along the three cards, A takes one, X rerolls.
