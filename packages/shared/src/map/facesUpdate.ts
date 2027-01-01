@@ -135,7 +135,12 @@ function sameBox(a: WorldBox, b: WorldBox): boolean {
     (a.surface?.tint ?? '') === (b.surface?.tint ?? '') &&
     !a.roof === !b.roof &&
     [0, 1, 2].every((i) => a.lit?.[i] === b.lit?.[i] && a.texOrigin?.[i] === b.texOrigin?.[i]) &&
-    a.texStretch === b.texStretch
+    a.texStretch === b.texStretch &&
+    a.curve?.centre[0] === b.curve?.centre[0] &&
+    a.curve?.centre[1] === b.curve?.centre[1] &&
+    a.curve?.angles[0] === b.curve?.angles[0] &&
+    a.curve?.angles[1] === b.curve?.angles[1] &&
+    (a.cuts ? JSON.stringify(a.cuts) : '') === (b.cuts ? JSON.stringify(b.cuts) : '')
   );
 }
 

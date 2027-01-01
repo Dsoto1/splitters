@@ -1,4 +1,5 @@
 import { boxQuat, quatRotate, type BoxKind, type Rot, type WorldBox } from './geometry.ts';
+import type { Curve } from './catalog.ts';
 
 /**
  * Drawn faces of the level's boxes, worked out once at build time so no two faces ever share a
@@ -26,7 +27,7 @@ type Vec3 = [number, number, number];
 export interface RenderFace {
   /** Index of the box in the list given. */
   box: number;
-  /** Corners in world space, clockwise seen from outside (Babylon's front face). */
+  /** Corners in world space, in the order the other faces run.(Babylon's front face). */
   corners: Vec3[];
   /** Outward normal in world space. */
   normal: Vec3;
@@ -36,6 +37,8 @@ export interface RenderFace {
   flatNormal: Vec3;
   /** Where it takes its light from, if not from its own normal (WorldBox.lit). */
   lit?: Vec3;
+  /** The round wall it is part of (WorldBox.curve). */
+  curve?: Curve;
 }
 
 /** One place where two boxes' faces lie in the same plane, facing the same way, and overlap. */
@@ -96,6 +99,8 @@ const TURN_STORED = 2e-5;
 
 /** Rendered as level geometry (props draw their model, barriers are invisible). */
 export const isDrawnBox = (b: Pick<WorldBox, 'kind'>): boolean => b.kind !== 'prop' && b.kind !== 'barrier';
+/** Drawn as the whole box it is: a board with cut ends (WorldBox.cuts) is drawn by itself (cutFaces), and hides nothing. */
+const squareEnded = (b: WorldBox): boolean => isDrawnBox(b) && !b.cuts;
 
 /**
  * Which box's face draws where two faces share a plane and facing. Tops: floors (and free blocks)
@@ -187,7 +192,7 @@ export type FaceFrames = ReadonlyMap<string, { q: Rot; order: number }>;
 export function faceFrames(boxes: readonly WorldBox[]): FaceFrames {
   const out = new Map<string, { q: Rot; order: number }>();
   for (const b of boxes) {
-    if (!isDrawnBox(b)) continue;
+    if (!squareEnded(b)) continue;
     const f = boxFrame(b);
     if (!out.has(f.key)) out.set(f.key, { q: frameQuat(b, f.t), order: out.size });
   }
@@ -886,7 +891,7 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
     for (const piece of pieces) {
       if (width(piece) <= EPS) continue;
       const corners = piece.map((q) => to3(pl, q));
-      out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}) });
+      out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}), ...(f.curve ? { curve: f.curve } : {}) });
     }
   }
   return out;
@@ -977,7 +982,7 @@ function clipInOthers(boxes: readonly WorldBox[], groups: readonly Group[], face
       continue;
     }
     const b = boxes[f.box]!;
-    for (const corners of cut) out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}) });
+    for (const corners of cut) out.push({ box: f.box, corners, normal: f.normal, flat: corners.map((p) => flatOf(b, p)), flatNormal: f.flatNormal, ...(f.lit ? { lit: f.lit } : {}), ...(f.curve ? { curve: f.curve } : {}) });
   }
   return out;
 }
@@ -1158,6 +1163,58 @@ function outsideOf(poly: P2[], sides: readonly Side[], under: number, rest: numb
 }
 
 /**
+ * The faces of a board with cut ends: the box's own, each cut at the planes, and the cuts' own faces. The texture lies
+ * along the board on every face (`flat`: how far along it, and how far across the face), so the grain runs its length.
+ */
+function cutFaces(b: WorldBox, box: number): RenderFace[] {
+  const q = boxQuat(b.yaw, b.pitch, b.roll);
+  const c = centre(b);
+  const alongX = b.max[0] - b.min[0] >= b.max[2] - b.min[2];
+  const half: Vec3 = [(b.max[0] - b.min[0]) / 2, (b.max[1] - b.min[1]) / 2, (b.max[2] - b.min[2]) / 2];
+  let faces = axisFaces([-half[0], -half[1], -half[2]], half).map(([corners, n]) => ({ corners: corners.map((p) => rot(q, p).map((v, i) => v + c[i]!) as Vec3), normal: rot(q, n) }));
+  for (const cut of b.cuts ?? []) {
+    const over = (p: Vec3) => (p[0] - cut.at[0]) * cut.n[0] + (p[2] - cut.at[1]) * cut.n[1];
+    const rim: Vec3[] = [];
+    faces = faces.flatMap((f) => {
+      const kept: Vec3[] = [];
+      f.corners.forEach((p, i) => {
+        const r = f.corners[(i + 1) % f.corners.length]!;
+        const [a, d] = [over(p), over(r)];
+        if (a <= 0) kept.push(p);
+        if (a <= 0 !== d <= 0) {
+          const t = a / (a - d);
+          const at: Vec3 = [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t, p[2] + (r[2] - p[2]) * t];
+          kept.push(at);
+          rim.push(at);
+        }
+      });
+      // (A side the cut only leaves an edge of is gone.)
+      const near = (p: Vec3, r: Vec3) => Math.hypot(r[0] - p[0], r[1] - p[1], r[2] - p[2]) < 1e-6;
+      const corners = kept.filter((p, i) => !near(p, kept[(i + 1) % kept.length]!));
+      return corners.length > 2 ? [{ corners, normal: f.normal }] : [];
+    });
+    if (cut.met || rim.length < 3) continue;
+    // The cut itself: its corners (each on two faces) round their middle, in the order the other faces run.
+    const normal: Vec3 = [cut.n[0], 0, cut.n[1]];
+    const ring = rim.filter((p, i) => rim.findIndex((o) => Math.hypot(o[0] - p[0], o[1] - p[1], o[2] - p[2]) < 1e-6) === i);
+    const mid = [0, 1, 2].map((k) => ring.reduce((s, p) => s + p[k]!, 0) / ring.length);
+    const turn = (p: Vec3) => Math.atan2(p[1] - mid[1]!, (p[0] - mid[0]!) * normal[2] - (p[2] - mid[2]!) * normal[0]);
+    faces.push({ corners: ring.sort((o, p) => turn(o) - turn(p)), normal });
+  }
+  return faces.map(({ corners, normal }) => {
+    const own = rot(conj(q), normal);
+    const side = Math.abs(own[1]) < 0.7;
+    const flat = corners.map((p): Vec3 => {
+      const l = rot(conj(q), [p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
+      const [long, wide] = alongX ? [l[0], l[2]] : [l[2], l[0]];
+      const end = side && Math.abs(alongX ? own[0] : own[2]) > 0.5;
+      return [end ? long + wide : long, side ? l[1] : wide, 0];
+    });
+    return { box, corners, normal, flat, flatNormal: [0, 0, 1] };
+  });
+}
+
+/**
  * The faces to draw for these boxes (props and barriers draw nothing). `draw`, when given, picks
  * the boxes whose faces are wanted; every drawn box still hides and outranks (MapMaker draws one
  * level at a time but the levels still meet). A face is a convex polygon: a rectangle, or a piece
@@ -1167,7 +1224,7 @@ function outsideOf(poly: P2[], sides: readonly Side[], under: number, rest: numb
 export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => boolean = () => true, frames?: FaceFrames): RenderFace[] {
   const out: RenderFace[] = [];
   const strips = new Set<RenderFace>();
-  const groups = frameGroups(boxes, isDrawnBox, frames);
+  const groups = frameGroups(boxes, squareEnded, frames);
   const frameOf = new Int32Array(boxes.length).fill(-1);
   groups.forEach((g, k) => {
     for (const m of g.members) frameOf[m.i] = k;
@@ -1190,10 +1247,15 @@ export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => bo
       }
       const made = out[out.length - 1]!;
       if (b.lit && Math.abs(made.normal[1]) > 0.5) made.lit = b.lit;
+      if (b.curve) made.curve = b.curve;
       if (f.strip) strips.add(made);
     }
   }
-  return clipInOthers(boxes, groups, clipAcrossFrames(boxes, groups, out, frameOf, strips));
+  const all = clipInOthers(boxes, groups, clipAcrossFrames(boxes, groups, out, frameOf, strips));
+  boxes.forEach((b, i) => {
+    if (b.cuts && isDrawnBox(b) && draw(i)) all.push(...cutFaces(b, i));
+  });
+  return all;
 }
 
 /**
@@ -1205,7 +1267,7 @@ export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => bo
 export function coplanarOverlaps(boxes: readonly WorldBox[], o: { faces?: readonly RenderFace[]; minArea?: number } = {}): CoplanarOverlap[] {
   const minArea = o.minArea ?? (HAIR + 2 * JOIN) ** 2;
   const out: CoplanarOverlap[] = [];
-  const list: readonly { box: number; corners: readonly Vec3[]; normal: Vec3 }[] = o.faces ?? wholeFaces(frameGroups(boxes, isDrawnBox));
+  const list: readonly { box: number; corners: readonly Vec3[]; normal: Vec3 }[] = o.faces ?? wholeFaces(frameGroups(boxes, squareEnded));
   interface Item {
     box: number;
     poly: P2[];

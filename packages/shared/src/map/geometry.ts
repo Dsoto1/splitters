@@ -1,5 +1,5 @@
 import { PLAYER } from '../sim/constants.ts';
-import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeArch, type EdgeStyle, type Facade, type FacadeStone, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
+import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type Curve, type PlumbCut, type EdgeArch, type EdgeStyle, type Facade, type FacadeStone, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import type { MapDocument, MapEntity, TilePlacement } from './schema.ts';
 import { dressingOf, type SurfaceSlot } from './materials.ts';
 import { BREAK_WALL_HEALTH } from './mapKeys.ts';
@@ -48,6 +48,10 @@ export interface WorldBox {
   roll?: number;
   /** A tilted strip's place along the curve it is one of, for its texture (LocalBox.tex). */
   tex?: number;
+  /** The curved wall it is a piece of (LocalBox.curve), in the world. Drawing only. */
+  curve?: Curve;
+  /** A board's ends, cut plumb or to a mitre (LocalBox.cuts), in the world. Drawing only. */
+  cuts?: readonly PlumbCut[];
   /**
    * (ART02-G2) Where its texture starts (a point of the box before any turn), in place of the world's origin: a Trim
    * band (the frieze) lays a pattern one band high from its own foot and start, whole repeats wherever it stands
@@ -1673,16 +1677,28 @@ function stopAtWalls(b: WorldBox, p: SideTrim, u: 0 | 2, walls: () => readonly W
   return { ...b, min, max };
 }
 
+/** A tile's curve where the tile stands. */
+function turnedCurve(c: Curve, rotation: number, cx: number, cz: number): Curve {
+  const [x, z] = rotateXZ(c.centre[0], c.centre[1], rotation);
+  const turn = (rotation % 4) * (Math.PI / 2);
+  return { ...c, centre: [cx + x, cz + z], angles: [c.angles[0] - turn, c.angles[1] - turn] };
+}
+
+function turnedCut(c: PlumbCut, rotation: number, cx: number, cz: number): PlumbCut {
+  const [x, z] = rotateXZ(c.at[0], c.at[1], rotation);
+  return { ...c, at: [cx + x, cz + z], n: rotateXZ(c.n[0], c.n[1], rotation) };
+}
+
 function rotateLocalBox(box: LocalBox, rotation: number, cx: number, baseY: number, cz: number, sourceId: string, kind: BoxKind): WorldBox {
   // Style Pack pieces keep their own material in any theme.
-  const surface = { ...(box.surface ? { surface: { material: box.surface.material, tint: box.surface.tint ?? null } } : {}), ...(box.paint ? { paint: box.paint } : {}), ...(box.lattice ? { lattice: true as const } : {}), ...(box.step ? { step: true as const } : {}) };
+  const surface = { ...(box.surface ? { surface: { material: box.surface.material, tint: box.surface.tint ?? null } } : {}), ...(box.paint ? { paint: box.paint } : {}), ...(box.lattice ? { lattice: true as const } : {}), ...(box.step ? { step: true as const } : {}), ...(box.cuts ? { cuts: box.cuts.map((c) => turnedCut(c, rotation, cx, cz)) } : {}) };
   if (box.yaw || box.pitch || box.roll) {
     // Turned (and tilted) boxes keep their size; the centre turns with the tile and the yaw adds the tile's quarter turns.
     const hx = (box.max[0] - box.min[0]) / 2;
     const hz = (box.max[2] - box.min[2]) / 2;
     const [mx, mz] = rotateXZ((box.min[0] + box.max[0]) / 2, (box.min[2] + box.max[2]) / 2, rotation);
     const yaw = (box.yaw ?? 0) + (rotation % 4) * (Math.PI / 2);
-    return { min: [cx + mx - hx, baseY + box.min[1], cz + mz - hz], max: [cx + mx + hx, baseY + box.max[1], cz + mz + hz], kind, sourceId, ...(yaw ? { yaw } : {}), ...(box.pitch ? { pitch: box.pitch } : {}), ...(box.roll ? { roll: box.roll } : {}), ...(box.tex !== undefined ? { tex: box.tex } : {}), ...surface };
+    return { min: [cx + mx - hx, baseY + box.min[1], cz + mz - hz], max: [cx + mx + hx, baseY + box.max[1], cz + mz + hz], kind, sourceId, ...(yaw ? { yaw } : {}), ...(box.pitch ? { pitch: box.pitch } : {}), ...(box.roll ? { roll: box.roll } : {}), ...(box.tex !== undefined ? { tex: box.tex } : {}), ...(box.curve ? { curve: turnedCurve(box.curve, rotation, cx, cz) } : {}), ...surface };
   }
   const [ax, az] = rotateXZ(box.min[0], box.min[2], rotation);
   const [bx, bz] = rotateXZ(box.max[0], box.max[2], rotation);

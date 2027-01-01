@@ -6,11 +6,12 @@
       "id": "kit.roof.cone",
       "displayName": "Conical Turret Roof",
       "category": "Gothic",
-      "assetVersion": 3,
+      "assetVersion": 4,
       "notes": {
         "1": "First version: a shingled cone 3.4 m across at its eaves and 4.6 m to the finial's tip (3.7 m of cone), nine courses of shingles over a short skirt, a rod, ball and spike for a finial; variants slate and red shingle. Collides as three stacked boxes.",
         "2": "Louvred dome variant (St. Jasper's step 14, the gym's corner tower in the owner's photo 12): over the tower's top a drum of pale stone piers with dark slatted louvres between them, a stone cornice, a low dome of dark standing-seam metal and a short finial rod, in the cone's size, so it collides as the cone does.",
-        "3": "The louvred dome in grey metal (the lead's review against the owner's photo 12: a grey metal dome)."
+        "3": "The louvred dome in grey metal (the lead's review against the owner's photo 12: a grey metal dome).",
+        "4": "The louvred dome's eight openings have a stone sill, head and sides from the outer ring to their dark backs, so no sky shows round the slats (owner 2027-01-01)."
       },
       "size": [
         3.4,
@@ -828,11 +829,12 @@
       "id": "kit.roof.truss_bay",
       "displayName": "Timber Truss Bay",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 4,
       "notes": {
         "1": "First version: one 8 m bay of a low open roof 24 m across, seen from inside: boards rising 2.1 m from the walls to the ridge, purlins and rafters under them, and one truss 3.2 m from the bay's middle (over the bay's buttress): a tie beam, a king post with struts, posts down the walls onto stone corbels, curved braces between. The foot is the corbels' foot, 3.6 m under the walls' top. The boards face down only: put a roof over them. Collides as nothing.",
         "2": "Look `gallery_front` (St. Jasper's chapel, owner 2026-12-26: a dark wooden gallery rail with pointed arches and a round clock on it): the front of a gallery across the same nave, 23.4 m wide and 1.1 m high: a casing round a parapet a metre high. A moulding along the foot, 34 pointed arches cut 9 cm into the wood, a broad cap, a round clock 1.06 m across in the middle; plain boards towards the gallery. The foot is the gallery's floor. Collides as nothing: the parapet inside it does.",
-        "3": "Look `brown` (St. Jasper's chapel, step 90): the same bay with warm brown boards between dark brown timbers. Under a roof, where only light from below reaches the boards, `dark` shows black."
+        "3": "Look `brown` (St. Jasper's chapel, step 90): the same bay with warm brown boards between dark brown timbers. Under a roof, where only light from below reaches the boards, `dark` shows black.",
+        "4": "Look `brown`: a beam from tie to tie along the bay under the ridge, for the chandeliers to hang from (owner 2027-01-01)."
       },
       "size": [
         23.4,
@@ -905,6 +907,9 @@
             "boards": "#9a7452",
             "beam": "#4a3828",
             "stone": "#c4b8a2"
+          },
+          "set": {
+            "binder": 1
           }
         }
       ]

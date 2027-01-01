@@ -1319,10 +1319,10 @@ export class ScenarioVisuals {
         const hanging = e.fixture === 'chandelier';
         const spots: [number, number, number][] = [];
         if (hanging) {
-          // The chain reaches up to the ceiling over it.
-          const chain = CreateCylinder(`${name}_chain`, { diameter: 0.05, height: 0.7 + gap, tessellation: 6 }, this.scene);
+          // The chain reaches from the ring up to the ceiling over it.
+          const chain = CreateCylinder(`${name}_chain`, { diameter: 0.05, height: 0.77 + gap, tessellation: 6 }, this.scene);
           chain.material = brass;
-          chain.position.y = (gap - 0.7) / 2;
+          chain.position.y = (gap - 0.77) / 2;
           chain.parent = root;
           const ring = CreateCylinder(`${name}_ring`, { diameter: 1.3, height: 0.06, tessellation: 20 }, this.scene);
           ring.material = brass;

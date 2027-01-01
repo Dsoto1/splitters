@@ -1997,7 +1997,8 @@
         {"kind":"prop","model":"kit.roof.truss_bay","position":[0.15,4,16],"yaw":1.5708,"scale":1,"variant":1,"unbreakable":true,"when":{"inside":"gallery","screen":"aisle"}},
         {"kind":"prop","model":"kit.window.stained","position":[3.75,1.05,12.35],"yaw":1.5708,"scale":1,"variant":2,"unbreakable":true,"when":{"inside":"gallery","screen":"aisle"}},
         {"kind":"prop","model":"kit.window.stained","position":[3.75,1.05,19.65],"yaw":-1.5708,"scale":1,"variant":2,"unbreakable":true,"when":{"inside":"gallery","screen":"aisle"}},
-        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:W":"arch","0,0,0:E":"wall","0,0,0:S":"wall"},"glass":{},"surfaces":{"floor":{"material":"core.worn_flagstones","tint":"#bdb5a8"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"},"when":{"south":"closed"}}
+        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:W":"arch","0,0,0:E":"wall","0,0,0:S":"wall"},"glass":{},"surfaces":{"floor":{"material":"core.worn_flagstones","tint":"#bdb5a8"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"},"when":{"south":"closed"}},
+        {"kind":"block","name":"Chandelier rod","position":[0.0,8.2,16.0],"size":[0.05,3.25,0.05],"material":"core.pbr_steel","tint":"#1b1c1e","when":{"inside":["pews","clear"]}}
       ]
     },
     {

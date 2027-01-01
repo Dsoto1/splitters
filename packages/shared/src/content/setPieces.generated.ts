@@ -1706,8 +1706,8 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'prop', model: 'kit.table.mess_small', position: [0, 0, -2.1], yaw: 1.570796, scale: 1, variant: 0, when: { aisle: 'arcade', furniture: ['rows', 'rows_gap', 'rows_podium'], walls: ['windows', 'door_north', 'fire_north', 'main_north'], floor: 'level' } },
       { kind: 'prop', model: 'kit.table.mess_small', position: [-3.2, -0.5, -2.1], yaw: 1.570796, scale: 1, variant: 0, when: { aisle: 'arcade', furniture: ['rows', 'rows_gap', 'rows_podium'], walls: ['windows', 'door_north', 'fire_north', 'main_north'], floor: 'sunk' } },
       { kind: 'prop', model: 'kit.table.mess_small', position: [0, -0.5, -2.1], yaw: 1.570796, scale: 1, variant: 0, when: { aisle: 'arcade', furniture: ['rows', 'rows_gap', 'rows_podium'], walls: ['windows', 'door_north', 'fire_north', 'main_north'], floor: 'sunk' } },
-      { kind: 'prop', model: 'kit.lamp.chandelier_bowl', position: [0, 1.9, 3.2], yaw: 0, scale: 1, variant: 0, unbreakable: true, when: { lights: 'bowls' } },
-      { kind: 'prop', model: 'kit.lamp.chandelier_bowl', position: [0, 1.9, 8.8], yaw: 0, scale: 1, variant: 0, unbreakable: true, when: { lights: 'bowls' } },
+      { kind: 'prop', model: 'kit.lamp.chandelier_bowl', position: [0, 1.9, 3.2], yaw: 0, scale: 1, variant: 0, unbreakable: true, when: { lights: 'bowls', ceiling: 'plain' } },
+      { kind: 'prop', model: 'kit.lamp.chandelier_bowl', position: [0, 1.9, 8.8], yaw: 0, scale: 1, variant: 0, unbreakable: true, when: { lights: 'bowls', ceiling: 'plain' } },
       { kind: 'prop', model: 'kit.board.flags', position: [0, 1.78, 10.8], yaw: 3.141593, scale: 1, variant: 0, unbreakable: true, when: { flags: 'hung' } },
       { kind: 'prop', model: 'kit.board.flags', position: [0, 1.78, -2.8], yaw: 0, scale: 1, variant: 1, unbreakable: true, when: { flags: 'hung', aisle: 'none' } },
       { kind: 'prop', model: 'kit.board.flags', position: [0, 1.78, 1], yaw: 0, scale: 1, variant: 1, unbreakable: true, when: { flags: 'hung', aisle: 'arcade' } },
@@ -1758,6 +1758,8 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Capital', position: [0, 2.78, 11.225], size: [1.2, 0.28, 0.55], material: { role: 'trim' }, when: { ceiling: 'timber_piers', walls: ['windows', 'door_south', 'fire_south', 'main_south'] } },
       { kind: 'block', name: 'Pier foot', position: [0, -0.5, 11.225], size: [1, 0.5, 0.35], material: { role: 'trim' }, when: { ceiling: 'timber_piers', walls: ['windows', 'door_south', 'fire_south', 'main_south'], floor: 'sunk' } },
       { kind: 'prop', model: 'kit.wall.banner', position: [-2.62, 1.2, -3.438], yaw: 0, scale: 0.78, unbreakable: true, when: { walls: ['door_south', 'doors'] } },
+      { kind: 'prop', model: 'kit.lamp.chandelier_bowl', position: [0, 1.9, 3.2], yaw: 0, scale: 1, variant: 1, unbreakable: true, when: { lights: 'bowls', ceiling: ['timber', 'timber_piers'] } },
+      { kind: 'prop', model: 'kit.lamp.chandelier_bowl', position: [0, 1.9, 8.8], yaw: 0, scale: 1, variant: 1, unbreakable: true, when: { lights: 'bowls', ceiling: ['timber', 'timber_piers'] } },
     ],
   },
   // design: St. Jasper's step 7d (the owner's sketch: "line and cafeteria food" in a strip between the kitchen and the hall). A Refectory Bay's shell (the same arched windows, wall piers, floors and footings) with three kit.shop.serving_line across the hall at x 0.45 to 1.55, from the north wall to z 0.7: diners queue along their west side, the servers' strip is 2.45 m to the bay's east end (the kitchen's wall), reached round the line's south end (4.2 m). Both ends are open: west to the hall, east to the Refectory Kitchen, whose wall and doorway are its own.
@@ -5138,6 +5140,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'prop', model: 'kit.window.stained', position: [3.75, 1.05, 12.35], yaw: 1.5708, scale: 1, variant: 2, unbreakable: true, when: { inside: 'gallery', screen: 'aisle' } },
       { kind: 'prop', model: 'kit.window.stained', position: [3.75, 1.05, 19.65], yaw: -1.5708, scale: 1, variant: 2, unbreakable: true, when: { inside: 'gallery', screen: 'aisle' } },
       { kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:N': 'open', '0,0,0:W': 'arch', '0,0,0:E': 'wall', '0,0,0:S': 'wall' }, glass: {  }, surfaces: { floor: { material: 'core.worn_flagstones', tint: '#bdb5a8' }, walls: { role: 'stone' }, solids: { role: 'stone' }, underside: { role: 'stone' }, trim: { role: 'trim' }, roof: { role: 'roof' } }, options: { ceiling: 'roof' }, when: { south: 'closed' } },
+      { kind: 'block', name: 'Chandelier rod', position: [0, 8.2, 16], size: [0.05, 3.25, 0.05], material: 'core.pbr_steel', tint: '#1b1c1e', when: { inside: ['pews', 'clear'] } },
     ],
   },
   // design: Three Lean-to Roofs between two Rounded Corner Tops (Lean-to), low along the outside with their own pale eaves, 5.4 m up at the end wall; the Great Chapel Bay's choice 'Over the aisles' ends: tiled lean-to' runs on in the same planes on both sides. The piers stand against the end wall's corners beside the bay's own buttresses, set off at the same height (8 m), again at 11.2 m, a cap under the battlement. Nothing of it goes below the level it stands on: the range under it is any building with rounded corners there and a flat top between.

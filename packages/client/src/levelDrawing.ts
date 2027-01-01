@@ -1,4 +1,4 @@
-import { buildMapDecor, coreMaterials, faceSlot, isDrawnBox, resolveSurface, styleKey, vertexY, visibleFaces, type MapDocument, type RenderFace, type ResolvedStyle, type TilePlacement, type WorldBox } from '@tiletrigger/shared';
+import { buildMapDecor, coreMaterials, faceSlot, isDrawnBox, resolveSurface, styleKey, vertexY, visibleFaces, type Curve, type MapDocument, type RenderFace, type ResolvedStyle, type TilePlacement, type WorldBox } from '@tiletrigger/shared';
 import { sunSkirts } from './game/sunSkirts.ts';
 
 /**
@@ -47,7 +47,9 @@ export function faceArrays(faces: readonly RenderFace[], uvScale: number, wrap =
   const indices = new Uint32Array((n - 2 * faces.length) * 3);
   let v = 0;
   let o = 0;
-  for (const { corners, normal: own, flat, flatNormal: fn, lit } of faces) {
+  for (const face of faces) {
+    const { corners, normal: own, flat, flatNormal: fn, lit } = face;
+    const round = face.curve ? roundFace(face, face.curve, 1 / uvScale, wrap) : null;
     const normal = lit ?? own;
     const base = v;
     for (let i = 0; i < corners.length; i++, v++) {
@@ -61,6 +63,14 @@ export function faceArrays(faces: readonly RenderFace[], uvScale: number, wrap =
       normals[v * 3 + 2] = normal[2];
       uvs[v * 2] = (wrap && fn[1] === 0 ? f[0] + f[2] : fn[0] !== 0 ? f[2] : f[0]) * uvScale;
       uvs[v * 2 + 1] = (fn[1] !== 0 ? f[2] : f[1]) * uvScale;
+      if (round) {
+        const p = round(c);
+        normals[v * 3] = p.n[0];
+        normals[v * 3 + 1] = p.n[1];
+        normals[v * 3 + 2] = p.n[2];
+        uvs[v * 2] = p.u * uvScale;
+        uvs[v * 2 + 1] = p.v * uvScale;
+      }
     }
     for (let k = 1; k < corners.length - 1; k++) {
       indices[o++] = base;
@@ -69,6 +79,58 @@ export function faceArrays(faces: readonly RenderFace[], uvScale: number, wrap =
     }
   }
   return { positions, normals, uvs, indices };
+}
+
+/** How far a texture may be stretched or squeezed round a curve to end where the straight wall after it begins. */
+const ROUND_STRETCH = 0.25;
+
+/**
+ * A curved wall's pieces drawn as one round face: at each corner the light falls as on the round itself, and the texture is
+ * laid by the angle there, so it runs on over the joints (laid piece by piece as before, every piece began it again: bands
+ * of the same stones, and a step of light at every joint). It starts where the straight wall before the curve ends, and is
+ * stretched by up to a quarter to end where the next one begins: `scale`, the metres after which it repeats. Null: the
+ * flat end of a piece, at an opening.
+ */
+function roundFace(face: RenderFace, curve: Curve, scale: number, wrap: boolean): ((p: readonly number[]) => { n: readonly [number, number, number]; u: number; v: number }) | null {
+  const [cx, cz] = curve.centre;
+  const [a0, a1] = curve.angles;
+  const middle = (a0 + a1) / 2;
+  const at = (p: readonly number[]): number => {
+    const d = Math.atan2(p[2]! - cz, p[0]! - cx) - middle;
+    return middle + d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
+  };
+  const n = face.normal;
+  const upright = Math.abs(n[1]) < 0.5;
+  const first = face.corners[0]!;
+  const mid = face.corners.reduce((s, p) => s + at(p), 0) / face.corners.length;
+  const side = n[0] * Math.cos(mid) + n[2] * Math.sin(mid);
+  if (upright && Math.abs(side) < 0.7) return null;
+  const r = upright ? Math.abs(n[0] * (first[0] - cx) + n[2] * (first[2] - cz)) / curve.flat : Math.hypot(first[0] - cx, first[2] - cz);
+  // Where the texture of a straight wall is at one end of the curve, and which way it runs as the angle grows.
+  const end = (a: number): { u: number; way: number } => {
+    const [x, z] = [Math.cos(a), Math.sin(a)];
+    if (upright && wrap) return { u: cx + r * x + cz + r * z, way: z < x ? 1 : -1 };
+    return Math.abs(x) > Math.abs(z) ? { u: cz + r * z, way: x < 0 ? -1 : 1 } : { u: cx + r * x, way: z < 0 ? 1 : -1 };
+  };
+  const [from, to] = [end(a0), end(a1)];
+  const long = r * (a1 - a0);
+  let run = from.way * long;
+  let off = ROUND_STRETCH * Math.abs(long);
+  if (upright) {
+    for (const way of [from.way, to.way]) {
+      const gap = to.u - from.u;
+      const u = gap + scale * Math.round((way * long - gap) / scale);
+      if (Math.abs(u - way * long) < off - 1e-6) [run, off] = [u, Math.abs(u - way * long)];
+    }
+  }
+  const across = Math.abs(Math.cos(a0)) > Math.abs(Math.sin(a0));
+  return (p) => {
+    const a = at(p);
+    const u = from.u + (run * (a - a0)) / (a1 - a0);
+    if (upright) return { n: [Math.cos(a) * Math.sign(side), 0, Math.sin(a) * Math.sign(side)], u, v: p[1]! };
+    const d = Math.hypot(p[0]! - cx, p[2]! - cz);
+    return across ? { n, u: cx + d * Math.sign(Math.cos(a0)), v: u } : { n, u, v: cz + d * Math.sign(Math.sin(a0)) };
+  };
 }
 
 /** What a face is drawn in: a free block's own material on every face, else what its tile or the map's theme says. */
@@ -141,6 +203,8 @@ export function levelPrint(doc: MapDocument, boxes: readonly WorldBox[]): number
     b.min.forEach(at), b.max.forEach(at), at(b.yaw), at(b.pitch), at(b.roll), at(b.tex);
     b.texOrigin?.forEach(at), at(b.texStretch);
     b.lit?.forEach(at);
+    b.curve?.centre.forEach(at), b.curve?.angles.forEach(at);
+    for (const c of b.cuts ?? []) c.at.forEach(at), c.n.forEach(at);
   }
   say(doc.classicStructure.theme);
   for (const { id, surfaces } of doc.classicStructure.tiles) {

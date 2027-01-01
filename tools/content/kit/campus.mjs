@@ -1757,7 +1757,8 @@ export function vaultBayMesh(seed, size, g, look, level) {
  * one bay of a low open roof seen from inside. Two boarded slopes from the walls' top (`eaves` m over the foot) up to
  * the ridge (`ridge`), purlins along the bay and rafters under them, and one truss at `at` along the bay (a bay's
  * buttress stands on the same line): a tie beam, a king post with raking struts, posts down the walls onto stone
- * corbels at the foot, and curved braces from the posts to the tie. The boards face down only: the roof over them (two
+ * corbels at the foot, and curved braces from the posts to the tie. With `binder` a beam runs the length of the bay
+ * from tie to tie under the ridge (bays end to end make it one): what hangs in the nave hangs from it. The boards face down only: the roof over them (two
  * tilted blocks) is the piece's own. Collides as nothing.
  */
 function trussBayMesh(seed, size, g, look, level) {
@@ -1782,6 +1783,8 @@ function trussBayMesh(seed, size, g, look, level) {
   }
   const post = 0.36;
   const tie = ye - 0.5;
+  // The binder passes through the king posts on top of the ties' middle, and is drawn from far off too.
+  if (g.binder) box(m, [-0.13, tie - 0.12, -Z], [0.13, tie + 0.18, Z], beam, ['pz', 'nz']);
   // A beam in the plane of the truss, from (x0, y0) to (x1, y1), `t` across.
   const timber = (x0, a, x1, b, t = 0.3, z = at) => bar(m, [x0, a, z], [x1, b, z], t, beam);
   timber(-X, tie, X, tie, 0.42);

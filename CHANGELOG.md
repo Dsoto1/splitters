@@ -19,6 +19,12 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's: the chapel has a choir corner and a vestry behind its altar and a small altar in each side room; the post office has a writing table, chairs, a notice board and parcels.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
 - Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.
+- A chandelier's chain reaches down to its ring (it stopped 7 cm above).
+- The chapel's chandeliers (St. Jasper's) hang from a beam along the trusses.
+- The mess hall's bowl lamps (St. Jasper's) hang from the timber beams on chains that fit, and from a rod seen far off; their mounts no longer sit inside the wood.
+- The round cupola on Marchbank's gym tower (St. Jasper's) has stone sills, heads and sides in its eight vents: no more sky round the slats.
+- The open walnut stair (St. Jasper's Pryce): its edge board lies flush, runs in one line round the landing with a mitred corner, ends at the first riser, and the railing stands on it.
+- Curved walls (St. Jasper's library ends, round towers, forts) no longer show bright lines up their joints: stone, boards and light run round them in one piece, flush with the straight walls.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
 - St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
 - St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.
