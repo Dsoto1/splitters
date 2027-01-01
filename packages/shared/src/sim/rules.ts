@@ -52,6 +52,8 @@ export const isTeamMode = (mode: string): boolean => mode === 'core.tdm' || mode
 
 /** Holdout where the fallen turn (MatchRules.fall; sim/modes/turned.ts): the living against those they lose, not waves. */
 export const turnedOn = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => rules.mode === 'core.zombies' && rules.fall === 'turn';
+/** Turned's clock (MatchRules.timeLimitSeconds, as the setting makes it): whoever stands when it runs out has held out. Here and not in modes/turned.ts: the menu's setup reads it, and that file brings the weapon table. */
+export const TURNED_SECONDS = 240;
 
 /** What is played, by name: the mode's, or Turned (Holdout where the fallen turn goes by a mode's id that isn't its name). */
 export const matchName = (rules: Pick<MatchRules, 'mode' | 'fall'>): string => (turnedOn(rules) ? 'Turned' : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));

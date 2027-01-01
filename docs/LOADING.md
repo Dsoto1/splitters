@@ -741,3 +741,7 @@ The menu's first JS gains only the button and the pick (inside the 810 kB gzip b
 Click to in play is mostly this box drawing shaders in software; on a GPU the start loses the navmesh build and the
 map's load (about 4-8 s together here) from the wait.
 
+**Turned's clock** (2027-01-01): Match Setup's choice "When you fall" read `TURNED_SECONDS` from `sim/modes/turned.ts`, and with it came the mode, the
+waves and the weapon table (menu 809.5 kB gzip; 813.5 with the new Match Setup). The number is in `sim/rules.ts` now: 796.8 kB gzip, 2769.9 kB raw.
+`menuFirstLoad.test.ts` walks what `sim/matchSetup.ts` brings in. No local check measures the budget: after a menu change, `pnpm build` and
+`node tools/ci/bundle-budget.mjs packages/client/dist`.

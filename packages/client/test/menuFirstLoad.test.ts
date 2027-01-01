@@ -20,6 +20,34 @@ describe("the menu's first load", () => {
   });
 });
 
+describe("what the menu's setup brings with it", () => {
+  /** Every file of the shared package `start` brings in by static imports, each with the one that brought it. */
+  const brings = (start: string): Map<string, string> => {
+    const root = new URL('../../shared/src/', import.meta.url);
+    const from = new Map([[start, '']]);
+    for (const file of from.keys()) {
+      const code = readFileSync(new URL(file, root), 'utf8');
+      for (const m of code.matchAll(/^(?:import|export)\s+(?!type\b)([^;'"]*?)\s*from\s+'(\.[^']+)';/gm)) {
+        const names = /^\{([^}]*)\}$/.exec(m[1]!)?.[1]?.split(',').map((n) => n.trim()).filter(Boolean);
+        if (names?.every((n) => n.startsWith('type '))) continue;
+        const path = new URL(m[2]!, new URL(file, root)).href.slice(root.href.length);
+        if (!from.has(path)) from.set(path, file);
+      }
+    }
+    return from;
+  };
+
+  it('Match Setup and its variants reach neither the weapon table nor a mode that reads it', () => {
+    for (const start of ['sim/matchSetup.ts', 'sim/setupVariants.ts']) {
+      const from = brings(start);
+      const way: string[] = [];
+      for (let at = 'content/weapons.generated.ts'; from.has(at); at = from.get(at)!) way.push(at);
+      expect(way, start).toEqual([]);
+      expect(from.has('sim/rules.ts'), start).toBe(true); // (the walk did walk)
+    }
+  });
+});
+
 describe('the map library (localMaps.ts)', () => {
   it('main.ts loads it on demand, and the editing session lives with MapMaker', () => {
     const main = src('main.ts');
