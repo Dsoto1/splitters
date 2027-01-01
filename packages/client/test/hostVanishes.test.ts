@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHECKPOINT_MAX_AGE_SECONDS, mayTakeOver, rejoinDroppedHost, type JoinTry } from '@tiletrigger/shared';
+import { CHECKPOINT_MAX_AGE_SECONDS, HOST_GONE_FRESH_MS, mayTakeOver, rejoinDroppedHost, type JoinTry } from '@tiletrigger/shared';
 import { HOST_ASK_MS, HostGoneAsk } from '../src/game/hostGoneAsk.ts';
 import { HOST_SILENT_MS, HOST_STALLED_SILENT_MS } from '../src/game/hostSilence.ts';
 
@@ -171,6 +171,31 @@ describe('a browser host that vanishes without a goodbye', () => {
     await passes(HOST_SILENT_MS + 1500);
     expect(t.hostGone).toBe('dropped');
     expect((await decide(t)).took).toBe(false);
+  });
+
+  it('a host the broker lost for a while, slow but heard now and then: nobody takes over, and no answers are kept', async () => {
+    const { t, link, ended } = await inMatch();
+    net.hosting = false;
+    for (let i = 0; i < 6; i++) {
+      await passes(18_500);
+      link.says({ t: 'pong', id: 0, ct: performance.now() });
+    }
+    expect({ ended, gone: t.hostGone }).toEqual({ ended: [], gone: null });
+    link.close();
+    expect((t as unknown as { takeHandoff(): { gone?: unknown } }).takeHandoff().gone).toBeUndefined();
+  });
+
+  it('a host back on the broker just before its link is given up on: the last answer is old, and the try gets back in', async () => {
+    const { t, link } = await inMatch();
+    net.hosting = false;
+    link.peerConnection.connectionState = 'connected';
+    // Two answers by 20 s, its page stalled with the link up; back on the broker, then the link breaks.
+    await passes(20_000);
+    net.hosting = true;
+    await passes(HOST_GONE_FRESH_MS + 2500);
+    link.close();
+    const r = await decide(t);
+    expect(r).toMatchObject({ took: false, joins: 1, rejoin: { ok: true } });
   });
 
   it('a host whose link is up but says nothing (its page stalled) has its 60 s', async () => {

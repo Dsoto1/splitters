@@ -139,6 +139,13 @@ describe('HC03: a takeover starts only on proof that the host is gone', () => {
       expect({ took: r.took, tries: r.tries.length, age: r.checkpointAge }).toEqual({ took: true, tries: 1, age: 27 });
     });
 
+    it('both in but the last one old: one more is needed, and a host let back in by then keeps its match', async () => {
+      const seen = { answers: 2, ago: 5000 };
+      const r = await successorAfterDrop([late], { cpAge: 21, seen });
+      expect({ took: r.took, tries: r.tries.length, age: r.checkpointAge }).toEqual({ took: true, tries: 1, age: 27 });
+      expect((await successorAfterDrop([back], { cpAge: 21, seen })).took).toBe(false);
+    });
+
     it('one answer in, then let back in, refused, or no link before the next "gone": no proof from it', async () => {
       const seen = { answers: 1, ago: 2000 };
       for (const script of [[back], [full], [noLink, gone, back]]) expect((await successorAfterDrop(script, { seen })).took).toBe(false);

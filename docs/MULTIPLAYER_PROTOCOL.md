@@ -426,7 +426,8 @@ see then (`client/src/main.ts` `afterHost`, `game/hostLeft.ts`):
   connection (a `CANDIDATE` without one). It joins nothing; a host still there
   drops it, and a code nobody hosts on comes back as `peer-unavailable`. Two
   answers in a row, at least 3 s apart, are the proof, used only once the link
-  has gone by the rules above; anything heard from the host throws them away.
+  has gone by the rules above and only if the last came within 4 s of that
+  (`HOST_GONE_FRESH_MS`; older, the first try to get back in has to bring one more); anything heard from the host throws them away.
   Before this the answers came after the 20 s, the second later than the 5 s
   it was given, and the match always ended.
 - **Then**: the host-left screen: the last standings the friend had, "The host

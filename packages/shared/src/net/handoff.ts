@@ -420,6 +420,9 @@ export const HOST_GONE_CONFIRM_MS = 3000;
 /** How long the successor's confirming try has to be let back in (ms): longer than the broker takes to say a code is gone (5 to 6 s). */
 export const HOST_GONE_CONFIRM_WITHIN_MS = 8000;
 
+/** The last "gone" heard while the host was silent proves it only this long (ms): its line to the broker may have been back since. */
+export const HOST_GONE_FRESH_MS = 4000;
+
 /** "The code is gone" answers in a row that the successor had before the link dropped (client hostGoneAsk.ts), the last `ago` ms before. */
 export interface GoneSoFar {
   answers: number;
@@ -436,7 +439,7 @@ export type DropRejoin = JoinTry & { tries: number; hostGone?: boolean };
  * still be running the match with the others). A refusal (full, banned, a map format we can't read) comes from a
  * live host and ends it, not proven; a confirming try that fails otherwise (no answer, no link) proves nothing, and
  * the successor asks again while there is time (at least once). What it heard while the host was silent counts
- * (`seen`): both answers, and there is nothing left to try. Only `hostGone: true` lets mayTakeOver say yes after a drop.
+ * (`seen`): both answers, the last one fresh, and there is nothing left to try; else the first try has to bring one more. Only `hostGone: true` lets mayTakeOver say yes after a drop.
  */
 export async function rejoinDroppedHost(
   attempt: (msLeft: number, tryNo: number) => Promise<JoinTry>,
@@ -445,7 +448,7 @@ export async function rejoinDroppedHost(
   const now = o.now ?? Date.now;
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const seen = o.confirm ? o.seen : undefined;
-  if (seen && seen.answers >= 2) return { ok: false, reason: 'no game open with code (the broker said so while the host was silent)', tries: 0, hostGone: true };
+  if (seen && seen.answers >= 2 && seen.ago <= HOST_GONE_FRESH_MS) return { ok: false, reason: 'no game open with code (the broker said so while the host was silent)', tries: 0, hostGone: true };
   const t0 = now();
   const back = await keepJoining(attempt, o);
   if (back.ok || !o.confirm || !gameIsGone(back.reason)) return back;
