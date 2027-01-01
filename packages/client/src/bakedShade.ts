@@ -5,18 +5,16 @@ import { boxQuat, type WorldBox } from '@tiletrigger/shared';
  * merged and carried by its vertices. How shut in a point is comes from how near the level's boxes are to points straight out from
  * it: cheap enough for a whole campus at the load, where rays aren't. Faces are cut finer only where the shade bends.
  */
-/** How far out from a face the nearer two looks go, in metres, and what each takes from the light. */
-const LOOKS: readonly (readonly [number, number])[] = [
-  [0.15, 0.16],
-  [0.45, 0.2],
-];
+/** How far out from a face the nearer look goes, in metres, and what each takes from the light. */
+const NEAR = 0.35;
+const NEAR_TAKES = 0.32;
 const REACH = 1.1;
-const FAR = 0.24;
-const CELL = 1.5;
+const FAR_TAKES = 0.28;
+const CELL = 2.5;
+/** A line across a face goes where the shade is off without it by no more than this much of the light (of the full shade). */
+export const CUT = { off: 0.19 };
 /** A box thinner than this two ways (m) is left out. */
-const THIN = 0.3;
-/** An edge is halved where its middle is off by this much of the light, and it is longer than `short` (m). */
-export const CUT = { off: 0.08, short: 0.5 };
+const THIN = 0.5;
 
 interface Solid {
   /** Its middle and half its size. */
@@ -37,8 +35,10 @@ export class Solids {
   constructor(
     boxes: readonly WorldBox[],
     private readonly ground: ((x: number, z: number) => number | null) | null = null,
+    /** The height of the highest ground. */
+    private readonly top = Infinity,
     /** How much of the shade is laid on: less where the game darkens corners itself (High and Medium's ambient occlusion). */
-    private readonly strength = 1,
+    readonly strength = 1,
   ) {
     for (const b of boxes) {
       const h: [number, number, number] = [(b.max[0] - b.min[0]) / 2, (b.max[1] - b.min[1]) / 2, (b.max[2] - b.min[2]) / 2];
@@ -68,10 +68,13 @@ export class Solids {
   /** How far the nearest box (or the ground) is from a point, `most` at the most; 0 inside one. */
   away(x: number, y: number, z: number, most: number): number {
     let best = most;
-    const g = this.ground?.(x, z);
-    if (g !== null && g !== undefined) best = Math.min(best, Math.max(0, y - g));
+    // (Most of a campus is built above its highest ground, where there is no need to ask.)
+    if (this.ground && y < this.top + most) {
+      const g = this.ground(x, z);
+      if (g !== null) best = Math.min(best, Math.max(0, y - g));
+    }
     const near = this.cells.get(cell(Math.floor(x / CELL), Math.floor(y / CELL), Math.floor(z / CELL)));
-    if (!near) return best;
+    if (!near || best <= 0) return best;
     let b2 = best * best;
     for (let i = 0; i < near.length; i++) {
       const d2 = gap2(near[i]!, x, y, z);
@@ -82,12 +85,11 @@ export class Solids {
 
   /** The share of the light a point of a face keeps: 1 in the open. */
   light(x: number, y: number, z: number, nx: number, ny: number, nz: number): number {
-    // The far look's ball holds the nearer ones': nothing in it, nothing in them.
+    // (The far look's ball holds the nearer one's: nothing in it, nothing in that.)
     const far = this.away(x + nx * REACH, y + ny * REACH, z + nz * REACH, REACH);
     if (far >= REACH) return 1;
-    let dark = FAR * (1 - far / REACH);
-    for (const [r, w] of LOOKS) dark += w * (1 - this.away(x + nx * r, y + ny * r, z + nz * r, r) / r);
-    return 1 - dark * this.strength;
+    const near = this.away(x + nx * NEAR, y + ny * NEAR, z + nz * NEAR, NEAR);
+    return 1 - (FAR_TAKES * (1 - far / REACH) + NEAR_TAKES * (1 - near / NEAR)) * this.strength;
   }
 }
 
@@ -128,90 +130,159 @@ export interface Shaded {
   uvs: ArrayLike<number>;
   indices: ArrayLike<number>;
   /** The light each vertex keeps. */
-  light: number[];
+  light: ArrayLike<number>;
 }
 
-type Point = [number, number, number];
-
-/** Where a side of a face is cut, as shares of it: halved where its middle is off on any of the lines across it. */
-function cuts(length: number, off: (a: number, b: number) => boolean): number[] {
-  const at = [0];
-  const halve = (a: number, b: number): void => {
-    if ((b - a) * length > CUT.short && off(a, b)) {
-      halve(a, (a + b) / 2);
-      halve((a + b) / 2, b);
-    } else at.push(b);
-  };
-  // No stretch of more than LONG is judged by its middle alone: a post in the middle of a floor would be missed.
-  const n = Math.max(1, Math.ceil(length / LONG));
-  for (let i = 0; i < n; i++) halve(i / n, (i + 1) / n);
-  // Stretches that bend nowhere are one again.
-  for (let i = at.length - 2; i > 0; i--) if (!off(at[i - 1]!, at[i + 1]!)) at.splice(i, 1);
-  return at;
+/** Where a side this long may be cut, as shares of it: close by its ends, where faces meet others, and every three metres between. */
+function places(length: number): number[] {
+  const at = [0, 1];
+  for (const d of [NEAR, REACH]) if (length > d * 2.5) at.push(d / length, 1 - d / length);
+  const between = length - 2 * REACH;
+  const n = Math.floor(between / 3);
+  for (let k = 1; k <= n; k++) at.push((REACH + (between * k) / (n + 1)) / length);
+  return at.sort((a, b) => a - b);
 }
-const LONG = 4;
-/** A face this small (m) isn't cut: its corners will do. */
-const SMALL = 0.5;
+
+/** The lines of a grid of light that are needed: one goes if the light along it is as good from the lines beside it. */
+function needed(at: readonly number[], across: number, light: (i: number, k: number) => number, off: number): number[] {
+  const keep = at.map((_, i) => i);
+  for (let n = keep.length - 2; n > 0; n--) {
+    const [a, c] = [keep[n - 1]!, keep[n + 1]!];
+    let plain = true;
+    // (Every line between the two that stay, gone ones too, so that small steps don't add up.)
+    for (let b = a + 1; b < c && plain; b++) {
+      const w = (at[b]! - at[a]!) / (at[c]! - at[a]!);
+      for (let k = 0; k < across && plain; k++) plain = Math.abs(light(b, k) - light(a, k) * (1 - w) - light(c, k) * w) <= off;
+    }
+    if (plain) keep.splice(n, 1);
+  }
+  return keep;
+}
+/** A face narrower than this (m) is trim: a light for each end of it, or one. */
+const TRIM = 0.3;
+
+/** Numbers in a typed array that grows: the campus has a million points, and plain arrays pushed to one by one took as long as the shade. */
+class Column<T extends Float32Array | Uint32Array> {
+  length = 0;
+  constructor(private of: T) {}
+  add(v: number): void {
+    if (this.length === this.of.length) {
+      const more = new (this.of.constructor as new (n: number) => T)(Math.ceil(this.length * 1.5) + 64);
+      more.set(this.of);
+      this.of = more;
+    }
+    this.of[this.length++] = v;
+  }
+  done(): T {
+    return this.of.subarray(0, this.length) as T;
+  }
+}
 
 /** A mesh with its shade: each of its rectangles cut on a grid, finer where the shade bends; what is no rectangle stays as it is. */
 export function shade(g: Omit<Shaded, 'light'>, solids: Solids): Shaded {
-  const out = { positions: [] as number[], normals: [] as number[], uvs: [] as number[], indices: [] as number[], light: [] as number[] };
-  const p = (v: number): Point => [g.positions[v * 3]!, g.positions[v * 3 + 1]!, g.positions[v * 3 + 2]!];
-  const put = (q: Point, n: Point, u: number, v: number, l: number): number => {
-    out.positions.push(...q);
-    out.normals.push(...n);
-    out.uvs.push(u, v);
-    return out.light.push(l) - 1;
-  };
-  const ix = g.indices;
+  const { positions: P, normals: N, uvs: U, indices: ix } = g;
+  const size = P.length / 3;
+  const positions = new Column(new Float32Array(size * 3));
+  const normals = new Column(new Float32Array(size * 3));
+  const uvs = new Column(new Float32Array(size * 2));
+  const lights = new Column(new Float32Array(size));
+  const indices = new Column(new Uint32Array(ix.length));
+  const off = CUT.off * solids.strength;
   const same = new Map<number, number>();
+  const corner = (v: number): number => {
+    const had = same.get(v);
+    if (had !== undefined) return had;
+    const made = lights.length;
+    for (let k = 0; k < 3; k++) {
+      positions.add(P[v * 3 + k]!);
+      normals.add(N[v * 3 + k]!);
+    }
+    uvs.add(U[v * 2]!);
+    uvs.add(U[v * 2 + 1]!);
+    lights.add(solids.light(P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!, N[v * 3]!, N[v * 3 + 1]!, N[v * 3 + 2]!));
+    same.set(v, made);
+    return made;
+  };
   for (let i = 0; i + 2 < ix.length; i += 3) {
     // (levelDrawing.ts faceArrays: a fan from a face's first corner, each triangle its far corner first.)
-    const [a, c, b] = [ix[i]!, ix[i + 1]!, ix[i + 2]!];
-    const n: Point = [g.normals[a * 3]!, g.normals[a * 3 + 1]!, g.normals[a * 3 + 2]!];
-    const [A, B, C] = [p(a), p(b), p(c)];
+    const a = ix[i]!;
+    const c = ix[i + 1]!;
+    const b = ix[i + 2]!;
     // Two triangles, a c b and a d c, that make a parallelogram.
     const d = i + 5 < ix.length && ix[i + 3] === a && ix[i + 5] === c ? ix[i + 4]! : -1;
-    if (d < 0 || p(d).some((x, k) => Math.abs(x - (A[k]! + C[k]! - B[k]!)) > 1e-3)) {
-      const at = [a, c, b].map((v) => {
-        const had = same.get(v);
-        if (had !== undefined) return had;
-        const q = p(v);
-        const m: Point = [g.normals[v * 3]!, g.normals[v * 3 + 1]!, g.normals[v * 3 + 2]!];
-        const made = put(q, m, g.uvs[v * 2]!, g.uvs[v * 2 + 1]!, solids.light(...q, ...m));
-        same.set(v, made);
-        return made;
-      });
-      out.indices.push(...at);
+    let flat = d >= 0;
+    for (let k = 0; k < 3 && flat; k++) flat = Math.abs(P[d * 3 + k]! - P[a * 3 + k]! - P[c * 3 + k]! + P[b * 3 + k]!) < 1e-3;
+    if (!flat) {
+      indices.add(corner(a));
+      indices.add(corner(c));
+      indices.add(corner(b));
       continue;
     }
     i += 3;
-    const D = p(d);
-    const point = (s: number, t: number): Point => [0, 1, 2].map((k) => A[k]! + (B[k]! - A[k]!) * s + (D[k]! - A[k]!) * t) as Point;
-    const seen = new Map<number, number>();
-    const wide = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
-    const high = Math.hypot(D[0] - A[0], D[1] - A[1], D[2] - A[2]);
-    const small = Math.max(wide, high) < SMALL;
-    const light = (s: number, t: number): number => {
-      const key = Math.round(s * 65536) * 131072 + Math.round(t * 65536);
-      let l = seen.get(key);
-      if (l === undefined) seen.set(key, (l = solids.light(...point(s, t), ...n)));
-      return l;
-    };
-    const lines = (length: number): number[] => Array.from({ length: Math.min(17, Math.max(3, Math.ceil(length / 1.5) + 1)) }, (_, k, m = Math.min(17, Math.max(3, Math.ceil(length / 1.5) + 1)) - 1) => k / m);
-    const bends = (one: (s: number, t: number) => number, across: number[]) => (x: number, y: number): boolean =>
-      across.some((t) => [0.5, 0.25, 0.75].some((w) => Math.abs(one(x + (y - x) * w, t) - one(x, t) * (1 - w) - one(y, t) * w) > CUT.off));
-    const ss = small ? [0, 1] : cuts(wide, bends(light, lines(high)));
-    const ts = small ? [0, 1] : cuts(high, bends((t, s) => light(s, t), lines(wide)));
-    const uv = (s: number, t: number, k: number): number => g.uvs[a * 2 + k]! + (g.uvs[b * 2 + k]! - g.uvs[a * 2 + k]!) * s + (g.uvs[d * 2 + k]! - g.uvs[a * 2 + k]!) * t;
-    const first = out.light.length;
-    for (const t of ts) for (const s of ss) put(point(s, t), n, uv(s, t, 0), uv(s, t, 1), light(s, t));
-    for (let y = 0; y + 1 < ts.length; y++)
-      for (let x = 0; x + 1 < ss.length; x++) {
-        const q = first + y * ss.length + x;
-        const r = q + ss.length;
-        out.indices.push(q, r + 1, q + 1, q, r, r + 1);
+    const ax = P[a * 3]!;
+    const ay = P[a * 3 + 1]!;
+    const az = P[a * 3 + 2]!;
+    const sx = P[b * 3]! - ax;
+    const sy = P[b * 3 + 1]! - ay;
+    const sz = P[b * 3 + 2]! - az;
+    const tx = P[d * 3]! - ax;
+    const ty = P[d * 3 + 1]! - ay;
+    const tz = P[d * 3 + 2]! - az;
+    const nx = N[a * 3]!;
+    const ny = N[a * 3 + 1]!;
+    const nz = N[a * 3 + 2]!;
+    const wide = Math.sqrt(sx * sx + sy * sy + sz * sz);
+    const high = Math.sqrt(tx * tx + ty * ty + tz * tz);
+    const at = (s: number, t: number): number => solids.light(ax + sx * s + tx * t, ay + sy * s + ty * t, az + sz * s + tz * t, nx, ny, nz);
+    let sa = ENDS;
+    let ta = ENDS;
+    let xs = BOTH;
+    let ys = BOTH;
+    let grid: ArrayLike<number>;
+    if (Math.min(wide, high) < TRIM) {
+      if (Math.max(wide, high) < 1) {
+        const one = at(0.5, 0.5);
+        grid = [one, one, one, one];
+      } else {
+        const [l, m] = wide > high ? [at(0.05, 0.5), at(0.95, 0.5)] : [at(0.5, 0.05), at(0.5, 0.95)];
+        grid = wide > high ? [l, m, l, m] : [l, l, m, m];
+      }
+    } else {
+      sa = places(wide);
+      ta = places(high);
+      const made = new Float32Array(sa.length * ta.length);
+      for (let y = 0; y < ta.length; y++) for (let x = 0; x < sa.length; x++) made[y * sa.length + x] = at(sa[x]!, ta[y]!);
+      xs = needed(sa, ta.length, (x, y) => made[y * sa.length + x]!, off);
+      ys = needed(ta, sa.length, (y, x) => made[y * sa.length + x]!, off);
+      grid = made;
+    }
+    const first = lights.length;
+    for (const y of ys)
+      for (const x of xs) {
+        const s = sa[x]!;
+        const t = ta[y]!;
+        positions.add(ax + sx * s + tx * t);
+        positions.add(ay + sy * s + ty * t);
+        positions.add(az + sz * s + tz * t);
+        normals.add(nx);
+        normals.add(ny);
+        normals.add(nz);
+        for (let k = 0; k < 2; k++) uvs.add(U[a * 2 + k]! + (U[b * 2 + k]! - U[a * 2 + k]!) * s + (U[d * 2 + k]! - U[a * 2 + k]!) * t);
+        lights.add(grid[y * sa.length + x]!);
+      }
+    for (let y = 0; y + 1 < ys.length; y++)
+      for (let x = 0; x + 1 < xs.length; x++) {
+        const q = first + y * xs.length + x;
+        const r = q + xs.length;
+        indices.add(q);
+        indices.add(r + 1);
+        indices.add(q + 1);
+        indices.add(q);
+        indices.add(r);
+        indices.add(r + 1);
       }
   }
-  return out;
+  return { positions: positions.done(), normals: normals.done(), uvs: uvs.done(), indices: indices.done(), light: lights.done() };
 }
+const ENDS: number[] = [0, 1];
+const BOTH: number[] = [0, 1];

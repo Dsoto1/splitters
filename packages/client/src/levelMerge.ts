@@ -322,7 +322,10 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     const byNormal = new Map(group.sources.filter((s) => s.normal).map((s) => [s.normalKey ?? s.key, s]));
     const colorKeys = [...group.colorLayer.keys()];
     const normalKeys = [...group.normalLayer.keys()];
-    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byNormal.get(k)!.normal!()))]).catch((e: unknown) => {
+    const pictures = Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byNormal.get(k)!.normal!()))]);
+    // The shade is worked out while the pictures come (they are fetched and decoded beside this thread).
+    const shaded = solids && mergeGeometry(group, read, span);
+    const [colors, normals] = await pictures.catch((e: unknown) => {
       // A picture never came, so the level stays as it was built: the sizes merged by now go, or they'd be drawn beside the pieces they were made from.
       // Only what was made here: a material's list of textures holds the clouds' shade too, which every lit material of the match waits for.
       for (const m of out) m.dispose(false, true);
@@ -347,7 +350,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     // Any non-black specular keeps the specular term in the shader; each vertex brings its own colour and power.
     mat.specularColor = new Color3(0.1, 0.1, 0.1);
     new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades), !!normalArray && group.sources.some((s) => s.hollow), !!solids);
-    for (const [key, c] of mergeGeometry(group, read, span)) {
+    for (const [key, c] of shaded ?? mergeGeometry(group, read, span)) {
       if (!c.indices.length) continue;
       const mesh = new Mesh(`${name}_merged_${size}_${key}`, scene);
       const vd = new VertexData();

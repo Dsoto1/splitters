@@ -24,7 +24,7 @@ describe('the baked shade', () => {
     expect(at(4.5)).toBeGreaterThan(at(4.95));
     expect(at(4.5)).toBeLessThan(1);
     // Half as much of it where the game darkens corners itself.
-    expect(1 - new Solids([floor, wall], null, 0.5).light(4.95, 0, 0, 0, 1, 0)).toBeCloseTo((1 - at(4.95)) / 2);
+    expect(1 - new Solids([floor, wall], null, Infinity, 0.5).light(4.95, 0, 0, 0, 1, 0)).toBeCloseTo((1 - at(4.95)) / 2);
   });
   it('knows the ground, and boxes turned and tilted', () => {
     expect(new Solids([], () => 0).light(0, 0.1, 0, 1, 0, 0)).toBeLessThan(1);

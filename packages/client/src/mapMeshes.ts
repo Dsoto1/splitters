@@ -428,7 +428,7 @@ export class MapStyler {
   build(doc: MapDocument, boxes: readonly WorldBox[], name = 'map', apart?: (b: WorldBox) => boolean): Mesh[] {
     const list = levelBoxes(doc, boxes, apart);
     const ground = doc.terrain;
-    this.solids = this.bakedShade ? new Solids(list, ground ? (x, z) => terrainHeightAt(ground, x, z) : null, this.bakedShade) : null;
+    this.solids = this.bakedShade ? new Solids(list, ground ? (x, z) => terrainHeightAt(ground, x, z) : null, ground ? ground.baseY + ground.heights.reduce((top, h) => Math.max(top, h), -Infinity) / 100 : -Infinity, this.bakedShade) : null;
     const sun = !!this.scene.getLightByName('sun')?.getShadowGenerator() && perfOn('sunskirts');
     // (A Test from MapMaker: as its check drew it, else from the faces MapMaker drew last.)
     const level = takeLevel(doc, list) ?? drawLevel(doc, list, facesFromHanded(list), sun);
