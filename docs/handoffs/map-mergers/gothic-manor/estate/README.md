@@ -36,7 +36,7 @@ Measured on revision 3, this very file:
 The tables below are from revision 1; only the right flank was counted again.
 
 ## Revision 4
-One lantern post and its light beside the drive (x 8.9, z -36.5); nothing else changed.
+One lamp post and its light beside the drive (x 8.9, z -36.5); nothing else changed.
 
 - **Soldier up the drive, 18 m, from the gate:** 14.9 to 24.1 on High, 15.4 to 24.7 on Low (step 9: 24.6 and 21.6). The lamp is right behind that soldier; other spots weren't measured.
 - **Cost, revision 3 / 4, one run each:** Medium draws gate 101 / 98, drive 105 / 101; High 110 / 110 and 129 / 129. Shadow casters the same. Frames within one step of the clock.
@@ -117,7 +117,6 @@ How far a dark soldier's colours stand off what is right behind, as in step 9's 
 | On the marsh path, 27 m | 10.7 | 10.8 |
 | Graveyard, 19 m | 14.0 | 13.8 |
 
-- Up the drive a soldier is harder to read than in step 9, but still plain (`see.jpg`).
 - No step 9 figure for the flanks: my two soldiers weren't drawn there, so there is nothing to compare.
 - Behind a willow the soldier is seen between the shoots; on High one has to look, because the wall behind is dark too. The trunk hides one who stands right behind it.
 
