@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_zfk6zotbz2jgqevg",
-      "revision": 273,
-      "contentHash": "sha256:2490fa64b051d814090c1e2376ca1371075580e619af3044192807eab84a73a9",
+      "versionId": "v_kwcziaigduoa5ype",
+      "revision": 274,
+      "contentHash": "sha256:2b857aaa37b8a2837a798d226c9dd76dad33bdeef97f4368b14d4fac30e4b591",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T13:36:13.908Z"
+      "releasedAt": "2027-01-01T15:59:43.470Z"
     },
     "category": "modern"
   },
@@ -2377,8 +2377,8 @@
       "id": "prop_3301",
       "position": [
         -0.7,
-        0.36,
-        -62.8
+        0.55,
+        -62
       ],
       "kind": "prop",
       "model": "env.shrub.broadleaf",
@@ -2405,8 +2405,8 @@
       "id": "prop_3303",
       "position": [
         3.5,
-        0.09,
-        -62.8
+        0.26,
+        -62
       ],
       "kind": "prop",
       "model": "env.shrub.laurel",
@@ -44497,19 +44497,9 @@
           -60
         ],
         [
-          -26.9,
-          -0.05,
-          -64.1
-        ],
-        [
-          -10.3,
-          0.01,
-          -65.1
-        ],
-        [
-          5.9,
-          0,
-          -65.2
+          -27.5,
+          0.02,
+          -64.7
         ]
       ],
       "closed": false,
@@ -46426,33 +46416,6 @@
       "lay": false
     },
     {
-      "id": "path_dkkihjgg4y",
-      "points": [
-        [
-          -61.9,
-          0.41,
-          -64.6
-        ],
-        [
-          -41.5,
-          0.02,
-          -64.6
-        ],
-        [
-          -27.5,
-          -0.09,
-          -60
-        ]
-      ],
-      "closed": false,
-      "uses": [
-        "road"
-      ],
-      "width": 3,
-      "style": "brick",
-      "lay": true
-    },
-    {
       "id": "path_bvzd47xf7p",
       "points": [
         [
@@ -46525,6 +46488,43 @@
         "road"
       ],
       "width": 2.2,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_p919onbkum",
+      "points": [
+        [
+          -61.9,
+          0.41,
+          -64.7
+        ],
+        [
+          -45.8,
+          0.03,
+          -64.7
+        ],
+        [
+          -27.5,
+          -0.07,
+          -64.7
+        ],
+        [
+          -10.3,
+          0.02,
+          -64.75
+        ],
+        [
+          5.9,
+          -0.01,
+          -64.9
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 3.5,
       "style": "brick",
       "lay": true
     }
