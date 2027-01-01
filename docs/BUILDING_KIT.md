@@ -520,6 +520,10 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   a portal, a Dead End or another piece goes there. Validation names each such end (`tunnel.mouth_buried`: "closed
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
+- **Posts under an overhang (`map/postFeet.ts`, 2027-01-01).** A building's own supports are made with it and end at its
+  ground level; where the ground as played falls away there by more than 20 cm, and nothing else stands under the foot,
+  the building gets a warning (`structure.post_hangs`: how many posts, the furthest gap) with "Fit ground to this" on it.
+  A copy's Fit doesn't help: it levels the ground under the ground storey only. Posts placed as props or blocks aren't read.
 - **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5; the step up, 2026-12-27).** Two things about
   a building's door on its ground floor are a warning (`structure.door_sill`, naming the building, how far and the path
   when one is the cause). Doors between two rooms, and doors onto another piece or tiles, aren't read. Its ground floor

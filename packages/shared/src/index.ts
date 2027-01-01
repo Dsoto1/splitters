@@ -190,6 +190,7 @@ export * from './editor/copyDifferences.ts';
 export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
 export * from './map/doorSills.ts';
+export * from './map/postFeet.ts';
 export * from './editor/buildingJoins.ts';
 export * from './editor/buildingTrim.ts';
 export * from './editor/wallTrim.ts';
