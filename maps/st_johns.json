@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_2sblurwkpiesk5yn",
-      "revision": 251,
-      "contentHash": "sha256:fd46610428e2100f732f73fba633b355dab886c664bdb231b470fecae5654644",
+      "versionId": "v_o6vzoqxh6gabwneh",
+      "revision": 252,
+      "contentHash": "sha256:8f6e4604bb43471db0f6e20b557e779dfb360f24efe6be3b9329ff2cc6da711b",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T00:29:21.886Z"
+      "releasedAt": "2027-01-01T00:42:43.206Z"
     },
     "category": "modern"
   },
@@ -39979,6 +39979,50 @@
       ],
       "yaw": 0,
       "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_peu5yxxcqr",
+      "position": [
+        35.65,
+        0.77,
+        -54
+      ],
+      "kind": "block",
+      "size": [
+        0.7,
+        2.55,
+        2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#fffaed",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_pmo9f3edld",
+      "position": [
+        36.25,
+        0.9,
+        -54
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        2.1,
+        1.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
       "tint": null,
       "behaviour": "solid",
       "trigger": "step",
