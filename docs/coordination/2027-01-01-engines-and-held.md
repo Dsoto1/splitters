@@ -75,8 +75,38 @@ Standing on top, in a running match on Dustwater (the block's top, against the s
 | cab | 3.87 → 3.87 m | 4.27 m in the middle of the arched roof, 3.76 m at the block's edge |
 | coach | 3.12 → 3.67 m | 3.75 to 3.89 m on the roof, 4.45 m on the raised middle |
 
-So feet sink 0.2 m into the boiler's crown and up to 0.4 m into the cab's roof: one flat box can't follow an arch. Three more blocks (under both roofs' middles and along the boiler's crown) would mend it; not
-ordered, not made. Someone standing still on the boiler, the cab or the coach is carried the whole run on Dustwater, out 120 m and back, and never shifts more than 6 mm; on the
+One flat box can't follow an arch, so feet sank 0.2 m into the boiler's crown, up to 0.4 m into the cab's roof and 0.8 m into the coach's raised middle. Three more blocks on the same mover, in the paint of the
+block below each and inside what is drawn (`steps-dustwater-tops.json`; the Coverage Test's copy has no coach and gets two, `steps-coverage-tops.json`), mend most of that:
+
+| block | across, height, along | feet, was → is | drawn |
+|---|---|---|---|
+| along the boiler's crown | 0.7, 0.25, 3.2 m | 2.82 → 2.92 m | 3.00 m |
+| under the middle of the cab's roof, from 1 m behind its front | 1.2, 0.38, 1.46 m | 3.87 → 4.10 m | 4.12 to 4.27 m |
+| under the raised middle of the coach's roof | 1.2, 0.91, 4.86 m | 3.67 → 4.33 m | 4.34 to 4.45 m |
+
+In the cab roof's first 0.6 m feet are still at 3.87 m: the ledge is left so that the jump up from the boiler stays as it was (with the block to the front edge it failed more often).
+
+Walked and jumped in a running match, forward held, a jump where it takes one. 17 lines across the train, with the train standing: from the boiler to the coach 13 lines get there before and after, standard and large body
+(the other four step off the boiler's edge); from the coach to the boiler 17 before, 15 after (two lines, 0.9 m or more from the middle, slide off the boiler's very edge on landing). Nobody is stopped
+anywhere; a walk takes 0.1 s longer at most. Single jumps, 150 tries each, that get there:
+
+| jump | standard body | large body |
+|---|---|---|
+| boiler to cab, from standing against it | 105 → 146 | 132 → 150 |
+| boiler to cab, running | 131 → 147 | 132 → 133 |
+| cab to coach | 150 → 149 | 150 → 149 |
+| coach to cab | 140 → 149 | 150 → 150 |
+
+With the train under way at full speed a jump from the coach towards the cab falls short, before and after: the train runs on under the jump.
+
+With these blocks a rifle is stopped on 16.01 m² of the engine (16.36 at first), 9.6 % of the shots that struck now pass; on the coach 17.01 m² (13.06), 6.8 %.
+
+![Standing on each, from the side](2027-01-01-engines-and-held/standing.jpg)
+
+Draw calls in one High frame on Dustwater go from 69, 94 and 69 (from the front left, the side and the front right) to 72, 97 and 72: one for each block. Nobody else was in
+those frames.
+
+Someone standing still on the boiler, the cab or the coach is carried the whole run on Dustwater, out 120 m and back, and never shifts more than 6 mm; on the
 Coverage Test for 40 s over its 60 m, 3.3 cm at most on the cab (3.1 before).
 
 ![The train before and now, High and Low; the old piece labelled](2027-01-01-engines-and-held/train-fitted.jpg)
