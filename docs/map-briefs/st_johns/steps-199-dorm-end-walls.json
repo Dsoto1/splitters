@@ -1,0 +1,194 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1199. All 31 dorm bays take their end walls in the floor's tile (Room doors: Slim, end walls built in). Lands one round after the tile. 124 solid blocks fewer; same look, same walls for shots and bodies"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_g9sbbpnwrm",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_ki80jn7ntk",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_2ls5ymrezs",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4brurges11",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_x6k4wkf6iv",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_zzt4gpx8uz",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_7mfvzrvurk",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_qafubgr7py",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_cr7rogzi50",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_u2ewet59uc",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_jc0zvl1blx",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4z3im1onkr",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_r9njdxq9rt",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_95teh77rdu",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_8ko5gz8jen",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_lmojxl69zk",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_z50uwvld7g",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_x4lwi8vb3u",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_rpbkojdwi4",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_3biz4ld4au",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_cgze69nvws",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_u1764v8rzg",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_bx7cnnhsfm",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_kqiotkal2j",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_jw5b5qa4h6",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_e0vy881cwa",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_zjiys3awcv",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_5zc9plm57c",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_4uqoyi7df4",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_son82tuda0",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  },
+  {
+   "op": "option",
+   "id": "setpiece_0nw3y6zku9",
+   "name": "roomDoors",
+   "value": "slim_whole"
+  }
+ ]
+}

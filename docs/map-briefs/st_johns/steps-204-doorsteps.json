@@ -1,0 +1,549 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1204. Two doors that opened on bare grass: the west door of the student hall (doorstep, stones to the street walk, a bench) and the back door of the small house below the graves (doorstep, three stones)"
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: the doorstep",
+   "pick": "scenario:block:solid",
+   "x": -92.57,
+   "z": -126.05,
+   "pos": [
+    -92.57,
+    -0.971,
+    -126.05
+   ],
+   "facing": 90,
+   "fields": {
+    "Width": 3,
+    "Thickness": 0.3,
+    "Depth": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 1 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94,
+   "z": -126.05,
+   "pos": [
+    -94,
+    -0.976,
+    -126.05
+   ],
+   "facing": -36.529,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 2 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94.733,
+   "z": -125.06,
+   "pos": [
+    -94.733,
+    -0.98,
+    -125.06
+   ],
+   "facing": -27.589,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 3 of 19",
+   "pick": "scenario:block:solid",
+   "x": -95,
+   "z": -123.916,
+   "pos": [
+    -95,
+    -0.982,
+    -123.916
+   ],
+   "facing": -2.216,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 4 of 19",
+   "pick": "scenario:block:solid",
+   "x": -95,
+   "z": -122.683,
+   "pos": [
+    -95,
+    -0.982,
+    -122.683
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 5 of 19",
+   "pick": "scenario:block:solid",
+   "x": -95,
+   "z": -121.451,
+   "pos": [
+    -95,
+    -0.982,
+    -121.451
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 6 of 19",
+   "pick": "scenario:block:solid",
+   "x": -95,
+   "z": -120.219,
+   "pos": [
+    -95,
+    -0.982,
+    -120.219
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 7 of 19",
+   "pick": "scenario:block:solid",
+   "x": -95,
+   "z": -118.987,
+   "pos": [
+    -95,
+    -0.982,
+    -118.987
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 8 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94.98,
+   "z": -117.755,
+   "pos": [
+    -94.98,
+    -0.982,
+    -117.755
+   ],
+   "facing": 2.912,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 9 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94.882,
+   "z": -116.527,
+   "pos": [
+    -94.882,
+    -0.985,
+    -116.527
+   ],
+   "facing": 4.574,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 10 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94.784,
+   "z": -115.298,
+   "pos": [
+    -94.784,
+    -0.989,
+    -115.298
+   ],
+   "facing": 4.574,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 11 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94.686,
+   "z": -114.07,
+   "pos": [
+    -94.686,
+    -0.989,
+    -114.07
+   ],
+   "facing": 4.574,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 12 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94.536,
+   "z": -112.855,
+   "pos": [
+    -94.536,
+    -0.987,
+    -112.855
+   ],
+   "facing": 15.994,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 13 of 19",
+   "pick": "scenario:block:solid",
+   "x": -94.035,
+   "z": -111.729,
+   "pos": [
+    -94.035,
+    -0.988,
+    -111.729
+   ],
+   "facing": 23.962,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 14 of 19",
+   "pick": "scenario:block:solid",
+   "x": -93.535,
+   "z": -110.603,
+   "pos": [
+    -93.535,
+    -0.996,
+    -110.603
+   ],
+   "facing": 23.962,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": -1,
+    "Roll": 2
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 15 of 19",
+   "pick": "scenario:block:solid",
+   "x": -93.034,
+   "z": -109.477,
+   "pos": [
+    -93.034,
+    -1.04,
+    -109.477
+   ],
+   "facing": 23.962,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": -4,
+    "Roll": 3
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 16 of 19",
+   "pick": "scenario:block:solid",
+   "x": -92.503,
+   "z": -108.369,
+   "pos": [
+    -92.503,
+    -1.12,
+    -108.369
+   ],
+   "facing": 31.416,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": -4,
+    "Roll": 3
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 17 of 19",
+   "pick": "scenario:block:solid",
+   "x": -91.768,
+   "z": -107.379,
+   "pos": [
+    -91.768,
+    -1.195,
+    -107.379
+   ],
+   "facing": 36.573,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": -3,
+    "Roll": 4
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 18 of 19",
+   "pick": "scenario:block:solid",
+   "x": -91.034,
+   "z": -106.39,
+   "pos": [
+    -91.034,
+    -1.263,
+    -106.39
+   ],
+   "facing": 36.573,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": -3,
+    "Roll": 4
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "student hall, west door: a laid stone to the street walk, 19 of 19",
+   "pick": "scenario:block:solid",
+   "x": -90.3,
+   "z": -105.4,
+   "pos": [
+    -90.3,
+    -1.329,
+    -105.4
+   ],
+   "facing": 36.573,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Pitch": -3,
+    "Roll": 4
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a stone bench under the window beside the west door",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -92.45,
+   "z": -122,
+   "pos": [
+    -92.45,
+    -0.71,
+    -122
+   ],
+   "facing": -90
+  },
+  {
+   "op": "place",
+   "what": "the small house below the graves, back door: the doorstep",
+   "pick": "scenario:block:solid",
+   "x": 190.07,
+   "z": -75.5,
+   "pos": [
+    190.07,
+    -7.17,
+    -75.5
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 2,
+    "Thickness": 0.3,
+    "Depth": 0.9
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the small house, back door: a laid stone, 1 of 3",
+   "pick": "scenario:block:solid",
+   "x": 189.75,
+   "z": -74.3,
+   "pos": [
+    189.75,
+    -7.165,
+    -74.3
+   ],
+   "facing": -45,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the small house, back door: a laid stone, 2 of 3",
+   "pick": "scenario:block:solid",
+   "x": 188.885,
+   "z": -73.444,
+   "pos": [
+    188.885,
+    -7.157,
+    -73.444
+   ],
+   "facing": -57.033,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the small house, back door: a laid stone, 3 of 3",
+   "pick": "scenario:block:solid",
+   "x": 187.75,
+   "z": -73,
+   "pos": [
+    187.75,
+    -7.144,
+    -73
+   ],
+   "facing": -68.629,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85,
+    "Roll": 1
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  }
+ ]
+}
