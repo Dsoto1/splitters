@@ -308,7 +308,7 @@ const RULES = [
   [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],
   [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.(ts|css)$/, ['offline', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'weaponsets', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'dedicatedhost'], ['client']],
   // (rejoinPolicy.ts: what a page does when its link ends: back in, on to the host's next map, or the menu and why.)
-  [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud|rejoinPolicy)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
+  [/^packages\/client\/src\/game\/(peerLink|hostGoneAsk|hostSilence|relay|hub|lan|netTransport|joinCode|party|mapVoteHud|rejoinPolicy)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's
   // picks and reports, the host's end-of-match report.
   [/^packages\/client\/src\/localMaps\.ts$/, ['community', 'editor', 'lobby', 'mapmakerRecovery'], ['client']],

@@ -1049,7 +1049,7 @@ class App {
       screen.wait('Reconnecting to host…', 'The connection to the host dropped. Trying to get back in.');
       // Try again until let back in, or the time is up, or the broker says the game is gone (its tab closed).
       // The successor, told the game is gone, makes sure before carrying the match on (rejoinDroppedHost).
-      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left), onFoot: end.onFoot }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
+      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left), onFoot: end.onFoot }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby, ...(handoff?.gone ? { seen: handoff.gone } : {}) });
       if (rejoin.ok) {
         screen.hide();
         return void standby?.close();
