@@ -7,7 +7,7 @@
 ![Before and now, High](library.jpg)
 
 - Red brick runs on through the junction to the avenue's near edge, 3 m wide as before, where the cobbles were.
-- Brennock's west door has a brick link 3.5 m wide to that walk. It makes no second way to the road.
+- Brennock's west door has a brick link 3.5 m wide to that walk. It ends at the door's stone step and makes no second way to the road.
 
 ## Across the avenue (192)
 
@@ -31,9 +31,11 @@ The gateway's piers and its 4 m did not move. The two pictures of the east door 
 
 ## Where the paths came from
 
-All 64 were in use. Four pairs of runs of the same width and look are one run each now: the walk through the archway on x = 8, the gatehouse's walk (both go on under the floor there, unseen), the path past the cabins across the dirt road, and the dirt road north. The map still has 64 of 64.
+All 64 were in use. Four pairs of runs of the same width and look are one run each now: the walk through the archway on x = 8, the gatehouse's walk (both go on under the floor there), the path past the cabins across the dirt road, and the dirt road north. The map still has 64 of 64.
 
-![Archway and gatehouse](joined.jpg)
+![The fault and the four joined runs, both ways](joined.jpg)
+
+In the first version a strip of cobbles showed through the archway's paving: the ground there came up to 5 cm under it, and the walk is drawn 7 cm over the ground. The ground under both floors goes down in step 192 now, before the runs are joined. The cobbles lie 4 cm under the archway's paving and 2 cm or more under the gatehouse's boards. Nothing shows from either side or from inside, High and Low.
 
 ## Four findings, each seen first (193 to 196)
 
