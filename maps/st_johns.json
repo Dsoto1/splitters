@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_nkbphugmq62uhtbv",
+      "versionId": "v_kzjr3q5wpcqgyo4l",
       "revision": 277,
-      "contentHash": "sha256:316926b44946b3b8ebb917e35bb89a6976d845004e8765d4f7fe46131ad401e3",
+      "contentHash": "sha256:30c8409872c2278b672dfee5b972ef159a06cc84ed120f7071a1a86d5f446220",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T18:00:11.644Z"
+      "releasedAt": "2027-01-01T18:45:31.044Z"
     },
     "category": "modern"
   },
@@ -43641,15 +43641,15 @@
     {
       "id": "block_yzc7l3cwsl",
       "position": [
-        155.75,
-        -0.3,
-        29.8
+        155.25,
+        -0.58,
+        29.85
       ],
       "kind": "block",
       "size": [
-        1.1,
-        0.3,
-        2.1
+        2.1,
+        0.6,
+        2.4
       ],
       "yaw": 0,
       "material": "core.pbr_concrete",
