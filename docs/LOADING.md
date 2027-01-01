@@ -509,6 +509,9 @@ went; what was still on its way it got wrong, seen on High at St. Jasper's, Test
 - A shader finished while the context was gone had every picture struck off its list, for good. Made again it asked for none and
   the browser refused every draw with it ("Two textures of different types use the same sampler location"): all plants, or the
   ground and the walls. Its list stays whole.
+- A shape made while the context was gone wasn't in the scene yet as Babylon made the scene's shapes again: its buffers stayed the
+  old context's. The bodies bots have at a distance were among them, and those bots could not be seen from afar. From the first loss
+  on, each shape is looked at once as it is drawn, and made again where its buffers are gone.
 
 The rest of a loss: `view.ts` `contextRestored`, `propBatches.ts` `restored`, `contextLosses.ts`.
 
