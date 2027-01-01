@@ -2,9 +2,10 @@
 // Every wall worked out the bounds of every box of the level for that: with 64 walls on St. Jasper's (38,108 boxes) 1.9 s of a Test's start.
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { buildMapDecor, buildMapGeometry, cachedWallSections, loadMap, newMapDocument, visibleFaces, type RenderFace, type WorldBox } from '@tiletrigger/shared';
+import { buildMapDecor, buildMapGeometry, cachedWallSections, loadMap, newMapDocument, visibleFaces, wallSectionIndex, type RenderFace, type WorldBox } from '@tiletrigger/shared';
 import { expect, it, vi } from 'vitest';
 import { BreakWallVisuals } from '../src/game/breakWallVisuals.ts';
+import { proxyable } from '../src/game/shadowProxy.ts';
 import { MapStyler } from '../src/mapMeshes.ts';
 
 /** A row of rooms, `walls` of them with walls that break. */
@@ -45,4 +46,25 @@ it('the faces are those of each wall clipped against the whole level', () => {
   });
   expect(whole.length).toBeGreaterThan(20);
   expect(drawn[0]!.map((f) => JSON.stringify(f.corners))).toEqual(whole.map((f) => JSON.stringify(f.corners)));
+});
+
+it("a wall that breaks casts its own shadow: none of the map's merged casters is made again for it, before or after a break", () => {
+  const doc = rooms(5, 3);
+  const level = [...buildMapGeometry(doc), ...buildMapDecor(doc)].filter((b) => b.breakWall === undefined);
+  const scene = new Scene(new NullEngine());
+  const styler = new MapStyler(scene);
+  const walls = new BreakWallVisuals(scene, styler);
+  walls.build(doc, level);
+  const drawn = () => scene.meshes.filter((m) => m.name.includes('breakwall') && m.isEnabled() && m.getTotalVertices() > 0);
+  const merged = () => drawn().filter((m) => (m.freezeWorldMatrix(), proxyable(m))).map((m) => m.name);
+  const standing = drawn().length;
+  expect([standing > 0, merged()]).toEqual([true, []]);
+  // (The level's own walls do go in with the rest.)
+  const own = styler.buildBoxes(doc, level, 'map_level', visibleFaces(level, () => true));
+  expect(own.some((m) => (m.freezeWorldMatrix(), proxyable(m)))).toBe(true);
+  walls.apply(new Map([[wallSectionIndex(doc, 0), [0, 0]]]));
+  expect([drawn().some((m) => m.name.includes('rest')), merged()]).toEqual([true, []]);
+  // And none of them is kept from casting, or from taking blood and soot as the walls beside them do.
+  for (const m of drawn()) expect(m.metadata).toMatchObject({ castsAlone: true });
+  for (const m of drawn()) expect([m.metadata.castsNoShadow, m.metadata.breakable]).toEqual([undefined, undefined]);
 });
