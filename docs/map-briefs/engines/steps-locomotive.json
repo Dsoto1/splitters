@@ -1,0 +1,10 @@
+[
+  {
+    "op": "replace",
+    "from": "prop.locomotive",
+    "to": "kit.train.locomotive#2",
+    "size": "scale",
+    "turn": 2,
+    "count": 1
+  }
+]

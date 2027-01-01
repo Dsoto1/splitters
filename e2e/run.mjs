@@ -32926,8 +32926,51 @@ async function padsetupFlow(browser) {
   check(started, `Menu starts the match (${map ?? chosen})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await padOpensPart(browser);
   await padOwnerPart(browser);
   await againCustomPart(browser);
+}
+
+/**
+ * A page opened by controller has its main button in focus (1 January 2027: on all but Home nothing had it, and on five pages A did
+ * nothing at all). The press that opened Match Setup, held down, starts no match; let go and pressed once more, it does.
+ */
+async function padOpensPart(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.addInitScript(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+    addEventListener('load', () => dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad })));
+  });
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  await page.waitForSelector('#nav-play', { timeout: T(30000) });
+  const hold = (b, on) => page.evaluate(([i, v]) => new Promise((r) => { window.__pad.buttons[i].pressed = v; requestAnimationFrame(() => requestAnimationFrame(r)); }), [b, on]);
+  const press = async (b) => (await hold(b, true), await hold(b, false));
+  const at = () => page.evaluate(() => { const f = document.activeElement; return { screen: window.__front.screen, id: f?.id ?? '', tile: f?.classList.contains('char-tile') ?? false, text: f?.textContent?.trim() ?? '' }; });
+  for (let i = 0; i < 6 && (await at()).id !== 'nav-play'; i++) await press(13);
+  // Held for half a second of its own time and ten pictures at least.
+  await hold(0, true);
+  await page.evaluate(() => new Promise((r) => { const t = performance.now(); let n = 0; const f = () => (performance.now() - t > 500 && ++n > 10 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+  const held = { ...(await at()), match: await page.evaluate(() => !!window.__cs || document.getElementById('menu').hidden) };
+  await hold(0, false);
+  const pages = {};
+  for (const screen of ['characters', 'armory', 'story', 'online', 'options', 'profile', 'play']) {
+    await page.evaluate((s) => window.__front.go(s), screen);
+    await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body, null, { timeout: T(20000) }).catch(() => {});
+    pages[screen] = await at();
+  }
+  const right = pages.characters.tile && pages.armory.tile && pages.story.id.startsWith('story-launch-') && pages.online.id === 'online-host' && pages.options.text === 'General' && pages.profile.id === 'profile-change-character' && pages.play.id === 'arcade-start';
+  check(right, `every page opened by controller has its main button in focus (${JSON.stringify(pages)})`);
+  await press(0);
+  const started = await page.waitForFunction(() => window.__cs?.local, null, { timeout: T(90000) }).then(() => true, () => false);
+  check(held.screen === 'play' && held.id === 'arcade-start' && !held.match && started, `A held on Custom Match opens Match Setup on Start match and starts nothing; pressed once more it starts (${JSON.stringify(held)}, started ${started})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await page.context().close();
 }
 
 /**

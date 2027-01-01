@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1203. Behind the student hall: the dirt track ends at the stone walk instead of five metres past it"
+  },
+  {
+   "op": "pathmove",
+   "id": "path_4irk2j6i4v",
+   "point": 7,
+   "to": [
+    -65.5,
+    -133.4
+   ],
+   "what": "the stone walk runs straight on behind the student hall, without the bend it made round the track"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_868521514_10",
+   "point": 3,
+   "to": [
+    -65.25,
+    -133.4
+   ],
+   "what": "the dirt track ends at the walk"
+  }
+ ]
+}

@@ -187,7 +187,7 @@ import { autoReloadOn, damageNumbersOn, noticedCueOn, saveAutoReload, saveDamage
 import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STYLES, markerSetting, saveMarkers, crosshairSetting, hitmarkerSetting, saveCrosshair, saveHitmarker, type HitmarkerStyle } from '../game/crosshair.ts';
 import type { PortraitRenderer } from './portraits.ts';
 import { bindFullscreenButton, browserTookEscape, fullscreenSupported, isFullscreen, releasePointer, toggleFullscreen } from '../fullscreen.ts';
-import { PAD, glyphs, hintMode, lastPadIndex, menuPadOk, menuPadOwner, onPadPress, onPadScroll } from '../inputMode.ts';
+import { PAD, glyphs, hintMode, inputMode, lastPadIndex, menuPadOk, menuPadOwner, onPadPress, onPadScroll } from '../inputMode.ts';
 import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
@@ -439,6 +439,8 @@ export interface FrontEndHooks {
 type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory' | 'couch';
 /** Each as Back to it says it. */
 const SCREEN_NAMES: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'Characters', armory: 'the Armory', couch: 'the main menu' };
+/** Each page's main button, where a controller begins (padBegins; Match Setup and the Collection have their own, Home its entry). */
+const MAIN_BUTTON: Partial<Record<ScreenId, string>> = { story: '[id^="story-launch-"]:not(:disabled)', online: '#online-host', options: '.opt-layout .on', profile: '#profile-change-character' };
 /** Where the menu is, and what of it stands only in memory: for the game loaded anew (menuAgain.ts). */
 interface MenuPlace {
   screen: ScreenId;
@@ -840,6 +842,28 @@ export class FrontEnd {
     (this.homePage as HomePage | null)?.focus();
     // (Back on Match Setup from the Collection: on the card that opened it.)
     if (screen === 'play' && fromCollection) document.getElementById('setup-character')?.focus({ preventScroll: true });
+    this.padOpens();
+  }
+
+  /**
+   * A page that opened by controller with nothing in focus: its main button is, so that one press does what one came for
+   * (the press that opened it, held, is no second one: inputMode.ts tells a button once as it goes down). Not the split screen's
+   * page: there A is another player joining, and Menu goes on.
+   */
+  private padOpens(): void {
+    if (inputMode() === 'pad' && !this.root.hidden) this.padBegins();
+  }
+
+  /** The ring onto the page's main button, if nothing has it; false where something has, or the page has none. */
+  private padBegins(): boolean {
+    const f = document.activeElement;
+    if (f && f !== document.body && this.root.contains(f)) return false;
+    const own = MAIN_BUTTON[this.screen];
+    // (The Collection's pages begin at the one shown.)
+    if (!own && this.collection) return this.collection.pad(PAD.a);
+    const main = this.screen === 'play' ? this.padHome() : own ? this.body.querySelector<HTMLElement>(own) : null;
+    this.padFocus(main);
+    return !!main;
   }
 
   /**
@@ -1139,6 +1163,7 @@ export class FrontEnd {
     if (button === PAD.a) {
       const f = document.activeElement as HTMLElement | null;
       if (f && f !== document.body && scope.contains(f)) return f.click();
+      if (!top) this.padBegins();
       return;
     }
     if (button === PAD.up || button === PAD.down) {
@@ -1155,7 +1180,11 @@ export class FrontEnd {
 
   /** A page whose file or weapon table is on its way (`line`: Loading…): then the page itself, or in the line's place that it did not come. */
   private arrives(page: HTMLElement, line: HTMLElement, screen: ScreenId, load: () => Promise<unknown>): HTMLElement {
-    const open = () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen));
+    const open = () => {
+      if (!page.isConnected || this.screen !== screen) return;
+      page.replaceWith(this.build(screen));
+      this.padOpens();
+    };
     void load().then(open, () => this.missing(line, 'This screen', load, open));
     return page;
   }
