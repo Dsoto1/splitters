@@ -477,6 +477,7 @@ export class Hover {
     }
     this.app.hoverCell = this.app.hoverPoint ? [Math.round(this.app.hoverPoint.x / cellSize), Math.round(this.app.hoverPoint.z / cellSize), this.app.level] : null;
     if (this.app.tool.kind === 'path') this.app.paths.hover(this.app.hoverPoint);
+    if (this.app.tool.kind === 'playarea') this.app.playArea.hover(this.app.hoverPoint);
     if (this.app.tool.kind === 'measure') this.app.measure.setHover(this.app.placing.measurePointAtHover());
     if (this.app.tool.kind === 'breakwalls') this.app.breakWalls.hover();
     if (this.app.tool.kind === 'paint' || this.app.tool.kind === 'edge') {
@@ -856,6 +857,8 @@ export class Hover {
     if (this.app.tool.kind === 'paint') {
       this.app.view.setBrushRing(null, 0, 0, 0);
       $('ed-target').textContent = this.app.paint.label();
+    } else if (this.app.tool.kind === 'playarea') {
+      $('ed-target').textContent = this.app.playArea.note;
     } else if (this.app.tool.kind === 'path') {
       const over = this.app.paths.hovering;
       $('ed-target').textContent = this.app.paths.joinNote ?? (this.app.paths.dragging ? 'Moving the point' : over === 'point' ? (this.app.paths.joining ? 'Click to join the ends (a loop) · drag to move this point' : 'Drag to move this point · right-click removes it') : over === 'path' ? 'Click to edit this path · Shift-click puts a point here' : '');
