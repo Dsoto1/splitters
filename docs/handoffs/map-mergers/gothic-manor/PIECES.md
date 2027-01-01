@@ -48,5 +48,5 @@ Weak: the bookcase's lower panels hardly show in the dark; the far chandelier ha
 - It collides as its trunk only; the hanging shoots stop nothing.
 - A new test holds it thin: from every side tried, at a fighter's chest and head height and at each level of detail, less than half of its breadth is leaves.
 - It joins the merged kit meshes, and its leaves hold still: the flicker check passes with it in view, with Reduce flashing on and off.
-- Tested on main 1eb5f587e7 with the patch and rebuilt tables: `kitprops.test.mjs` 42, `outsideBoxes.test.mjs` 2, `kitProps.test.ts` 105, all green. Carried over to 0c770ab17 by hand in two long lists only; the tests there are still to run. Not run: prepush, content check, the typecheck for this patch, a real graphics card.
+- Tested on main 1eb5f587e7 with the patch and rebuilt tables: `kitprops.test.mjs` 42, `outsideBoxes.test.mjs` 2, `kitProps.test.ts` 105, all green. Carried over to main 0c770ab17 (two long lists by hand) and run there again: the same three, all green. Not run: prepush, content check, the typecheck for this patch, a real graphics card.
 - Weak: right at the eye the leaves are plain broad slips; the change of level at 18 m was only looked at in still pictures.
