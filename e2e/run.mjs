@@ -32821,6 +32821,9 @@ async function padsetupFlow(browser) {
   const back = await focus();
   check(inPanel && s1 > s0 && s2 === s0 && stayed === 'arcade-score' && !!back.map, `right off the grid goes into the settings; a stepper takes right and left (${s0} → ${s1} → ${s2}, the ring on ${stayed}); left goes back to the grid (${back.map ?? JSON.stringify(back)})`);
   // Down from the mode picked the ring comes into the row of modes on the one that is lit; right and A pick the next.
+  // (On a map with several: where holding down came to rest changes with the list, and a map with one mode has no such row.)
+  await page.click('#map-cards .map-card[data-map="sandgate"]');
+  await page.waitForSelector('#setup-modes .on', { timeout: T(10000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('change-mode').focus());
   await press(B.down);
   const onMode = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id, next: document.querySelector('#setup-modes .on')?.nextElementSibling?.id }));
