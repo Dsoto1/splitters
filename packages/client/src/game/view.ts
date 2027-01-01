@@ -199,6 +199,7 @@ import { HeatHaze, exhaustHeat } from './heatHaze.ts';
 import { FIRE_FX, ballPlace, straightDown } from './fireFx.ts';
 import { groundGrassFor, softOnLow } from '../groundGrass.ts';
 import { lookOn } from '../looks.ts';
+import { SkyTint } from './skyTint.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -1631,6 +1632,7 @@ export class GameView {
   private remoteRigs = 0;
   /** The ambient light (its colour tints the effects). Shots no longer brighten it: that lit every wall on the map, indoors and out. */
   private hemi?: HemisphericLight;
+  private skyTint: SkyTint | null = null;
   /** Shadows, tone mapping and post effects (Options → Graphics). */
   readonly atmosphere: Atmosphere;
   private readonly brass: StandardMaterial;
@@ -2411,6 +2413,8 @@ export class GameView {
     const softLawn = groundGrassFor(doc);
     styler.softLawn = this.foliage.softLawn = softLawn;
     styler.richSurfaces = loadGraphicsQuality() !== 'low' && lookOn('materials', doc);
+    if (this.skyTint) this.hemi?.diffuse.set(1, 1, 1);
+    this.skyTint = lookOn('sky', doc) && this.hemi ? new SkyTint(this.hemi, () => this.backdropVisuals?.zenith ?? '#ffffff', () => this.roofOver(this.camera.globalPosition)) : null;
     // (Not on High: its ambient occlusion darkens corners already. Not on Low: walking at Pryce's entrance got 2.5 % slower.)
     styler.bakedShade = lookOn('shade', doc) && loadGraphicsQuality() === 'medium' ? 0.6 : 0;
     styler.terrainBlend = loadGraphicsQuality() !== 'low' || (softLawn && softOnLow(doc.terrain!));
@@ -9180,6 +9184,7 @@ export class GameView {
       this.indoorFill.update(now);
     }
     this.skyEnvironment?.update(now);
+    this.skyTint?.update(now);
     this.rewinds.update(now);
     this.empFx.update(now);
     this.swarmFx?.update(now, this.atmosphere.quality !== 'low');

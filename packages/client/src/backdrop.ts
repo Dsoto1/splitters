@@ -406,7 +406,11 @@ export class BackdropVisuals {
     this.key = '';
   }
 
+  /** The colour overhead now, as the time of day has it (game/skyTint.ts). */
+  zenith = '#ffffff';
+
   private applyLighting(sky: SkyDefinition, direction: readonly [number, number, number]): void {
+    this.zenith = sky.zenith;
     const hemi = this.scene.getLightByName('hemi') as HemisphericLight | null;
     const sun = this.scene.getLightByName('sun') as DirectionalLight | null;
     // A stronger sun against a softer sky light, so shadows and the sunny sides of things read (tone mapping evens it

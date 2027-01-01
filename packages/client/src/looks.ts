@@ -2,11 +2,12 @@ import { isCampus } from './groundGrass.ts';
 import type { MapDocument } from '@tiletrigger/shared';
 
 /**
- * STJ-LOOKS (owner, 2026-12-31): trials of St. Jasper's look, all off, each alone or together: `?looks=materials,shade`.
+ * STJ-LOOKS (owner, 2026-12-31): trials of St. Jasper's look, all off, each alone or together: `?looks=materials,shade,sky`.
  * - `materials`: dark joints from the pictures its walls and floors have (surfaceLook.ts). Not on Low.
  * - `shade`: corners and wall feet darker, worked out at the load (bakedShade.ts). On Medium: High darkens corners itself, and Low got slower.
+ * - `sky`: the shade out of doors takes some of the sky's colour (game/skyTint.ts).
  */
-export type Look = 'materials' | 'shade';
+export type Look = 'materials' | 'shade' | 'sky';
 
 /** The trials a page's address asks for. */
 export function looksAsked(search: string): Set<string> {
