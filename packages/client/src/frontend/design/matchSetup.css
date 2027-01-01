@@ -155,6 +155,7 @@
   #menu .tt-design .d-rowto { flex: none; height: 65px; gap: 11px; padding: 0 8px; }
   #menu .tt-design .d-rowto > svg:first-child { width: 22px; height: 20px; } #menu .tt-design .d-rowto > span { font-size: 19px; } #menu .tt-design .d-rowto > b { font-size: 16px; } #menu .tt-design .d-rowto > .d-size { font-size: 22px; } #menu .tt-design .d-rowto > svg:last-child { width: 7px; height: 12px; }
   #menu .tt-design .d-whereat { padding-top: 12px; }
+  #menu .tt-design .d-wear { min-height: 40px; } /* (the footer is 42 high: clear of the home bar) */
   /* (Each part over the page is a page of its own, under the header.) */
   #menu .tt-design.d-campus .d-part { position: fixed; inset: calc(45px + env(safe-area-inset-top)) 0 0; z-index: 4; padding-bottom: env(safe-area-inset-bottom); }
   #menu .tt-design.d-campus .d-part .d-body { overflow: hidden auto; }
