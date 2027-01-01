@@ -54,7 +54,7 @@ it('The Annex: without the walls over the red doors the same players do get out'
 }, 60_000);
 
 it('The Annex: somebody on top of a blue panel in the control room is left there, not sent back', () => {
-  const match = new Match(open(), { ...DEFAULT_DEATHMATCH_RULES, bots: 0 }, 1);
+  const match = new Match(open(), DEFAULT_DEATHMATCH_RULES, 1);
   const who = match.addHuman('a')!;
   const wait = (ticks: number) => {
     for (let i = 0; i < ticks; i++) {
