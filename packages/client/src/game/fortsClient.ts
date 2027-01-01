@@ -30,6 +30,11 @@ import type { AudioSystem } from '../audio/audio.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { GameView } from './view.ts';
 import { cloudReady } from './cloudShadows.ts';
+import { hintMode } from '../inputMode.ts';
+import { hintKey } from './keyBindings.ts';
+
+/** "Left mouse" → "LMB", as the ammo panel has it. */
+const mouse = (key: string): string => key.replace(/^(L|R|M)\w+ mouse$/, '$1MB');
 
 /** Colour of each piece (human-readable tiers: wood, steel, canvas). */
 const PIECE_COLOR: Record<FortPieceKind, string> = {
@@ -373,7 +378,7 @@ export class FortsClient {
           return `<span class="${cls}" data-kind="${k}"><kbd>${i + 1}</kbd>${escapeHtml(d.label)} <em>${d.cost}</em></span>`;
         }).join('')}</div>`,
         `<div class="fp-why">${this.why ? escapeHtml(this.why) : '&nbsp;'}</div>`,
-        `<div class="fp-help">LMB place · RMB pick up · R turn · 1-8 / wheel: piece</div>`,
+        `<div class="fp-help">${[`${mouse(hintKey('fire'))} place`, `${mouse(hintKey('aim'))} pick up`, `${hintKey('reload')} turn`].map(escapeHtml).join(' · ')} · ${hintMode() === 'pad' ? `${hintKey('nextWeapon')} next piece` : '1-8 / wheel: piece'}</div>`,
       );
     }
     const html = parts.join('');

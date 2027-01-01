@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 describe('hintKey', () => {
   it('shows the key with the keyboard and mouse, the controller button after a controller', async () => {
     let mode = 'kbm';
-    vi.doMock('../src/inputMode.ts', () => ({ hintMode: () => mode }));
-    const { hintKey, ownKey } = await import('../src/game/keyBindings.ts');
+    let model: string | null = null;
+    vi.doMock('../src/inputMode.ts', () => ({ hintMode: () => mode, hintPadId: () => model }));
+    const { hintDevice, hintKey, ownKey } = await import('../src/game/keyBindings.ts');
     expect(hintKey('use')).toBe('F');
     expect(ownKey('fireMode')).toBe('U');
     mode = 'pad';
@@ -16,6 +17,14 @@ describe('hintKey', () => {
     expect(ownKey('lastWeapon')).toBe('');
     expect([ownKey('altFire'), ownKey('fireMode')]).toEqual(['LT + D-pad down', 'Hold R3']);
     expect(ownKey('reload')).toBe('X');
+    // What had a button but no name for it.
+    expect(['bigMap', 'weaponWheel', 'quickMessage', 'leanLeft', 'joinGame', 'forward'].map((a) => hintKey(a))).toEqual(['View', 'Hold Y', 'D-pad up', 'LT + D-pad left', 'Menu', 'stick forward']);
+    // In the words of the controller in hand.
+    model = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';
+    expect([hintKey('use'), hintKey('dodge'), ownKey('reload'), hintKey('joinGame')]).toEqual(['R1', 'L2 + Circle', 'Square', 'Options']);
+    expect(hintDevice()).toBe('pad playstation');
+    mode = 'kbm';
+    expect(hintKey('use')).toBe('F');
     vi.doUnmock('../src/inputMode.ts');
   });
 

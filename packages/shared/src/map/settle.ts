@@ -675,7 +675,7 @@ export function terrainUnderFloorsAgain(was: GroundUnderFloors | null, map: MapD
   const parts = boxes.filter((b) => !b.pitch && !b.roll && !tunnels.tiles.has(b.sourceId) && ((b.kind === 'floor' && !b.yaw) || (b.kind === 'solid' && b.max[1] - b.min[1] <= STEP_RISE)));
   const all = (): GroundUnderFloors => ({ ground: terrainUnderFloors(map, boxes, catalog)!, from, paths: map.paths, bores, parts });
   if (!was || was.from !== from || was.paths !== map.paths || was.bores !== bores) return all();
-  // The stretch of the list that isn't as it was (an edit changes one piece's boxes, which stand together in it).
+  // The stretch of the list that isn't as it was; in it, what an edit changed (changedParts).
   let a = 0;
   let b = parts.length;
   let e = was.parts.length;
@@ -684,7 +684,7 @@ export function terrainUnderFloorsAgain(was: GroundUnderFloors | null, map: MapD
   if (a === b && a === e) return { ...was, parts };
   const { cols, rows, spacing: s, origin } = from;
   let [c0, c1, r0, r1] = [Infinity, -Infinity, Infinity, -Infinity];
-  for (const x of [...parts.slice(a, b), ...was.parts.slice(a, e)]) {
+  for (const x of changedParts(parts.slice(a, b), was.parts.slice(a, e))) {
     const w = worldBoxBounds(x);
     c0 = Math.min(c0, Math.floor((w.min[0]! - origin[0]) / s) - 1);
     c1 = Math.max(c1, Math.ceil((w.max[0]! - origin[0]) / s) + 1);
@@ -716,6 +716,20 @@ export function terrainUnderFloorsAgain(was: GroundUnderFloors | null, map: MapD
   const ground = heights.every((h, i) => h === from.heights[i]) ? from : { ...was.ground, heights };
   rememberTerrainCuts(ground, tunnels.cuts);
   return { ground, from, paths: map.paths, bores, parts };
+}
+
+/**
+ * The boxes of two stretches that aren't in both. A set piece's stand apart (its tiles among the tiles, its blocks among the
+ * blocks), so with it in or out most of the list lies between two changes. What is left without the sources only one side has must
+ * match one to one, in the same order (the order decides where floors overlap); where it doesn't, all of it counts as changed.
+ */
+function changedParts(now: readonly WorldBox[], was: readonly WorldBox[]): WorldBox[] {
+  const [inNow, inWas] = [new Set(now.map((x) => x.sourceId)), new Set(was.map((x) => x.sourceId))];
+  const [here, there] = [now.filter((x) => inWas.has(x.sourceId)), was.filter((x) => inNow.has(x.sourceId))];
+  if (here.length !== there.length) return [...now, ...was];
+  const out = [...now.filter((x) => !inWas.has(x.sourceId)), ...was.filter((x) => !inNow.has(x.sourceId))];
+  here.forEach((x, i) => samePart(x, there[i]!) || out.push(x, there[i]!));
+  return out;
 }
 
 function samePart(a: WorldBox, b: WorldBox): boolean {

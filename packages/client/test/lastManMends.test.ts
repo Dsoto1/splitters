@@ -53,6 +53,7 @@ describe('the line under whom you watch', () => {
   const s = { free: false, more: true, freeCam: true, joins: false, touch: false, key, move: 'WASD' };
   it('names the keys at a keyboard, and the buttons that are there on a phone', () => {
     expect(watchHint(s)).toBe('Click or ←/→: next player · Space: free camera');
+    expect(watchHint({ ...s, pad: true, key: (a) => ({ specPrev: 'LB', specNext: 'RB', specCamera: 'Y' })[a] ?? '' })).toBe('LB/RB: next player · Y: free camera');
     expect(watchHint({ ...s, touch: true })).toBe('◀ ▶: next player · Camera: free camera');
     expect(watchHint({ ...s, touch: true, free: true })).toBe('Camera: follow players');
     expect(watchHint({ ...s, touch: true, joins: true, more: false })).toBe('Camera: free camera · Join: join the game');

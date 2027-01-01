@@ -1,5 +1,6 @@
 import './keyCard.css';
-import { hintKey } from './keyBindings.ts';
+import { hintMode } from '../inputMode.ts';
+import { hintDevice, hintKey } from './keyBindings.ts';
 
 /**
  * The first match's key card (docs/EXPERIENCE_REVIEW.md 7.2 and 8, P4): a calm card with the keys that matter in the
@@ -91,7 +92,7 @@ export class KeyCardTimer {
 }
 
 /** The card's rows: what, and the keys (keyboard and mouse or a controller: the bindings' hints) or the touch buttons. */
-export function keyCardRows(touch: boolean, key: (action: string) => string = hintKey): [string, string[]][] {
+export function keyCardRows(touch: boolean, key: (action: string) => string = hintKey, pad = hintMode() === 'pad'): [string, string[]][] {
   if (touch) {
     return [
       ['Move', ['Left pad']],
@@ -103,14 +104,13 @@ export function keyCardRows(touch: boolean, key: (action: string) => string = hi
       ['Pause', ['II']],
     ];
   }
-  const pad = key('fire') === 'RT';
   return [
     ['Move', pad ? ['Left stick'] : ['forward', 'left', 'back', 'right'].map((a) => key(a))],
     ['Shoot', [key('fire')]],
     ['Aim', [key('aim')]],
     ['Reload', [key('reload')]],
     ['Dodge', [key('dodge')]],
-    ['Pause', [pad ? 'Menu' : 'Esc']],
+    ['Pause', [pad ? key('pause') : 'Esc']],
   ];
 }
 
@@ -118,20 +118,28 @@ export function keyCardRows(touch: boolean, key: (action: string) => string = hi
 export class KeyCardHud {
   private readonly el: HTMLDivElement;
   private on = false;
+  private drawn = '';
 
-  constructor(root: HTMLElement, touch: boolean) {
+  constructor(root: HTMLElement, private readonly touch: boolean) {
     this.el = document.createElement('div');
     this.el.id = 'key-card';
     this.el.setAttribute('role', 'note');
     this.el.setAttribute('aria-label', 'Controls');
-    const rows = keyCardRows(touch)
-      .map(([what, keys]) => `<li><span>${esc(what)}</span><span class="kc-keys">${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join('')}</span></li>`)
-      .join('');
-    this.el.innerHTML = `<b class="kc-head">Controls</b><ul>${rows}</ul>`;
     root.append(this.el);
   }
 
+  /** The rows by what the player holds now. */
+  private draw(): void {
+    if (this.drawn === hintDevice()) return;
+    this.drawn = hintDevice();
+    const rows = keyCardRows(this.touch && hintMode() !== 'pad')
+      .map(([what, keys]) => `<li><span>${esc(what)}</span><span class="kc-keys">${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join('')}</span></li>`)
+      .join('');
+    this.el.innerHTML = `<b class="kc-head">Controls</b><ul>${rows}</ul>`;
+  }
+
   show(on: boolean): void {
+    if (on) this.draw();
     if (on === this.on) return;
     this.on = on;
     this.el.classList.toggle('on', on);
