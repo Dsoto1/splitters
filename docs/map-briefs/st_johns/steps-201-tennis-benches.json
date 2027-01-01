@@ -38,14 +38,16 @@
    "z": -103.2,
    "pos": [
     7.95,
-    -0.819,
+    -0.834,
     -103.2
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -2.13,
+    "Roll": -1.67
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -59,14 +61,16 @@
    "z": -104.536,
    "pos": [
     7.743,
-    -0.769,
+    -0.783,
     -104.536
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -2.2,
+    "Roll": -1.41
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -80,14 +84,16 @@
    "z": -105.871,
    "pos": [
     7.536,
-    -0.655,
+    -0.671,
     -105.871
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -6.1,
+    "Roll": -0.46
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -101,14 +107,16 @@
    "z": -107.207,
    "pos": [
     7.329,
-    -0.512,
+    -0.529,
     -107.207
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -5.5,
+    "Roll": -0.33
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -122,14 +130,16 @@
    "z": -108.543,
    "pos": [
     7.121,
-    -0.438,
+    -0.453,
     -108.543
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -2.25,
+    "Roll": -1.01
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -143,14 +153,16 @@
    "z": -109.879,
    "pos": [
     6.914,
-    -0.385,
+    -0.401,
     -109.879
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -2.25,
+    "Roll": -1.09
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -164,14 +176,16 @@
    "z": -111.214,
    "pos": [
     6.707,
-    -0.339,
+    -0.355,
     -111.214
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -1.48,
+    "Roll": -1.82
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -185,14 +199,16 @@
    "z": -112.55,
    "pos": [
     6.5,
-    -0.305,
+    -0.321,
     -112.55
    ],
    "facing": 8.815,
    "fields": {
     "Width": 1.5,
     "Thickness": 0.3,
-    "Depth": 0.85
+    "Depth": 0.85,
+    "Pitch": -0.85,
+    "Roll": -2.21
    },
    "selects": {
     "Material": "core.collegiate_trim"
@@ -206,14 +222,16 @@
    "z": -113.95,
    "pos": [
     5.95,
-    -0.283,
+    -0.297,
     -113.95
    ],
    "facing": 1.8,
    "fields": {
     "Width": 2.3,
     "Thickness": 0.3,
-    "Depth": 1.5
+    "Depth": 1.5,
+    "Pitch": -0.26,
+    "Roll": -1.87
    },
    "selects": {
     "Material": "core.collegiate_trim"

@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ftn7h6u5k4rv3e5y",
+      "versionId": "v_etvcaavr3okhjx6h",
       "revision": 265,
-      "contentHash": "sha256:2c6364209a26ed19413b60db5922873c0a6382d614e376f4e9fdc3d3fd67d302",
+      "contentHash": "sha256:9462bd74b035523a30783ed68fc12d3ffd4b3e0bd33529b436d3018a68d69ef8",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T08:44:26.106Z"
+      "releasedAt": "2027-01-01T09:23:51.975Z"
     },
     "category": "modern"
   },
@@ -40539,566 +40539,6 @@
       "tint": null
     },
     {
-      "id": "prop_y0xk3151ol",
-      "position": [
-        176.91,
-        -1.48,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_6d657y787f",
-      "position": [
-        178.657,
-        -1.67,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_xg3q4zs5eu",
-      "position": [
-        180.405,
-        -1.87,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_6sq5tz6l44",
-      "position": [
-        182.153,
-        -2.09,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_h9is91ah51",
-      "position": [
-        183.9,
-        -2.31,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_njvsc5ov3i",
-      "position": [
-        185.648,
-        -2.55,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_r2lyvcrcjo",
-      "position": [
-        187.395,
-        -2.81,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_stjl779kha",
-      "position": [
-        189.143,
-        -3.08,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_gxk2px85dl",
-      "position": [
-        190.89,
-        -3.37,
-        -50.9
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_5qjhsrsnvc",
-      "position": [
-        176.91,
-        -1.44,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_18fyhuckgu",
-      "position": [
-        178.657,
-        -1.47,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0c3ywxpoy5",
-      "position": [
-        180.405,
-        -1.5,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_de0pk3fp5f",
-      "position": [
-        182.153,
-        -1.54,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0tv6d6vcxg",
-      "position": [
-        183.9,
-        -1.6,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_37r18ouqwi",
-      "position": [
-        185.648,
-        -1.68,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_h25h6rofqj",
-      "position": [
-        187.395,
-        -1.76,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0tzziualg1",
-      "position": [
-        189.143,
-        -1.87,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_fbpdzr10jd",
-      "position": [
-        190.89,
-        -2.06,
-        -29.6
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0ok79nx3ec",
-      "position": [
-        191.8,
-        -3.35,
-        -49.99
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_isopveeucv",
-      "position": [
-        191.8,
-        -2.97,
-        -48.219
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_9e0girrwjt",
-      "position": [
-        191.8,
-        -2.61,
-        -46.448
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_tdp1hanw5f",
-      "position": [
-        191.8,
-        -2.34,
-        -44.677
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_m36f0rdvmh",
-      "position": [
-        191.8,
-        -2.17,
-        -42.906
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_1ga2igzkb4",
-      "position": [
-        191.8,
-        -2.06,
-        -41.135
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_0mea53qad1",
-      "position": [
-        191.8,
-        -2.02,
-        -39.365
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_r1t6ztpcsv",
-      "position": [
-        191.8,
-        -2.01,
-        -37.594
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_dw6xecmh31",
-      "position": [
-        191.8,
-        -2,
-        -35.823
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_oym63uowkv",
-      "position": [
-        191.8,
-        -2,
-        -34.052
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_kbqjtzm5nu",
-      "position": [
-        191.8,
-        -2.01,
-        -32.281
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_nrr20r6gdm",
-      "position": [
-        191.8,
-        -2.07,
-        -30.51
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_yectc67v6o",
-      "position": [
-        176,
-        -1.27,
-        -49.99
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_kbnld04ymk",
-      "position": [
-        176,
-        -1.08,
-        -48.164
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_fpxf2ux9eg",
-      "position": [
-        176,
-        -0.97,
-        -46.338
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_r6qk13fd95",
-      "position": [
-        176,
-        -0.96,
-        -44.512
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_qjrwyz9rh2",
-      "position": [
-        176,
-        -1.04,
-        -42.686
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_4ibask7bga",
-      "position": [
-        176,
-        -1.14,
-        -40.86
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_elnu05zyof",
-      "position": [
-        176,
-        -1.32,
-        -35.99
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ksvhqbk22n",
-      "position": [
-        176,
-        -1.35,
-        -34.163
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_3vd6ukm8fn",
-      "position": [
-        176,
-        -1.38,
-        -32.337
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_u6qbkkutfc",
-      "position": [
-        176,
-        -1.41,
-        -30.51
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_evsiui5bc6",
       "position": [
         3.763,
@@ -41130,7 +40570,7 @@
       "id": "block_20drz213vr",
       "position": [
         7.95,
-        -0.819,
+        -0.834,
         -103.2
       ],
       "kind": "block",
@@ -41146,13 +40586,15 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.03490658503988659,
+      "roll": -0.03490658503988659
     },
     {
       "id": "block_u5eg11xu32",
       "position": [
         7.743,
-        -0.769,
+        -0.783,
         -104.536
       ],
       "kind": "block",
@@ -41168,13 +40610,15 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.03490658503988659,
+      "roll": -0.017453292519943295
     },
     {
       "id": "block_pcjiurfcjq",
       "position": [
         7.536,
-        -0.655,
+        -0.671,
         -105.871
       ],
       "kind": "block",
@@ -41190,13 +40634,14 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.10471975511965977
     },
     {
       "id": "block_08mgw01qx4",
       "position": [
         7.329,
-        -0.512,
+        -0.529,
         -107.207
       ],
       "kind": "block",
@@ -41212,13 +40657,14 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.08726646259971647
     },
     {
       "id": "block_s2wwnxtbes",
       "position": [
         7.121,
-        -0.438,
+        -0.453,
         -108.543
       ],
       "kind": "block",
@@ -41234,13 +40680,15 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.03490658503988659,
+      "roll": -0.017453292519943295
     },
     {
       "id": "block_zf1dkn7ou0",
       "position": [
         6.914,
-        -0.385,
+        -0.401,
         -109.879
       ],
       "kind": "block",
@@ -41256,13 +40704,15 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.03490658503988659,
+      "roll": -0.017453292519943295
     },
     {
       "id": "block_556wc9d0hf",
       "position": [
         6.707,
-        -0.339,
+        -0.355,
         -111.214
       ],
       "kind": "block",
@@ -41278,13 +40728,15 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.017453292519943295,
+      "roll": -0.03490658503988659
     },
     {
       "id": "block_7sak23vvm6",
       "position": [
         6.5,
-        -0.305,
+        -0.321,
         -112.55
       ],
       "kind": "block",
@@ -41300,13 +40752,15 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "pitch": -0.017453292519943295,
+      "roll": -0.03490658503988659
     },
     {
       "id": "block_xfidummhve",
       "position": [
         5.95,
-        -0.283,
+        -0.297,
         -113.95
       ],
       "kind": "block",
@@ -41322,7 +40776,8 @@
       "trigger": "step",
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
-      "health": 120
+      "health": 120,
+      "roll": -0.03490658503988659
     },
     {
       "id": "block_42bwe0yz8g",
