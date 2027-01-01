@@ -22,7 +22,7 @@ export const HOLLOW_TOP = 1.5;
 /** The dark of a joint is spread over this share of the picture (some 8 cm): a hard edge crawls as one walks. */
 const SPREAD = 1 / 32;
 
-const LIMESTONE: SurfaceLook = { hollow: 0.65, steep: 6 };
+const LIMESTONE: SurfaceLook = { hollow: 0.54, steep: 6 };
 const TRIM: SurfaceLook = { hollow: 0.4, carve: 2 };
 const TIMBER: SurfaceLook = { hollow: 0.7, carve: 4 };
 
@@ -30,7 +30,7 @@ const TIMBER: SurfaceLook = { hollow: 0.7, carve: 4 };
 export const SURFACE_LOOKS: Readonly<Record<string, SurfaceLook>> = {
   'core.pbr_limestone': LIMESTONE,
   'core.pbr_limestone_buff': LIMESTONE,
-  'core.pbr_collegiate_rubble': { hollow: 0.6, steep: 1.6 },
+  'core.pbr_collegiate_rubble': { hollow: 0.48, steep: 1.6 },
   // The pale mortar is what brick is known by: hardly a hollow.
   'core.pbr_brick_red': { hollow: 0.15, steep: 2 },
   'core.collegiate_trim': TRIM,
