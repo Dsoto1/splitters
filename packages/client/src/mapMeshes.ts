@@ -10,10 +10,11 @@ import type { Observer } from '@babylonjs/core/Misc/observable';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { LAWN, LAWN_SCALE, lawnAt, lawnColour, ragged } from './groundGrass.ts';
-import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
+import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS, terrainHeightAt } from '@tiletrigger/shared';
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
+import { Solids } from './bakedShade.ts';
 import { hollowLayer, lookName, surfaceLook } from './surfaceLook.ts';
 import { drawLevel, faceArrays, faceStyle, levelBoxes, takeLevel, type FaceArrays } from './levelDrawing.ts';
 import { sunSkirtMesh } from './game/sunSkirtMesh.ts';
@@ -426,6 +427,8 @@ export class MapStyler {
   /** `apart`: boxes drawn elsewhere (play's breakable walls, game/breakWallVisuals.ts), left out here with their trim. */
   build(doc: MapDocument, boxes: readonly WorldBox[], name = 'map', apart?: (b: WorldBox) => boolean): Mesh[] {
     const list = levelBoxes(doc, boxes, apart);
+    const ground = doc.terrain;
+    this.solids = this.bakedShade ? new Solids(list, ground ? (x, z) => terrainHeightAt(ground, x, z) : null, this.bakedShade) : null;
     const sun = !!this.scene.getLightByName('sun')?.getShadowGenerator() && perfOn('sunskirts');
     // (A Test from MapMaker: as its check drew it, else from the faces MapMaker drew last.)
     const level = takeLevel(doc, list) ?? drawLevel(doc, list, facesFromHanded(list), sun);
@@ -1029,6 +1032,9 @@ export class MapStyler {
   softLawn = false;
   /** St. Jasper's materials on trial (`?looks=materials`, surfaceLook.ts). */
   richSurfaces = false;
+  /** St. Jasper's baked shade on trial (`?looks=shade`, bakedShade.ts): how much of it, 0 for none. */
+  bakedShade = 0;
+  private solids: Solids | null = null;
 
   /**
    * Soft paint borders: over each cell, every other material painted on a neighbouring cell is drawn again, fading
@@ -1192,7 +1198,9 @@ export class MapStyler {
   async merge(name = 'map', mipBias = 0): Promise<{ before: number; after: number; merged: string[] } | null> {
     const all = [...this.meshes, ...this.terrainMeshes].filter((m) => !m.isDisposed());
     const sources = this.mergeSources();
-    const result = await mergeLevel(this.scene, sources, name, mipBias);
+    const ground = new Set<unknown>(this.terrainMeshes);
+    if (this.solids) for (const s of sources) s.open = ground.has(s.mesh);
+    const result = await mergeLevel(this.scene, sources, name, mipBias, this.solids);
     if (!result || this.scene.isDisposed) return null;
     const names = result.merged.map((m) => m.name);
     // The merged styles' meshes go (a style alone at its texture size stays as it was).

@@ -3,9 +3,10 @@ import type { MapDocument } from '@tiletrigger/shared';
 
 /**
  * STJ-LOOKS (owner, 2026-12-31): trials of St. Jasper's look, all off, each alone or together: `?looks=materials,shade`.
- * - `materials`: gloss and relief from the pictures its walls and floors have (surfaceLook.ts). Not on Low.
+ * - `materials`: dark joints from the pictures its walls and floors have (surfaceLook.ts). Not on Low.
+ * - `shade`: corners and wall feet darker, worked out at the load (bakedShade.ts).
  */
-export type Look = 'materials';
+export type Look = 'materials' | 'shade';
 
 /** The trials a page's address asks for. */
 export function looksAsked(search: string): Set<string> {
