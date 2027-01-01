@@ -1,6 +1,47 @@
-# Three indoor places that look empty (pictures and counts only)
+# Three indoor places that looked empty (steps 207 to 209)
 
-1 January 2027. Nothing is built. Found by measuring, at every metre a bot can stand indoors, how far the nearest visible thing is, then by looking at the twelve or so emptiest at eye level.
+1 January 2027. First listed with pictures only (below), then built, one step each: [207](../../map-briefs/st_johns/steps-207-vestry-and-choir.json), [208](../../map-briefs/st_johns/steps-208-post-office-hall.json), [209](../../map-briefs/st_johns/steps-209-side-rooms.json).
+
+## What is built
+
+- **207, behind the chapel's altar.** By the side door a choir corner: two short pews facing a lectern, framed pictures and two chairs. At the far end a vestry: robes on two stands, an iron-bound chest, a table with a cloth and candles, a rug, an armchair. Two hangings break up the long wall. The way along the low wall stays more than 2 m wide.
+- **208, the post office, customers' side.** A writing table with chairs in the middle third, two chairs under the window, a notice board, a bin, a plant, parcels at the counter's end. Nothing stands between the front door and the counter or the weapon.
+- **209, the chapel's two side rooms.** In each a small altar with candles, the school's shield over it and a kneeler, all within 1 m of the outer wall. No names, no pews.
+
+![207](vestry-and-choir.jpg)
+![208](post-office.jpg)
+![209](side-rooms.jpg)
+
+## Play
+
+| Clear lines, 6,000 random ones a row | Before | Now |
+| --- | --- | --- |
+| The hill to the south / north side room | 18.3 / 61.4 % | 18.3 / 61.4 % |
+| The start (-8, 56) to either side room | 0 % | 0 % |
+| The side rooms to the nave, south / north | 6.8 / 9.3 % | 6.8 / 9.3 % |
+| The west aisles to the side rooms, south / north | 94.0 / 94.1 % | 94.0 / 94.1 % |
+| Side door into the room behind the altar | 78.6 % | 67.8 % |
+| Inner door into the room behind the altar | 83.8 % | 77.0 % |
+| Post office, front door / side door into the hall | 100 / 100 % | 98.5 / 97.8 % |
+
+Thirteen routes, four large bots each way: 104 of 104 arrived, before and now. Through the room behind the altar the way is 1 m longer (20.1 to 21.1 m to the chapel's doorway), round the pews. In the post office the ways to the counter and the weapon are as they were.
+
+## Costs
+
+Props 1,440 → 1,463 of 1,500, kinds 115 → 118 of 120, solid blocks 2,867 → 2,890 of 3,000.
+
+| Ten places in and by the chapel and the post office, twelve ways round | Before | Now |
+| --- | --- | --- |
+| Low: draws, middle / most | 176 / 316 | 175.5 / 315 |
+| High: draws, middle / most | 203 / 314 | 202 / 337 |
+| Low: thousand triangles, middle / most | 877 / 1,405 | 884 / 1,406 |
+| High: thousand triangles, middle / most | 1,336 / 2,023 | 1,352 / 2,029 |
+
+On Low no view rose by more than 4 draws. On High one view outside the chapel first counted 14 % more; counted three more times on each map it was 262 to 266 before and 263 to 267 now. At the hill and in the post office single views swing by 20 to 30 draws from run to run on both maps. Frame times and Medium weren't measured.
+
+# The first list
+
+Found by measuring, at every metre a bot can stand indoors, how far the nearest visible thing is, then by looking at the twelve or so emptiest at eye level.
 
 ![The places](places.jpg)
 
@@ -10,7 +51,7 @@
 | 2. The chapel's two side rooms | 7 × 7.5 m each | nothing but one lamp's light | 186 / 231 south, 173 / 267 north | 215.5 / 284 south, 203 / 305 north |
 | 3. The post office, customers' side | 14 × 6 m | a low writing board by the wall, a weapon on the floor | 142.5 / 311 | 169 / 308 |
 
-## What each could be
+## What each could have been, as first proposed
 
 Only kinds that stand on this map already (115 of 120 kinds are used), so the piece count is the cost. The numbers are estimates.
 

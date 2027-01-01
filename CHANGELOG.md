@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: the chapel has a choir corner and a vestry behind its altar and a small altar in each side room; the post office has a writing table, chairs, a notice board and parcels.
 - St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
 - St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.
 - St. Jasper's: bare earth under the big trees and in the worn corners of the walks.
