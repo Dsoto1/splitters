@@ -133,11 +133,11 @@ describe("map categories: the maps' own (docs/map-briefs/categories/steps.json)"
     const wrong = ids.filter((id) => !OWNER_SLOTS.has(id) && (opened(id).category ?? 'modern') !== steps.maps[id]);
     expect(wrong).toEqual([]);
   });
-  it("Match Setup's listed maps split Weird 11, Future & Space 4, Historic 13, Modern 36 (the lead's count, 2026-11-24, less the three the owner is replacing)", () => {
+  it("Match Setup's listed maps split Weird 11, Future & Space 4, Historic 13, Modern 35 (the lead's count, 2026-11-24, less the three the owner is replacing and Concrete Annex, now part of The Annex)", () => {
     const listed = ids.filter((id) => isListedMap({ key: id }) && !opened(id).testOnly);
     expect([...OWNER_SLOTS].filter((id) => !listed.includes(id))).toEqual([]);
     const n = categoryCounts(listed.filter((id) => !OWNER_SLOTS.has(id)).map((id) => ({ category: opened(id).category })));
-    expect(Object.fromEntries(n)).toEqual({ modern: 36, historic: 13, future: 4, weird: 11, custom: 0 });
+    expect(Object.fromEntries(n)).toEqual({ modern: 35, historic: 13, future: 4, weird: 11, custom: 0 });
   });
 });
 

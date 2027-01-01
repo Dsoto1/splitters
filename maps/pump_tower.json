@@ -5,7 +5,7 @@
     "id": "pump_tower",
     "name": "The Annex",
     "author": "Tile Trigger",
-    "description": "A pump works round an open shaft: a red pump floor below, a blue control gallery above, two stair climbs and a bridge between them. Two hangars and a tunnel lead round the sides. The middle is the quickest way across and has the least cover.",
+    "description": "Pump Tower and Concrete Annex made into one: a pump works round an open shaft, with a red pump floor below, a blue control gallery above, and two stair climbs and a bridge between them. Two hangars and a tunnel lead round the sides. The middle is the quickest way across and has the least cover.",
     "createdAt": "2026-10-23T00:00:00.000Z",
     "updatedAt": "2026-10-23T00:00:00.000Z",
     "parentId": null,
@@ -18,8 +18,6 @@
       "core.tdm",
       "core.koth"
     ],
-    "tier": "core",
-    "category": "modern",
     "cardCamera": {
       "position": [
         0,
@@ -31,12 +29,14 @@
     },
     "release": {
       "mapId": "m_5gsbxvlfl5i2txmj",
-      "versionId": "v_5j7pkmmzvyophfpw",
-      "revision": 3,
-      "contentHash": "sha256:f747274f1f4ecd168744c3a40e34fa3eb81c493a43115dc6f4b8ffd8dbf39c4f",
+      "versionId": "v_p3sgtjiqczrof3lm",
+      "revision": 4,
+      "contentHash": "sha256:d65df6a19bb7f81b295b2aea5b969c7f2b13dfa5eabbba8874d11194229d76be",
       "schemaVersion": 83,
-      "releasedAt": "2026-12-31T23:29:33.595Z"
-    }
+      "releasedAt": "2027-01-01T04:41:50.623Z"
+    },
+    "tier": "core",
+    "category": "modern"
   },
   "classicStructure": {
     "cellSize": 8,
