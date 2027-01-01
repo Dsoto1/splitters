@@ -2411,8 +2411,8 @@ export class GameView {
     const softLawn = groundGrassFor(doc);
     styler.softLawn = this.foliage.softLawn = softLawn;
     styler.richSurfaces = loadGraphicsQuality() !== 'low' && lookOn('materials', doc);
-    // (Low has no shadows and no ambient occlusion; the others darken corners of their own.)
-    styler.bakedShade = !lookOn('shade', doc) ? 0 : loadGraphicsQuality() === 'low' ? 0.6 : 0.5;
+    // (Not on High: its ambient occlusion darkens corners already.)
+    styler.bakedShade = lookOn('shade', doc) && loadGraphicsQuality() !== 'high' ? 0.6 : 0;
     styler.terrainBlend = loadGraphicsQuality() !== 'low' || (softLawn && softOnLow(doc.terrain!));
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);

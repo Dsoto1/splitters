@@ -2,7 +2,7 @@
 import { NullEngine, Scene, StandardMaterial, type BaseTexture } from '@babylonjs/core';
 import { describe, expect, it } from 'vitest';
 import { boxCorners, type WorldBox } from '@tiletrigger/shared';
-import { Solids, shade } from '../src/bakedShade.ts';
+import { Solids, shade, shadeAside } from '../src/bakedShade.ts';
 import { LevelArrayPlugin } from '../src/levelMerge.ts';
 
 const box = (min: [number, number, number], max: [number, number, number], more: Partial<WorldBox> = {}): WorldBox => ({ min, max, kind: 'solid' as WorldBox['kind'], sourceId: 'x', ...more });
@@ -54,6 +54,18 @@ describe('the baked shade', () => {
     }
     expect(area).toBeCloseTo(300, 3);
     expect(shade(face, new Solids([floor])).indices).toHaveLength(6);
+  });
+  it('lets no dark spread from what other boxes cover', () => {
+    // A wall's face whose lower half stands behind a thick panel: its upper half is as light as if the panel weren't there.
+    const front = { positions: [5, 0, 0, 5, 8, 0, 5, 8, 6, 5, 0, 6], normals: [-1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0], uvs: [0, 0, 8, 0, 8, 6, 0, 6], indices: [0, 2, 1, 0, 3, 2] };
+    const tall = box([5, -1, -1], [6, 20, 7]);
+    const r = shade(front, new Solids([tall, box([4, -1, -1], [5, 4, 7])]));
+    for (let v = 0; v < r.light.length; v++) expect(r.light[v]!).toBeGreaterThan(r.positions[v * 3 + 1]! > 5.5 ? 0.99 : 0);
+    expect(Math.min(...Array.from(r.light))).toBeGreaterThan(0.3);
+  });
+  it('is worked out on the page where there is no worker', async () => {
+    const [r] = await shadeAside({ boxes: [floor, wall], terrain: null, strength: 1, meshes: [face] });
+    expect(Array.from(r!.light)).toEqual(Array.from(shade(face, new Solids([floor, wall])).light));
   });
 });
 

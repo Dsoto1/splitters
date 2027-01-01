@@ -15,7 +15,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { retrying } from './content/retryLoad.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { shade, type Solids } from './bakedShade.ts';
+import type { Shaded } from './bakedShade.ts';
 import { HOLLOW_TOP } from './surfaceLook.ts';
 import { spanOf, squareIn, type Span } from './squares.ts';
 import { SOON_MS } from './pictureRetry.ts';
@@ -71,8 +71,6 @@ export interface MergeSource {
   normalKey?: string;
   /** The blue of `normal` is how dark each texel lies in a joint (surfaceLook.ts; every surface of a level has it, or none). */
   hollow?: boolean;
-  /** Ground: no baked shade of its own (its corners stand metres apart). */
-  open?: boolean;
 }
 
 /**
@@ -203,10 +201,10 @@ export function planLayers(sources: readonly MergeSource[]): Map<number, Layered
  * Sort `group`'s triangles into MERGE_CHUNK squares (by their centre), each vertex carrying its surface's layers,
  * tint and shine. Pure (no GPU), so it is tested on its own.
  */
-export function mergeGeometry(group: Layered, read: (m: Mesh, s: MergeSource) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number>; light?: ArrayLike<number> } | null, span: Span | null = null): Map<string, Chunk> {
+export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number>; light?: ArrayLike<number> } | null, span: Span | null = null): Map<string, Chunk> {
   const chunks = new Map<string, Chunk>();
   for (const s of group.sources) {
-    const g = read(s.mesh, s);
+    const g = read(s.mesh);
     if (!g) continue;
     const { positions: pos, normals: nrm, uvs, indices: idx } = g;
     const colorLayer = group.colorLayer.get(s.key)!;
@@ -252,7 +250,7 @@ function corners(m: Mesh): { x: number; z: number }[] {
 }
 
 /** A merged mesh's geometry, read from a source mesh in world space (level meshes sit at the origin). */
-function readWorld(m: Mesh): { positions: Float32Array; normals: Float32Array; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null {
+export function readWorld(m: Mesh): { positions: Float32Array; normals: Float32Array; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null {
   const p = m.getVerticesData(VertexBuffer.PositionKind);
   const n = m.getVerticesData(VertexBuffer.NormalKind);
   const uv = m.getVerticesData(VertexBuffer.UVKind);
@@ -301,15 +299,9 @@ function arrayTexture(scene: Scene, layers: Uint8Array[], size: number, name: st
  * meshes (named `${name}_merged_…`, frozen, not pickable), or null when nothing was merged. The caller disposes the
  * sources it no longer needs.
  */
-export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], name = 'map', mipBias = 0, solids: Solids | null = null): Promise<{ meshes: Mesh[]; merged: Mesh[] } | null> {
+export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], name = 'map', mipBias = 0, shading: Promise<ReadonlyMap<Mesh, Shaded>> | null = null): Promise<{ meshes: Mesh[]; merged: Mesh[] } | null> {
   if (sources.length < 2) return null;
   const groups = planLayers(sources);
-  const read = !solids
-    ? readWorld
-    : (m: Mesh, s: MergeSource) => {
-        const g = readWorld(m);
-        return g && (s.open ? { ...g, light: new Float32Array(g.positions.length / 3).fill(1) } : shade(g, solids));
-      };
   // Every size's squares over the whole level's ground, so they lie alike.
   const span = perfOn('middlesquares') ? spanOf(sources.flatMap((s) => corners(s.mesh))) : null;
   const out: Mesh[] = [];
@@ -322,10 +314,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     const byNormal = new Map(group.sources.filter((s) => s.normal).map((s) => [s.normalKey ?? s.key, s]));
     const colorKeys = [...group.colorLayer.keys()];
     const normalKeys = [...group.normalLayer.keys()];
-    const pictures = Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byNormal.get(k)!.normal!()))]);
-    // The shade is worked out while the pictures come (they are fetched and decoded beside this thread).
-    const shaded = solids && mergeGeometry(group, read, span);
-    const [colors, normals] = await pictures.catch((e: unknown) => {
+    const [colors, normals, shades] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byNormal.get(k)!.normal!())), shading]).catch((e: unknown) => {
       // A picture never came, so the level stays as it was built: the sizes merged by now go, or they'd be drawn beside the pieces they were made from.
       // Only what was made here: a material's list of textures holds the clouds' shade too, which every lit material of the match waits for.
       for (const m of out) m.dispose(false, true);
@@ -349,8 +338,14 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     mat.zOffsetUnits = first?.zOffsetUnits ?? 0;
     // Any non-black specular keeps the specular term in the shader; each vertex brings its own colour and power.
     mat.specularColor = new Color3(0.1, 0.1, 0.1);
-    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades), !!normalArray && group.sources.some((s) => s.hollow), !!solids);
-    for (const [key, c] of shaded ?? mergeGeometry(group, read, span)) {
+    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades), !!normalArray && group.sources.some((s) => s.hollow), !!shading);
+    const read = !shades
+      ? readWorld
+      : (m: Mesh) => {
+          const g = shades.get(m) ?? readWorld(m);
+          return g && ('light' in g ? g : { ...g, light: new Float32Array(g.positions.length / 3).fill(1) });
+        };
+    for (const [key, c] of mergeGeometry(group, read, span)) {
       if (!c.indices.length) continue;
       const mesh = new Mesh(`${name}_merged_${size}_${key}`, scene);
       const vd = new VertexData();
@@ -365,7 +360,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
       vd.applyToMesh(mesh);
       mesh.setVerticesData('levelA', new Float32Array(c.a), false, 4);
       mesh.setVerticesData('levelB', new Float32Array(c.b), false, 4);
-      if (solids) mesh.setVerticesData('levelS', new Float32Array(c.s), false, 1);
+      if (shading) mesh.setVerticesData('levelS', new Float32Array(c.s), false, 1);
       mesh.material = mat;
       mesh.isPickable = false;
       mesh.freezeWorldMatrix();
