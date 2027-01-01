@@ -14380,6 +14380,8 @@ async function mobileMenus(browser) {
       };
       const inLine = await page.evaluate(() => { const l = document.getElementById('setup-near').getBoundingClientRect(); return [...document.querySelectorAll('.d-nearmap:not(.on, .locked)')].find((c) => { const r = c.getBoundingClientRect(); return r.left >= l.left - 1 && r.right <= l.right + 1; }).dataset.near; });
       const byLine = await picks(`.d-nearmap[data-near="${inLine}"]`, inLine);
+      await page.evaluate(() => (document.getElementById('setup-near').scrollLeft = 0));
+      const nearPull = await pullStays(page, '#setup-near');
       await page.tap('#setup-find');
       const grid = await page.evaluate(() => {
         const list = document.getElementById('map-cards');
@@ -14390,7 +14392,7 @@ async function mobileMenus(browser) {
       check(!grid.lost.length && grid.cols === 3 && !grid.spill, `${label}: Find map lists the maps three a row, the lists, the search and the filter over them (${JSON.stringify(grid)})`);
       const other = await page.$$eval('#map-cards .map-card:not(.on)', (cs) => cs[0]?.dataset.map);
       const byList = await picks(`#map-cards .map-card[data-map="${other}"]`, other);
-      const mapsPull = await pullStays(page, '#map-cards');
+      const mapsPull = (await pullStays(page, '#map-cards')) && nearPull;
       await page.tap('#map-browse-close');
       check(byLine && byList && (await until(() => setupStartInView(page), T(5000))), `${label}: a tap picks the map, in the line and in Find map, its name on the picture, Start match in view (${inLine}, ${other})`);
       await page.tap('#setup-row-match');

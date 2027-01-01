@@ -89,7 +89,7 @@
 #menu .tt-design .d-nearby > .d-icon svg { width: calc(var(--u) * 14); height: calc(var(--u) * 24); stroke-width: 2.4; }
 #menu .tt-design .d-nearby > .d-icon:disabled { color: #4b5b73; cursor: default; }
 #menu .tt-design .d-alone .d-nearby { visibility: hidden; }
-#menu .tt-design .d-near { --n: 4; --gap: calc(var(--u) * 12); flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - var(--gap) * (var(--n) - 1)) / var(--n)); gap: var(--gap); overflow: auto hidden; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+#menu .tt-design .d-near { --n: 4; --gap: calc(var(--u) * 12); flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - var(--gap) * (var(--n) - 1)) / var(--n)); gap: var(--gap); overflow: auto hidden; scrollbar-width: none; scroll-snap-type: x proximity; }
 #menu .tt-design .d-near::-webkit-scrollbar { display: none; }
 #menu .tt-design.d-campus .d-nearmap { height: calc(var(--u) * 118); scroll-snap-align: start; background: #0d1322; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 15), calc(100% - var(--u) * 15) 100%, 0 100%); }
 #menu .tt-design.d-campus .d-nearmap b { left: calc(var(--u) * 14); bottom: calc(var(--u) * 12); font: italic 900 max(12px, calc(var(--u) * 24)) / 1 var(--d-cond); letter-spacing: 0.01em; -webkit-line-clamp: 2; }
