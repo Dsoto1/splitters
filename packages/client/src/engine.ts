@@ -11,6 +11,7 @@ import { installGlStateCache, type GlStateCacheStats } from './glStateCache.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import { installPictureRetry } from './pictureRetry.ts';
 import { ignoreIndexSize } from './indexSize.ts';
+import { installLoadingAtLoss } from './loadingAtLoss.ts';
 
 export type RendererKind = 'WebGPU' | 'WebGL2';
 
@@ -89,6 +90,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
   // A canvas that had a WebGPU context cannot get a WebGL one; swap in a fresh canvas.
   if (touchedCanvas) canvas = replaceCanvas(canvas);
   const engine = new Engine(canvas, true, { stencil: true, powerPreference: 'high-performance' }, true);
+  // What was still loading as the graphics context was lost comes right once it is back (loadingAtLoss.ts).
+  installLoadingAtLoss(engine);
   // (Before any scene or material: each asks once, as it is made.)
   uniformBuffersAsked(engine, location.search);
   // Reverse depth. On WebGL2 it buys little: the canvas's depth buffer is 24-bit fixed point and WebGL's depth range

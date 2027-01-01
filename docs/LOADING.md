@@ -498,6 +498,20 @@ plays while a page is behind the screen for the start of a match: the countdown 
 **When you add something that takes a step per drawn frame while a match loads:** wait with `afterFrames`, or give it a turn
 where `render` puts a frame off.
 
+## A lost graphics context while a match loads
+
+`loadingAtLoss.ts` (installed by `createEngine`, 1 January 2027). Babylon makes everything again that was there as the context
+went; what was still on its way it got wrong, seen on High at St. Jasper's, Test from MapMaker, the loss as the match starts:
+
+- A picture that arrives after the loss belongs to a texture of the old context. The browser refuses to select it and the picture
+  lands in the texture selected before: among others the depth texture of the surface everything is drawn onto. It gets a texture
+  of the new context first. The same for a compressed map whose slot isn't the live one.
+- A shader finished while the context was gone had every picture struck off its list, for good. Made again it asked for none and
+  the browser refused every draw with it ("Two textures of different types use the same sampler location"): all plants, or the
+  ground and the walls. Its list stays whole.
+
+The rest of a loss: `view.ts` `contextRestored`, `propBatches.ts` `restored`, `contextLosses.ts`.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the

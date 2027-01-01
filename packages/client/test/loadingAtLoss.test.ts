@@ -1,0 +1,128 @@
+import { ThinEngine } from '@babylonjs/core/Engines/thinEngine';
+import { Effect } from '@babylonjs/core/Materials/effect';
+import { Observable } from '@babylonjs/core/Misc/observable';
+import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
+import { expect, it } from 'vitest';
+import { installLoadingAtLoss } from '../src/loadingAtLoss.ts';
+
+/**
+ * A picture goes into its own texture, whatever slot is live and whichever context its texture was made in (loadingAtLoss.ts).
+ * Babylon's own selecting and uploading, over a graphics context that knows its textures, its live slot and what each slot
+ * holds; a texture of a lost context is refused, as a browser refuses it, and the slot keeps what it has.
+ */
+function engine(mended = true) {
+  let context = 1;
+  let live = 0;
+  const slots: ({ name: string; of: number } | null)[] = [];
+  const written: string[] = [];
+  const gl = new Proxy({} as Record<string, unknown>, { get: (t, k) => (k in t ? t[k as string] : typeof k === 'string' && /^[A-Z]/.test(k) ? 0 : () => undefined) });
+  Object.assign(gl, {
+    TEXTURE0: 0,
+    TEXTURE_2D: 3553,
+    activeTexture: (n: number) => void (live = n),
+    bindTexture: (_: number, t: { name: string; of: number } | null) => void (!t || t.of === context ? (slots[live] = t) : undefined),
+    isTexture: (t: { of: number }) => t.of === context,
+  });
+  const write = () => void written.push(slots[live]?.name ?? 'nothing');
+  let made = 0;
+  const e = Object.assign(Object.create(ThinEngine.prototype), {
+    _gl: gl,
+    _caps: { maxTextureSize: 4096 },
+    _features: {},
+    _boundTexturesCache: {} as Record<number, unknown>,
+    _boundUniforms: {},
+    _activeChannel: 0,
+    _currentTextureChannel: -1,
+    onContextLostObservable: new Observable<void>(),
+    _createHardwareTexture: () => ({ underlyingResource: { name: `new${++made}`, of: context } }),
+    _uploadCompressedDataToTextureDirectly: write,
+  });
+  if (mended) installLoadingAtLoss(e);
+  return {
+    written,
+    texture: (name: string) => ({ name, type: -1, format: -1, _hardwareTexture: { underlyingResource: { name, of: context } }, _associatedChannel: -1, _cachedWrapU: 1, onLoadedObservable: new Observable() }),
+    draw: (slot: number, t: object) => ((e._activeChannel = slot), e._bindTextureDirectly(3553, t)),
+    picture: (t: object) => e._prepareWebGLTexture(t, '.webp', null, { width: 4, height: 4 }, false, true, false, () => (write(), false), 3),
+    compressed: (t: object) =>
+      (KhronosTextureContainer2.prototype as unknown as { _createTexture: (this: unknown, d: object, t: object) => void })._createTexture.call({ _engine: e }, { transcodedFormat: 37808, mipmaps: [{ width: 4, height: 4, data: new Uint8Array(16) }] }, t),
+    /** Lost, back, and Babylon's record of the slots wiped, as it does. */
+    lose: () => {
+      e.onContextLostObservable.notifyObservers();
+      context++;
+      slots.length = 0;
+      Object.assign(e, { _boundTexturesCache: {}, _currentTextureChannel: -1 });
+    },
+  };
+}
+
+it('a picture still on its way as the context is lost goes into a texture of the new one, and who waits for it hears of it', () => {
+  for (const way of ['picture', 'compressed'] as const) {
+    const g = engine();
+    const late = g.texture('late');
+    let heard = 0;
+    late.onLoadedObservable.add(() => heard++);
+    g.lose();
+    const depth = g.texture('depth');
+    g.draw(0, depth);
+    g[way](late);
+    expect([way, g.written]).toEqual([way, ['new1']]);
+    if (way === 'picture') expect(heard).toBe(1);
+    expect(late._cachedWrapU).toBeNull();
+    // (Without it: into the texture drawn with last.)
+    const was = engine(false);
+    const lost = was.texture('late');
+    was.lose();
+    was.draw(0, was.texture('depth'));
+    was[way](lost);
+    expect(was.written).toEqual(['depth']);
+  }
+});
+
+it('a compressed picture drawn with already goes into itself while another slot is live', () => {
+  const into = (mended: boolean) => {
+    const g = engine(mended);
+    const [map, depth] = [g.texture('map'), g.texture('depth')];
+    // The map in slot 2, the depth texture in slot 7; the next draw finds the map in its slot, so slot 7 stays live.
+    g.draw(2, map);
+    g.draw(7, depth);
+    g.draw(2, map);
+    g.compressed(map);
+    return g.written;
+  };
+  expect([into(false), into(true)]).toEqual([['depth'], ['map']]);
+});
+
+it('a picture freed while it was on its way is left alone', () => {
+  const g = engine();
+  const gone = { ...g.texture('gone'), _hardwareTexture: null };
+  g.lose();
+  g.picture(gone);
+  expect([g.written, gone._hardwareTexture]).toEqual([[], null]);
+});
+
+it('a shader finished while the context is gone asks for all its pictures once it is made again', () => {
+  engine();
+  /** As Babylon fills a shader in: a picture the browser doesn't know goes off the list. */
+  const pipeline = (known: string[]) => ({
+    program: {},
+    setEngine: () => undefined,
+    _fillEffectInformation: (_e: unknown, _b: unknown, _n: unknown, _u: unknown, list: string[], samplers: Record<string, number>) => {
+      for (let i = 0; i < list.length; i++) if (!known.includes(list[i]!)) list.splice(i--, 1);
+      list.forEach((n, i) => (samplers[n] = i));
+    },
+  });
+  const shader = (graphics: object) =>
+    Object.assign(Object.create(Effect.prototype), { _engine: { bindSamplers: () => undefined, ...graphics }, _samplerList: ['albedo', 'bump', 'unused', 'bend'], _samplers: {}, _attributesNames: [], onCompileObservable: new Observable() });
+  const has = ['albedo', 'bump', 'bend'];
+  for (const graphics of [{ _contextWasLost: true }, { _gl: { isContextLost: () => true } }]) {
+    const e = shader(graphics);
+    e._onRenderingStateCompiled(pipeline([]));
+    e._engine = { bindSamplers: () => undefined };
+    e._onRenderingStateCompiled(pipeline(has));
+    expect([e.getSamplers(), e._samplers]).toEqual([has, { albedo: 0, bump: 1, bend: 2 }]);
+  }
+  // (With the context there, as Babylon does it: what the shader doesn't take goes off the list.)
+  const plain = shader({ _contextWasLost: false });
+  plain._onRenderingStateCompiled(pipeline(has));
+  expect(plain.getSamplers()).toEqual(has);
+});
