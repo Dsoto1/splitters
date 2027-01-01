@@ -459,10 +459,12 @@ export function bellStandMesh(seed, size, g, look, level) {
 /**
  * A round iron chandelier with a pale bowl, hung on chains: a ceiling rose at the top of its size, three chains down
  * to an iron ring with a band of small shades round it, a wide pale glass bowl under the ring. Plain colours: it does
- * not glow (a set piece's light gives the light). `look`: `iron`, `bowl`, `shade`. Collides as nothing.
+ * not glow (a set piece's light gives the light). `drop`: how far under the top of its size the rose sits (under a
+ * beam). `look`: `iron`, `bowl`, `shade`. Collides as nothing.
  */
 export function chandelierMesh(seed, size, g, look, level) {
-  const [w, h] = size;
+  const [w] = size;
+  const h = size[1] - (g.drop ?? 0);
   const R = w / 2;
   const m = new Mesh();
   const iron = hex(look.iron ?? '#1c1d20');
@@ -479,6 +481,8 @@ export function chandelierMesh(seed, size, g, look, level) {
   lathe(m, [[0.02, 0.075], [br * 0.6, 0.12], [br * 0.92, 0.225], [br, 0.3]], seg, (p) => scale3(bowl, 0.7 + 0.3 * ((p[1] - 0.07) / 0.23)));
   if (level >= 2) {
     cyl(m, 1, 0, 0, 0.3, ringY + 0.1, R - 0.01, seg, iron);
+    // One slim rod for the chains, so it hangs from something at any distance.
+    box(m, [-0.03, 0.1, -0.03], [0.03, h, 0.03], iron, ['py', 'ny']);
     return m;
   }
   // The ring: a band, open top and bottom, seen from inside too.
