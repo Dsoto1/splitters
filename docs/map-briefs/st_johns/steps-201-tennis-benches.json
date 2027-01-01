@@ -1,0 +1,223 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1201. The tennis court: two stone benches along its east side inside the fence, and laid stones from the street to the gate that was there"
+  },
+  {
+   "op": "place",
+   "what": "a stone bench inside the fence, street side of the net, looking over the court",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": 3.763,
+   "z": -121.09,
+   "pos": [
+    3.763,
+    0.09,
+    -121.09
+   ],
+   "facing": -88.2
+  },
+  {
+   "op": "place",
+   "what": "a stone bench inside the fence, far side of the net, looking over the court",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": 3.571,
+   "z": -127.287,
+   "pos": [
+    3.571,
+    0.09,
+    -127.287
+   ],
+   "facing": -88.2
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 1 of 8",
+   "pick": "scenario:block:solid",
+   "x": 7.95,
+   "z": -103.2,
+   "pos": [
+    7.95,
+    -0.819,
+    -103.2
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 2 of 8",
+   "pick": "scenario:block:solid",
+   "x": 7.743,
+   "z": -104.536,
+   "pos": [
+    7.743,
+    -0.769,
+    -104.536
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 3 of 8",
+   "pick": "scenario:block:solid",
+   "x": 7.536,
+   "z": -105.871,
+   "pos": [
+    7.536,
+    -0.655,
+    -105.871
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 4 of 8",
+   "pick": "scenario:block:solid",
+   "x": 7.329,
+   "z": -107.207,
+   "pos": [
+    7.329,
+    -0.512,
+    -107.207
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 5 of 8",
+   "pick": "scenario:block:solid",
+   "x": 7.121,
+   "z": -108.543,
+   "pos": [
+    7.121,
+    -0.438,
+    -108.543
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 6 of 8",
+   "pick": "scenario:block:solid",
+   "x": 6.914,
+   "z": -109.879,
+   "pos": [
+    6.914,
+    -0.385,
+    -109.879
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 7 of 8",
+   "pick": "scenario:block:solid",
+   "x": 6.707,
+   "z": -111.214,
+   "pos": [
+    6.707,
+    -0.339,
+    -111.214
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a laid stone from the street to the court, 8 of 8",
+   "pick": "scenario:block:solid",
+   "x": 6.5,
+   "z": -112.55,
+   "pos": [
+    6.5,
+    -0.305,
+    -112.55
+   ],
+   "facing": 8.815,
+   "fields": {
+    "Width": 1.5,
+    "Thickness": 0.3,
+    "Depth": 0.85
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the stone before the court's gate",
+   "pick": "scenario:block:solid",
+   "x": 5.95,
+   "z": -113.95,
+   "pos": [
+    5.95,
+    -0.283,
+    -113.95
+   ],
+   "facing": 1.8,
+   "fields": {
+    "Width": 2.3,
+    "Thickness": 0.3,
+    "Depth": 1.5
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  }
+ ]
+}
