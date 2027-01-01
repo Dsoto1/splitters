@@ -24,7 +24,7 @@ A plan only: nothing is built. It waits for the lead's look. Picture: `plan.jpg`
 | Delivery Truck | none: a new kind | 2 |
 | Bike Rack | none: a new kind | 1 |
 
-We have no car of our own; the truck is the only vehicle in our kits that suits. The five cars on the map today come from a bought-in pack, so none of them is used here.
+We have no car of our own; the truck is the only vehicle in our kits that suits. The five cars on the map today come from another maker's pack, so none of them is used here.
 
 ## Counts
 
@@ -47,7 +47,7 @@ We have no car of our own; the truck is the only vehicle in our kits that suits.
 | The five shelf ends become the wide bookcase already used 41 times | -1 | 0 | to be looked at first, piece by piece |
 | Coat racks and chest in the chapel's side room | -2 | -3 | yes, and the owner has just approved that room: not advised |
 
-I looked for doubles nobody sees: no two props of the same kind stand in the same place, and no washstands, small tables or bookcases stand close enough to become one wider piece. So the room in props has to come from things people do see; the lot leaves 25.
+I looked for doubles nobody sees among the 586 props placed by hand (not inside the ready-made rooms): no two props of the same kind stand in the same place, and no washstands, small tables or bookcases stand close enough to become one wider piece. So the room in props has to come from things people do see; the lot leaves 25.
 
 ## Still to check once it is built
 
