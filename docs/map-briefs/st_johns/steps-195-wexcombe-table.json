@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1195. Wexcombe's dining hall: the small table by the west wall stood 8 cm in it, its chairs on that side inside the wall. The bay's own table is hidden here, one stands 60 cm further in"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_8zgwaep49q",
+   "parts": [
+    99
+   ]
+  },
+  {
+   "op": "place",
+   "what": "the small table, 60 cm further in",
+   "pick": "prop:kit.table.mess_small",
+   "x": 21.4,
+   "z": -90.1,
+   "pos": [
+    21.4,
+    -0.5,
+    -90.1
+   ],
+   "facing": 90
+  }
+ ]
+}

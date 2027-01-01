@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1191. Harlan Pryce, the open stair in the same bay (owner, 1 January): a plaster base under its square half-landing; the upper flight stays open underneath"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -101.18,
+   "z": -69.6,
+   "pos": [
+    -101.18,
+    0,
+    -69.6
+   ],
+   "facing": 0,
+   "what": "the base, from the floor to the landing",
+   "fields": {
+    "Width": 2.2,
+    "Thickness": 2.2,
+    "Depth": 2.2
+   },
+   "selects": {
+    "Material": "core.pbr_plaster_white"
+   }
+  }
+ ]
+}
