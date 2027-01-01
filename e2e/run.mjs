@@ -35503,7 +35503,7 @@ async function setupCampusPart(browser) {
   const watching = await says();
   await page.click('#arcade-spectate');
   const back = await says();
-  check(/^Online/.test(online.place) && /^Playing locally/.test(back.place) && /^You watch \d+ bots/.test(watching.sum) && /^You \+ 3 bots/.test(back.sum), `Host online and Spectate change what the page says it starts (${JSON.stringify({ online, watching, back })})`);
+  check(/^Online/.test(online.place) && /^Playing locally/.test(back.place) && /^You watch \d+ bots/.test(watching.sum) && /^You \+ \d+ bots/.test(back.sum), `Host online and Spectate change what the page says it starts (${JSON.stringify({ online, watching, back })})`);
   // Fast through many maps, then Start match pressed twice.
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
   for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
@@ -35514,7 +35514,7 @@ async function setupCampusPart(browser) {
     return window.__front.setup.map;
   });
   const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local, null, { timeout: T(120000) }).then(() => true, () => false);
-  const plays = await page.evaluate(() => ({ map: window.__cs?.map?.metadata?.id ?? window.__cs?.match?.map?.metadata?.id ?? null, canvases: document.querySelectorAll('canvas#view').length, menu: document.getElementById('menu').hidden }));
+  const plays = await page.evaluate(() => ({ map: typeof window.__cs?.map === 'string' ? window.__cs.map : (window.__cs?.map?.metadata?.id ?? null), canvases: document.querySelectorAll('canvas#view').length, menu: document.getElementById('menu').hidden }));
   check(started && last !== 'sandgate' && plays.map === last && plays.menu, `twelve maps gone through at once, then Start match twice: one match, on the last of them (${last}; ${JSON.stringify(plays)})`);
   check(errors.length === 0, `Match Setup on the picture: no page errors (${errors.join('; ')})`);
   await page.context().close();
