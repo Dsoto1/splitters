@@ -281,6 +281,8 @@ export function sharedIndoor(levels: number | readonly number[]): number {
 
 /** What is left of the outdoor bed inside, under a map's indoor bed (a window or a door's worth). */
 export const INDOOR_OUTDOOR_LEFT = 0.15;
+/** A campus after dark plays the crickets at half (6 dB down): about as loud as its day, shots and steps stay over them (owner, 2027-01-01). */
+const CAMPUS_NIGHT = 0.5;
 
 /**
  * The map's ambience bed (map/ambience.ts ambienceFor; `ambience.<bed>`): one quiet loop round you for the whole match,
@@ -290,6 +292,8 @@ export const INDOOR_OUTDOOR_LEFT = 0.15;
  */
 export class AmbienceBed {
   private readonly loops: LoopSet;
+  /** Of the outdoor bed's own level (CAMPUS_NIGHT). */
+  private readonly quiet: number;
   readonly id: string | null;
   /** The map's indoor bed (`ambience.indoor.<id>`; map format v59), null: none. */
   readonly indoorId: string | null;
@@ -300,6 +304,7 @@ export class AmbienceBed {
     this.loops = new LoopSet(audio);
     const bed = ambienceFor(map);
     this.id = bed ? `ambience.${bed}` : null;
+    this.quiet = bed === 'night' && map.ambience === 'campus' ? CAMPUS_NIGHT : 1;
     const indoor = indoorAmbienceFor(map);
     this.indoorId = indoor ? `ambience.indoor.${indoor}` : null;
   }
@@ -326,7 +331,7 @@ export class AmbienceBed {
   update(w: MapWeather | null | undefined, shelter: number, indoor: number | readonly number[], now: number): void {
     const inside = sharedIndoor(indoor);
     const want = new Map<string, { id: string; gain: number; fadeIn: number }>();
-    this.outdoorGain = this.id ? AmbienceBed.level(w, Math.max(shelter, inside), !!this.indoorId) : 0;
+    this.outdoorGain = this.id ? this.quiet * AmbienceBed.level(w, Math.max(shelter, inside), !!this.indoorId) : 0;
     if (this.id) want.set('bed', { id: this.id, gain: this.outdoorGain, fadeIn: 2 });
     this.indoorGain = this.indoorId ? inside : 0;
     if (this.indoorId && inside > 0) want.set('indoor', { id: this.indoorId, gain: this.indoorGain, fadeIn: 0.1 });

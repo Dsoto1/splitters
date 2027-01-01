@@ -247,7 +247,7 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | `cold` | -36.1 | -102 | kept |
 | `coast` | -36.5 | -61.0 (surf, broadband by nature) | kept |
 
-**Campus** (`campus`, "Campus (quiet quad, breeze)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does.
+**Campus** (`campus`, "Campus (quiet quad, breeze)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does. A campus plays them at half (6 dB down; `CAMPUS_NIGHT`, loopAudio.ts; the owner heard them over shots, 2027-01-01): about 1 dB over its own day, which lay 7 dB under them.
 
 **The campus bed replaced (fix batch 2026-12-01).** QUEUE Bugs "St. Jasper's campus bed is crows and odd birds" (owner, 2026-11-30): the 11-30 cut of Winter Forest "morning crow calls" was loud calls, not a quiet quad. Measured instead of listened to (`ffmpeg` to 24 kHz mono, 50 ms frames): the 0.5-2 kHz band's loudest frames (99.5th percentile) over its median show calls as transients. The old cut: 28-38 dB in every 20 s window. Candidates from the bundles' selection (the Drive's `sfx`), each best 20 s window:
 

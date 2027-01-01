@@ -136,6 +136,19 @@ describe('engines and ambience', () => {
     expect(started).toHaveLength(1);
   });
 
+  it("a campus after dark plays the crickets at half; its day, and another map's night, as they were", () => {
+    const { player } = recorder();
+    const outdoors = (map: object) => {
+      const bed = new AmbienceBed(player, map as never);
+      bed.update(null, 0, 0, 0);
+      return [bed.id, bed.outdoorGain];
+    };
+    expect(outdoors({ ambience: 'campus', timeOfDay: 23 })).toEqual(['ambience.night', 0.5]);
+    expect(outdoors({ ambience: 'campus', timeOfDay: 12 })).toEqual(['ambience.campus', 1]);
+    expect(outdoors({ ambience: 'nature', timeOfDay: 23 })).toEqual(['ambience.night', 1]);
+    expect(outdoors({ classicStructure: { theme: 'core.forest' }, timeOfDay: 23 })).toEqual(['ambience.night', 1]);
+  });
+
   it('grenade bounces by surface', () => {
     expect(bounceSoundOf('impact.metal')).toBe('bounce.metal');
     expect(bounceSoundOf('impact.sheet')).toBe('bounce.metal');
