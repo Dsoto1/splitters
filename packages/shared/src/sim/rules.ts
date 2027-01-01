@@ -64,6 +64,10 @@ export const isTwoTeamMode = (mode: string): boolean => mode === 'core.ctf' || m
 
 export const isGameMode = (mode: string): mode is GameMode => (GAME_MODES as readonly string[]).includes(mode);
 
+/** Turned's clock (`fall: 'turn'`, MatchRules.timeLimitSeconds): whoever stands when it runs out has held out. Here, not in
+ * sim/modes/turned.ts: Match Setup reads it in the menu, and the mode's file brings the weapon table with it. */
+export const TURNED_SECONDS = 240;
+
 /** Reusable, mode-agnostic match rules (v1 spec §4.3). */
 /** Combat rules (sim/combatRules.ts, GUNPLAY G5): headshots, ammo, reloads, bullets through walls, damage and health scales; absent: the map's, else the standard. */
 /**
@@ -210,6 +214,11 @@ export interface MatchRules extends CombatRules {
   enemies?: 'soldiers' | 'mixed';
   /** `core.zombies`, when you fall: 'turn', you rise against those still living (sim/modes/turned.ts), and there are no waves. Absent: you wait for the next wave. */
   fall?: 'turn';
+  /**
+   * The host's choice of the two above, kept while the match is on a map that doesn't offer it (sim/holdout.ts offersEnemies):
+   * plain zombies there, and the next map that does has it again, with the time set for Turned (sim/hostRules.ts rulesForTravel).
+   */
+  enemiesHeld?: { enemies?: 'soldiers' | 'mixed'; fall?: 'turn'; timeLimitSeconds?: number };
   /** Classes (sim/classes.ts): everyone picks a class with its own loadout, health, speed and ability. */
   classes?: boolean;
   /** Classes: most players per team (all players in free-for-all) in any one class; 0 or absent = no limit. */

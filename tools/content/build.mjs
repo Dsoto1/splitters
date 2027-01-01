@@ -677,6 +677,10 @@ const artCount = checkLocked(
   "node tools/content/character-art.mjs <the paintings' folder>",
 );
 console.log(`checked ${artCount} pictures of painted characters`);
+// The maps' paintings (tools/content/map-backdrops.mjs): what Match Setup stands on for a map that has one. The paintings themselves never ship.
+const backdropManifest = JSON.parse(readFileSync(join(ROOT, 'content/map-backdrops.json'), 'utf8'));
+const backdropCount = checkLocked('content/map-backdrops.lock.json', 'maps/backdrops', () => backdropManifest.pack, backdropManifest.budgets, (f) => [f.crop ? `the piece ${f.crop.join(', ')} of the painting scaled to ${f.width} × ${f.height}` : 'the whole painting at its own size', `encoded to WebP, quality ${f.quality}`], "node tools/content/map-backdrops.mjs <the paintings' folder>");
+console.log(`checked ${backdropCount} map paintings`);
 // The procedural environment (tools/content/environment.mjs): generated in code from seeds, owned; its files locked.
 const envManifest = JSON.parse(readFileSync(join(ROOT, 'content/environment.json'), 'utf8'));
 const envCount = checkLocked('content/environment.lock.json', 'env', () => envManifest.pack, { maxBytes: envManifest.budgets.maxBytes }, (f) => (f.file.endsWith('.glb') ? ['generated in code from its seed (tools/content/environment.mjs): levels of detail and a two-card stand-in for the distance'] : ['drawn in code from seeded noise (tools/content/env/textures.mjs)']), 'node tools/content/environment.mjs');

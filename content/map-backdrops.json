@@ -1,0 +1,17 @@
+{
+  "$comment": "Paintings a map has for Match Setup's backdrop (packages/client/src/frontend/design/backdrop.ts PAINTED names the maps). tools/content/map-backdrops.mjs cuts the page's and the phone's picture from each: `phone` is the piece of the painting a phone shows (left, top, width, height in the painting's own pixels). `sha256`: the painting as it was handed over; it does not ship.",
+  "pack": {
+    "id": "owner-map-paintings",
+    "title": "Map paintings for Match Setup",
+    "creator": "Supplied by the owner (approved for the game by the owner, 2027-01-01)",
+    "url": "https://github.com/Dsoto1/splitters/tree/c1efc3ffbf539ee31d181d939135650d6c644570/docs/audits/gpt/menu-reference",
+    "license": "Owned",
+    "licenseFile": "assets-src/owner-map-paintings/License.txt",
+    "retrieved": "2027-01-01"
+  },
+  "budgets": { "maxBytes": 400000 },
+  "pictures": { "page": { "quality": 70 }, "phone": { "width": 1000, "height": 600, "quality": 68 } },
+  "maps": {
+    "st_johns": { "title": "St. Jasper's campus", "painting": "St-Jaspers-Campus.png", "sha256": "7fbd75aba5c3cdb8a379875d383c14c83ac72d30e1eb51e1977d17b3021ef1ea", "phone": [330, 0, 1462, 877] }
+  }
+}

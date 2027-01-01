@@ -11,6 +11,8 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.
 - St. Jasper's: bare earth under the big trees and in the worn corners of the walks.
 - MapMaker: dorm bays have a choice with their end walls built in (Room doors), which takes four solid blocks fewer a bay.
+- Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.
+- Match Setup: a map says how many players it is best with and, apart from that, the most you can choose on your device.
 - St. Jasper's: nobody gets stuck between the small tables and the pillars in Wexcombe's dining hall any more.
 - St. Jasper's: red brick walks from Lantern Hall to the avenue, to Brennock's west door and across to the fountain; Harlan Pryce's walk no longer runs through its gate wall; four small faults with furniture and field guns mended.
 - St. Jasper's: Harlan Pryce's ground-floor office is two cadet rooms now, and the open stair beside it stands on a solid base.
@@ -22,6 +24,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Recommended Play Test of a map with large teams holds to the players your phone or tablet runs, with smaller teams.
 - Controller: "Stick feel" in Options → Controls and the pause menu. Quick turns the view exactly the way you push and faster; Classic, as before, stays the default.
 - Pump Tower is now The Annex: the same idea, built anew at full size, with a red pump floor, a blue control gallery, two stair climbs and two hangars. Your favourites and saved setups lead there.
+- Concrete Annex and The Annex are one entry in the map lists now: The Annex. Favourites, recent maps, saved setups, Play again, rotations and a Host Service set to Concrete Annex play The Annex; searching for Pump Tower or Concrete Annex finds it.
 - Throwing: a clearer guide while you hold a grenade. A thin line shows its flight, dashed after the first bounce, with a diamond at each bounce; a small target marks where it ends, with the distance in metres. A tinted area shows what it reaches: amber for a blast, cyan dashes for smoke, mint dots for where a mine triggers.
 - Split screen: every player sees a guide for their own throw, in their own view only. Before, only the first player had one.
 - Bots fall into the void less often where they jump a gap: they no longer run off the edge in mid-hop, walk at the far side from beside the jump, or fight a jump pad's throw.

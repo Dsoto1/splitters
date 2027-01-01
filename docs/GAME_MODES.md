@@ -223,7 +223,9 @@ A mode without its own takes the **automatic caps** (`autoPlayerCaps`, sim/match
 For example Sandgate: Deathmatch 16 recommended, 48 at most; Team Deathmatch 16 / 48. Citadel Deathmatch 12 / 36;
 Crossroads Deathmatch 11 / 33, TDM 16 / 48; Iron Coast TDM 48 / 128.
 
-Match Setup shows them as a chip ("16 best · up to 48") and in the fit check (more than the most is a problem with
+Match Setup's map picture says "Best with 16 · 64 max": the recommended, and the most the size controls take (this device's and
+the mode's limit, not the map's most, which it was until 1 January 2027); a phone leaves the bots' skill out for it. The pause
+menu shows the map's own as a chip ("16 best · up to 48") and in the fit check (more than the most is a problem with
 a "Use 16" button; more than recommended is busy). Map changes and the rotation keep a match within the most: the
 fill drops to it on a smaller map, and on a dedicated server the next bigger map fills up again to what the admin
 asked for; the rotation skips a map whose most is below the people in the match.
@@ -583,7 +585,7 @@ holds the rework. What follows is how it plays when it comes back.
 **It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
 Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
 waves with soldiers among them from wave 2 (one in ten; up at once a twelfth of wave × headcount, 1 to 12; no heavies,
-each as tough as its own kind is by then). Match Setup offers them only with `?holdout=1` in the address, for the owner to try (`frontend/waves.ts`: Enemies, When you fall; without it a setup that names one opens as Zombies). Straight into a match: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
+each as tough as its own kind is by then). Match Setup offers them only with `?holdout=1` in the address, for the owner to try (`frontend/waves.ts`: Enemies, When you fall; without it a setup that names one opens as Zombies), and only on a map whose own enemies don't stand from the start (`offersEnemies`); elsewhere a sentence says why, and a setup that names one plays as Zombies. Straight into a match: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
 plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
 
 Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own

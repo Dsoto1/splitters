@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, TRAVEL_RULES, applyServerRules, initPhysics, normalizeSetup, rulesForMode, rulesForTravel, rulesFromSetup, withPending, type GameMode, type MatchRules } from '../src/index.ts';
+import { DEFAULT_RULES, TRAVEL_RULES, applyServerRules, initPhysics, mapCanRun, normalizeSetup, offersEnemies, rulesForMode, rulesForTravel, rulesFromSetup, turnedOn, waveEnemies, withPending, type GameMode, type MapDocument, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -131,5 +131,41 @@ describe('every rule is said to travel or not', () => {
       expect(other[k], k).not.toBe(`host ${k}`);
     }
     expect(same).toMatchObject({ startingWeapons: DEFAULT_RULES['core.tdm'].startingWeapons, startingGrenades: DEFAULT_RULES['core.tdm'].startingGrenades, intermissionTicks: DEFAULT_RULES['core.tdm'].intermissionTicks });
+  });
+});
+
+describe('who comes in the waves, on a map that does not offer it', () => {
+  const map = (id: string) => JSON.parse(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8')) as MapDocument;
+  const offers = map('sandgate');
+  const not = map('primeval_park');
+  const zombies = rulesForMode(offers, 'core.zombies');
+
+  it('the two maps are what the cases need', () => {
+    expect([offersEnemies(offers), offersEnemies(not)]).toEqual([true, false]);
+    expect([mapCanRun(offers, 'core.zombies'), mapCanRun(not, 'core.zombies')]).toEqual([true, true]);
+  });
+
+  it('Soldiers and Mixed: zombies there, and the host’s choice again on the next map', () => {
+    for (const enemies of ['soldiers', 'mixed'] as const) {
+      const there = rulesForTravel({ ...zombies, enemies }, not, 4).rules;
+      expect(waveEnemies(there)).toBe('zombies');
+      // (Another one that doesn't offer it in between changes nothing.)
+      const again = rulesForTravel(rulesForTravel(there, not, 4).rules, offers, 4).rules;
+      expect(waveEnemies(again)).toBe(enemies);
+      expect(again.enemiesHeld).toBeUndefined();
+    }
+  });
+
+  it('Turned: waves without its clock there, then Turned with the time the host set', () => {
+    const there = rulesForTravel({ ...zombies, fall: 'turn', timeLimitSeconds: 300 }, not, 12).rules;
+    expect([turnedOn(there), waveEnemies(there), there.timeLimitSeconds]).toEqual([false, 'zombies', rulesForMode(not, 'core.zombies').timeLimitSeconds]);
+    const back = rulesForTravel(there, offers, 12).rules;
+    expect([turnedOn(back), back.timeLimitSeconds]).toEqual([true, 300]);
+  });
+
+  it('another mode ends it, and plain Zombies hold nothing', () => {
+    const there = rulesForTravel({ ...zombies, enemies: 'soldiers' }, not, 4).rules;
+    expect(rulesForTravel(there, offers, 4, 'core.deathmatch').rules).not.toHaveProperty('enemiesHeld');
+    expect(rulesForTravel(zombies, not, 4).rules).not.toHaveProperty('enemiesHeld');
   });
 });

@@ -113,17 +113,12 @@ export const UPRIGHT = '(max-width: 679.98px)';
 const upright = (): boolean => typeof matchMedia === 'function' && matchMedia(UPRIGHT).matches;
 
 /** Match setup: the mode, what wins, who plays on which side (`drawn`); then, by name, the teams' cards, the mode's own numbers, its variants, who shares this screen (`rest`). */
-function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {
+function matchPane(p: SetupParts, { couch, sides }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {
   const mode = modeWords(p.s.mode).name;
-  const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'All modes', sign('on')));
-  change.setAttribute('aria-label', `Game mode: ${modeName(p.s.mode)}. All modes`);
-  change.setAttribute('aria-haspopup', 'dialog');
-  for (const e of ['pointerenter', 'focus'] as const) change.addEventListener(e, modes.near);
-  change.addEventListener('click', modes.open);
   const rows = (list: readonly { label: string; tip: string; control: HTMLElement }[]) => list.map((w) => row(w.label, w.control, { tip: w.tip }));
   const wins = rows(p.win.filter((w) => !w.own));
   const form = formPick(p);
-  const out = [form ? el('div', { class: 'd-moded' }, change, form) : change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(endWords(p.s, mode))])];
+  const out = [...modesRow(p), ...(form ? [el('div', { class: 'd-moded' }, form)] : []), ...(wins.length ? pairs(wins) : [note(endWords(p.s, mode))])];
   // Set by hand: the way back to what suits the match's size.
   if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
@@ -394,9 +389,9 @@ export function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
 
 /** Start match, and what it starts: 8v8 / Sandgate, You + 15 bots · Normal · First to 120 · 15 min. Where it can't be started (a map or mode still to unlock) the line over the foot's button says why. */
 export function startButton(f: FootParts, w: Starts, id = 'arcade-start'): HTMLButtonElement {
-  // (Each part stays whole: a narrow button breaks its line between two of them.)
-  const parts = [{ text: w.who }, ...(w.skill ? [{ text: w.skill, cls: 'd-skill' }] : []), ...w.ends.map((text) => ({ text }))];
-  const sum = parts.flatMap(({ text, cls = '' }: { text: string; cls?: string }, i) => (i < parts.length - 1 ? [el('span', { class: cls, textContent: `${text} ·` }), ' '] : [el('span', { class: cls, textContent: text })]));
+  // (Match Setup's own button leaves out what ends the match: a row under it says that. matchSetup.css.)
+  const parts = [{ text: w.who }, ...(w.skill ? [{ text: w.skill, cls: 'd-skill' }] : []), ...w.ends.map((text) => ({ text, cls: 'd-ends' }))];
+  const sum = parts.flatMap(({ text, cls = '' }: { text: string; cls?: string }, i) => [...(i ? [el('span', { class: cls, textContent: ' · ' })] : []), el('span', { class: cls, textContent: text })]);
   const about = el('span', {}, el('span', { class: 'd-on' }, w.size, el('i', { textContent: '/' }), w.map), el('span', { class: 'd-sum' }, ...sum));
   const start = mainButton('Start match', about, f.start.press, { id, tip: f.start.tip });
   if (f.refused) {
@@ -407,8 +402,8 @@ export function startButton(f: FootParts, w: Starts, id = 'arcade-start'): HTMLB
   return start;
 }
 
-/** Where the match runs, whether you watch it, a line when there is something to say, and Start match. */
-export function setupFoot(f: FootParts, w: Starts): HTMLElement {
+/** Where the match runs and whether you watch it; `say`: a line when there is something to say. */
+export function setupWhere(f: FootParts): { where: HTMLElement; say: HTMLElement | null } {
   const where = chips([['offline', 'Offline'], ['online', 'Host online', f.where.off]], f.online ? 'online' : 'offline', (v) => f.where.set(v === 'online'), 'arcade-where');
   const [offline, online] = [...where.children] as HTMLElement[];
   offline!.id = 'arcade-offline';
@@ -420,11 +415,8 @@ export function setupFoot(f: FootParts, w: Starts): HTMLElement {
   // (Start match lies under them: what they say about themselves shows over them, never on it.)
   for (const b of [offline!, online!, watch]) b.dataset.tipSide = 'above';
   const say = f.refused ? { id: 'arcade-refused', role: 'status', text: f.refused } : f.note ? { id: 'arcade-online-note', role: 'note', text: f.note } : null;
-  return el(
-    'div',
-    { class: 'd-foot' },
-    el('div', { class: 'd-foot-row' }, where, watch),
-    ...(say ? [el('p', { class: 'd-note d-say', id: say.id, role: say.role }, ...counted(say.text))] : []),
-    startButton(f, w),
-  );
+  return {
+    where: el('div', { class: 'd-foot-row' }, where, watch),
+    say: say && el('p', { class: 'd-note d-say', id: say.id, role: say.role }, ...counted(say.text)),
+  };
 }

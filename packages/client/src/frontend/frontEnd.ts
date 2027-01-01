@@ -115,6 +115,7 @@ import {
   earnedTitles,
   TITLES,
   categoryCounts,
+  categoryLine,
   inMapCategory,
   isListedMap,
   inSetupKind,
@@ -132,7 +133,7 @@ import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
-import { endWords, offeredSetup, waveRows } from './waves.ts';
+import { endWords, offeredSetup, waveRows, wavesOffered } from './waves.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
 import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
@@ -175,7 +176,7 @@ import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide, type CouchSeat } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
-import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
+import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, aimText, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
 import { didNotLoad, placeBefore, withLook } from './menuAgain.ts';
 import type { MenuScene } from './menuScene.ts';
@@ -814,7 +815,7 @@ export class FrontEnd {
     // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
     // draws into its own root).
     if (screen !== 'play') {
-      this.setupPanel = this.setupView = this.stepList = null;
+      this.setupPanel = this.setupView = this.stepList = this.nearBy = null;
       this.starting.leave();
     }
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
@@ -950,20 +951,25 @@ export class FrontEnd {
         this.start();
         return true;
       case PAD.b:
-        this.back();
+        if (!this.setupView?.shut()) this.back();
         return true;
       case PAD.a:
         if (!f || f === document.body || !this.root.contains(f)) this.padFocus(this.padHome());
         else f.click();
         return true;
       case PAD.y:
-        card?.querySelector<HTMLElement>('.card-fav')?.click();
+        (card?.querySelector<HTMLElement>('.card-fav') ?? document.getElementById('setup-fav'))?.click();
         return true;
       case PAD.x:
         this.openMapFilter();
         return true;
       case PAD.lb:
       case PAD.rb: {
+        // (With Find map shut they step the mode, as Q and E do.)
+        if (this.setupView?.opened() !== 'maps') {
+          this.cycle(button === PAD.rb ? 1 : -1);
+          return true;
+        }
         // They step the lists over the maps (All, Favourites, Recent): from a map or a list the ring goes to the first card listed, where there is none onto the list itself.
         const along = !f || f === document.body || !!card || !!f.closest('#map-lists');
         this.stepList?.(button === PAD.rb ? 1 : -1);
@@ -973,7 +979,9 @@ export class FrontEnd {
       case PAD.lt:
       case PAD.rt: {
         const order = SETUP_TABS.map(([t]) => t);
-        const next = order[(order.indexOf(this.setupTab) + (button === PAD.rt ? 1 : order.length - 1)) % order.length]!;
+        // (The setup shut: on the tab it was left at.)
+        const next = this.setupView?.opened() === 'setup' ? order[(order.indexOf(this.setupTab) + (button === PAD.rt ? 1 : order.length - 1)) % order.length]! : this.setupTab;
+        this.setupView?.open('setup');
         this.showSetupTab(next);
         this.padFocus(document.getElementById(`setup-tab-${next}`));
         return true;
@@ -990,6 +998,9 @@ export class FrontEnd {
 
   /** Where the ring starts: the card of the map picked (in view), else the first card, else (no maps listed) the list. */
   private padHome(): HTMLElement | null {
+    const open = this.setupView?.opened();
+    if (!open) return document.getElementById('arcade-start');
+    if (open === 'setup') return document.getElementById(`setup-tab-${this.setupTab}`);
     return this.body.querySelector<HTMLElement>('#map-cards .map-card.on') ?? this.padZone('cards')[0] ?? this.padList();
   }
 
@@ -1008,8 +1019,8 @@ export class FrontEnd {
   }
 
   /** What a controller can reach in one of Match Setup's zones (shown, enabled, not in a closed part). */
-  private padZone(zone: 'cards' | 'bars' | 'panel'): HTMLElement[] {
-    const sel = zone === 'cards' ? '#map-cards :is(.map-card, #load-again)' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '.d-panel :is(button, input, select, summary)';
+  private padZone(zone: 'cards' | 'bars' | 'panel' | 'front'): HTMLElement[] {
+    const sel = zone === 'front' ? ':is(.d-head, .d-side, .d-spot, .d-footer) :is(button, input)' : zone === 'cards' ? '#map-cards :is(.map-card, #load-again)' : zone === 'bars' ? ':is(.map-bar, .d-left > .d-overhead) :is(button, input)' : '.d-panel :is(button, input, select, summary)';
     return [...this.body.querySelectorAll<HTMLElement>(sel)].filter((e) => {
       if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || !e.getClientRects().length) return false;
       const ck = (e as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
@@ -1020,8 +1031,19 @@ export class FrontEnd {
   /** One step of the ring in `dir` (padPlay). */
   private padMove(dir: Dir): void {
     const f = document.activeElement as HTMLElement | null;
+    // (With nothing over the page it is one zone.)
+    if (!this.setupView?.opened()) {
+      const list = this.padZone('front').filter((e) => e !== f);
+      if (!f || f === document.body || !this.root.contains(f)) return this.padFocus(this.padHome());
+      const i = nextInDirection(f.getBoundingClientRect(), list.map((e) => e.getBoundingClientRect()), dir);
+      if (i !== null) return this.padFocus(list[i]!);
+      // (Nothing level with it: across to the map picked in its line, and back onto Start match.)
+      if (dir === 'right' && f.closest('.d-side')) return this.padFocus(this.body.querySelector<HTMLElement>('.d-nearmap.on'));
+      if (dir === 'left' && f.closest('.d-spot')) return this.padFocus(document.getElementById('arcade-start'));
+      return;
+    }
     const zoneOf = (e: HTMLElement | null): 'cards' | 'bars' | 'panel' | null =>
-      !e ? null : e.closest('#map-cards :is(.map-card, #load-again)') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
+      !e ? null : e.closest('#map-cards :is(.map-card, #load-again)') ? 'cards' : e.closest('.map-bar, .d-left > .d-overhead') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
     const zone = zoneOf(f);
     if (!zone || !f) return this.padFocus(this.padHome());
     const from = zone === 'cards' ? (f.closest<HTMLElement>('.map-card') ?? f) : f;
@@ -1815,6 +1837,8 @@ export class FrontEnd {
   });
   /** Aborted as the screen shown is replaced (go): the signal for listeners a screen puts on document or window. */
   private screenGone = new AbortController();
+  /** Draw the line of maps under Match Setup's picture again (another map was picked). */
+  private nearBy: (() => void) | null = null;
   /** The saved setup loaded last (its name), to show whether the setup still matches it. */
   private setupName: string | null = lastSetup();
   /** The map list's mode tab and search (this visit) and its sort, view and favourites (kept). */
@@ -1921,8 +1945,9 @@ export class FrontEnd {
     });
   }
 
-  /** F in Match Setup: the Filter maps window (when the map list is showing and no window is open already). */
+  /** F in Match Setup: Find map, the whole list; with that open, the Filter maps window (no window being open already). */
   private openMapFilter(): void {
+    if (this.setupView && this.setupView.opened() !== 'maps') return void document.getElementById('setup-find')?.click();
     const b = document.getElementById('map-filter');
     if (b && b.offsetParent !== null && !document.querySelector('dialog[open]')) b.click();
   }
@@ -2013,6 +2038,7 @@ export class FrontEnd {
             this.setup = { ...this.setup, mode };
             this.pickMap(map.key);
             lightTile(cards, [...cards.querySelectorAll<HTMLElement>('.map-card')].find((t) => t.dataset.map === map.key) ?? null, true);
+            this.nearBy?.();
           }
           // (A map may name another mode for its matches: the one chosen here goes.)
           if (this.setup.mode !== mode) return this.setMode(mode);
@@ -2057,7 +2083,9 @@ export class FrontEnd {
       home: () => this.go('home'),
       back: { label: 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() },
       player: this.player(),
-      character: { look: this.look, name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
+      character: { look: this.look, name: this.lookName(this.look), open: () => this.go('characters') },
+      sort: (m) => categoryLine(catOf(m)),
+      stepMode: (dir) => this.cycle(dir),
       tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),
@@ -2206,12 +2234,29 @@ export class FrontEnd {
         this.starting.leave();
         this.pickMap(m.key);
         this.saveSetup();
-        lightTile(cards, tile);
+        lightTile(cards, tile ?? [...cards.querySelectorAll<HTMLElement>('.map-card')].find((t) => t.dataset.map === m.key) ?? null);
         // A list filtered to one mode already picked it: that one, when the map plays it.
         const only = tile && this.browse.modes.length === 1 ? this.browse.modes[0]! : null;
         if (only && m.modes.includes(only) && this.setup.mode !== only) this.setMode(only);
         this.refreshSetup();
+        nearBy();
       };
+      // The line under the big picture: the maps as they are listed; where none are (Story's sectors, nothing found), all of them.
+      let inLine: readonly ArcadeMap[] = listed.filter((m) => m.group !== PICK_GROUP);
+      const nearBy = () => view.near(inLine.map((m) => {
+        const lock = this.hostLock(m);
+        const src = pictureSource(m, isBuiltInEntry(m), true);
+        const thumbs = src ? null : mapThumbs(m, false);
+        return {
+          key: m.key,
+          name: m.metadata.name,
+          on: m.key === this.setup.map,
+          picture: src ?? { plan: thumbs!.plan, draw: thumbs!.draw },
+          lock: lock ? ((isBuiltInEntry(m) ? this.lockHint('map', m.key) : null) ?? 'Win it in Story') : null,
+          pick: () => m.key !== this.setup.map && pick(m, null),
+        };
+      }));
+      this.nearBy = nearBy;
       const tileFor = (m: ArcadeMap, badge?: string): HTMLElement => {
         const lock = this.hostLock(m);
         const src = pictureSource(m, isBuiltInEntry(m), true);
@@ -2261,7 +2306,8 @@ export class FrontEnd {
             name: (key) => listed.find((x) => x.key === key)?.metadata.name ?? key,
           });
         if (sectorsMod) fill(sectorsMod);
-        else this.comes(cards, 'Loading the sectors…', 'The list of sectors', warmSectors, () => cards.isConnected && this.browse.kind === 'story' && drawCards());
+        nearBy();
+        if (!sectorsMod) this.comes(cards, 'Loading the sectors…', 'The list of sectors', warmSectors, () => cards.isConnected && this.browse.kind === 'story' && drawCards());
         return;
       }
       const { base, plain, shown } = under(tab, kind);
@@ -2283,6 +2329,8 @@ export class FrontEnd {
       );
       // How many are listed, of how many: every map here, but the community's (they have their own list).
       const all = tab === 'picks' ? listed.filter((m) => m.group === PICK_GROUP).length : listed.filter((m) => m.group !== PICK_GROUP).length;
+      if (shown.length) inLine = shown.map(({ m }) => m);
+      nearBy();
       count.textContent = shown.length === all ? `${all} map${all === 1 ? '' : 's'}` : `${shown.length} of ${Math.max(all, shown.length)}`;
       cards.replaceChildren();
       let group: string | undefined;
@@ -2339,6 +2387,8 @@ export class FrontEnd {
       );
       return;
     }
+    // (Its waves' choices only where the map may offer them: a setup kept or saved with one plays as plain Zombies. A match's own setup stays as it plays.)
+    if (!this.pause) this.setup = offeredSetup(this.setup, wavesOffered(), map);
     if (!view) return this.todaySetup(panel, this.setupParts(current, map, TODAYS_KIT));
     const p = this.setupParts(current, map, DESIGN_KIT);
     view.draw(p, isBuiltInEntry(current), this.footParts(setupPlayers(this.setup, map, p.cap.max)), this.besides(p));
@@ -2466,6 +2516,7 @@ export class FrontEnd {
 
     // How it ends, in words: "120 points", "15 min"; and as Start match says it: "First to 120", "15 min".
     const ends = coop ? [length] : limitsText(s.mode, lim, { score: true, time: !forts }).split(', ');
+    const aim = aimText(s.mode, lim.scoreLimit) ?? MODE_LINES[s.mode];
     const goal = coop || breakthrough ? [length] : [`First to ${lim.scoreLimit}`, forts || !lim.minutes ? length : `${lim.minutes} min`];
 
     // ---- sizes worked out for this map and device (any change makes it Custom), and the party bundles
@@ -2475,9 +2526,10 @@ export class FrontEnd {
     // Teams and free-for-all: one row of layout chips (1v1 … 32v32, FFA; the map's pick first when it's another
     // shape); odd layouts from the steppers. Squads keep their sizes worked out for the map.
     const sizeRow = family === 'squad' ? sizeChips(presets, onPreset, `${players} ${unit}`, (p) => this.applyLayout(presetPatch(p)), 'setup-sizes') : this.layoutChips(current, team ? presets.find((p) => p.id === 'pick')?.teams : undefined, team ? sizes : null, cap.max);
-    // The most that play here: what this map takes in this mode (MapMaker's caps, else from its size and spawn points; a
-    // squad's largest size), as far as this device runs it.
-    const most = coop ? Math.max(...presets.map((p) => p.players ?? 1)) : Math.min(cap.max, mapPlayerCaps(map, s.mode).max);
+    // What this map is best with in this mode (none for a squad), and the most the controls below take: this device's and the
+    // mode's limit (a squad's largest size). More than the map is best with is a choice; the fit chip says when it crowds.
+    const suits = coop ? null : Math.min(cap.max, mapPlayerCaps(map, s.mode).recommended);
+    const most = coop ? Math.max(...presets.map((p) => p.players ?? 1)) : cap.max;
     // The design's six in one press; the steppers have every other size.
     const sixSizes = coop
       ? presets.map((p) => ({ id: p.id as string, label: p.label, tip: `${p.value[0]!.toUpperCase()}${p.value.slice(1)}. ${p.tip}`, on: p === onPreset, off: null as string | null, pick: p.id === 'pick', press: () => p !== onPreset && this.applyLayout(presetPatch(p)) }))
@@ -2697,7 +2749,7 @@ export class FrontEnd {
     reset.addEventListener('click', () => this.change((x) => {
       for (const k of ['enemies', 'fall', 'spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
     }));
-    const modeRows: SetupRow[] = waveRows(s, ui, (f) => this.change(f));
+    const modeRows: SetupRow[] = waveRows(s, map, ui, (f) => this.change(f));
     if (forts) {
       modeRows.push(
         { label: 'Cycles', tip: 'Build-then-fight rounds before the match ends. Pieces stand until they are broken; each build phase you can rebuild with the points they cost.', control: ui.stepper({ value: s.fortCycles ?? 1, min: 1, max: 5, id: 'arcade-fort-cycles', onChange: (v) => this.change((x) => (x.fortCycles = v)) }) },
@@ -2718,7 +2770,7 @@ export class FrontEnd {
     };
 
     return {
-      current, map, s, team, coop, forts, players, here, sizes, cap, most, fit, length, ends, goal, stopped: this.stopped,
+      current, map, s, team, coop, forts, players, here, sizes, cap, suits, most, fit, length, ends, goal, aim, stopped: this.stopped,
       description: map.metadata.description || current.blurb, made, facts, toggleFit, fitBlock, fixFit: fixLayout, graphics,
       modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party, size,
       teams, solo, playlist,
@@ -3321,6 +3373,7 @@ export class FrontEnd {
       return line ? line.scrollIntoView({ block: 'nearest' }) : this.setStatus(refused);
     }
     if (!m.map) return this.starting.press(m);
+    this.setup = offeredSetup(this.setup, wavesOffered(), m.map);
     this.saveSetup();
     // The Recent tab: this map first.
     this.browse.recent = [m.key, ...this.browse.recent.filter((k) => k !== m.key)].slice(0, RECENT_MAPS);
@@ -4603,6 +4656,8 @@ export class FrontEnd {
         menu.open = false;
         return menu.querySelector('summary')?.focus();
       }
+      // (What stands over Match Setup's page goes first.)
+      if (this.screen === 'play' && this.setupView?.shut()) return;
       this.back();
     } else if (this.screen === 'couch' && e.key === 'Enter') {
       // The hint's Enter: Continue (I04), as Player 1's Menu. A focused control presses itself (the browser's own
@@ -4618,6 +4673,10 @@ export class FrontEnd {
       e.preventDefault();
       // (Held down, Enter starts once: never the one that opened this screen.)
       if (!e.repeat) this.start();
+    } else if (this.screen === 'play' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !this.setupView?.opened() && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      // The map before or after the one picked.
+      e.preventDefault();
+      this.setupView?.stepMap(e.key === 'ArrowRight' ? 1 : -1);
     } else if (this.screen === 'play' && isMenuKey('menuFilter', e.code) && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement)) {
       // F: the Filter maps window (never while typing: a text box's keys returned above; nor with a window open).
       e.preventDefault();
