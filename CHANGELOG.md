@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's shows its illustration everywhere its picture stands: Home, the loading screens and the vote on the next map too.
 - MapMaker: the checks name a building whose posts under an overhang hang in the air over falling ground, with a button that brings the ground up to them.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
 - Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.

@@ -48,7 +48,7 @@ import { loadSignaling, type HostLink, type Transport } from './game/transport.t
 import type { Handoff } from './game/peerLink.ts';
 import { seededRng, testMode } from './testMode.ts';
 import { watchCalm } from './game/reduceFlashing.ts';
-import { hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
+import { cardPicture, hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
 import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
 import { guardRoute, isCurrentRoute } from './routeGuard.ts';
 import { HOME_ART } from './frontend/design/homeArt.generated.ts';
@@ -553,8 +553,7 @@ class App {
 
   /** The match's loading screen over everything, with the map's card (loadingScreen.ts; session.ts stages the rest). */
   private showMatchLoading(map: Parameters<typeof rulesForMap>[0], mode: string): void {
-    const id = map.metadata.id;
-    const picture = map.metadata.thumbnail ?? (inSuite(id) ? shippedPicture(id) : null);
+    const picture = cardPicture(map.metadata, (id) => (inSuite(id) ? shippedPicture(id) : null));
     showLoadingScreen({ name: map.metadata.name, mode: (isGameMode(mode) ? MODE_LABELS[mode] : null) ?? '', picture }, 0.05);
     $('menu').hidden = true;
   }

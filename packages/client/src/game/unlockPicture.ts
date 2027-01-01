@@ -1,6 +1,6 @@
 import type { GameMode, UnlockKind } from '@tiletrigger/shared';
 import { PaletteAtlas } from '../editor/paletteAtlas.ts';
-import { shippedCardPicture, shippedPicture } from '../frontend/mapThumbs.ts';
+import { orShot, shippedCardPicture } from '../frontend/mapThumbs.ts';
 import { modeIcon } from '../frontend/modeIcons.ts';
 import { SHIPPED_PORTRAITS } from '../frontend/portraitIndex.ts';
 import { weaponIcon } from '../frontend/weaponIcons.ts';
@@ -84,7 +84,7 @@ export function unlockPicture(kind: UnlockKind, id: string, portraitOf?: Portrai
     const card = img('up-img');
     card.src = shippedCardPicture(id);
     // No card copy: the map's shot, else the stand-in.
-    card.addEventListener('error', () => (card.src.endsWith('.jpg') ? (card.remove(), stand()) : (card.src = shippedPicture(id))));
+    orShot(card, () => (card.remove(), stand()));
     box.append(card);
   } else if (kind === 'mode') {
     box.append(modeIcon(id as GameMode));

@@ -195,7 +195,7 @@ import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { frontColour } from './breakWallVisuals.ts';
 import { badMapExit, welcomeRefusal } from './rejoinPolicy.ts';
 import { cleanStart } from './cleanStart.ts';
-import { loadingFadeMs } from '../loadingScreen.ts';
+import { cardPicture, loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
 import { setTeamEmblems } from './teamSymbols.ts';
@@ -3405,7 +3405,7 @@ export class GameSession {
         this.hud.setMapName(loaded.map.metadata.name);
         // The loading screen's card, and the line the countdown will show under its number.
         const modeName = msg.rules.mode === 'core.coop' ? 'Co-op Mission' : matchName(msg.rules);
-        this.hud.setLoadingCard({ name: loaded.map.metadata.name, mode: modeName, picture: this.opts.mapPicture?.(loaded.map.metadata.id) ?? loaded.map.metadata.thumbnail ?? null });
+        this.hud.setLoadingCard({ name: loaded.map.metadata.name, mode: modeName, picture: cardPicture(loaded.map.metadata, this.opts.mapPicture) });
         this.hud.setLoadingProgress(0.25);
         this.hud.setCountdownInfo(`${loaded.map.metadata.name} · ${modeName}`, matchGoal(msg.rules));
         this.sfx.myTeam = () => this.hud.team(this.slot)?.id ?? null;
