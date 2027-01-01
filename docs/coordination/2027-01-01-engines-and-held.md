@@ -42,8 +42,8 @@ PICTURES
 
 ## The ten held kinds
 
-Limits: 10 % of the shots in all, 25 % from the worst side. All ten are within them now; none had to be left out. Six were mended here; four (banners, fire basket, planks) on
-`wip/kit-last-old-20270101` (`2027-01-01-last-old-pieces.md`).
+Limits: 10 % of the shots in all, 25 % from the worst side. All ten are within them now; none had to be left out. Six were mended here; the banners, the fire basket and the planks
+were mended with the last old pieces (`2027-01-01-last-old-pieces.md`). All numbers are `compare-pieces.mts`'s on this branch with main in it.
 
 | old piece | placed | ours | shots past | worst side | rifle stopped on, old → ours before → now | what changed |
 |---|---|---|---|---|---|---|
@@ -53,15 +53,15 @@ Limits: 10 % of the shots in all, 25 % from the worst side. All ten are within t
 | Stag Statue | 15 | `kit.garden.statue_stag` | 13.2 → 9.8 % | 19.7 → 12.0 % | 0.87 → 0.87 → 0.91 | a deeper body, fuller thighs and fore legs |
 | Gnarled Tree | 12 | `kit.hall.bare_tree#1` | 15.3 → 6.5 % | 18.8 → 8.8 % | 1.34 → 1.24 → 1.42 | a box round the fork too, a trunk 2 cm thicker there |
 | Canister Rack | 3 | `kit.oddments.canister_rack` | 13.1 → 8.7 % | 18.5 → 12.0 % | 2.29 → 1.92 → 2.06 | bottles 64 cm wide in place of 54, fuller shoulders |
-| Fire Basket | 16 | `kit.hall.fire_bowl` | 24.3 → 7.8 % | 34.6 → 10.9 % | other branch | |
-| Red Banner | 14 | `kit.hall.banner_hung` | 4.7 → 0.5 % | 45 → 7.2 % | other branch | |
-| Plank Stack | 6 | `kit.supply.loose_planks` | 21.1 → 5.4 % | 40.8 → 16.3 % | other branch | |
-| Green Banner | 3 | `kit.hall.banner_hung#2` | 5.0 → 0.6 % | 45 → 7.8 % | other branch | |
+| Fire Basket | 16 | `kit.hall.fire_bowl` | 24.3 → 7.8 % | 34.6 → 10.9 % | 2.43 → 1.87 → 2.32 | see that page |
+| Red Banner | 14 | `kit.hall.banner_hung` | 4.7 → 0.5 % | 45 → 7.2 % | 0.90 → 0.77 → 0.85 | see that page |
+| Plank Stack | 6 | `kit.supply.loose_planks` | 21.1 → 5.4 % | 40.8 → 16.3 % | 0.68 → 0.46 → 0.72 | see that page |
+| Green Banner | 3 | `kit.hall.banner_hung#2` | 5.0 → 0.6 % | 45 → 7.8 % | 0.84 → 0.77 → 0.86 | see that page |
 
-Left over the smaller flags: the stag takes 0.36 m² more of the bots' ground (its old boxes stood 5 cm further back on one side), the tree and the canister rack have
+Left over the smaller flags: the fire basket's and the planks' ground for people differs by 0.6 and 0.3 m² (bots' by 0.7 and 1.2), with openings of 0.08 and 0.03 m²; the stag takes 0.36 m² more of the bots' ground (its old boxes stood 5 cm further back on one side), the tree and the canister rack have
 openings of 0.01 m² that weren't there, and a precision rifle goes through more of the tree's trunk (stopped on 0.55 → 0.25 m²; before this it was 0.09).
 
 Tried on copies of five maps (86 pieces of the six kinds swapped; Capitol Mall, Hollowmere Manor, Jade Sanctum, Serene City, Gallows Yard): no way lost between starts, goals and
 pickups, 3 of 35,250 longer (5.4 m at most), no look opened, no new trap. No alias and no swap is made here.
 
-![The six kinds, the old piece labelled](2027-01-01-engines-and-held/six.jpg)
+![The ten kinds, the old piece labelled](2027-01-01-engines-and-held/ten-held.jpg)
