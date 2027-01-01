@@ -192,16 +192,16 @@ function needed(at: readonly number[], across: number, light: (i: number, k: num
     }
     return worst;
   };
-  // (The least needed first: of two lines close together, the one that matters stays.)
+  // (The least needed first: of two lines close together, the one that matters stays. Taking one out touches only the two beside it.)
+  const costs = keep.map((_, n) => (n > 0 && n < keep.length - 1 ? without(n) : 2));
   for (;;) {
-    let least = 1;
     let which = 0;
-    for (let n = keep.length - 2; n > 0; n--) {
-      const w = without(n);
-      if (w <= least && (!which || w < least)) [least, which] = [w, n];
-    }
+    for (let n = keep.length - 2; n > 0; n--) if (costs[n]! <= 1 && (!which || costs[n]! < costs[which]!)) which = n;
     if (!which) break;
     keep.splice(which, 1);
+    costs.splice(which, 1);
+    if (which > 1) costs[which - 1] = without(which - 1);
+    if (which < keep.length - 1) costs[which] = without(which);
   }
   return keep;
 }
@@ -386,13 +386,14 @@ export function shade(g: Omit<Shaded, 'light'>, solids: Solids): Shaded {
       const made = new Float32Array(sa.length * ta.length);
       for (let y = 0; y < ta.length; y++) for (let x = 0; x < sa.length; x++) made[y * sa.length + x] = at(sa[x]!, ta[y]!);
       unbury(made, sa, ta, at);
-      const roofed = made.every((l) => l === 1) || solids.roofed(ax + (sx + tx) / 2 + nx * 0.6, ay + (sy + ty) / 2 + Math.max(ny, 0) * 0.6, az + (sz + tz) / 2 + nz * 0.6);
+      const open = made.every((l) => l === 1);
+      const roofed = open || solids.roofed(ax + (sx + tx) / 2 + nx * 0.6, ay + (sy + ty) / 2 + Math.max(ny, 0) * 0.6, az + (sz + tz) / 2 + nz * 0.6);
       const off = (!roofed ? CUT.sky : ny > 0.9 ? CUT.floor : CUT.off) * solids.strength;
       const seam = (roofed ? CUT.seam : CUT.sky) * solids.strength;
       // (Two centimetres past the edge.)
       const past = (s: number, t: number): boolean => faces.has(ax + sx * s + tx * t, ay + sy * s + ty * t, az + sz * s + tz * t, nx, ny, nz);
-      xs = needed(sa, ta.length, (x, y) => made[y * sa.length + x]!, off, seam, (x, y) => past(sa[x]!, y ? 1 + 0.02 / high : -0.02 / high));
-      ys = needed(ta, sa.length, (y, x) => made[y * sa.length + x]!, off, seam, (y, x) => past(x ? 1 + 0.02 / wide : -0.02 / wide, ta[y]!));
+      xs = open ? [0, sa.length - 1] : needed(sa, ta.length, (x, y) => made[y * sa.length + x]!, off, seam, (x, y) => past(sa[x]!, y ? 1 + 0.02 / high : -0.02 / high));
+      ys = open ? [0, ta.length - 1] : needed(ta, sa.length, (y, x) => made[y * sa.length + x]!, off, seam, (y, x) => past(x ? 1 + 0.02 / wide : -0.02 / wide, ta[y]!));
       grid = made;
     }
     const first = lights.length;
@@ -441,12 +442,36 @@ export function shadeAll(task: ShadeTask): Shaded[] {
   return task.meshes.map((m) => shade(m, solids));
 }
 
-/** The same beside this thread, while the level's pictures load; on it where there is no worker to be had. */
-export function shadeAside(task: ShadeTask): Promise<Shaded[]> {
+/** The meshes shared out between workers, each about as many triangles: by their numbers in the list, the biggest first. */
+export function shares(meshes: ShadeTask['meshes'], workers: number): number[][] {
+  const out = Array.from({ length: Math.max(1, Math.min(workers, meshes.length)) }, () => ({ of: [] as number[], size: 0 }));
+  const order = meshes.map((m, i) => [i, m.indices.length] as const).sort((a, b) => b[1] - a[1]);
+  for (const [i, size] of order) {
+    const least = out.reduce((a, b) => (b.size < a.size ? b : a));
+    least.of.push(i);
+    least.size += size;
+  }
+  return out.map((o) => o.of);
+}
+
+function inWorker(task: ShadeTask): Promise<Shaded[]> {
   return new Promise<Shaded[]>((done, failed) => {
     const worker = new Worker(new URL('./bakedShadeWorker.ts', import.meta.url), { type: 'module', name: 'shade' });
     worker.onmessage = (e: MessageEvent<Shaded[]>) => (worker.terminate(), done(e.data));
     worker.onerror = (e) => (worker.terminate(), failed(new Error(e.message)));
     worker.postMessage(task);
-  }).catch(() => shadeAll(task));
+  });
+}
+
+/** The same beside this thread, in two workers, while the level's pictures load; on it where there is no worker to be had. */
+export async function shadeAside(task: ShadeTask): Promise<Shaded[]> {
+  const parts = shares(task.meshes, 2);
+  try {
+    const made = await Promise.all(parts.map((of) => inWorker({ ...task, meshes: of.map((i) => task.meshes[i]!) })));
+    const out: Shaded[] = [];
+    parts.forEach((of, p) => of.forEach((i, k) => (out[i] = made[p]![k]!)));
+    return out;
+  } catch {
+    return shadeAll(task);
+  }
 }

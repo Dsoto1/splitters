@@ -2,7 +2,7 @@
 import { NullEngine, Scene, StandardMaterial, type BaseTexture } from '@babylonjs/core';
 import { describe, expect, it } from 'vitest';
 import { boxCorners, type WorldBox } from '@tiletrigger/shared';
-import { CUT, Solids, shade, shadeAside, type Shaded } from '../src/bakedShade.ts';
+import { CUT, Solids, shade, shadeAside, shares, type Shaded } from '../src/bakedShade.ts';
 import { LevelArrayPlugin } from '../src/levelMerge.ts';
 
 const box = (min: [number, number, number], max: [number, number, number], more: Partial<WorldBox> = {}): WorldBox => ({ min, max, kind: 'solid' as WorldBox['kind'], sourceId: 'x', ...more });
@@ -109,6 +109,12 @@ describe('the baked shade', () => {
     const walls = [floor, wall];
     const open = shade(face, new Solids(walls)).indices.length;
     expect(open).toBeLessThan(shade(face, new Solids([...walls, box([-10, 5, -10], [10, 6, 10])])).indices.length);
+  });
+  it('shares the meshes out evenly, each once', () => {
+    const of = (n: number) => ({ ...face, indices: new Array<number>(n).fill(0) });
+    expect(shares([of(6), of(60), of(30), of(36)], 2)).toEqual([[1, 0], [3, 2]]);
+    expect(shares([of(6)], 2)).toEqual([[0]]);
+    expect(shares([], 2)).toEqual([[]]);
   });
   it('is worked out on the page where there is no worker', async () => {
     const [r] = await shadeAside({ boxes: [floor, wall], terrain: null, strength: 1, meshes: [face] });
