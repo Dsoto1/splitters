@@ -15,7 +15,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { retrying } from './content/retryLoad.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { GLOSS_TOP, HOLLOW_TOP } from './surfaceLook.ts';
+import { HOLLOW_TOP } from './surfaceLook.ts';
 import { spanOf, squareIn, type Span } from './squares.ts';
 import { SOON_MS } from './pictureRetry.ts';
 
@@ -68,8 +68,8 @@ export interface MergeSource {
   shades?: ArrayLike<number>;
   /** Names `normal`'s layer where sources with one colour picture have normal maps of their own; absent: `key`. */
   normalKey?: string;
-  /** The blue of `normal` is how hollow each texel lies, its alpha the gloss (surfaceLook.ts; every surface of a level has it, or none). */
-  gloss?: boolean;
+  /** The blue of `normal` is how dark each texel lies in a joint (surfaceLook.ts; every surface of a level has it, or none). */
+  hollow?: boolean;
 }
 
 /**
@@ -90,10 +90,10 @@ export class LevelArrayPlugin extends MaterialPluginBase {
      * cuts light times tint off at one, and in full sun (Low nearly everywhere) no tint near white was left to see.
      */
     private readonly lawn = false,
-    /** The normal maps' blue and alpha are how hollow a texel lies and its gloss (surfaceLook.ts). */
-    private readonly gloss = false,
+    /** The normal maps' blue is how dark a texel lies in a joint (surfaceLook.ts). */
+    private readonly hollow = false,
   ) {
-    super(material, 'LevelArray', 200, { LEVELARRAY: false, ...(lawn && { LEVELLAWN: false }), ...(gloss && { LEVELGLOSS: false }) }, true, true);
+    super(material, 'LevelArray', 200, { LEVELARRAY: false, ...(lawn && { LEVELLAWN: false }), ...(hollow && { LEVELHOLLOW: false }) }, true, true);
   }
 
   override getClassName(): string {
@@ -103,7 +103,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
   override prepareDefines(defines: Record<string, unknown>): void {
     defines['LEVELARRAY'] = true;
     if (this.lawn) defines['LEVELLAWN'] = true;
-    if (this.gloss) defines['LEVELGLOSS'] = true;
+    if (this.hollow) defines['LEVELHOLLOW'] = true;
   }
 
   override getAttributes(attributes: string[]): void {
@@ -139,7 +139,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
     // (A lawn's corners say so by a lift of -1, all of a triangle's alike.)
     const lawn = this.lawn;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;' + (this.gloss ? '\nfloat levelGloss=1.;\nfloat levelHollow=1.;' : ''),
+      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;' + (this.hollow ? '\nfloat levelHollow=1.;' : ''),
       // Tint: the per-style material's diffuse colour.
       '!vec3 diffuseColor=vDiffuseColor\\.rgb;': lawn ? 'vec3 diffuseColor=vLevelB.w<-0.5?vec3(1.0):vLevelA.rgb;' : 'vec3 diffuseColor=vLevelA.rgb;',
       // Colour texel from the surface's layer.
@@ -148,18 +148,15 @@ export class LevelArrayPlugin extends MaterialPluginBase {
       // chosen: a texture lookup inside a branch that differs between neighbouring pixels picks its mip level from
       // undefined derivatives (GLSL ES 3.0), which some phone GPUs show as sparkling.
       '!normalW=perturbNormal\\(TBN,TEXRD\\(bumpSampler,vBumpUV\\+uvOffset\\)\\.xyz,vBumpInfos\\.y\\);':
-        this.gloss
-          ? `vec4 levelN=mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}),vec4(0.5,0.5,${(1 / HOLLOW_TOP).toFixed(4)},${(1 / GLOSS_TOP).toFixed(4)}),step(vLevelB.x,-0.5));levelGloss=levelN.a*${GLOSS_TOP.toFixed(1)};levelHollow=levelN.b*${HOLLOW_TOP.toFixed(4)};vec2 levelLean=levelN.xy*2.-1.;normalW=perturbNormal(TBN,vec3(levelN.xy,sqrt(max(1.-dot(levelLean,levelLean),0.0025))*0.5+0.5),vBumpInfos.y);`
+        this.hollow
+          ? `vec3 levelN=mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,${(1 / HOLLOW_TOP).toFixed(4)}),step(vLevelB.x,-0.5));levelHollow=levelN.z*${HOLLOW_TOP.toFixed(4)};vec2 levelLean=levelN.xy*2.-1.;normalW=perturbNormal(TBN,vec3(levelN.xy,sqrt(max(1.-dot(levelLean,levelLean),0.0025))*0.5+0.5),vBumpInfos.y);`
           : `normalW=perturbNormal(TBN,mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,1.0),step(vLevelB.x,-0.5)),vBumpInfos.y);`,
       // Shade lift: a share of the tint as emissive, added to the light before the colour texel multiplies it.
       '!vec3 emissiveColor=vEmissiveColor;': `vec3 emissiveColor=vEmissiveColor+diffuseColor*${lawn ? 'max(vLevelB.w,0.0)' : 'vLevelB.w'};`,
       // Specular colour and power.
-      '!float glossiness=vSpecularColor\\.a;vec3 specularColor=vSpecularColor\\.rgb;': 'float glossiness=vLevelB.z;vec3 specularColor=vec3(vLevelB.y' + (this.gloss ? '*levelGloss);' : ');'),
-      // Hollows are darker in any light, and a glossy face takes up the light round it at a shallow angle, as no lamp's own glint does.
-      ...(this.gloss && {
-        '!vec3 finalSpecular=specularBase\\*specularColor;':
-          'finalDiffuse*=levelHollow;vec3 finalSpecular=specularBase*specularColor+min(diffuseBase,vec3(1.))*specularColor*1.5*pow(1.-clamp(dot(viewDirectionW,normalW),0.,1.),5.);',
-      }),
+      '!float glossiness=vSpecularColor\\.a;vec3 specularColor=vSpecularColor\\.rgb;': 'float glossiness=vLevelB.z;vec3 specularColor=vec3(vLevelB.y);',
+      // Joints are darker in any light, after the light is cut off at one.
+      ...(this.hollow && { '!vec3 finalSpecular=specularBase\\*specularColor;': 'finalDiffuse*=levelHollow;vec3 finalSpecular=specularBase*specularColor;' }),
     };
   }
 }
@@ -332,7 +329,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     mat.zOffsetUnits = first?.zOffsetUnits ?? 0;
     // Any non-black specular keeps the specular term in the shader; each vertex brings its own colour and power.
     mat.specularColor = new Color3(0.1, 0.1, 0.1);
-    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades), !!normalArray && group.sources.some((s) => s.gloss));
+    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades), !!normalArray && group.sources.some((s) => s.hollow));
     for (const [key, c] of mergeGeometry(group, readWorld, span)) {
       if (!c.indices.length) continue;
       const mesh = new Mesh(`${name}_merged_${size}_${key}`, scene);
