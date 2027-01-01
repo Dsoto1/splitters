@@ -34,6 +34,17 @@ function replaceAll(s: MapStep): string {
   return `${n} of ${from} now ${to}${turn ? `, turned by ${turn * 90}°` : ''}`;
 }
 
+/** `carry`: blocks ticked in a mover's inspector, under Carries (`mover` its id; the block by `id` or `find`). One that another mover carries isn't offered there. */
+function carry(s: MapStep): string {
+  const { mover, id, find } = s as unknown as { mover: string; id?: string; find?: Parameters<MapActions['find']>[0] };
+  const m = maker.doc.entities.find((e) => e.id === mover);
+  const b = maker.doc.entities.find((e) => e.id === (find ? maker.find(find) : id));
+  if (m?.kind !== 'mover' || b?.kind !== 'block') throw new Error(`no mover ${mover}, or no such block`);
+  if (maker.doc.entities.some((e) => e.kind === 'mover' && e.blocks.includes(b.id))) throw new Error(`${b.id} rides on a mover already`);
+  maker.updateEntity(m.id, 'Carry blocks', { blocks: [...m.blocks, b.id] });
+  return `${mover} carries ${b.id}`;
+}
+
 const t0 = performance.now();
 for (const file of stepFiles) {
   const raw = JSON.parse(readFileSync(file, 'utf8')) as MapStep[] | { steps: MapStep[] };
@@ -41,7 +52,7 @@ for (const file of stepFiles) {
   console.log(`${file}: ${steps.length} steps`);
   steps.forEach((s, i) => {
     try {
-      const log = s.skip ? 'skipped (marked skip)' : s.op === 'replace' ? replaceAll(s) : maker.step(s);
+      const log = s.skip ? 'skipped (marked skip)' : s.op === 'replace' ? replaceAll(s) : s.op === 'carry' ? carry(s) : maker.step(s);
       console.log(`  ${i + 1}. ${s.op}: ${log}`);
     } catch (e) {
       console.error(`  ${i + 1}. ${s.op}: ${(e as Error).message}${s.what ? ` (${String(s.what)})` : ''}`);

@@ -533,6 +533,7 @@ free block or a set piece's doorway: `place` with `pick` `scenario:door`, `pos`,
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
 set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point, {path: a style or
 `"any"`, near: [x, z], r} for the path passing nearest a point; `findAll` for a list.
+`carry` (a mover's inspector, under Carries: `mover` its id, the block by `id` or `find`; refused when a mover carries it already).
 
 A surface, a light, a block, a path and the hour (the campus's request 18, `wip/headless-steps`, 2026-12-22):
 

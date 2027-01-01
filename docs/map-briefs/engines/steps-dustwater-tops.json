@@ -1,0 +1,131 @@
+[
+  {
+    "op": "place",
+    "pick": "scenario:block:solid",
+    "pos": [
+      -46.9,
+      2.65,
+      40
+    ],
+    "facing": 90,
+    "fields": {
+      "Width (X)": 0.7,
+      "Thickness": 0.25,
+      "Depth (Z)": 3.2
+    },
+    "what": "someone on top stands on what is drawn: along the boiler's crown"
+  },
+  {
+    "op": "paint",
+    "find": {
+      "kind": "block",
+      "near": [
+        -46.9,
+        40
+      ],
+      "r": 0.02
+    },
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#8a8d94"
+  },
+  {
+    "op": "carry",
+    "mover": "train",
+    "find": {
+      "kind": "block",
+      "near": [
+        -46.9,
+        40
+      ],
+      "r": 0.02
+    }
+  },
+  {
+    "op": "place",
+    "pick": "scenario:block:solid",
+    "pos": [
+      -50.3,
+      3.7,
+      40
+    ],
+    "facing": 90,
+    "fields": {
+      "Width (X)": 1.2,
+      "Thickness": 0.38,
+      "Depth (Z)": 1.46
+    },
+    "what": "someone on top stands on what is drawn: under the middle of the cab's roof"
+  },
+  {
+    "op": "paint",
+    "find": {
+      "kind": "block",
+      "near": [
+        -50.3,
+        40
+      ],
+      "r": 0.02
+    },
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#ff5349"
+  },
+  {
+    "op": "carry",
+    "mover": "train",
+    "find": {
+      "kind": "block",
+      "near": [
+        -50.3,
+        40
+      ],
+      "r": 0.02
+    }
+  },
+  {
+    "op": "place",
+    "pick": "scenario:block:solid",
+    "pos": [
+      -55.28,
+      3.4,
+      40
+    ],
+    "facing": 90,
+    "fields": {
+      "Width (X)": 1.2,
+      "Thickness": 0.91,
+      "Depth (Z)": 4.86
+    },
+    "what": "someone on top stands on what is drawn: under the raised middle of the coach's roof"
+  },
+  {
+    "op": "paint",
+    "find": {
+      "kind": "block",
+      "near": [
+        -55.28,
+        40
+      ],
+      "r": 0.02
+    },
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#cc625a"
+  },
+  {
+    "op": "carry",
+    "mover": "train",
+    "find": {
+      "kind": "block",
+      "near": [
+        -55.28,
+        40
+      ],
+      "r": 0.02
+    }
+  }
+]

@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_piochlqaxiahgm27",
-      "revision": 101,
-      "contentHash": "sha256:25280a2e0a41dc197883574260d3b03729cecdb36668302624508f970e11ad30",
+      "versionId": "v_ujlnjmpsrwsjwawr",
+      "revision": 102,
+      "contentHash": "sha256:d175c5dd7ad857af49106b11dd29d1c8d73b87283d55753eb78c42d177fda24e",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T11:59:09.728Z"
+      "releasedAt": "2027-01-01T13:36:13.906Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -3748,7 +3748,9 @@
         "block_m8hbsmgve3",
         "block_cwqlh402un",
         "block_pjxar731zb",
-        "block_5u2c8w371h"
+        "block_5u2c8w371h",
+        "block_ac9zsoqit0",
+        "block_jf1shnktk9"
       ],
       "props": [
         "prop_ziczi5hifs",
@@ -6498,6 +6500,50 @@
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "block_ac9zsoqit0",
+      "kind": "block",
+      "position": [
+        -110,
+        2.5,
+        85.1
+      ],
+      "yaw": 0,
+      "size": [
+        0.7,
+        0.25,
+        3.2
+      ],
+      "material": "core.pbr_steel",
+      "tint": "#8a8d94",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_jf1shnktk9",
+      "kind": "block",
+      "position": [
+        -110,
+        3.55,
+        81.7
+      ],
+      "yaw": 0,
+      "size": [
+        1.2,
+        0.38,
+        1.46
+      ],
+      "material": "core.pbr_steel",
+      "tint": "#ff5349",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],

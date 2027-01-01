@@ -21,11 +21,11 @@
     ],
     "release": {
       "mapId": "m_esvroo7gpgf4ar7j",
-      "versionId": "v_aa36xkkdw3cbuuk7",
-      "revision": 5,
-      "contentHash": "sha256:3e561da92057b4b2e53ef2d90e71226577f06aad714755eb2d6e7a2b8aeacc40",
+      "versionId": "v_sqk7qxxvhy6xn3jl",
+      "revision": 6,
+      "contentHash": "sha256:f3880e2de7d2a37311ad97b67cdba992154a4fcf1b629146b9dcd70e34e0829c",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T11:43:59.579Z"
+      "releasedAt": "2027-01-01T13:36:10.098Z"
     },
     "category": "historic"
   },
@@ -1004,7 +1004,10 @@
         "train_boiler",
         "train_cab",
         "train_coach_body",
-        "train_deck"
+        "train_deck",
+        "block_ac9zsoqit0",
+        "block_jf1shnktk9",
+        "block_i5gffkt1c6"
       ],
       "props": [
         "train_loco",
@@ -4265,6 +4268,72 @@
       "yaw": 0,
       "health": null,
       "explosiveOnly": false
+    },
+    {
+      "id": "block_ac9zsoqit0",
+      "kind": "block",
+      "position": [
+        -46.9,
+        2.65,
+        40
+      ],
+      "yaw": 1.571,
+      "size": [
+        0.7,
+        0.25,
+        3.2
+      ],
+      "material": "core.pbr_steel",
+      "tint": "#8a8d94",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_jf1shnktk9",
+      "kind": "block",
+      "position": [
+        -50.3,
+        3.7,
+        40
+      ],
+      "yaw": 1.571,
+      "size": [
+        1.2,
+        0.38,
+        1.46
+      ],
+      "material": "core.pbr_steel",
+      "tint": "#ff5349",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_i5gffkt1c6",
+      "kind": "block",
+      "position": [
+        -55.28,
+        3.4,
+        40
+      ],
+      "yaw": 1.571,
+      "size": [
+        1.2,
+        0.91,
+        4.86
+      ],
+      "material": "core.pbr_steel",
+      "tint": "#cc625a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],

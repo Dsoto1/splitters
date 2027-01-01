@@ -1,0 +1,88 @@
+[
+  {
+    "op": "place",
+    "pick": "scenario:block:solid",
+    "pos": [
+      -110,
+      2.5,
+      85.1
+    ],
+    "facing": 0,
+    "fields": {
+      "Width (X)": 0.7,
+      "Thickness": 0.25,
+      "Depth (Z)": 3.2
+    },
+    "what": "as Dustwater's"
+  },
+  {
+    "op": "paint",
+    "find": {
+      "kind": "block",
+      "near": [
+        -110,
+        85.1
+      ],
+      "r": 0.02
+    },
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#8a8d94"
+  },
+  {
+    "op": "carry",
+    "mover": "mover_setg8vj52n",
+    "find": {
+      "kind": "block",
+      "near": [
+        -110,
+        85.1
+      ],
+      "r": 0.02
+    }
+  },
+  {
+    "op": "place",
+    "pick": "scenario:block:solid",
+    "pos": [
+      -110,
+      3.55,
+      81.7
+    ],
+    "facing": 0,
+    "fields": {
+      "Width (X)": 1.2,
+      "Thickness": 0.38,
+      "Depth (Z)": 1.46
+    },
+    "what": "as Dustwater's"
+  },
+  {
+    "op": "paint",
+    "find": {
+      "kind": "block",
+      "near": [
+        -110,
+        81.7
+      ],
+      "r": 0.02
+    },
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#ff5349"
+  },
+  {
+    "op": "carry",
+    "mover": "mover_setg8vj52n",
+    "find": {
+      "kind": "block",
+      "near": [
+        -110,
+        81.7
+      ],
+      "r": 0.02
+    }
+  }
+]
