@@ -1,4 +1,4 @@
-import { pictureSource, shippedCardPicture, type MapSource } from '../mapThumbs.ts';
+import { PAINTED, pictureAfter, pictureSource, shippedCardPicture, type MapSource } from '../mapThumbs.ts';
 
 /**
  * The picture a screen stands on: one at a time, the map picked's, over the whole page (Match Setup). It is fetched once the
@@ -7,11 +7,10 @@ import { pictureSource, shippedCardPicture, type MapSource } from '../mapThumbs.
  * few stay decoded, for going back and forth; all of them go with the screen.
  */
 
-/** The maps with a painting of their own for it, wide and cut for a phone held upright (content/provenance.json has whose they are). */
-const PAINTED: ReadonlySet<string> = new Set(['st_johns']);
 /** How many decoded pictures are kept, the one shown among them. */
 export const KEPT = 3;
 
+/** A map's illustration, wide or cut for a phone held upright; else its picture. */
 export const backdropSource = (map: MapSource, shipped: boolean, narrow: boolean): string | null => {
   const { id, thumbnail } = map.metadata;
   // (A maker's own picture goes before ours, as everywhere.)
@@ -43,11 +42,31 @@ export function backdrop(box: HTMLElement, narrow: () => boolean, gone: AbortSig
     now = '';
     for (const src of [...kept.keys()]) drop(src);
   });
+  const load = (src: string, had: HTMLImageElement | undefined, none: () => void) => {
+    const img = had ?? document.createElement('img');
+    img.className = 'd-shot';
+    img.alt = '';
+    img.decoding = 'async';
+    const come = (ok: boolean) => {
+      if (gone.aborted || now !== src) return drop(src);
+      if (ok) return put(img);
+      drop(src);
+      // (An illustration that doesn't come: the map's automatic picture, then what stands for none.)
+      const next = pictureAfter(src);
+      if (!next) return none();
+      load((now = next), undefined, none);
+    };
+    kept.set(src, img);
+    while (kept.size > KEPT) drop(kept.keys().next().value!);
+    img.src = src;
+    void img.decode().then(() => come(true), () => come(false));
+  };
+  let asked = '';
   return {
     show(map, shipped, none) {
       const src = backdropSource(map, shipped, narrow());
-      if (src === now && src) return;
-      now = src ?? '';
+      if (src === asked && src) return;
+      now = asked = src ?? '';
       const card = src && shipped && !map.metadata.thumbnail ? `url("${shippedCardPicture(map.metadata.id)}")` : '';
       if (card !== small) box.style.backgroundImage = small = card;
       const had = src ? kept.get(src) : undefined;
@@ -58,19 +77,7 @@ export function backdrop(box: HTMLElement, narrow: () => boolean, gone: AbortSig
       }
       box.querySelector('.d-shot')?.remove();
       if (!src) return none();
-      const img = had ?? document.createElement('img');
-      img.className = 'd-shot';
-      img.alt = '';
-      img.decoding = 'async';
-      const come = (ok: boolean) => {
-        if (gone.aborted || now !== src) return drop(src);
-        if (!ok) return drop(src), none();
-        put(img);
-      };
-      kept.set(src, img);
-      while (kept.size > KEPT) drop(kept.keys().next().value!);
-      img.src = src;
-      void img.decode().then(() => come(true), () => come(false));
+      load(src, had, none);
     },
   };
 }

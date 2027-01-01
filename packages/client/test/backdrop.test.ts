@@ -72,3 +72,15 @@ it(`of many maps gone through no more than ${KEPT} pictures are kept, and none o
   await p.come('f.jpg');
   expect([held(), p.none]).toEqual([0, []]);
 });
+
+it('an illustration that doesn’t come: the map’s automatic picture, and only then its plan', async () => {
+  const p = page();
+  p.show('st_johns');
+  await p.come('st_johns.webp', false);
+  expect([p.none, p.shown()]).toEqual([[], null]);
+  await p.come('st_johns.jpg');
+  expect(p.shown()).toBe('st_johns.jpg');
+  // (Asked for again, nothing is fetched anew.)
+  p.show('st_johns');
+  expect(p.shown()).toBe('st_johns.jpg');
+});

@@ -5,6 +5,8 @@
  * code: the menu's chunk shows it before the match code has loaded.
  */
 
+import { orShot } from './frontend/mapThumbs.ts';
+
 const $ = (id: string): HTMLElement | null => document.getElementById(id);
 
 export interface LoadingCard {
@@ -14,6 +16,9 @@ export interface LoadingCard {
   /** The map's picture, when there is one. */
   picture?: string | null;
 }
+
+/** A map's picture for its card: its maker's own (a map of a player's may carry a built-in map's id), else what ships for its id (`shipped`), else none. */
+export const cardPicture = (map: { id: string; thumbnail?: string }, shipped: ((id: string) => string | null) | undefined): string | null => map.thumbnail ?? shipped?.(map.id) ?? null;
 
 /** How long the loading screen takes to fade into the first view (ms; style.css `.ls-out`): `calm` with Reduce flashing on. */
 export const LOADING_FADE_MS = { plain: 350, calm: 800 } as const;
@@ -34,6 +39,8 @@ export function showLoadingScreen(card: LoadingCard | null, progress = 0): void 
   setLoadingDetail('');
 }
 
+/** The picture the card was last given. */
+const asked = new WeakMap<HTMLImageElement, string | null>();
 /** The card's name, mode and picture (missing fields are kept as they are). */
 export function setLoadingCard(card: Partial<LoadingCard> & { goal?: string }): void {
   const screen = $('loading-screen');
@@ -47,8 +54,18 @@ export function setLoadingCard(card: Partial<LoadingCard> & { goal?: string }): 
   set('.ls-goal', card.goal);
   const img = screen.querySelector<HTMLImageElement>('.ls-pic');
   if (img && card.picture !== undefined) {
-    img.hidden = !card.picture;
-    if (card.picture) img.src = card.picture;
+    // (The match says its card again once its map is in: the picture that stands there, or stands in for it, is left alone.)
+    if (!card.picture) {
+      img.hidden = true;
+      asked.set(img, null);
+    } else if (asked.get(img) !== card.picture) {
+      if (!asked.has(img)) orShot(img, () => (img.hidden = true));
+      asked.set(img, card.picture);
+      // (Not the last match's picture until this one is in.)
+      img.removeAttribute('src');
+      img.src = card.picture;
+      img.hidden = false;
+    }
   }
 }
 
