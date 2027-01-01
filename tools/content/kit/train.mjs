@@ -107,7 +107,7 @@ export function locomotiveMesh(seed, size, g, look, level) {
   const seg = [22, 12, 8][level];
   const O = [0, cy, 0];
   const pane = scale3(hex(look.glass ?? '#1c2a30'), 1);
-  const cab = { x: 1.42, z0: -2.62, z1: -0.72, eave: 3.46 };
+  const cab = { x: 1.42, z0: -2.62, z1: g.cab ?? -0.72, eave: 3.46 };
 
   // The frame between the wheels, the footplate along both sides, the beams across its ends.
   box(m, [-0.66, 0.42, -3.1], [0.66, top - 0.12, 2.76], c.iron(0.55), near ? ['py'] : ['py', 'ny']);
@@ -179,7 +179,7 @@ export function locomotiveMesh(seed, size, g, look, level) {
     for (const [u0, u1] of [[a0 - f, a0], [a1, a1 + f], ...(axis === 'x' ? [[(a0 + a1) / 2 - 0.025, (a0 + a1) / 2 + 0.025]] : [])]) box(m, ...lo(u0, u1, y0, y1, 0.03), c.trim(0.95), [...skip, 'py', 'ny']);
   };
   for (const s of [-1, 1]) {
-    window(s, 'x', -2.28, -1.06, 2.36, 3.12, s * cab.x);
+    window(s, 'x', -2.28, cab.z1 - 0.34, 2.36, 3.12, s * cab.x);
     window(1, 'z', s > 0 ? 0.98 : -1.28, s > 0 ? 1.28 : -0.98, 2.42, 3.1, cab.z1);
     window(-1, 'z', s > 0 ? 0.3 : -1.1, s > 0 ? 1.1 : -0.3, 2.42, 3.1, cab.z0);
     if (near) {
@@ -206,7 +206,7 @@ export function locomotiveMesh(seed, size, g, look, level) {
     {
       const x = [e, f].map((q) => Math.max(-cab.x, Math.min(cab.x, q[0])));
       if (x[1] - x[0] > 0.01) {
-        const y = x.map((q) => Math.max(cab.eave, e[1] + ((f[1] - e[1]) * (q - e[0])) / (f[0] - e[0])));
+        const y = x.map((q) => Math.max(cab.eave + (level === 2 ? 0.002 : 0), e[1] + ((f[1] - e[1]) * (q - e[0])) / (f[0] - e[0])));
         for (const [z, k] of [[cab.z0, -1], [cab.z1, 1]]) quadN(m, [x[0], cab.eave, z], [x[1], cab.eave, z], [x[1], y[1], z], [x[0], y[0], z], [0, 0, k], cw(1));
       }
     }
