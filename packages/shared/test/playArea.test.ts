@@ -194,7 +194,7 @@ describe('"is this place inside?"', () => {
   });
 
   it('a closed area leaves the floors under and over it in play', () => {
-    const area = new PlayAreaIndex(SQUARE, [{ points: [[-3, -3], [3, -3], [3, 3], [-3, 3]], from: 4, to: 8 }]);
+    const area = new PlayAreaIndex({ outline: SQUARE, closed: [{ points: [[-3, -3], [3, -3], [3, 3], [-3, 3]], from: 4, to: 8 }] });
     expect(area.inside(0, 0, 0)).toBe(true);
     expect(area.inside(0, 5, 0)).toBe(false);
     expect(area.inside(0, 8, 0)).toBe(true);

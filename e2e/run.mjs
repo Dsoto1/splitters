@@ -8191,9 +8191,26 @@ async function editorareaFlow(browser) {
   await page.evaluate(() => window.__editor.plan.toggle());
   await frames(page, 3);
   check((await drawn()).includes('playAreaWalls'), 'the walls show in 3D');
+  check((await page.evaluate(() => JSON.stringify(window.__editor.doc))) === before, 'the map itself is as it was');
+  // Put into the map: one step of its undo, and a match's walls come from it.
+  const saved = () => page.evaluate(() => window.__editor.doc.playArea ?? null);
+  await page.selectOption('#ed-area-edge-0', 'soft');
+  check(await page.isEnabled('#ed-area-save'), 'the area can be put into the map');
+  await page.click('#ed-area-save');
+  const kept = await saved();
+  check(kept?.outline.length === fit.length - 1 && kept.closed.length === 1 && kept.closed[0].edge === 'soft', `the map has the area: ${JSON.stringify(kept)}`);
+  check(!(await page.isEnabled('#ed-area-save')), 'and nothing is left to put in');
+  const soft = await page.evaluate(() => window.__editor.viewDoc.playArea && document.getElementById('ed-play-area').textContent);
+  check(/In the map/.test(soft), `the panel says so: "${soft}"`);
   await page.click('#ed-area-draw');
   check((await drawn()).length === 0, `done drawing, nothing is left: ${await drawn()}`);
-  check((await page.evaluate(() => JSON.stringify(window.__editor.doc))) === before, 'the map itself is as it was');
+  check((await page.locator('#ed-bounds-fit').count()) === 0, "the rectangle's own fields are away while an area is drawn");
+  await page.keyboard.press('Control+z');
+  check((await page.evaluate(() => JSON.stringify(window.__editor.doc))) === before, 'one Ctrl+Z takes it out of the map again');
+  await page.keyboard.press('Control+y');
+  check(JSON.stringify(await saved()) === JSON.stringify(kept), 'and Ctrl+Y puts it back');
+  await page.click('#ed-area-clear');
+  check((await saved()) === null && (await page.evaluate(() => !!window.__editor.doc.bounds)), 'back to the rectangle');
   check(errors.length === 0, `page errors: ${errors.join('; ')}`);
   await context.close();
 }

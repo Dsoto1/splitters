@@ -66,7 +66,7 @@ export const SCENERY_NOTE = 'Outside the playable area: scenery zone';
  * Where a tile or set piece goes (x, z: its anchor's world point): the scenery zone is a note, never a refusal (past
  * the build limit, the placement check refuses it).
  */
-export function zoneNote(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure'>, x: number, z: number): GhostNote | null {
+export function zoneNote(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure' | 'playArea'>, x: number, z: number): GhostNote | null {
   return buildZone(doc, x, z) === 'scenery' ? { tone: 'note', text: SCENERY_NOTE } : null;
 }
 
@@ -121,7 +121,7 @@ const OUTSIDE_TEXT: Partial<Record<GhostEntityKind, string>> = {
  * Only placing a new thing is refused; moving, pasting or editing what is on the map isn't (the validator warns as before,
  * but not for props and lights there: scenery).
  */
-export function entityGhostNote(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure'>, kind: GhostEntityKind, at: readonly [number, number, number], ground: GhostGround, model = '', hung = false): GhostNote | null {
+export function entityGhostNote(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure' | 'playArea'>, kind: GhostEntityKind, at: readonly [number, number, number], ground: GhostGround, model = '', hung = false): GhostNote | null {
   const [x, y, z] = at;
   const zone = buildZone(doc, x, z);
   const outside = OUTSIDE_TEXT[kind];

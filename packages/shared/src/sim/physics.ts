@@ -314,8 +314,10 @@ export class PhysicsWorld {
       this.staticShapes.set(this.world.createCollider(desc).handle, { sourceId: sh.sourceId, surface: sh.surface });
     }
     // Breakable walls collide through the scenario (sim/breakWalls.ts: ScenarioBodies), so they can go.
+    // A soft edge of the playable area (WorldBox.routesOnly) is only the bots'.
+    const elsewhere = (x: WorldBox): boolean => x.breakWall !== undefined || x.routesOnly === true;
     const sources = new Map<WorldBox, WorldBox[]>();
-    for (const b of mergeBoxes(boxes.some((x) => x.breakWall !== undefined) ? boxes.filter((x) => x.breakWall === undefined) : boxes, sources)) {
+    for (const b of mergeBoxes(boxes.some(elsewhere) ? boxes.filter((x) => !elsewhere(x)) : boxes, sources)) {
       const hx = (b.max[0] - b.min[0]) / 2;
       const hy = (b.max[1] - b.min[1]) / 2;
       const hz = (b.max[2] - b.min[2]) / 2;

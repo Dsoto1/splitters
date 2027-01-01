@@ -1,3 +1,4 @@
+import { ringHolds } from '../map/playArea.ts';
 import { MAX_TILE_CELL, MAX_TILE_LEVEL, type MapDocument } from '../map/schema.ts';
 
 /**
@@ -31,11 +32,12 @@ export function playableRect(doc: Pick<MapDocument, 'bounds' | 'terrain'>): (Are
 /** Which zone a ground point is in: the play area, the scenery zone outside it, or past the build limit. */
 export type BuildZone = 'play' | 'scenery' | 'beyond';
 
-export function buildZone(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure'>, x: number, z: number): BuildZone {
+export function buildZone(doc: Pick<MapDocument, 'bounds' | 'terrain' | 'classicStructure' | 'playArea'>, x: number, z: number): BuildZone {
   const inside = (r: AreaRect) => x >= r.min[0] && x <= r.max[0] && z >= r.min[1] && z <= r.max[1];
   if (!inside(buildLimitRect(doc))) return 'beyond';
   const play = playableRect(doc);
-  return !play || inside(play) ? 'play' : 'scenery';
+  // (A drawn playable area: its outline. What is closed off inside it is between two heights: the map check's.)
+  return !play || (inside(play) && (!doc.playArea || ringHolds(doc.playArea.outline, x, z))) ? 'play' : 'scenery';
 }
 
 /** Whether a grid cell (x, y across, z the level) is one a tile may occupy. */

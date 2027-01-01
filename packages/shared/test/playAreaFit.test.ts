@@ -53,7 +53,7 @@ describe('what is wrong while drawing', () => {
     const ring = fitOutline(big)!.map(([x, z]): [number, number] => [x * 0.7, z * 0.7]);
     const points: [number, number][] = [[-20.3, -20.3], [20.3, -20.3], [20.3, 20.3], [-20.3, 20.3]];
     const closed = [{ points, from: -1, to: 4 }];
-    const index = new PlayAreaIndex(ring, closed);
+    const index = new PlayAreaIndex({ outline: ring, closed });
     const out = new Set(drawnAreaIssues(big, { outline: ring, closed }).flatMap((i) => ('ids' in i ? i.ids : [])));
     expect(out.size).toBeGreaterThan(3);
     for (const e of big.entities) if (out.has(e.id) || e.kind === 'spawn') expect(index.inside(e.position[0], e.position[1] + 0.05, e.position[2]), e.id).toBe(!out.has(e.id));

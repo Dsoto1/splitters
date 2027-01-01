@@ -1,3 +1,5 @@
+import { ringProblems, type PlayArea } from '../map/playArea.ts';
+import { limitsOf, savedArea } from './playAreaFit.ts';
 import type { MapBounds, MapDocument, MapEntity } from '../map/schema.ts';
 import { MAX_TERRAIN_VERTS, terrainHeightAt, type TerrainData } from '../map/terrain.ts';
 import type { EditCommand } from './commands.ts';
@@ -127,6 +129,16 @@ export function resizedBounds(bounds: MapBounds, before: TerrainData, after: Ter
   return { ...bounds, min, max };
 }
 
+/**
+ * A drawn playable area after its rectangle went from `before` to `after`: points on a side of it stay on that side, the
+ * others where they are, drawn in where they'd be outside. Null: the cut leaves no line that can be used.
+ */
+export function followedArea(area: PlayArea, before: MapBounds, after: MapBounds): PlayArea | null {
+  const at = (v: number, k: 0 | 1) => (Math.abs(v - before.min[k]) < 0.02 ? after.min[k] : Math.abs(v - before.max[k]) < 0.02 ? after.max[k] : Math.max(after.min[k], Math.min(after.max[k], v)));
+  const outline = area.outline.map(([x, z]): [number, number] => [at(x, 0), at(z, 1)]);
+  return ringProblems(outline).length ? null : { ...area, outline };
+}
+
 export interface ResizeResult {
   command: EditCommand;
   terrain: TerrainData;
@@ -144,7 +156,13 @@ export function resizeTerrainCommand(doc: MapDocument, edges: TerrainEdges, fill
   if (plan.cut.length) commands.push({ kind: 'removeEntities', entities: plan.cut });
   if (doc.bounds) {
     const b = resizedBounds(doc.bounds, t, after);
-    if (b.min.some((v, i) => v !== doc.bounds!.min[i]) || b.max.some((v, i) => v !== doc.bounds!.max[i])) commands.push({ kind: 'setBounds', before: doc.bounds, after: b });
+    if (b.min.some((v, i) => v !== doc.bounds!.min[i]) || b.max.some((v, i) => v !== doc.bounds!.max[i])) {
+      if (doc.playArea) {
+        const area = followedArea(doc.playArea, doc.bounds, b);
+        if (!area) return { error: 'the cut goes through the drawn playable area: draw it smaller first (Map properties, Boundary)' };
+        commands.push({ kind: 'setPlayArea', before: limitsOf(doc), after: savedArea({ bounds: b }, { ...area, closed: area.closed ?? [] }) });
+      } else commands.push({ kind: 'setBounds', before: doc.bounds, after: b });
+    }
   }
   return { command: commands.length === 1 ? commands[0]! : { kind: 'batch', commands }, terrain: after, plan };
 }

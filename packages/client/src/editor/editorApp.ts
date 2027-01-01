@@ -500,6 +500,7 @@ export class EditorApp {
       free: () => FREE_PATH_KEYS.some((k) => this.keys.has(k)),
       toast: (t, bad) => this.toast(t, bad),
       use: (on) => this.setTool({ kind: on ? 'playarea' : 'select' }),
+      run: (label, cmd) => this.run(label, cmd),
     });
     this.measure = new MeasureTool({ scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor'), world: () => ({ boxes: this.placing.surfaceBoxes(), ground: this.shownGround }) });
     this.mapTest = new MapTestPanel({ doc: () => this.doc, played: () => {

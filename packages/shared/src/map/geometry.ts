@@ -11,6 +11,7 @@ import { terrainBoundary, terrainLowest, terrainTriangles } from './terrain.ts';
 import { mapGroundBores, terrainTrianglesCut } from './groundBore.ts';
 import { resolveBackdrop } from './backdrop.ts';
 import { borderBoxes, borderFloor, electricFenceBoxes, hasBorder } from './border.ts';
+import { PLAY_SOFT_ROOM, playAreaWalls, ringBounds, type PlayArea } from './playArea.ts';
 import { pathsExtent } from './paths.ts';
 import { CORNER_EDGE_STYLES, EDGE_SHAPES, FACADE_EDGE_STYLES, GLASS_EDGE_STYLES, STREET_EDGE_STYLES } from '../content/edgeStyles.generated.ts';
 import { archTrim, edgeArches, edgeLattice, edgePaint, edgeSegments, edgeTrimBoxes, shapeOf, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
@@ -89,6 +90,11 @@ export interface WorldBox {
    * see-through edge with nothing built beyond it (boundaryLatticeBox), so nobody crawls out between its posts and rails.
    */
   bodyOnly?: true;
+  /**
+   * A soft edge of the drawn playable area (map/playArea.ts): a wall to the bots' navmesh only. Nothing collides with it
+   * (PhysicsWorld leaves it out); the match's out-of-play watch brings back whoever walks past it.
+   */
+  routesOnly?: true;
   /** The face closing a buried passage's open end (buriedOpenEnds): gone once a portal, a Dead End or another piece is put there. */
   endCap?: true;
   /**
@@ -1215,11 +1221,13 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   boxes.push(...blocks);
   boxes.push(...part.b);
   if (map.terrain) boxes.push(...terrainBoundary(map.terrain));
-  if (map.bounds) {
+  const limits = map.bounds ?? (map.playArea ? { ...ringBounds(map.playArea.outline), style: 'invisible' as const, height: 8 } : null);
+  if (limits) {
     let floorY = Infinity;
     for (const b of boxes) if (b.kind === 'floor') floorY = Math.min(floorY, b.max[1]);
     if (map.terrain) floorY = Math.min(floorY, terrainLowest(map.terrain));
-    boxes.push(...boundaryBoxes(map.bounds, Number.isFinite(floorY) ? floorY : 0));
+    const floor = Number.isFinite(floorY) ? floorY : 0;
+    boxes.push(...(map.playArea ? playAreaBoxes(limits, map.playArea, floor) : boundaryBoxes(limits, floor)));
   }
   // Borders (cliffs, city blocks, fences…) are solid, and so are placed electric fences.
   if (hasBorder(map)) boxes.push(...borderBoxes(map, borderFloor(map, boxes)));
@@ -1584,6 +1592,46 @@ export function boundaryBoxes(bounds: NonNullable<MapDocument['bounds']>, floorY
   return out;
 }
 
+/** A wall along a drawn outline stands with its middle on the line; a post a little thicker and higher ends it at every corner. */
+const LINE_POST = { half: 0.34, over: 0.1 } as const;
+
+/**
+ * What a drawn playable area (map/playArea.ts) is made of: the unseen walls of its own lines; the rectangle round it, as
+ * on any map (boundaryBoxes, further out round a soft outline), so nothing ever leaves the map; and with a visible style
+ * the wall or fence, along the outline instead of the rectangle.
+ */
+export function playAreaBoxes(bounds: NonNullable<MapDocument['bounds']>, area: PlayArea, floorY = 0): WorldBox[] {
+  const id = '__bounds';
+  const room = area.edge === 'soft' ? PLAY_SOFT_ROOM : 0;
+  const out = boundaryBoxes({ min: [bounds.min[0] - room, bounds.min[1] - room], max: [bounds.max[0] + room, bounds.max[1] + room], style: 'invisible', height: bounds.height }, floorY);
+  out.push(...playAreaWalls(area, floorY - 20, floorY + 60, id));
+  if (bounds.style === 'invisible') return out;
+  const top = floorY + bounds.height;
+  const n = area.outline.length;
+  const turned = (cx: number, cz: number, hx: number, hz: number, y0: number, y1: number, yaw: number): WorldBox => {
+    const box: WorldBox = { min: [cx - hx, y0, cz - hz], max: [cx + hx, y1, cz + hz], kind: 'wall', sourceId: id };
+    if (yaw) box.yaw = yaw;
+    return box;
+  };
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [area.outline[i]!, area.outline[(i + 1) % n]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+    const at = (u: number): [number, number] => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    if (bounds.style === 'wall') {
+      out.push(turned(...a, LINE_POST.half, LINE_POST.half, floorY - 2, top + LINE_POST.over, yaw));
+      // (Neighbours lie in each other at a sharp corner: their tops a finger apart, or they'd flicker.)
+      const lower = (i === n - 1 && n % 2 ? 2 : i % 2) * 0.01;
+      out.push(turned(...at(0.5), len / 2, TILE_DIMENSIONS.wallThickness / 2, floorY - 2, top - lower, yaw));
+      continue;
+    }
+    const posts = Math.max(1, Math.round(len / 2));
+    for (let k = 0; k < posts; k++) out.push(turned(...at(k / posts), 0.08, 0.08, floorY - 0.5, top, yaw));
+    for (const y of [0.15, bounds.height / 2, bounds.height - 0.15]) out.push(turned(...at(0.5), len / 2, 0.05, floorY + y - 0.07, floorY + y + 0.07, yaw));
+  }
+  return out;
+}
+
 /** A rectangle round everything built (tiles, entities and terrain), `margin` metres out: the "fit to map" boundary. */
 export function fitBounds(map: MapDocument, margin = 4, catalog: TileCatalog = coreCatalog): { min: [number, number]; max: [number, number] } | null {
   let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -1593,7 +1641,7 @@ export function fitBounds(map: MapDocument, margin = 4, catalog: TileCatalog = c
     x1 = Math.max(x1, x);
     z1 = Math.max(z1, z);
   };
-  for (const b of buildBoxes({ ...map, bounds: null }, catalog, false)) {
+  for (const b of buildBoxes({ ...map, bounds: null, playArea: undefined }, catalog, false)) {
     if (b.kind === 'barrier') continue;
     const { min, max } = boxBounds(b);
     grow(min[0], min[2]);

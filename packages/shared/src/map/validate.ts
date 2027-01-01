@@ -19,6 +19,7 @@ import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
 import { lakeFlood, lakeLevel } from './lakes.ts';
 import { borderRect, hasBorder } from './border.ts';
+import { PlayAreaIndex, ringBounds } from './playArea.ts';
 import { botHintIssues } from './botHints.ts';
 import { floatingProps, supportBoxes, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
 import { hangingLadders } from './ladderFeet.ts';
@@ -511,14 +512,22 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
 
   if (map.bounds) {
     const { min, max } = map.bounds;
+    const area = map.playArea ? new PlayAreaIndex(map.playArea) : null;
     for (const e of map.entities) {
       // Props and lights outside it are scenery (the scenery zone is meant to be built in: editor/ghostWhy.ts).
       if (e.kind === 'prop' || e.kind === 'light') continue;
-      const [x, , z] = e.position;
+      const [x, y, z] = e.position;
       if (x < min[0] || x > max[0] || z < min[1] || z > max[1]) {
         issues.push({ severity: e.kind === 'spawn' ? 'error' : 'warning', code: 'bounds.outside', message: `${e.kind} ${e.id} is outside the map boundary`, targetId: e.id });
+      } else if (area && !area.inside(x, y + 0.05, z)) {
+        issues.push({ severity: e.kind === 'spawn' ? 'error' : 'warning', code: 'bounds.outside', message: `${e.kind} ${e.id} is outside the playable area (past its outline, or in an area closed off)`, targetId: e.id });
       }
     }
+  }
+  if (map.playArea) {
+    const round = ringBounds(map.playArea.outline);
+    const off = map.bounds ? Math.max(...[0, 1].flatMap((k) => [Math.abs(round.min[k]! - map.bounds!.min[k]!), Math.abs(round.max[k]! - map.bounds!.max[k]!)])) : Infinity;
+    if (off > 0.011) issues.push({ severity: 'error', code: 'playArea.bounds', message: "the map's boundary isn't the rectangle round its drawn playable area: put the area into the map again (Map properties, Boundary)" });
   }
 
   if (hasBorder(map) && !borderRect(map)) {
