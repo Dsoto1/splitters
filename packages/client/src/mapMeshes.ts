@@ -155,6 +155,8 @@ function keyGround(t: NonNullable<MapDocument['terrain']>, keys: Int32Array, key
  * is cut so the fade can end inside it (BLEND_CUTS / (2 × BLEND_SHARPNESS) must be a whole number of cuts).
  */
 const BLEND_SHARPNESS = 1.5;
+/** Under every other see-through thing in the order they are drawn in (a draw key, added to this, stays under -1). */
+const BORDERS_FIRST = -10000;
 const BLEND_CUTS = 3;
 /** How far a border wanders on a lawn (a share of the cover, at the most). */
 const BLEND_RAGGED = 0.7;
@@ -1156,8 +1158,9 @@ export class MapStyler {
       kept?.blend.push({ mesh, positions, normals, indices, list });
       mesh.hasVertexAlpha = true;
       mesh.material = this.blendMaterial(style);
-      // Where three paints meet they are laid in the same order from every side.
-      mesh.alphaIndex = m;
+      // Where three paints meet they are laid in the same order from every side; all of them before whatever lies on the
+      // ground see-through: a dirt trail (pathMeshes.ts, -1), then blood and scorch (splatDecals.ts, 0 and 1).
+      mesh.alphaIndex = BORDERS_FIRST + m;
       mesh.isPickable = false;
       // The ground under it casts the shadow.
       mesh.metadata = { castsNoShadow: true };

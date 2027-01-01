@@ -43,7 +43,7 @@
 "maps/jungle_steps.json":{"faces":"f4e5a95edd9e2f86","ground":"766551b7a743dd8b"},
 "maps/m3_vault.json":{"faces":"7d126c4f335eb5c3","ground":null},
 "maps/m4_outpost.json":{"faces":"3ffb080255d60cc4","ground":null},
-"maps/maple_court.json":{"faces":"ebca790115fc9361","ground":null},
+"maps/maple_court.json":{"faces":"4996c082e5d37987","ground":"4722491587904d74"},
 "maps/market_town.json":{"faces":"a0da51916a100ef7","ground":null},
 "maps/mercy_ward.json":{"faces":"dee57b2d85c93a5c","ground":null},
 "maps/neon_galleria.json":{"faces":"31ed5ff491f7394d","ground":null},
