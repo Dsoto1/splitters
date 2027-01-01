@@ -4,7 +4,7 @@
 //   node tools/ci/clientDist.mjs list <dist>    after the build: writes <dist>/ci-files.json, every file and its size
 //   node tools/ci/clientDist.mjs check <dist>   after a download: exit 1, naming what is missing or short
 //   node tools/ci/clientDist.mjs fetch <dist>   the first download, stopped after LIMIT_S; whole=true|false for the step after
-// .github/actions/client-dist fetches, and downloads once more when that was too slow or something is missing.
+// .github/actions/client-dist fetches, and once more (420 s for it) when that was too slow or something is missing.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';

@@ -2,7 +2,8 @@ name: The built client
 description: Downloads the build this run made (client-dist) and makes sure all of it arrived.
 # A download can stop partway without failing its step, and the job then tests half a build; and now and then one crawls
 # (372 s where 24 is usual, 22 December 2026). So every file the build listed must be here at its size within 180 s
-# (tools/ci/clientDist.mjs, fetch), or what came is thrown away and it is downloaded once more, by the action.
+# (tools/ci/clientDist.mjs, fetch), or what came is thrown away and it is downloaded once more, with
+# 420 s for it. (That one was the download action, which has no limit: it hung for 40 minutes on 1 January 2027.)
 runs:
   using: composite
   steps:
@@ -12,10 +13,10 @@ runs:
         GH_TOKEN: ${{ github.token }}
       run: node tools/ci/clientDist.mjs fetch packages/client/dist
     - if: steps.first.outputs.whole != 'true'
-      uses: actions/download-artifact@v4
-      with:
-        name: client-dist
-        path: packages/client/dist
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: node tools/ci/clientDist.mjs fetch packages/client/dist 420
     - if: steps.first.outputs.whole != 'true'
       shell: bash
       run: |

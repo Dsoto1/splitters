@@ -97,14 +97,16 @@ describe('the first download', () => {
     expect(none.stdout).toMatch(/gh run download failed: HTTP 403: rate limit/);
   });
 
-  it('is stopped after three minutes; then the action downloads once more, and that one is checked', () => {
+  it('is stopped after three minutes; then it is downloaded once more, stopped after seven, and that one is checked', () => {
     expect(LIMIT_S).toBe(180);
     const action = readFileSync(join(ROOT, '.github/actions/client-dist/action.yml'), 'utf8');
     const steps = action.split(/\n    - /).slice(1);
     expect(steps).toHaveLength(3);
     expect(steps[0]).toMatch(/^id: first\n[^]*GH_TOKEN: \$\{\{ github\.token \}\}\n\s+run: node tools\/ci\/clientDist\.mjs fetch packages\/client\/dist$/);
     for (const again of steps.slice(1)) expect(again).toMatch(/^if: steps\.first\.outputs\.whole != 'true'\n/);
-    expect(steps[1]).toMatch(/uses: actions\/download-artifact@v4\n\s+with:\n\s+name: client-dist\n\s+path: packages\/client\/dist$/);
+    // (No step without a limit: the download action hung for 40 minutes, run 53163064788.)
+    expect(steps[1]).toMatch(/GH_TOKEN: \$\{\{ github\.token \}\}\n\s+run: node tools\/ci\/clientDist\.mjs fetch packages\/client\/dist 420$/);
+    expect(action).not.toMatch(/uses: actions\/download-artifact/);
     expect(steps[2]).toMatch(/clientDist\.mjs check packages\/client\/dist && exit 0\n[^]*exit 1/);
   });
 });
