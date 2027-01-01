@@ -1,5 +1,7 @@
 # Gothic manor, step 9: fighters easy to see
 
+**Next on top of step 9:** the larger estate with a new front, form only: `estate/README.md`.
+
 30 December 2026. A draft for the lead. `steps.json`, `setup.json` and `make.ts` build this step (id `map_6sugvwe3e9`). **The play file `gothic-manor.json` is still step 6** (its lists are at commit 5c627e6d5). Pictures and times come from the software renderer; the graphics preset was read back from the page for every contrast and time given here.
 
 ## A dark soldier at 14 and 18 m
