@@ -40,6 +40,15 @@ export function shippedPicture(id: string): string {
 }
 const shot = (id: string) => `${import.meta.env.BASE_URL}maps/shots/${id}.jpg`;
 
+/**
+ * The shipped picture at the size a loading screen's card and a vote's are drawn (style.css: 320 px wide, or 42 % of a
+ * narrow window): the large illustration where the small copy would look soft there, on a screen of 2 dots a pixel.
+ */
+export function cardSizedPicture(id: string): string {
+  const dots = Math.min(320, innerWidth * 0.42) * devicePixelRatio;
+  return PAINTED.has(id) && dots > 500 ? `${import.meta.env.BASE_URL}maps/backdrops/${id}.webp` : shippedPicture(id);
+}
+
 /** What stands in for a shipped picture that doesn't come: the map's automatic one; null: that was it, or it is the maker's own. */
 export function pictureAfter(src: string): string | null {
   const id = /\/maps\/(?:cards|backdrops)\/(.+?)(?:-phone)?\.webp$/.exec(src)?.[1];
