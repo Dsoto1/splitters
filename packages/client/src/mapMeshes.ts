@@ -14,6 +14,7 @@ import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGround
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
+import { PLAIN_LOOK, carved, lookLayer, surfaceLook } from './surfaceLook.ts';
 import { drawLevel, faceArrays, faceStyle, levelBoxes, takeLevel, type FaceArrays } from './levelDrawing.ts';
 import { sunSkirtMesh } from './game/sunSkirtMesh.ts';
 import { perfOn } from './game/perfSwitches.ts';
@@ -1026,6 +1027,8 @@ export class MapStyler {
   terrainBlend = true;
   /** The lawn varied, its painted borders ragged (groundGrass.ts): the game sets it on the campus. */
   softLawn = false;
+  /** St. Jasper's materials on trial (`?looks=materials`, surfaceLook.ts). */
+  richSurfaces = false;
 
   /**
    * Soft paint borders: over each cell, every other material painted on a neighbouring cell is drawn again, fading
@@ -1224,10 +1227,18 @@ export class MapStyler {
       const specular = def.shine * 0.6;
       const power = 16 + def.shine * 96;
       const lift = def.shadeLift ?? 0;
+      const picture = (id: string, map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
+      const look = this.richSurfaces ? surfaceLook(def) : null;
       if (def.texture) {
-        const id = def.texture;
-        const pixels = (map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
-        sources.push({ mesh, key: `img:${id}`, size: 512, color: pixels('color'), normal: pixels('normal'), tint, specular, power, lift, shades: this.shades.get(mesh) });
+        const color = picture(def.texture, 'color');
+        const normal = picture(def.texture, 'normal');
+        const rich = this.richSurfaces && { gloss: true, normal: async () => lookLayer(look ?? PLAIN_LOOK, ...(await Promise.all([color(), normal()]))) };
+        sources.push({ mesh, key: `img:${def.texture}`, size: 512, color, normal, tint, specular, power, lift, shades: this.shades.get(mesh), ...rich });
+      } else if (look) {
+        const size = look.borrow ? 512 : patternSize(def);
+        const color = async () => materialPixels(def, size);
+        const normal = look.borrow ? picture(look.borrow, 'normal') : async () => carved(await color(), size, look.carve ?? 0);
+        sources.push({ mesh, key: `pat:${def.id}`, size, color, normal: async () => lookLayer(look, ...(await Promise.all([color(), normal()]))), gloss: true, tint, specular, power, lift, shades: this.shades.get(mesh) });
       } else {
         const size = patternSize(def);
         sources.push({ mesh, key: `pat:${def.id}`, size, color: async () => materialPixels(def, size), normal: null, tint, specular, power, lift, shades: this.shades.get(mesh) });
