@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // The menu's first JS has a budget (tools/ci/bundle-budget.mjs, docs/LOADING.md "The budget"). These modules are on
@@ -17,6 +19,26 @@ describe("the menu's first load", () => {
     const code = src('frontend/portraits.ts');
     expect(staticNames(code, '@tiletrigger/shared')).not.toContain('getWeapon');
     expect(code).toContain("from '../weaponTableLoader.ts'");
+  });
+
+  it("Match Setup's rules don't lead to the weapon table (sim/matchSetup.ts is in the menu; a number read from a mode's file brought all of it in)", () => {
+    const start = fileURLToPath(new URL('../../shared/src/sim/matchSetup.ts', import.meta.url));
+    const from = new Map<string, string>([[start, '']]);
+    const todo = [start];
+    for (let file = todo.pop(); file; file = todo.pop()) {
+      for (const [, names, path] of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)([^;]*?)\s*from\s+'(\.[^']+\.ts)';/gm)) {
+        const onlyTypes = names!.startsWith('{') && names!.replace(/[{}]/g, '').split(',').every((n) => !n.trim() || n.trim().startsWith('type '));
+        const to = resolve(dirname(file), path!);
+        if (onlyTypes || from.has(to)) continue;
+        from.set(to, file);
+        todo.push(to);
+      }
+    }
+    expect(from.size).toBeGreaterThan(20);
+    const table = [...from].find(([to]) => to.endsWith('/content/weapons.generated.ts'));
+    const way: string[] = [];
+    for (let at = table?.[0]; at; at = from.get(at)) way.unshift(at.replace(/.*\/src\//, ''));
+    expect(way).toEqual([]);
   });
 });
 

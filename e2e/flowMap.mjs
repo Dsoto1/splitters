@@ -279,6 +279,8 @@ const RULES = [
   [/^packages\/client\/src\/frontend\/(portraits|portraitFraming\.generated)\.ts$/, ['charactermanager', ...CHARACTER_FLOWS, 'offline', 'visual'], ['client']],
   // The Armory and its Gunsmith, whose picks the pause menu draws too (characters3, sceneretention, splitscreen), with the locks (unlocks) and the range's picker of weapons.
   [/^packages\/client\/src\/frontend\/(armoryData|gunsmithData|gunsmithPanel|weaponModels|weaponPictures|weaponPictureIndex|design\/(armoryPage|weaponCard|weaponStage))\.(ts|css)$/, ['armory', 'armorypage', 'unlocks', 'testrange', 'practicerange', ...CHARACTER_FLOWS, 'offline', 'sceneretention', 'splitscreen', 'iphone'], ['client']],
+  // What the browser kept about maps whose place another took, renamed as the page loads (favourites, recent, setups, Play again).
+  [/^packages\/client\/src\/frontend\/keptMaps\.ts$/, ['offline', 'teamsetup', 'padsetup', 'newplayer', 'oneplay', 'visual'], ['client']],
   [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', ...MOBILE_FLOWS, 'teams', 'teamsetup', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'armorypage', 'captions', 'firstlaunch', 'horde', 'oneplay', 'setupscreens'], ['client']],
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.

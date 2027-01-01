@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_643gln647blgn6td",
+      "versionId": "v_piochlqaxiahgm27",
       "revision": 101,
-      "contentHash": "sha256:6b10dec65a75e32c0e8f4b95423004408c78d4af8830ba2304e3c192c6f2e67e",
+      "contentHash": "sha256:25280a2e0a41dc197883574260d3b03729cecdb36668302624508f970e11ad30",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T11:44:03.369Z"
+      "releasedAt": "2027-01-01T11:59:09.728Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -7717,7 +7717,14 @@
       "z": 1,
       "rotation": 0,
       "mirror": false,
-      "pack": "collegiate"
+      "pack": "collegiate",
+      "overrides": {
+        "options": {
+          "roomDoors": "slim_whole",
+          "furniture": "set_pair",
+          "washstands": "paired"
+        }
+      }
     },
     {
       "id": "setpiece_568q9ezup3",
