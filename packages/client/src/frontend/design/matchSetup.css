@@ -3,7 +3,7 @@
  * the left, the map and the ones beside it at the lower right, the setup's tabs and Find map over them. The parts themselves are
  * menuDesign.css's. Its unit, `--u`: a page of 1600 × 900; the compact page (under 680 px wide) is in plain pixels.
  */
-#menu .d-campus { --d-navy: #0b0f1a; background: var(--d-navy); overflow: hidden; }
+#menu .tt-design.d-campus { --d-navy: #061323; background: var(--d-navy); overflow: hidden; }
 #menu .tt-design.d-campus .d-page { background: none; }
 #menu .tt-design.d-campus .d-page::before { content: none; }
 
@@ -13,11 +13,11 @@
 #menu .d-campus .d-back-shot > .d-plan, #menu .d-campus .d-back-shot > .map-thumb { background: #0d1322; }
 #menu .d-campus .d-back-shot > .map-thumb canvas { width: 100%; height: 100%; object-fit: contain; }
 #menu .d-campus .d-back-shot::after { content: ''; position: absolute; inset: 0; background:
-  linear-gradient(180deg, rgb(11 15 26 / 0.62) 0, transparent 16%),
-  linear-gradient(0deg, #0b0f1a 6%, rgb(11 15 26 / 0.88) 14%, rgb(11 15 26 / 0.42) 30%, transparent 46%),
-  linear-gradient(90deg, #0b0f1a 0, rgb(11 15 26 / 0.95) 18%, rgb(11 15 26 / 0.8) 30%, rgb(11 15 26 / 0.3) 42%, transparent 54%); }
+  linear-gradient(180deg, rgb(6 19 35 / 0.62) 0, transparent 16%),
+  linear-gradient(0deg, #061323 6%, rgb(6 19 35 / 0.88) 14%, rgb(6 19 35 / 0.42) 30%, transparent 46%),
+  linear-gradient(90deg, #061323 0, rgb(6 19 35 / 0.95) 18%, rgb(6 19 35 / 0.8) 30%, rgb(6 19 35 / 0.3) 42%, transparent 54%); }
 #menu .tt-design.d-campus .d-head { background: none; border-color: transparent; }
-#menu .tt-design.d-campus .d-footer { background: rgb(11 15 26 / 0.94); }
+#menu .tt-design.d-campus .d-footer { background: #060e1b; }
 
 /* ---- the page: this match, and the map */
 #menu .tt-design .d-front { position: relative; min-height: 0; display: grid; grid-template-columns: calc(var(--u) * 457) minmax(0, 1fr); column-gap: calc(var(--u) * 86); padding: 0 calc(var(--u) * 66) 0 calc(var(--u) * 70); }
@@ -40,7 +40,9 @@
 /* The mode, what wins in it, the ones before and after. */
 #menu .tt-design .d-modeline { flex: none; display: flex; align-items: center; height: calc(var(--u) * 122); min-height: 62px; border-bottom: 1px solid rgb(120 140 170 / 0.34); }
 #menu .tt-design .d-modenow { container-type: inline-size; flex: 1; min-width: 0; height: 100%; display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; column-gap: calc(var(--u) * 20); row-gap: calc(var(--u) * 7); text-align: left; }
-#menu .tt-design .d-modenow > svg { grid-area: 1 / 1 / 3 / 2; align-self: center; box-sizing: border-box; width: calc(var(--u) * 64); height: calc(var(--u) * 64); padding: calc(var(--u) * 15); color: #fff; stroke-width: 2; background: rgb(0 209 255 / 0.16); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 2)) var(--d-cyan); overflow: visible; }
+#menu .tt-design .d-crest { grid-area: 1 / 1 / 3 / 2; align-self: center; position: relative; display: grid; place-items: center; width: calc(var(--u) * 64); height: calc(var(--u) * 70); }
+#menu .tt-design .d-crest > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgb(0 209 255 / 0.2); color: var(--d-cyan); stroke-width: 3; }
+#menu .tt-design .d-crest > svg:last-child { width: calc(var(--u) * 32); height: calc(var(--u) * 32); margin-top: calc(var(--u) * -6); color: #fff; overflow: visible; }
 #menu .tt-design .d-modenow b { align-self: end; font: italic 900 clamp(14px, (100cqw - var(--u) * 84 - 6px) * 2.16 / var(--len, 1), var(--u) * 32) / 1 var(--d-cond); letter-spacing: 0.01em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 0.1em; }
 #menu .tt-design .d-modenow span { font: 600 max(12px, calc(var(--u) * 18.5)) / 1.15 var(--d-body); color: var(--d-quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #menu .tt-design .d-modenow:hover b { color: var(--d-cyan); }
@@ -75,11 +77,11 @@
 #menu .tt-design .d-known-of { grid-row: 3; align-self: center; display: flex; align-items: baseline; flex-wrap: wrap; gap: calc(var(--u) * 3) calc(var(--u) * 14); min-width: 0; margin-top: calc(var(--u) * 4); font: 600 max(12px, calc(var(--u) * 17.5)) / 1.2 var(--d-body); color: var(--d-text); text-shadow: 0 0 3px rgb(2 8 18), 0 1px 7px rgb(2 8 18); }
 #menu .tt-design.d-campus .d-known-of > * { position: static; display: block; max-width: 100%; margin: 0; font: inherit; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0; }
 #menu .tt-design.d-campus .d-marks { position: static; grid-area: 3 / 2; height: auto; gap: calc(var(--u) * 8); }
-#menu .tt-design.d-campus .d-marks .d-icon::before { background: rgb(11 15 26 / 0.72); --b: max(32px, var(--u) * 48); }
+#menu .tt-design.d-campus .d-marks .d-icon::before { background: rgb(6 19 35 / 0.72); --b: max(32px, var(--u) * 48); }
 #menu .tt-design.d-campus .d-marks .d-icon { width: max(32px, var(--d-hit), calc(var(--u) * 48)); height: max(32px, var(--d-hit), calc(var(--u) * 48)); color: var(--d-cyan); }
 #menu .tt-design.d-campus .d-marks .d-icon svg { width: calc(var(--u) * 23); height: calc(var(--u) * 23); }
 #menu .tt-design.d-campus .d-marks .d-warn { height: max(28px, calc(var(--u) * 36)); margin: 0; }
-#menu .tt-design .d-findmap { display: flex; align-items: center; gap: calc(var(--u) * 13); height: max(32px, var(--d-hit), calc(var(--u) * 48)); padding: 0 calc(var(--u) * 17); background: rgb(11 15 26 / 0.72); font: 700 max(13px, calc(var(--u) * 22)) / 1 var(--d-cond); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+#menu .tt-design .d-findmap { display: flex; align-items: center; gap: calc(var(--u) * 13); height: max(32px, var(--d-hit), calc(var(--u) * 48)); padding: 0 calc(var(--u) * 17); background: rgb(6 19 35 / 0.72); font: 700 max(13px, calc(var(--u) * 22)) / 1 var(--d-cond); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 #menu .tt-design .d-findmap svg { width: calc(var(--u) * 23); height: calc(var(--u) * 23); color: var(--d-cyan); }
 #menu .tt-design .d-findmap:hover { color: var(--d-cyan); }
 #menu .tt-design .d-nearby { display: flex; align-items: center; }
@@ -118,9 +120,9 @@
 /* ---- the compact page: the picture with its maps first, then Start match, the mode and the rows; the page scrolls as a whole */
 @media (max-width: 679.98px) {
   #menu .d-campus { overflow: hidden auto; }
-  #menu .d-campus .d-back-shot { inset: 0 0 auto; height: 262px; }
+  #menu .d-campus .d-back-shot { inset: 0 0 auto; height: 252px; }
   #menu .d-campus .d-back-shot > .d-shot { object-position: 50% 40%; }
-  #menu .d-campus .d-back-shot::after { background: linear-gradient(180deg, #0b0f1a 44px, transparent 78px), linear-gradient(0deg, #0b0f1a 2px, rgb(11 15 26 / 0.72) 22%, transparent 58%); }
+  #menu .d-campus .d-back-shot::after { background: linear-gradient(180deg, #061323 44px, transparent 78px), linear-gradient(0deg, #061323 2px, rgb(6 19 35 / 0.72) 22%, transparent 58%); }
   #menu .tt-design.d-campus .d-head { background: var(--d-navy); }
   #menu .tt-design.d-campus .d-head .d-back { font-size: 0; gap: 0; min-width: 44px; min-height: 44px; }
   #menu .tt-design.d-campus .d-head .d-back svg { width: 18px; height: 16px; margin: 0; }
@@ -128,7 +130,7 @@
   #menu .tt-design .d-front { display: flex; flex-direction: column; gap: 14px; padding: 0 18px 20px; }
   #menu .tt-design .d-side { order: 2; display: block; padding: 0; }
   #menu .tt-design.d-campus .d-title { position: absolute; top: -40px; left: calc(50% + 12px); translate: -50% 0; margin: 0; font-size: min(30px, 7.6vw); }
-  #menu .tt-design .d-spot { order: 1; align-self: stretch; width: 100%; padding: 116px 0 0; }
+  #menu .tt-design .d-spot { order: 1; align-self: stretch; width: 100%; padding: 106px 0 0; }
   #menu .tt-design .d-caption { margin: 0 0 9px; padding-left: 11px; column-gap: 6px; }
   #menu .tt-design.d-campus .d-tag { font-size: 12px; letter-spacing: 0.12em; }
   #menu .tt-design .d-named { gap: 2px; margin-top: 3px; } #menu .tt-design .d-named h3 { font-size: clamp(16px, (100cqw - 48px) * 2.16 / var(--len, 1), 29px); }
@@ -147,10 +149,10 @@
   #menu .tt-design.d-campus .d-startat .d-start > i { width: 18px; height: 22px; } #menu .tt-design.d-campus .d-startat .d-start > b { font-size: 25px; } #menu .tt-design.d-campus .d-startat .d-start .d-sum { font-size: 13px; }
   #menu .tt-design.d-campus .d-startat .d-start > svg { width: 21px; height: 18px; }
   #menu .tt-design .d-modeline { height: 78px; }
-  #menu .tt-design .d-modenow { column-gap: 12px; row-gap: 4px; } #menu .tt-design .d-modenow > svg { width: 44px; height: 44px; padding: 10px; }
+  #menu .tt-design .d-modenow { column-gap: 12px; row-gap: 4px; } #menu .tt-design .d-crest { width: 43px; height: 47px; } #menu .tt-design .d-crest > svg:last-child { width: 22px; height: 22px; margin-top: -4px; }
   #menu .tt-design .d-modenow b { font-size: clamp(14px, (100cqw - 62px) * 2.16 / var(--len, 1), 24px); } #menu .tt-design .d-modenow span { font-size: 13px; }
   #menu .tt-design .d-modeline > .d-icon { width: 36px; } #menu .tt-design .d-modeline > .d-icon svg { width: 8px; height: 14px; }
-  #menu .tt-design .d-rowto { flex: none; height: 56px; gap: 11px; padding: 0 8px; }
+  #menu .tt-design .d-rowto { flex: none; height: 65px; gap: 11px; padding: 0 8px; }
   #menu .tt-design .d-rowto > svg:first-child { width: 22px; height: 20px; } #menu .tt-design .d-rowto > span { font-size: 19px; } #menu .tt-design .d-rowto > b { font-size: 16px; } #menu .tt-design .d-rowto > .d-size { font-size: 22px; } #menu .tt-design .d-rowto > svg:last-child { width: 7px; height: 12px; }
   #menu .tt-design .d-whereat { padding-top: 12px; }
   /* (Each part over the page is a page of its own, under the header.) */
@@ -182,7 +184,7 @@
 @media (min-width: 680px) and (max-aspect-ratio: 1 / 1) {
   #menu .tt-design.d-campus { --u: clamp(0.8px, 100vw / 900, 1.25px); }
   #menu .d-campus .d-back-shot { bottom: 34%; }
-  #menu .d-campus .d-back-shot::after { background: linear-gradient(180deg, rgb(11 15 26 / 0.62) 0, transparent 12%), linear-gradient(0deg, #0b0f1a 1%, rgb(11 15 26 / 0.8) 16%, transparent 46%); }
+  #menu .d-campus .d-back-shot::after { background: linear-gradient(180deg, rgb(6 19 35 / 0.62) 0, transparent 12%), linear-gradient(0deg, #061323 1%, rgb(6 19 35 / 0.8) 16%, transparent 46%); }
   #menu .tt-design .d-front { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 6); }
   #menu .tt-design .d-spot { order: 1; align-self: stretch; padding-bottom: calc(var(--u) * 20); }
   #menu .tt-design .d-caption { margin-inline: 0; } #menu .tt-design .d-nearby { margin: 0 calc(var(--u) * -50); }

@@ -176,7 +176,7 @@ import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide, type CouchSeat } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
-import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
+import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, aimText, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
 import { didNotLoad, placeBefore, withLook } from './menuAgain.ts';
 import type { MenuScene } from './menuScene.ts';
@@ -2510,6 +2510,7 @@ export class FrontEnd {
 
     // How it ends, in words: "120 points", "15 min"; and as Start match says it: "First to 120", "15 min".
     const ends = coop ? [length] : limitsText(s.mode, lim, { score: true, time: !forts }).split(', ');
+    const aim = aimText(s.mode, lim.scoreLimit) ?? MODE_LINES[s.mode];
     const goal = coop || breakthrough ? [length] : [`First to ${lim.scoreLimit}`, forts || !lim.minutes ? length : `${lim.minutes} min`];
 
     // ---- sizes worked out for this map and device (any change makes it Custom), and the party bundles
@@ -2763,7 +2764,7 @@ export class FrontEnd {
     };
 
     return {
-      current, map, s, team, coop, forts, players, here, sizes, cap, suits, most, fit, length, ends, goal, stopped: this.stopped,
+      current, map, s, team, coop, forts, players, here, sizes, cap, suits, most, fit, length, ends, goal, aim, stopped: this.stopped,
       description: map.metadata.description || current.blurb, made, facts, toggleFit, fitBlock, fixFit: fixLayout, graphics,
       modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party, size,
       teams, solo, playlist,

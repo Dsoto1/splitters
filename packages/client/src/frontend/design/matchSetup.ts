@@ -425,7 +425,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       const { where, say } = setupWhere(f);
       startAt.replaceChildren(start, ...(f.refused && say ? [say] : []));
       whereAt.replaceChildren(where, ...(!f.refused && say ? [say] : []));
-      modeAt.replaceChildren(...modeLine(p, besides, what.ends[0] ?? '', o.stepMode));
+      modeAt.replaceChildren(...modeLine(p, besides, o.stepMode));
       bar.show(startButton(f, what, 'setup-peek-start'), start);
       const kept = () => ((body.scrollTop = o.scroll.at()), inLine(body.querySelector('.d-plays'), along), more());
       if (panel.isConnected) kept();
@@ -447,11 +447,11 @@ function inLine(row: HTMLElement | null, at: number): void {
 const still = (): boolean => document.documentElement.classList.contains('calm') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /** The mode picked and what wins in it; it opens Change Mode. Beside it the map's mode before and after. */
-function modeLine(p: SetupParts, { modes }: Besides, goal: string, step: (dir: 1 | -1) => void): HTMLElement[] {
+function modeLine(p: SetupParts, { modes }: Besides, step: (dir: 1 | -1) => void): HTMLElement[] {
   const name = modeName(p.s.mode);
   const called = el('b', { textContent: name });
   called.style.setProperty('--len', String(name.length));
-  const change = el('button', { type: 'button', class: 'd-modenow', id: 'change-mode' }, modeSign(p.s.mode), called, el('span', { textContent: p.coop ? goal : `${goal}${goal.startsWith('First to') ? ' wins' : ''}` }));
+  const change = el('button', { type: 'button', class: 'd-modenow', id: 'change-mode' }, el('i', { class: 'd-crest' }, sign('crest'), modeSign(p.s.mode)), called, el('span', { textContent: p.aim, title: p.aim }));
   change.setAttribute('aria-label', `Game mode: ${name}. All modes`);
   change.setAttribute('aria-haspopup', 'dialog');
   for (const e of ['pointerenter', 'focus'] as const) change.addEventListener(e, modes.near);

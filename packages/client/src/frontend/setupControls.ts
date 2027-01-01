@@ -94,7 +94,7 @@ export function stepper(o: StepperOptions): HTMLElement {
 
 /** What each mode's score counts, for a score limit in words. */
 const SCORE_UNITS: Partial<Record<GameMode, string>> = {
-  'core.tdm': 'points',
+  'core.tdm': 'kills',
   'core.deathmatch': 'kills',
   'core.roulette': 'points',
   'core.ctf': 'captures',
@@ -107,6 +107,15 @@ const SCORE_UNITS: Partial<Record<GameMode, string>> = {
   'core.breakthrough': 'reinforcements an attacker',
   'core.discs': 'knock-offs',
 };
+
+const TEAM_SCORE: ReadonlySet<GameMode> = new Set(['core.tdm', 'core.ctf', 'core.forts', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage']);
+/** What wins a mode, in a sentence, where a score does ("First team to 180 kills wins."); null: its score doesn't say it. */
+export function aimText(mode: GameMode, score: number): string | null {
+  const unit = mode === 'core.breakthrough' ? undefined : SCORE_UNITS[mode];
+  if (!unit) return null;
+  if (!score) return `Most ${unit} wins.`;
+  return `First ${TEAM_SCORE.has(mode) ? 'team ' : ''}to ${score} ${score === 1 ? unit.replace(/s$/, '') : unit} wins.`;
+}
 
 /** A score limit and time in words ("500 points, 20 min"): the parts the mode shows (Fort Wars has no clock). */
 export function limitsText(mode: GameMode, l: MatchLimits, shown: { score: boolean; time: boolean } = { score: true, time: true }): string {

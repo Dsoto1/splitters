@@ -523,6 +523,14 @@ it("Even teams is a box on Your team's line; on a phone held upright each has a 
   expect(phone.querySelector('.r-yours')!.querySelector('#arcade-even')).toBeNull();
 });
 
+it('what wins the mode is a sentence, in what the mode counts', () => {
+  const aim = (mode: GameMode, score: number) => controls.aimText(mode, score);
+  expect([aim('core.tdm', 180), aim('core.deathmatch', 25), aim('core.ctf', 1), aim('core.roulette', 30), aim('core.lastman', 5), aim('core.tdm', 0), aim('core.zombies', 0), aim('core.breakthrough', 60)]).toEqual([
+    'First team to 180 kills wins.', 'First to 25 kills wins.', 'First team to 1 capture wins.', 'First to 30 points wins.', 'First to 5 rounds wins.', 'Most kills wins.', null, null,
+  ]);
+  expect([worded(1, 'core.tdm', {}).aim, worded(1, 'core.zombies', {}).aim]).toEqual([expect.stringMatching(/^First team to \d+ kills wins\.$/), expect.stringMatching(/waves/)]);
+});
+
 it('Start match says who plays, how well the bots do, and what ends the match, as each mode ends', () => {
   const line = (mode: GameMode, more: Partial<MatchSetup> = {}, o: { here?: number; watching?: boolean } = {}) => {
     const w = tabs.starts(worded(o.here ?? 1, mode, more), o.watching);
