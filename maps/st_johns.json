@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_gbrx4ezcmonn5vrk",
-      "revision": 269,
-      "contentHash": "sha256:7304795abf7a105d8763b2c1199e91532e5e45e5a2f688aed88e72878541460d",
+      "versionId": "v_gghoxuqghs6ky5so",
+      "revision": 270,
+      "contentHash": "sha256:dfbe00525e601e53a382f271ea2ed4ac440f4679e0d43b5a74fa6522bedad38e",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T11:24:06.582Z"
+      "releasedAt": "2027-01-01T12:06:40.170Z"
     },
     "category": "modern"
   },
@@ -42010,6 +42010,269 @@
       "respawnSeconds": 8,
       "health": 120,
       "roll": -0.03490658503988659
+    },
+    {
+      "id": "prop_di0p5k0aka",
+      "position": [
+        9.65,
+        0,
+        60.15
+      ],
+      "kind": "prop",
+      "model": "kit.seat.pew_pair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_t26ythy8pt",
+      "position": [
+        9.65,
+        0,
+        62.7
+      ],
+      "kind": "prop",
+      "model": "kit.table.lectern",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5d3wwg6a4f",
+      "position": [
+        3.985,
+        1.55,
+        61.2
+      ],
+      "kind": "prop",
+      "model": "kit.school.pictures",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_t2joa1iygu",
+      "position": [
+        4.2,
+        0,
+        60.3
+      ],
+      "kind": "prop",
+      "model": "kit.seat.bench",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mtq7z94wcy",
+      "position": [
+        4.2,
+        0,
+        62.1
+      ],
+      "kind": "prop",
+      "model": "kit.seat.bench",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_t8hi689tig",
+      "position": [
+        4.03,
+        0.75,
+        64.5
+      ],
+      "kind": "prop",
+      "model": "kit.wall.banner",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hicbtp4zd7",
+      "position": [
+        4.35,
+        0,
+        66.1
+      ],
+      "kind": "prop",
+      "model": "kit.home.coat_rack",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_sb380wbz90",
+      "position": [
+        4.35,
+        0,
+        66.95
+      ],
+      "kind": "prop",
+      "model": "kit.home.coat_rack",
+      "yaw": 1.222,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_5u97nbqs6j",
+      "position": [
+        4.36,
+        0.52,
+        66.1
+      ],
+      "kind": "block",
+      "size": [
+        0.36,
+        1.08,
+        0.3
+      ],
+      "yaw": 1.571,
+      "material": "core.canvas",
+      "tint": "#ffffff",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_xjswdmsfxf",
+      "position": [
+        4.36,
+        0.52,
+        66.95
+      ],
+      "kind": "block",
+      "size": [
+        0.36,
+        1.08,
+        0.3
+      ],
+      "yaw": 1.222,
+      "material": "core.canvas",
+      "tint": "#5a3a9a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_2lptm4tr7m",
+      "position": [
+        4.5,
+        0,
+        67.95
+      ],
+      "kind": "prop",
+      "model": "kit.supply.bound_chest",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mmfbxiivzo",
+      "position": [
+        4.07,
+        0.75,
+        69.75
+      ],
+      "kind": "prop",
+      "model": "kit.wall.banner",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zp5zduumlr",
+      "position": [
+        9.2,
+        0,
+        73.65
+      ],
+      "kind": "prop",
+      "model": "kit.library.rug",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fprqohdd2y",
+      "position": [
+        9.15,
+        0,
+        75.02
+      ],
+      "kind": "prop",
+      "model": "kit.table.desk",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_ou7e6wkvlm",
+      "position": [
+        9.15,
+        0.62,
+        75.02
+      ],
+      "kind": "block",
+      "size": [
+        1.6,
+        0.2,
+        0.88
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
+      "tint": "#ffffff",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_jxsaofe0da",
+      "position": [
+        9.15,
+        0.82,
+        75
+      ],
+      "kind": "prop",
+      "model": "kit.home.candles",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_szygfo604y",
+      "position": [
+        5.1,
+        0,
+        74.85
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.armchair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],

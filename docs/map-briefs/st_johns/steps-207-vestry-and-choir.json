@@ -1,0 +1,283 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1207. Behind the chapel's altar: a choir corner by the windows (two short pews, lectern, pictures) and a vestry at the far end (robes, chest, table with a cloth, candles). The way from the side door to the far door and the chapel's doorway stays 2 m clear"
+  },
+  {
+   "op": "place",
+   "what": "choir: two short pews facing the lectern",
+   "pick": "prop:kit.seat.pew_pair",
+   "x": 9.65,
+   "z": 60.15,
+   "pos": [
+    9.65,
+    0,
+    60.15
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "choir: the lectern",
+   "pick": "prop:kit.table.lectern",
+   "x": 9.65,
+   "z": 62.7,
+   "pos": [
+    9.65,
+    0,
+    62.7
+   ],
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "choir: framed pictures on the long wall",
+   "pick": "prop:kit.school.pictures",
+   "x": 3.985,
+   "z": 61.2,
+   "pos": [
+    3.985,
+    1.55,
+    61.2
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "choir: a chair under them",
+   "pick": "prop:kit.seat.bench",
+   "x": 4.2,
+   "z": 60.3,
+   "pos": [
+    4.2,
+    0,
+    60.3
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "choir: another",
+   "pick": "prop:kit.seat.bench",
+   "x": 4.2,
+   "z": 62.1,
+   "pos": [
+    4.2,
+    0,
+    62.1
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "a hanging between choir and vestry",
+   "pick": "prop:kit.wall.banner",
+   "x": 4.03,
+   "z": 64.5,
+   "pos": [
+    4.03,
+    0.75,
+    64.5
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "vestry: robes on a stand",
+   "pick": "prop:kit.home.coat_rack",
+   "x": 4.35,
+   "z": 66.1,
+   "pos": [
+    4.35,
+    0,
+    66.1
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "vestry: robes on a stand",
+   "pick": "prop:kit.home.coat_rack",
+   "x": 4.35,
+   "z": 66.95,
+   "pos": [
+    4.35,
+    0,
+    66.95
+   ],
+   "facing": 70
+  },
+  {
+   "op": "place",
+   "what": "vestry: a white robe on its stand",
+   "pick": "scenario:block:solid",
+   "x": 4.36,
+   "z": 66.1,
+   "pos": [
+    4.36,
+    0.52,
+    66.1
+   ],
+   "facing": 90,
+   "fields": {
+    "Width": 0.36,
+    "Thickness": 1.08,
+    "Depth": 0.3
+   },
+   "selects": {
+    "Material": "core.canvas"
+   }
+  },
+  {
+   "op": "place",
+   "what": "vestry: a purple robe on its stand",
+   "pick": "scenario:block:solid",
+   "x": 4.36,
+   "z": 66.95,
+   "pos": [
+    4.36,
+    0.52,
+    66.95
+   ],
+   "facing": 70,
+   "fields": {
+    "Width": 0.36,
+    "Thickness": 1.08,
+    "Depth": 0.3
+   },
+   "selects": {
+    "Material": "core.canvas"
+   }
+  },
+  {
+   "op": "place",
+   "what": "vestry: an iron-bound chest",
+   "pick": "prop:kit.supply.bound_chest",
+   "x": 4.5,
+   "z": 67.95,
+   "pos": [
+    4.5,
+    0,
+    67.95
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "a hanging by the chapel's doorway",
+   "pick": "prop:kit.wall.banner",
+   "x": 4.07,
+   "z": 69.75,
+   "pos": [
+    4.07,
+    0.75,
+    69.75
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "vestry: the rug",
+   "pick": "prop:kit.library.rug",
+   "x": 9.2,
+   "z": 73.65,
+   "pos": [
+    9.2,
+    0,
+    73.65
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "vestry: the table",
+   "pick": "prop:kit.table.desk",
+   "x": 9.15,
+   "z": 75.02,
+   "pos": [
+    9.15,
+    0,
+    75.02
+   ],
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "vestry: its cloth",
+   "pick": "scenario:block:solid",
+   "x": 9.15,
+   "z": 75.02,
+   "pos": [
+    9.15,
+    0.62,
+    75.02
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.6,
+    "Thickness": 0.2,
+    "Depth": 0.88
+   },
+   "selects": {
+    "Material": "core.pbr_plaster_white"
+   }
+  },
+  {
+   "op": "place",
+   "what": "vestry: candles on it",
+   "pick": "prop:kit.home.candles",
+   "x": 9.15,
+   "z": 75.0,
+   "pos": [
+    9.15,
+    0.82,
+    75.0
+   ],
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "vestry: an armchair",
+   "pick": "prop:kit.sofa.armchair",
+   "x": 5.1,
+   "z": 74.85,
+   "pos": [
+    5.1,
+    0,
+    74.85
+   ],
+   "facing": 180
+  },
+  {
+   "op": "paint",
+   "id": "block_5u97nbqs6j",
+   "material": "core.canvas",
+   "tint": "#ffffff",
+   "what": "vestry: a white robe on its stand: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_xjswdmsfxf",
+   "material": "core.canvas",
+   "tint": "#5a3a9a",
+   "what": "vestry: a purple robe on its stand: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_ou7e6wkvlm",
+   "material": "core.pbr_plaster_white",
+   "tint": "#ffffff",
+   "what": "vestry: its cloth: its colour"
+  }
+ ]
+}
