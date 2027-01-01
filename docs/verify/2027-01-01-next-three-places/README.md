@@ -53,3 +53,5 @@ No place's middle rose by more than 5 % (High, start 2905: 169.5 to 177.5). Two 
 - **Start 2915, High: not the steps.** One view swings between about 215 and 250 on both maps.
 
 Frame times and Medium weren't measured.
+
+The stones' new colour (206) costs nothing: at the red hall, the tennis court and the student hall the middle on Low is the same as before or one draw less, and no view there rose by more than 4 draws on High.
