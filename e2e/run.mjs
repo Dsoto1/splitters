@@ -13168,14 +13168,14 @@ async function offlineFlow(browser) {
     document.querySelector('#arcade-skill [data-value]:not(.on)').click();
     return was;
   });
-  const kept = await page.evaluate(() => ({ tab: document.querySelector('#setup-tabs .on')?.dataset.tab, skill: !!document.getElementById('arcade-skill')?.offsetParent, mode: !!document.getElementById('change-mode')?.offsetParent }));
+  const kept = await page.evaluate(() => ({ tab: document.querySelector('#setup-tabs .on')?.dataset.tab, skill: !!document.getElementById('arcade-skill')?.offsetParent, first: !!document.getElementById('arcade-score')?.offsetParent }));
   await page.evaluate((v) => document.querySelector(`#arcade-skill [data-value="${v}"]`).click(), skillWas);
   await setupTab(page, 'match');
   const rows = await page.evaluate(() => ({ variants: [...document.querySelectorAll('#setup-variants [data-variant]')].filter((b) => b.offsetParent).length }));
   await setupTab(page, 'presets');
   rows.party = await page.evaluate(() => [...document.querySelectorAll('#setup-party [data-party]')].filter((b) => b.offsetParent).length);
   await setupTab(page, 'match');
-  check(kept.tab === 'bots' && kept.skill && !kept.mode && rows.variants > 0 && rows.party >= 3, `the Bots & AI tab stays open through a change; the first tab has the variants' chips, the Presets tab the party cards (${JSON.stringify({ kept, rows })})`);
+  check(kept.tab === 'bots' && kept.skill && !kept.first && rows.variants > 0 && rows.party >= 3, `the Bots & AI tab stays open through a change; the first tab has the variants' chips, the Presets tab the party cards (${JSON.stringify({ kept, rows })})`);
   await page.setViewportSize({ width: 960, height: 540 });
   await page.goto(`${CLIENT}/?offline`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
