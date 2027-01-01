@@ -20436,7 +20436,61 @@ async function arsenalFlow(browser) {
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await lossWhileLoading(browser);
   await thirdPersonShot(browser);
+}
+
+/**
+ * The graphics context lost while a match still loads, on High, and back a second later (client loadingAtLoss.ts): everything that was
+ * on its way then is drawn. Without the mend the browser refuses about 70 of 600 draws here (on Maple Court up to 410): whole families of things
+ * are missing until the match ends. The draws are asked one by one, as no picture of one place shows them all.
+ */
+async function lossWhileLoading(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('tiletrigger.graphics', 'high');
+    // (As soon as the match has its picture to draw on: its level, models and shaders are on their way then.)
+    const seen = setInterval(() => {
+      const gl = window.__cs?.view?.scene?.getEngine()._gl;
+      const ext = gl?.getExtension('WEBGL_lose_context');
+      if (!ext) return;
+      clearInterval(seen);
+      window.__lostWhile = window.__cs.phase?.() ?? 'loading';
+      ext.loseContext();
+      setTimeout(() => ext.restoreContext(), 1000);
+    }, 5);
+  });
+  await page.goto(`${CLIENT}/?offline=canyon&gamemode=core.deathmatch&bots=3&test=1&god=1`);
+  const back = await page.waitForFunction(() => window.__lostWhile && window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__cs.view.contextState().losses === 1 && !window.__cs.view.contextState().restoring, null, { timeout: T(120000) }).then(() => true, () => false);
+  const refused = () =>
+    page.evaluate(async () => {
+      const sc = window.__cs.view.scene;
+      const gl = sc.getEngine()._gl;
+      const own = {};
+      const out = { draws: 0, refused: 0 };
+      for (const n of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) {
+        own[n] = gl[n];
+        gl[n] = (...a) => {
+          while (gl.getError());
+          own[n].apply(gl, a);
+          out.draws++;
+          if (gl.getError()) out.refused++;
+        };
+      }
+      const f = sc.getFrameId();
+      while (sc.getFrameId() < f + 3) await new Promise((r) => requestAnimationFrame(r));
+      for (const n in own) gl[n] = own[n];
+      return out;
+    });
+  // (What came late is drawn once it is there: looked at until nothing is refused.)
+  let drawn = back ? await refused() : null;
+  for (const until = Date.now() + T(30000); drawn?.refused && Date.now() < until; ) drawn = await refused();
+  check(back && drawn.draws > 100 && drawn.refused === 0, `the graphics context lost while a match loads: once it is back no draw is refused (${JSON.stringify(drawn)}, lost while ${await page.evaluate(() => window.__lostWhile)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await page.context().close();
 }
 
 /**
