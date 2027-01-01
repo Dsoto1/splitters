@@ -343,6 +343,10 @@ const RULES = [
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): cards, emblems, your career on Profile.
   [/^packages\/client\/src\/(careerStats|profile|game\/(playerCard|profileCard|emblemSvg|careerTally|progressScreen)|frontend\/lockBadge)\.ts$/, ['profiles', 'fireteams', 'progression', 'unlocks'], ['client']],
   [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|blockHoles|propHoles|reflections|skyEffects|sideCopies|wetGround)\.ts$/, ['physicsfx', 'setpieces', 'testrange', 'ownholes', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2', 'splitwater'], ['client']],
+  // What was still loading as the graphics context went (the check is arsenal's; a plain start must stay as it was).
+  [/^packages\/client\/src\/loadingAtLoss\.ts$/, ['arsenal', 'offline', 'coverage', 'canyon', 'warmvariants', 'sceneretention', 'webgpu', 'editorshell'], ['client']],
+  // Walls that break, and the merged shadow casters they and the props stand in.
+  [/^packages\/client\/src\/game\/(breakWallVisuals|shadowProxy)\.ts$/, ['physicsfx', 'blastview', 'ownholes', 'coverage', 'setpieces', 'scenery', 'canyon', 'highshading', 'splitposeshadow', 'splitscreen', 'visual'], ['client']],
   // Where the first-person gun sits aiming down its sights (the sight fit).
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
