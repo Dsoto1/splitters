@@ -1178,6 +1178,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2027-01-01** `check/lane-b-next-11-20270101` (green a7c245a6, run 53163064788 on check/lane-b-next-11-20270101), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-01** `check/menu-focus-20270101` (green 876dfd10, run 53152938396 on check/menu-focus-20270101), landed alone by CI (autoland) for splitters lead.
 - **2027-01-01** `check/lane-b-next-10-20270101` (green 2019e512, run 53144799423 on check/lane-b-next-10-20270101), landed alone by CI (autoland) for splitters22 (lane B). In it: The Cul-de-sac in Maple Court's place (revision 15), the Weeping Willow, dirt tracks drawn over soft ground borders, the heavy bots' test over several seeds, doors at 30 and 150 degrees tested.
 - **2027-01-01** `check/stj-next-9-20270101` (green 5326f42d, run 53127276575 on check/stj-next-9-20270101), landed alone by CI (autoland) for splitters lead.
