@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_crdejq6tyywzcd4u",
-      "revision": 100,
-      "contentHash": "sha256:e6c6e3ac0aa776872ab4f0b6e785efdb689619b96d1fecc11c7314130e81f31e",
+      "versionId": "v_piochlqaxiahgm27",
+      "revision": 101,
+      "contentHash": "sha256:25280a2e0a41dc197883574260d3b03729cecdb36668302624508f970e11ad30",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T07:07:40.618Z"
+      "releasedAt": "2027-01-01T11:59:09.728Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -3609,18 +3609,18 @@
       "id": "block_m8hbsmgve3",
       "position": [
         -110,
-        0.6,
-        85.5
+        0.3,
+        84.06
       ],
       "kind": "block",
       "size": [
-        2,
-        2,
-        3.6
+        1.2,
+        2.35,
+        5.32
       ],
       "yaw": 0,
       "material": "core.pbr_steel",
-      "tint": "#2e2c2a",
+      "tint": "#8a8d94",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3632,17 +3632,17 @@
       "position": [
         -110,
         0.6,
-        82.2
+        82.19
       ],
       "kind": "block",
       "size": [
-        2.9,
+        2.82,
         3.1,
-        2.8
+        2.62
       ],
       "yaw": 0,
       "material": "core.pbr_steel",
-      "tint": "#2e2c2a",
+      "tint": "#ff5349",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3701,8 +3701,8 @@
         84
       ],
       "kind": "prop",
-      "model": "prop.locomotive_red",
-      "yaw": 3.141592653589793,
+      "model": "kit.train.locomotive",
+      "yaw": 3.142,
       "scale": 1,
       "solid": false,
       "tint": null

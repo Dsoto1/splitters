@@ -81,9 +81,10 @@
       "id": "kit.hall.bench_backed",
       "displayName": "Bench with a Leaning Back",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): planks on two stone legs, a leaning back. The size, the front (+z), the health and the bullet class (concrete) of the old Stone Bench (`prop.graveyard_bench`), which was planks on stone legs too."
+        "1": "First version (28 December 2026): planks on two stone legs, a leaning back. The size, the front (+z), the health and the bullet class (concrete) of the old Stone Bench (`prop.graveyard_bench`), which was planks on stone legs too.",
+        "2": "Three boards to the back, a rail under the seat, an arch between the feet and a stone cheek that holds the back: shots meet about what they met in the old Stone Bench. Its collision boxes are laid as that one's were."
       },
       "size": [
         1.565,
@@ -100,36 +101,76 @@
         "kind": "backedbench",
         "boxes": [
           [
+            0.4,
+            0,
+            -0.42,
+            0.7,
+            0.9,
+            -0.15
+          ],
+          [
+            -0.7,
+            0,
+            -0.42,
+            -0.4,
+            0.9,
+            -0.15
+          ],
+          [
+            0.4,
+            0,
+            0.25,
+            0.7,
+            0.4,
+            0.4415
+          ],
+          [
+            -0.7,
+            0,
+            0.25,
+            -0.4,
+            0.4,
+            0.4415
+          ],
+          [
+            0.4,
+            0.2,
+            -0.35,
+            0.7,
+            0.6,
+            0.25
+          ],
+          [
+            -0.7,
+            0.2,
+            -0.35,
+            -0.4,
+            0.6,
+            0.25
+          ],
+          [
             -0.7825,
-            0.42,
+            0.3,
             -0.25,
             0.7825,
-            0.48,
-            0.28
+            0.5,
+            0.35
           ],
           [
             -0.7825,
             0.5,
+            -0.25,
+            0.7825,
+            0.7,
+            -0.106
+          ],
+          [
+            -0.7825,
+            0.6,
             -0.4415,
             0.7825,
             1.02,
-            -0.22
-          ],
-          [
-            -0.635,
-            0,
-            -0.42,
-            -0.45500000000000007,
-            0.44,
-            0.4415
-          ],
-          [
-            0.45500000000000007,
-            0,
-            -0.42,
-            0.635,
-            0.44,
-            0.4415
+            -0.15
           ]
         ]
       },
@@ -187,9 +228,10 @@
       "id": "kit.hall.column_short",
       "displayName": "Short Round Column",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): a whole small column: plinth, shaft and a plain capital. The size and the bullet class (concrete) of the old Broken Column (`prop.rn_column_broken`), which stood whole too."
+        "1": "First version (28 December 2026): a whole small column: plinth, shaft and a plain capital. The size and the bullet class (concrete) of the old Broken Column (`prop.rn_column_broken`), which stood whole too.",
+        "2": "A stouter shaft that widens to its foot and a fuller moulding: shots meet about what they met in the old Broken Column."
       },
       "size": [
         0.428,
@@ -549,9 +591,10 @@
       "id": "kit.hall.bare_tree",
       "displayName": "Bare Forked Tree",
       "category": "Trees",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): a trunk that leans a little and forks at three metres, boughs without a leaf. The size, the bullet class (heavy wood) and the trunk's boxes of the old Gnarled Tree (`prop.rn_dead_tree`)."
+        "1": "First version (28 December 2026): a trunk that leans a little and forks at three metres, boughs without a leaf. The size, the bullet class (heavy wood) and the trunk's boxes of the old Gnarled Tree (`prop.rn_dead_tree`).",
+        "2": "A box round the fork as well as the trunk, as the old Gnarled Tree had: shots meet about what they met in it."
       },
       "size": [2.363, 5, 1.469],
       "surface": "bark",
@@ -576,13 +619,13 @@
               -0.4,
               1.4,
               -0.33,
-              0.215
+              0.225
             ],
             [
               -0.38,
               2.4,
               -0.28,
-              0.19
+              0.205
             ],
             [
               -0.34,
@@ -640,7 +683,7 @@
               -0.36,
               2.95,
               -0.2,
-              0.12
+              0.14
             ],
             [
               -0.72,
@@ -778,28 +821,28 @@
         ],
         "boxes": [
           [
-            -0.68,
+            -0.7,
             0,
             -0.605,
-            -0.15,
-            0.4,
-            -0.07
+            -0.139,
+            2.75,
+            -0.06
           ],
           [
-            -0.65,
-            0.4,
-            -0.575,
-            -0.175,
-            2.4,
-            -0.075
+            -0.605,
+            2.75,
+            -0.43,
+            -0.105,
+            3,
+            0.07
           ],
           [
-            -0.57,
-            2.4,
-            -0.47,
-            -0.14,
-            3.6,
-            -0.03
+            -0.542,
+            3,
+            -0.312,
+            -0.042,
+            4.5,
+            0.188
           ]
         ]
       },
@@ -1945,9 +1988,10 @@
       "id": "kit.hall.headstone_round",
       "displayName": "Round-headed Headstone",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): a headstone with a round head and small shoulders on a base, a moulding round its face; nothing written on it. The size, the front and the bullet class (stone) of the old Round Gravestone (`prop.gravestone_round`)."
+        "1": "First version (28 December 2026): a headstone with a round head and small shoulders on a base, a moulding round its face; nothing written on it. The size, the front and the bullet class (stone) of the old Round Gravestone (`prop.gravestone_round`).",
+        "2": "A slab 5 cm thicker and one box round the whole stone, as the old Round Gravestone had: ways, sight and shots are about what they were."
       },
       "size": [
         0.704,
@@ -1964,24 +2008,8 @@
             0,
             -0.1955,
             0.352,
-            0.15,
-            0.1955
-          ],
-          [
-            -0.31,
-            0.15,
-            -0.105,
-            0.31,
-            0.66,
-            0.105
-          ],
-          [
-            -0.24,
-            0.66,
-            -0.105,
-            0.24,
             0.9,
-            0.105
+            0.1955
           ]
         ]
       },
