@@ -26,6 +26,25 @@
 
 Thirteen routes, four large bots each way: 104 of 104 arrived, before and now. Through the room behind the altar the way is 1 m longer (20.1 to 21.1 m to the chapel's doorway), round the pews. In the post office the ways to the counter and the weapon are as they were.
 
+## The choir corner two ways (207b)
+
+A [variant](../../map-briefs/st_johns/steps-207b-choir-stalls.json) on a branch of its own: the two pews stand as choir stalls along the long wall, under the pictures, and face the lectern by the window. The two chairs go. Everything else is as in 207.
+
+![Before, 207 and 207b](choir-two-ways.jpg)
+
+| | Before | 207, pews across the window bay | 207b, stalls along the wall |
+| --- | --- | --- | --- |
+| Clear lines from the side door | 78.0 % | 68.2 % | 76.5 % |
+| Clear lines from the inner door | 82.3 % | 75.6 % | 81.5 % |
+| Side door to the chapel's doorway | 20.1 m | 21.1 m | 20.1 m |
+| Side door to the far end of the stair | 20.6 m | 21.6 m | 20.6 m |
+| Side door to the cellar | 33.0 m | 34.0 m | 33.0 m |
+| Inner door to the chapel's doorway | 23.6 m | 23.7 m | 23.7 m |
+| Large bots arrived, six routes | 48 of 48 | 48 of 48 | 48 of 48 |
+| Props / kinds on the map, with 208 and 209 | 1,440 / 115 | 1,463 / 118 | 1,462 / 119 of 120 |
+
+These lines were drawn anew, the same ones for all three, so they differ a little from the table above. 207b uses the single pew, a kind the map did not have, so one kind is left.
+
 ## Costs
 
 Props 1,440 → 1,463 of 1,500, kinds 115 → 118 of 120, solid blocks 2,867 → 2,890 of 3,000.

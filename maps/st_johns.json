@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ic574bckdqpj3uzb",
-      "revision": 272,
-      "contentHash": "sha256:ae84fca9df14185f320c4374949126ec588f701d2ca44c585d6dbeaff01804bf",
+      "versionId": "v_zfk6zotbz2jgqevg",
+      "revision": 273,
+      "contentHash": "sha256:2490fa64b051d814090c1e2376ca1371075580e619af3044192807eab84a73a9",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T12:07:13.415Z"
+      "releasedAt": "2027-01-01T13:36:13.908Z"
     },
     "category": "modern"
   },
@@ -42012,29 +42012,15 @@
       "roll": -0.03490658503988659
     },
     {
-      "id": "prop_di0p5k0aka",
-      "position": [
-        9.65,
-        0,
-        60.15
-      ],
-      "kind": "prop",
-      "model": "kit.seat.pew_pair",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_t26ythy8pt",
       "position": [
-        9.65,
+        10.45,
         0,
-        62.7
+        60.8
       ],
       "kind": "prop",
       "model": "kit.table.lectern",
-      "yaw": 3.142,
+      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -42052,34 +42038,6 @@
       "scale": 1,
       "solid": true,
       "variant": 1,
-      "tint": null
-    },
-    {
-      "id": "prop_t2joa1iygu",
-      "position": [
-        4.2,
-        0,
-        60.3
-      ],
-      "kind": "prop",
-      "model": "kit.seat.bench",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_mtq7z94wcy",
-      "position": [
-        4.2,
-        0,
-        62.1
-      ],
-      "kind": "prop",
-      "model": "kit.seat.bench",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
       "tint": null
     },
     {
@@ -42839,6 +42797,34 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "prop_ofqj39xhe9",
+      "position": [
+        4.6,
+        0,
+        59
+      ],
+      "kind": "prop",
+      "model": "kit.seat.pew",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2ef5oiv21y",
+      "position": [
+        4.6,
+        0,
+        62.65
+      ],
+      "kind": "prop",
+      "model": "kit.seat.pew",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
