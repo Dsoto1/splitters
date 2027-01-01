@@ -34,3 +34,19 @@ Weak: the bookcase's lower panels hardly show in the dark; the far chandelier ha
 - The glow is painted in and steady, brightest in the middle; no flicker. It lights nothing by itself.
 - Each collides as its body; 0.0 % of what is drawn lies outside its boxes (`outside-boxes.mjs`).
 - Tested on 664682df5 with all patches: `kitProps.test.ts`, `kitprops.test.mjs`, `outsideBoxes.test.mjs` and the typecheck green. Not run: prepush, content check, the flicker check.
+
+## Weeping willow (for the estate's marsh)
+
+![The willow near and far, above on High, below on Low](piece-willow.jpg)
+
+`willow.patch`, made on main 0c770ab17. Sources only: run `node tools/content/kitprops.mjs` and `node tools/content/prop-contacts.mjs` after it. The palette's picture isn't made yet. It doesn't need the other patches here, and the map in `estate/` needs it.
+
+| Piece | Size | Looks | Triangles near / middle / far | Bytes a look | Second map, a proposal |
+|---|---|---|---|---|---|
+| `kit.manor.willow`, Weeping Willow | 7.4 × 6.6 × 7.2 m | grey_green, autumn | 1984 / 754 / 230 (from 18 and 45 m) | 155 KB | Hollowmere Manor's garden |
+
+- It collides as its trunk only; the hanging shoots stop nothing.
+- A new test holds it thin: from every side tried, at a fighter's chest and head height and at each level of detail, less than half of its breadth is leaves.
+- It joins the merged kit meshes, and its leaves hold still: the flicker check passes with it in view, with Reduce flashing on and off.
+- Tested on main 1eb5f587e7 with the patch and rebuilt tables: `kitprops.test.mjs` 42, `outsideBoxes.test.mjs` 2, `kitProps.test.ts` 105, all green. Carried over to 0c770ab17 by hand in two long lists only; the tests there are still to run. Not run: prepush, content check, the typecheck for this patch, a real graphics card.
+- Weak: right at the eye the leaves are plain broad slips; the change of level at 18 m was only looked at in still pictures.
