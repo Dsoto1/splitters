@@ -1,7 +1,6 @@
 # St. Jasper's dark joints (STJ-LOOKS a)
 
-On by itself in matches on St. Jasper's, on Medium and High, on this branch (`wip/stj-looks-on`); `?perfoff=stjlooks` takes it off, with the baked
-shade. Low and MapMaker are as they were. (The trial's switch was `?looks=materials`; it does nothing any more.)
+On by itself in matches on St. Jasper's, on Medium and High, approved by the owner on 1 January 2027; `?perfoff=stjlooks` takes it off. Low and MapMaker are as they were. (The trial's switch was `?looks=materials`; it does nothing any more.)
 
 ![Before on the left, after on the right, High: Pryce at noon, stone steps at 17:00, a tiled room, a brick and timber room](joints.jpg)
 

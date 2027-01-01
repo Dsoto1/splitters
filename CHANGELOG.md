@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- St. Jasper's: on Medium and High the joints between stones and boards are darker and read better; on Medium corners and the feet of walls are softly darker too.
+- St. Jasper's: on Medium and High the joints between stones, tiles and boards are darker and read better.
 - St. Jasper's: bare earth under the big trees and in the worn corners of the walks.
 - MapMaker: dorm bays have a choice with their end walls built in (Room doors), which takes four solid blocks fewer a bay.
 - Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.

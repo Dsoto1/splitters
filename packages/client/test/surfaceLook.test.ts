@@ -3,7 +3,7 @@ import { Mesh, NullEngine, Scene, StandardMaterial, type BaseTexture } from '@ba
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coreMaterials } from '@tiletrigger/shared';
 import { HOLLOW_TOP, SURFACE_LOOKS, hollowLayer } from '../src/surfaceLook.ts';
-import { campusLooks } from '../src/looks.ts';
+import { campusLooks, lookAsked } from '../src/looks.ts';
 
 /** Every picture read, in order. */
 const reads = vi.hoisted(() => ({ urls: [] as string[] }));
@@ -36,17 +36,23 @@ const row = (layer: Uint8Array) => Array.from({ length: N }, (_, x) => (layer[x 
 const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
 
 describe("St. Jasper's looks in a match", () => {
-  const at = (id: string, quality: 'low' | 'medium' | 'high', on?: boolean, parentId?: string) => campusLooks({ metadata: { id, parentId } as never }, quality, on);
-  it('are on by themselves: joints on Medium and High, the shade on Medium, Low as it was', () => {
-    expect(at('st_johns', 'high')).toEqual({ joints: true, shade: 0 });
-    expect(at('st_johns', 'medium')).toEqual({ joints: true, shade: 0.6 });
+  const at = (id: string, quality: 'low' | 'medium' | 'high', on?: boolean, shade?: boolean, parentId?: string) => campusLooks({ metadata: { id, parentId } as never }, quality, on, shade);
+  it('have the joints on Medium and High by themselves, Low as it was', () => {
+    expect(at('st_johns', 'high').joints).toBe(true);
+    expect(at('st_johns', 'medium').joints).toBe(true);
+    expect(at('a_copy', 'medium', true, false, 'st_johns').joints).toBe(true);
     expect(at('st_johns', 'low')).toEqual({ joints: false, shade: 0 });
-    expect(at('a_copy', 'medium', true, 'st_johns').shade).toBe(0.6);
   });
-  it('leave every other map alone, and one switch takes both off', () => {
+  it('have the baked shade only where it is asked for, and then on Medium alone', () => {
+    expect(at('st_johns', 'medium').shade).toBe(0);
+    expect(at('st_johns', 'medium', true, true)).toEqual({ joints: true, shade: 0.6 });
+    for (const q of ['low', 'high'] as const) expect(at('st_johns', q, true, true).shade).toBe(0);
+    expect([lookAsked('shade', '?looks=shade'), lookAsked('shade', '?a=1&looks=sky,shade'), lookAsked('shade', ''), lookAsked('shade', '?looks=materials')]).toEqual([true, true, false, false]);
+  });
+  it('leave every other map alone, and one switch takes all of it off', () => {
     for (const q of ['low', 'medium', 'high'] as const) {
-      expect(at('backwoods', q)).toEqual({ joints: false, shade: 0 });
-      expect(at('st_johns', q, false)).toEqual({ joints: false, shade: 0 });
+      expect(at('backwoods', q, true, true)).toEqual({ joints: false, shade: 0 });
+      expect(at('st_johns', q, false, true)).toEqual({ joints: false, shade: 0 });
     }
   });
 });
