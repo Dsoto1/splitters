@@ -36,6 +36,14 @@ export interface Curve {
   flat: number;
 }
 
+/** An upright plane a drawn board ends at: through (x, z) `at`, what lies to the side `n` points to is cut away. */
+export interface PlumbCut {
+  at: readonly [number, number];
+  n: readonly [number, number];
+  /** Another board meets it there: no end face is drawn. */
+  met?: true;
+}
+
 /** Axis-aligned box in tile-local metres: X/Z relative to the cell centre, Y relative to the tile's base floor. */
 export interface LocalBox {
   min: readonly [number, number, number];
@@ -53,6 +61,8 @@ export interface LocalBox {
   tex?: number;
   /** The curved wall it is a piece of (arc): drawn as one round face, its texture running on from piece to piece. */
   curve?: Curve;
+  /** A tilted board's ends, cut plumb or to a mitre (stairString). Trim only: drawn so (map/faces.ts), and it hides nothing behind it. */
+  cuts?: readonly PlumbCut[];
   /** What the box is built as (default `solid`; curved walls use `wall` so they take the walls' paint, `trim` is visual only). */
   kind?: 'solid' | 'wall' | 'floor' | 'trim' | 'prop';
   /**
@@ -294,6 +304,52 @@ function stairRail(from: readonly number[], to: readonly number[], height = 1.1,
     const hi = y + height - 0.04;
     out.push({ ...(alongX ? box(u - 0.01, lo, c - 0.01, u + 0.01, hi, c + 0.01) : box(c - 0.01, lo, u - 0.01, c + 0.01, hi, u + 0.01)), kind: 'trim', ...metal });
   }
+  return out;
+}
+
+/** A stair's board (stairString). */
+export interface StairString {
+  from: readonly [number, number, number];
+  to: readonly [number, number, number];
+  depth: number;
+  thick?: number;
+  inside: number;
+  mitre?: readonly [boolean, boolean];
+}
+
+/**
+ * The board along a flight's open side (the kit's `stairString`; St. Jasper's Pryce stair, owner 2027-01-01). `from` and
+ * `to` are [x, y, z] on the board's outer face, along its top edge, straight along x or along z; it is `depth` m deep
+ * (measured plumb) and `thick` m thick towards `inside` (-1 or 1, across the run). Its ends are cut plumb. Where the
+ * stair turns (`mitre`: at its start, its end) it goes on level through the corner, cut at 45 degrees to meet the next
+ * flight's board, so both tops lie level on the mitre. Trim: drawn only, its grain along it on every face.
+ */
+function stairString(s: StairString): LocalBox[] {
+  const [x0, y0, z0] = s.from;
+  const [x1, y1, z1] = s.to;
+  const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
+  const run = alongX ? x1 - x0 : z1 - z0;
+  const way = Math.sign(run);
+  const tilt = Math.atan((y1 - y0) / run);
+  const thick = s.thick ?? 0.105;
+  // Long enough for its square ends to lie past both cuts.
+  const long = Math.abs(run) / Math.cos(tilt) + 2 * (s.depth * Math.abs(Math.sin(tilt)) + thick) + 0.1;
+  const high = s.depth * Math.cos(tilt);
+  const mu = alongX ? (x0 + x1) / 2 : (z0 + z1) / 2;
+  const my = (y0 + y1 - s.depth) / 2;
+  const c = (alongX ? z0 : x0) + (s.inside * thick) / 2;
+  const b = alongX ? box(mu - long / 2, my - high / 2, c - thick / 2, mu + long / 2, my + high / 2, c + thick / 2) : box(c - thick / 2, my - high / 2, mu - long / 2, c + thick / 2, my + high / 2, mu + long / 2);
+  const plumb = (at: readonly [number, number], out: number, met?: boolean): PlumbCut => ({ at, n: alongX ? [out, 0] : [0, out], ...(met ? { met: true as const } : {}) });
+  const out: LocalBox[] = [{ ...b, ...(alongX ? { roll: tilt } : { pitch: tilt }), cuts: [plumb([x0, z0], -way, s.mitre?.[0]), plumb([x1, z1], way, s.mitre?.[1])], kind: 'trim' }];
+  // The level piece over the corner, its far end cut to the mitre (the lower flight's has the face there: it is the deeper of the two).
+  const turn = ([x, y, z]: readonly [number, number, number], to: number): LocalBox => {
+    const far = to * (thick + 0.05);
+    const piece = alongX ? box(Math.min(x, x + far), y - s.depth, c - thick / 2, Math.max(x, x + far), y, c + thick / 2) : box(c - thick / 2, y - s.depth, Math.min(z, z + far), c + thick / 2, y, Math.max(z, z + far));
+    const [along, across] = [to * Math.SQRT1_2, -s.inside * Math.SQRT1_2];
+    return { ...piece, cuts: [{ at: [x, z], n: alongX ? [along, across] : [across, along], ...(to === -way ? { met: true as const } : {}) }], kind: 'trim' };
+  };
+  if (s.mitre?.[0]) out.push(turn(s.from, -way));
+  if (s.mitre?.[1]) out.push(turn(s.to, way));
   return out;
 }
 
@@ -628,6 +684,7 @@ export type KitPart = { kind?: NonNullable<LocalBox['kind']>; yaw?: number; pitc
   | { flight: { axis: 'x' | 'z'; dir: 1 | -1; from: number; across: Pair; steps: number; base?: number; run?: number; floor?: number } }
   | { descending: { edge: number; across: Pair; steps: number; top: number; floor?: number; run?: number } }
   | { rail: { from: Pair; to: Pair; y?: number } }
+  | { stairString: StairString }
   | { stairRail: { from: readonly [number, number, number]; to: readonly [number, number, number]; height?: number; pitch?: number } }
   | { columns: { at: readonly Pair[]; half: number; y: Pair } }
   | { partition: { axis: 'x' | 'z'; at: number; from: number; to: number; gaps?: readonly Pair[]; y?: Pair; t?: number } }
@@ -809,6 +866,7 @@ function kitPartBoxes(p: KitPart, spec: TileSpec): LocalBox[] {
     const d = p.descending;
     out = descending(d.edge, d.across[0], d.across[1], d.steps, d.top, d.floor ?? 0, d.run ?? 0.5);
   } else if ('rail' in p) out = [rail(p.rail.from[0], p.rail.from[1], p.rail.to[0], p.rail.to[1], p.rail.y ?? 0)];
+  else if ('stairString' in p) out = stairString(p.stairString);
   else if ('stairRail' in p) {
     // Its posts and rails collide, its bars are drawn only (they keep their trim kind whatever the part says).
     const r = stairRail(p.stairRail.from, p.stairRail.to, p.stairRail.height, p.stairRail.pitch);

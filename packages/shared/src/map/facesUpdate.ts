@@ -139,7 +139,8 @@ function sameBox(a: WorldBox, b: WorldBox): boolean {
     a.curve?.centre[0] === b.curve?.centre[0] &&
     a.curve?.centre[1] === b.curve?.centre[1] &&
     a.curve?.angles[0] === b.curve?.angles[0] &&
-    a.curve?.angles[1] === b.curve?.angles[1]
+    a.curve?.angles[1] === b.curve?.angles[1] &&
+    (a.cuts ? JSON.stringify(a.cuts) : '') === (b.cuts ? JSON.stringify(b.cuts) : '')
   );
 }
 

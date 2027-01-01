@@ -204,6 +204,7 @@ export function levelPrint(doc: MapDocument, boxes: readonly WorldBox[]): number
     b.texOrigin?.forEach(at), at(b.texStretch);
     b.lit?.forEach(at);
     b.curve?.centre.forEach(at), b.curve?.angles.forEach(at);
+    for (const c of b.cuts ?? []) c.at.forEach(at), c.n.forEach(at);
   }
   say(doc.classicStructure.theme);
   for (const { id, surfaces } of doc.classicStructure.tiles) {
