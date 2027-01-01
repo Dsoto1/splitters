@@ -214,10 +214,28 @@ function wearing(m: Mesh, shape: Geometry, suffix: string, overWorld: boolean): 
   return fm;
 }
 
-/** A skinned mesh's shape with only the triangles `kept`. */
+/**
+ * The same triangles seen from behind, then the triangles: skin with a lining. A sleeve that folds as the arm reaches, or
+ * a robe or a pair of trousers open at its end, shows its inner side to your eye, and a side the game doesn't draw is a
+ * hole with the ground in it. In one mesh, so nothing more is drawn a frame; the lining first, so where the two lie on
+ * each other the outer side is what you see.
+ */
+function lined(kept: readonly number[]): Uint32Array {
+  const n = kept.length;
+  const out = new Uint32Array(n * 2);
+  for (let t = 0; t < n; t += 3) {
+    out[t] = kept[t]!;
+    out[t + 1] = kept[t + 2]!;
+    out[t + 2] = kept[t + 1]!;
+  }
+  out.set(kept, n);
+  return out;
+}
+
+/** A skinned mesh's shape with only the triangles `kept`, lined. */
 function shapeOf(m: Mesh, kept: number[], change?: (vd: VertexData) => void): Geometry {
   const vd = VertexData.ExtractFromMesh(m, false, true);
-  vd.indices = kept;
+  vd.indices = lined(kept);
   change?.(vd);
   const shape = new Geometry(`${m.name}_cut`, m.getScene());
   vd.applyToGeometry(shape);

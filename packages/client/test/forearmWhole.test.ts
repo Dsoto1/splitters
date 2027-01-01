@@ -202,15 +202,19 @@ it('keeps the support arm whole at rest, walking and sprinting with a rifle', as
 
 /** Pixels where you look into the body and out of it again: its skin's inner side is there, and nothing drawn before or behind. */
 function throughTheBody(body: AbstractMesh[], seen: Matrix): number {
-  const all = draw([], body, seen, 0).tag;
-  const open = [1, -1].map((hidden) => draw([], body, seen, hidden).tag.reduce((n, t, k) => n + (all[k] && !t ? 1 : 0), 0));
-  return Math.min(...open); // (Seen from outside, the winding that leaves fewer is the one drawn.)
+  const all = draw([], body, seen, 0);
+  const sides = [1, -1].map((hidden) => {
+    const p = draw([], body, seen, hidden);
+    return { near: p.depth.reduce((n, d, k) => n + (all.tag[k] && d === all.depth[k] ? 1 : 0), 0), open: p.tag.reduce((n, t, k) => n + (all.tag[k] && !t ? 1 : 0), 0) };
+  });
+  return (sides[0]!.near > sides[1]!.near ? sides[0]! : sides[1]!).open; // (Seen from outside, the drawn winding is the nearest one.)
 }
 
 /**
  * The body without its head has no holes (the owner, 2027-01-01: the ground showed through the left arm and beside the
  * chest). Thick shoulders and the head were cut off and left the sleeve and the collar open; the shoulder is drawn in
- * and the collar closed. All 246 looks with every gun were measured once: docs/verify/2027-01-01-full-body-whole.
+ * and the collar closed. Where a sleeve folds or a trouser leg is open you see its lining (Frida, Churchill, the
+ * goblin warlord, the magma juggernaut and the owl sniper had holes there). All 246 looks with every gun were measured once: docs/verify/2027-01-01-full-body-whole.
  */
 it('shows no ground through your arm, shoulder or collar, from level to straight down', async () => {
   await loadLimbPass();
@@ -229,7 +233,7 @@ it('shows no ground through your arm, shoulder or collar, from level to straight
   const [x, y, z] = def.view.viewOffset;
   gun.position.set(x / lens, y / lens, z);
   const open: Record<string, number> = {};
-  for (const look of ['core.greyfang', 'core.knight', 'core.dale', 'core.spacemarine']) {
+  for (const look of ['core.greyfang', 'core.knight', 'core.dale', 'core.spacemarine', 'core.frida', 'core.churchill', 'core.goblinwarlord', 'core.magmajuggernaut', 'core.owlsniper']) {
     const holder = new TransformNode('body', scene);
     const ch = await bodies.create({ look }, 'fp');
     fitFirstPersonBody(ch, holder);
