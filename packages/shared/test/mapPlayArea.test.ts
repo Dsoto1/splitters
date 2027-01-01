@@ -1,7 +1,7 @@
 // PLAYABLE-AREA (docs/design/2027-01-01-playable-area.md; map format 84): a map's drawn playable area, saved and played.
 import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_DEATHMATCH_RULES, MAP_FORMAT_VERSION, applyCommand, areaOf, boundaryBoxes, buildMapGeometry, buildZone, initPhysics, invertCommand, limitsOf, loadMap, mapFormatRefusal, resizeTerrainCommand, savedArea, serializeMap, validateMap, type DrawnArea, type GameEvent, type MapDocument, type Vec3, type WorldBox } from '../src/index.ts';
+import { DEFAULT_DEATHMATCH_RULES, MAP_FORMAT_VERSION, applyCommand, areaOf, boundaryBoxes, buildMapGeometry, buildZone, initPhysics, invertCommand, issueFix, limitsOf, loadMap, mapFormatRefusal, resizeTerrainCommand, savedArea, serializeMap, validateMap, type DrawnArea, type GameEvent, type MapDocument, type Vec3, type WorldBox } from '../src/index.ts';
 import { Match, OUT_OF_BOUNDS, initNavigation, type Combatant } from '../src/match.ts';
 import { TICK_RATE } from '../src/sim/constants.ts';
 import { makeMap } from './helpers.ts';
@@ -92,7 +92,7 @@ describe('a drawn playable area in a map', () => {
     expect(codes({ ...map, bounds: { ...map.bounds!, max: [20, 16] } })).toEqual(['error playArea.bounds']);
     expect(codes({ ...map, entities: map.entities.map((e, i) => (i ? e : { ...e, position: [10, 0, 10] as [number, number, number] })) })).toEqual(['error bounds.outside']);
     expect(codes(field({ closed: [hut] })).length).toBe(0);
-    expect(codes({ ...map, playArea: { outline: L, closed: [{ ...hut, points: [[-14, -14], [-6, -14], [-6, -6], [-14, -6]] }] } })).toEqual(['error bounds.outside', 'error bounds.outside']);
+    expect(codes({ ...map, playArea: { outline: L.map(([x, z]): [number, number] => [x, z]), closed: [{ ...hut, points: [[-14, -14], [-6, -14], [-6, -6], [-14, -6]] }] } })).toEqual(['error bounds.outside', 'error bounds.outside']);
   });
 
   it('stops somebody at its line, where the plain rectangle lets them on; shots pass unless it says stop', () => {
@@ -150,6 +150,22 @@ describe('a drawn playable area in a map', () => {
     for (const [x, z] of L) expect(wall.some((b) => Math.hypot(centre(b)[0] - x, centre(b)[1] - z) < 0.01 && b.max[1] > 3), `${x},${z}`).toBe(true);
     // Nothing of it stands along the rectangle's cut-away corner.
     expect([...wall, ...drawn('fence')].some((b) => centre(b)[0] > 1 && centre(b)[1] > 1)).toBe(false);
+  });
+
+  it('the one-click fix for too few starts puts none outside it', () => {
+    const fixed = (map: MapDocument) => {
+      const fix = issueFix({ ...map, entities: [] }, { code: 'spawn.none', message: '', targetId: undefined });
+      const made = fix!.run();
+      if ('error' in made) throw new Error(made.error);
+      return applyCommand({ ...map, entities: [] }, made.command).entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    };
+    // The L turned round: its cut-away quarter is where the first start goes without it.
+    const turned = L.map(([x, z]): [number, number] => [-x || 0, -z || 0]);
+    const past = (p: readonly number[]) => p[0]! < 0 && p[2]! < 0;
+    expect(fixed(field()).some(past)).toBe(true);
+    const starts = fixed({ ...field(), playArea: { outline: turned } });
+    expect(starts.length).toBe(2);
+    expect(starts.some(past)).toBe(false);
   });
 
   it('goes in and out of a map in one step of undo, and follows a resized ground', () => {
