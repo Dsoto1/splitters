@@ -62,6 +62,7 @@ The two settings: **Enemies** (Zombies, Soldiers, Mixed) and **When you fall** (
 ![Death card, two views, and the kill feed](names.jpg)
 
 Top left the death card, top right two views; below, the card and the kill feed enlarged.
+The two views were taken just before the card's words went from "with the Claws" to "with claws". The loading card's name was not looked at.
 
 - Kill feed, kill cam and death card say Claws, for a turned player and for every zombie (in Zombies too, where they showed a knife).
 - Score bar, scoreboard, loading card and both views in split screen say Turned.

@@ -19,8 +19,10 @@ export const RANK_POINTS = { kill: RANK_KILL_POINTS, assist: 5, objective: 30, w
 /** The step a leader wears at least, while leading (owner, 2026-11-18). */
 export const LEADER_STEP = { squad: 3, team: 4 } as const;
 
-/** One match's rank points from a scoreboard line: kills, assists and objective plays, or Fireteams' points where higher. */
-export function matchRankPoints(s: { k: number; a?: number; o?: number; p?: number }): number {
+/** One match's rank points from a scoreboard line: kills, assists and objective plays, or Fireteams' points where higher.
+ * `stood`: where the fallen turn (sim/modes/turned.ts) `o` is the seconds they stood: a whole minute is worth a wave survived. */
+export function matchRankPoints(s: { k: number; a?: number; o?: number; p?: number }, stood = false): number {
+  if (stood) s = { ...s, o: Math.floor((s.o ?? 0) / 60) };
   const plays = Math.max(0, s.k) * RANK_POINTS.kill + Math.max(0, s.a ?? 0) * RANK_POINTS.assist + Math.max(0, s.o ?? 0) * RANK_POINTS.objective;
   return Math.max(plays, Math.max(0, s.p ?? 0));
 }

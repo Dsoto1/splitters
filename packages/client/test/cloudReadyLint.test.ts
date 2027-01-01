@@ -66,7 +66,6 @@ const PINNED: Record<string, number> = {
   'game/steadyArcs.ts': 1,
   // (One, made with the view, unlit: the watch leaves it alone.)
   'game/swarmFx.ts': 1,
-  'game/throwArc.ts': 1,
   'game/view.ts': 7,
   'levelMerge.ts': 1,
   'mapMeshes.ts': 1,

@@ -58,6 +58,8 @@ export interface ModeHost {
   retrip?(): void;
   /** Breakthrough's second round starts, the sides changed: a respawn paid for in the first is worth nothing in it. */
   forgetDue?(): void;
+  /** Ticks of the match's clock gone by since play began (after a change of host too, in a timed match). */
+  playedTicks?(): number;
   /** A respawn paid for waits for somebody who left play on `team` (Spectator.due): they watch, or are gone from the match for less time than a place is held. */
   owed?(team: string): boolean;
 }

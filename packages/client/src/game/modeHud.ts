@@ -59,6 +59,8 @@ const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60)
 
 /** Last Man Standing, one round to the match. */
 const OUT_THIS_MATCH = 'Out until the next match';
+/** Holdout where the fallen turn (its waves have no ModeHud). */
+const RISING = 'You rise again as one of them…';
 
 export class ModeHud {
   private md: ModeSnapshot | undefined;
@@ -84,7 +86,7 @@ export class ModeHud {
     this.teams = hudTeams(teams);
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
     if (!first) this.visuals.lasting = view.scenario.lasting;
-    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : 'Respawning…';
+    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : mode === 'core.zombies' ? RISING : 'Respawning…';
     this.sectors = mode === 'core.breakthrough' ? breakthroughSectors(map) : [];
     if (mode === 'core.breakthrough') {
       this.warning = document.createElement('div');
