@@ -9,6 +9,11 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.
 - Match Setup: a map says how many players it is best with and, apart from that, the most you can choose on your device.
+- St. Jasper's: nobody gets stuck between the small tables and the pillars in Wexcombe's dining hall any more.
+- St. Jasper's: red brick walks from Lantern Hall to the avenue, to Brennock's west door and across to the fountain; Harlan Pryce's walk no longer runs through its gate wall; four small faults with furniture and field guns mended.
+- St. Jasper's: Harlan Pryce's ground-floor office is two cadet rooms now, and the open stair beside it stands on a solid base.
+- St. Jasper's: no more pale line where Lantern Hall's rounded roof end meets the ridge; the window hidden behind DeVarne's outside stair is closed.
+- St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
 - Bots use a bridge or floor again in the next round after it was broken in the last one.
 - Controller: the hints on the screen name your controller's buttons in more places (map, wheel, parachute, Fort Wars, the tutorial), in PlayStation's or Nintendo's own words on theirs, and change at once when you switch device.
 - Roulette on a controller: D-pad left and right along the three cards, A takes one, X rerolls.
@@ -22,7 +27,6 @@ made only on a commit that passed CI on a check branch.
 - Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - Guns, ammo and grenades no longer lie about under Spears only or in Disc Arena, where nobody can pick them up, nor disc powers where nobody throws discs.
 - St. Jasper's: the lawns look grown, not laid out: a finer mown texture with quiet changes of colour, shorter grass, and worn, uneven edges along the paths and worn ground, on Low too.
-- St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
 - St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.
 - St. Jasper's: upstairs at the east end of Wexcombe Hall, the cadet room beside the sofa is flush with the hall and has its sink and mirror.
 - St. Jasper's: fewer, fuller tufts of grass at walls and trees, and the lawn before each memorial is clear, so its names can be read.
@@ -341,6 +345,7 @@ made only on a commit that passed CI on a check branch.
 - Bullets fly through fire: the flames of braziers, torches, fire bowls and camp fires no longer stop a shot, only what holds them does.
 - On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 - High graphics: a fighter behind a camp fire, a burning patch or a burning wreck no longer shows through the flames as a dark figure.
+- MapMaker: 22 more pieces of our own: a burial enclosure, a pillar with a cross, two dish aerials, a transmitter, a slot vent, a broad road barrier, a cannon, a pile of logs, a hay cart, a water wheel, two round-lidded chests, a raft, a wide steel stair, floor spikes, a sprung pad, a bear trap and four floor marks. The plank heap, the fire bowl and the hanging banner are fuller.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

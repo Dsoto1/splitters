@@ -1,0 +1,101 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1197. Wexcombe's dining hall, the side aisle: each small table left 80 cm to the arcade's pier beside it, as wide as a standard body. All six stand 35 cm nearer the outer wall, 1.15 m from the piers; the one beside a bay's wall pier also 70 cm along, clear of it"
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_8zgwaep49q",
+   "parts": [
+    99,
+    100
+   ]
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_on14jx8cor",
+   "parts": [
+    99,
+    100
+   ]
+  },
+  {
+   "op": "hide",
+   "id": "setpiece_wqaqvgkrko",
+   "parts": [
+    99,
+    100
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_v798e5tm7g",
+   "to": [
+    21.5,
+    -0.5,
+    -90.45
+   ]
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 24,
+   "z": -90.45,
+   "pos": [
+    24,
+    -0.5,
+    -90.45
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 29.5,
+   "z": -90.45,
+   "pos": [
+    29.5,
+    -0.5,
+    -90.45
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 32,
+   "z": -90.45,
+   "pos": [
+    32,
+    -0.5,
+    -90.45
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 45.5,
+   "z": -90.45,
+   "pos": [
+    45.5,
+    -0.5,
+    -90.45
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 48,
+   "z": -90.45,
+   "pos": [
+    48,
+    -0.5,
+    -90.45
+   ],
+   "facing": 90
+  }
+ ]
+}

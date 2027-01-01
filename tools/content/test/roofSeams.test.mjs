@@ -59,4 +59,20 @@ describe("Lantern Hall's roof", () => {
             }
     expect([...new Set(through)]).toEqual([]);
   });
+
+  it('has no slit under its own edge where the hip end lies a little lower (seen from the hip, near the eaves)', () => {
+    const tris = hall('kit.roof.spire_round');
+    const through = [];
+    for (const s of [-1, 1])
+      for (let x = 0.4; x <= 8.6; x += 0.05)
+        for (const off of [-0.02, -0.01, -0.005, 0, 0.005, 0.01])
+          for (const along of [0.5, 1.5])
+            for (const slope of [0.15, 0.3]) {
+              const dir = [-s, -slope, along];
+              const eye = [s * x, roofAt(x) + 0.01, -8 + off].map((v, k) => v - dir[k] * 10);
+              const n = first(tris, eye, dir);
+              if (!n || n[1] < -0.05) through.push(`${s < 0 ? 'west' : 'east'} side, ${x.toFixed(1)} m out`);
+            }
+    expect([...new Set(through)]).toEqual([]);
+  });
 });

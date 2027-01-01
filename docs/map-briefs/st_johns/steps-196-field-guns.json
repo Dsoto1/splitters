@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1196. Heritage Court: both field guns stood at one height above two unequal pads, with daylight under the wheels"
+  },
+  {
+   "op": "move",
+   "id": "prop_wzb0xcwh4e",
+   "to": [
+    -13.2,
+    0.135,
+    17.8
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_zrr4l9yjwv",
+   "to": [
+    -4.8,
+    0.095,
+    22.2
+   ]
+  }
+ ]
+}
