@@ -791,7 +791,8 @@ loaded for third person, `hiddenSelf`) from its eyes, `FirstPersonBodyRig` in `g
   (Grizzelda's hat brim) opts out in its manifest, `firstPerson.body: false`, and keeps the arms.
   Shoulder pads (skin on the clavicle or upper arm well out from the upper arm's bone, near the shoulder: the
   Knight's pauldrons, but thick sleeves too) are drawn in to `PAD_OUT` from the bone, not cut: a cut left the
-  sleeve open. Measured on every look with every gun: docs/verify/2027-01-01-full-body-whole.
+  sleeve open. The copy is lined (each triangle also drawn from behind), so a folded sleeve or an open trouser leg
+  shows cloth and not the ground; the forearms drawn over the world are not lined. Measured on every look with every gun: docs/verify/2027-01-01-full-body-whole.
 - **Shoulders:** a shoulder that must come forward to reach the gun first rolls its collarbone (up to
   `FP_CLAVICLE_MAX`), then the joint moves the rest (which stretches skin, and that's in view looking down).
 - **When:** only while the camera is your own eyes. In a vehicle seat, the kill cam, spectating, third person

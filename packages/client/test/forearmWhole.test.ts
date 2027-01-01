@@ -200,6 +200,15 @@ it('keeps the support arm whole at rest, walking and sprinting with a rifle', as
   expect(slits).toEqual({});
 }, 120_000);
 
+/** Whether a mesh has each of its triangles from behind as well. */
+function linedThrough(m: AbstractMesh): boolean {
+  const is = m.getIndices()!;
+  const all = new Set<string>();
+  for (let t = 0; t < is.length; t += 3) for (const k of [0, 1, 2]) all.add([0, 1, 2].map((j) => is[t + ((k + j) % 3)]).join());
+  for (let t = 0; t < is.length; t += 3) if (!all.has([is[t], is[t + 2], is[t + 1]].join())) return false;
+  return true;
+}
+
 /** Pixels where you look into the body and out of it again: its skin's inner side is there, and nothing drawn before or behind. */
 function throughTheBody(body: AbstractMesh[], seen: Matrix): number {
   const all = draw([], body, seen, 0);
@@ -240,8 +249,11 @@ it('shows no ground through your arm, shoulder or collar, from level to straight
     const anim = new CharacterAnimator(scene, ch);
     anim.gripExternal(gun, def.view.hold);
     const rig = new FirstPersonBodyRig(scene, ch, anim, holder);
-    const drawn = [...rig.drawnMeshes, ...(rig as unknown as { forearms: AbstractMesh[] }).forearms];
+    const arms = (rig as unknown as { forearms: AbstractMesh[] }).forearms;
+    const drawn = [...rig.drawnMeshes, ...arms];
     expect(rig.drawnMeshes.length, look).toBeGreaterThan(0);
+    // The body is lined; the forearms drawn over the world are not (their open end at the elbow was a dark ring on the sleeve).
+    expect([rig.drawnMeshes, arms].map((set) => set.every(linedThrough)), look).toEqual([true, false]);
     for (const pitch of [0, -1.1, -1.5]) {
       for (let i = 0; i < 20; i++) {
         now += FRAME * 1000;

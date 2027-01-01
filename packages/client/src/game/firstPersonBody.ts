@@ -232,10 +232,10 @@ function lined(kept: readonly number[]): Uint32Array {
   return out;
 }
 
-/** A skinned mesh's shape with only the triangles `kept`, lined. */
-function shapeOf(m: Mesh, kept: number[], change?: (vd: VertexData) => void): Geometry {
+/** A skinned mesh's shape with only the triangles `indices`. */
+function shapeOf(m: Mesh, indices: ArrayLike<number>, change?: (vd: VertexData) => void): Geometry {
   const vd = VertexData.ExtractFromMesh(m, false, true);
-  vd.indices = lined(kept);
+  vd.indices = Uint32Array.from(indices);
   change?.(vd);
   const shape = new Geometry(`${m.name}_cut`, m.getScene());
   vd.applyToGeometry(shape);
@@ -249,7 +249,8 @@ const usable = (m: AbstractMesh): m is Mesh => m instanceof Mesh && !m.isDispose
 /**
  * A mesh's forearm, hand and finger triangles (the skin mostly on those joints), drawn on the same skeleton and
  * material in rendering group 1 (over the world, with the viewmodel). The body keeps its own copy in group 0: where
- * both draw they are the same pixels.
+ * both draw they are the same pixels. Not lined: it is cut open at the elbow, and its inner side would be drawn over the
+ * sleeve there; where it folds, the body's own lined copy is seen through it.
  */
 function forearmShape(m: Mesh): Geometry | null {
   const share = boneShares(m, (_j, name) => FOREARM.test(name));
@@ -347,6 +348,9 @@ function shoulderPads(m: Mesh): Map<number, [number, number, number]> | null {
   return out;
 }
 
+/** How much of its own patch of the picture a triangle that closes the collar shows, round the corner that stays (the far corners were face and hair). */
+const CLOTH = 0.1;
+
 /** The joints of the neck and head. */
 function headJoints(neck: TransformNode): Set<TransformNode> {
   return new Set<TransformNode>([neck, ...neck.getDescendants(false).filter((n): n is TransformNode => n instanceof TransformNode && !(n instanceof AbstractMesh))]);
@@ -380,19 +384,23 @@ function headlessShape(m: Mesh, onHead: ReadonlySet<TransformNode>): Geometry | 
   const indices = m.getIndices()!;
   const n = m.getTotalVertices();
   const kept: number[] = [];
-  /** Corners at the base of the neck, one for each edge that leads there: the vertex it takes its colour from (so the collar's own colour runs in, not a stretched face). */
-  const inward: number[] = [];
+  /**
+   * The corners of the triangles that run in there, each its own: the vertex it is a copy of, whether it goes to the
+   * neck, and the corner that stays, whose cloth the whole triangle shows (stretched across, it was streaks).
+   */
+  const closing: { from: number; inward: boolean; cloth: number }[] = [];
   for (let t = 0; t < indices.length; t += 3) {
     const tri = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
     const stays = tri.find((v) => !off(v));
     if (stays === undefined || (bone < 0 && tri.some(off))) continue;
-    kept.push(...tri.map((v) => (off(v) ? n + inward.push(stays) - 1 : v)));
+    if (tri.some(off)) kept.push(...tri.map((v) => n + closing.push({ from: v, inward: off(v), cloth: stays }) - 1));
+    else kept.push(...tri);
   }
   if (!kept.length) return null;
-  if (kept.length === indices.length && !inward.length && !pads?.size) return 'whole';
-  return shapeOf(m, kept, (vd) => {
+  if (kept.length === indices.length && !closing.length && !pads?.size) return 'whole';
+  return shapeOf(m, lined(kept), (vd) => {
     for (const [v, at] of pads ?? []) at.forEach((x, k) => (vd.positions![v * 3 + k] = x));
-    if (!inward.length) return;
+    if (!closing.length) return;
     const base = m.skeleton!.bones[bone]!.getAbsoluteInverseBindMatrix().clone().invert().getTranslation();
     const there: Partial<Record<keyof VertexData, readonly number[]>> = {
       positions: [base.x, base.y, base.z],
@@ -403,10 +411,15 @@ function headlessShape(m: Mesh, onHead: ReadonlySet<TransformNode>): Geometry | 
     for (const [key, size] of PER_VERTEX) {
       const was = vd[key];
       if (!was) continue;
-      const now = new Float32Array((n + inward.length) * size);
+      const uv = key === 'uvs' || key === 'uvs2';
+      const now = new Float32Array((n + closing.length) * size);
       now.set(was);
-      inward.forEach((from, i) => {
-        for (let k = 0; k < size; k++) now[(n + i) * size + k] = there[key]?.[k] ?? was[from * size + k]!;
+      closing.forEach((c, i) => {
+        for (let k = 0; k < size; k++) {
+          const cloth = was[c.cloth * size + k]!;
+          const own = was[c.from * size + k]!;
+          now[(n + i) * size + k] = uv ? cloth + (own - cloth) * CLOTH : c.inward ? (there[key]?.[k] ?? cloth) : own;
+        }
       });
       vd[key] = now;
     }
