@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
+- St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
+- St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.
 - St. Jasper's: bare earth under the big trees and in the worn corners of the walks.
 - MapMaker: dorm bays have a choice with their end walls built in (Room doors), which takes four solid blocks fewer a bay.
 - Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.

@@ -1,0 +1,358 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1200. The graves: the iron fence all the way round the group by the red hall, with one gate opening of 2.9 m on the side the walk passes. Graves, names and years untouched"
+  },
+  {
+   "op": "move",
+   "what": "old graves, street side by the chapel barn, 1 of 6",
+   "id": "prop_2833",
+   "to": [
+    132.86,
+    2.279,
+    -67.7
+   ]
+  },
+  {
+   "op": "move",
+   "what": "old graves, street side by the chapel barn, 2 of 6",
+   "id": "prop_2834",
+   "to": [
+    134.504,
+    2.168,
+    -67.7
+   ]
+  },
+  {
+   "op": "move",
+   "what": "old graves, street side by the chapel barn, 3 of 6",
+   "id": "prop_2835",
+   "to": [
+    136.148,
+    1.945,
+    -67.7
+   ]
+  },
+  {
+   "op": "move",
+   "what": "old graves, street side by the chapel barn, 4 of 6",
+   "id": "prop_2836",
+   "to": [
+    137.792,
+    1.717,
+    -67.7
+   ]
+  },
+  {
+   "op": "place",
+   "what": "old graves, street side by the chapel barn, 5 of 6",
+   "pick": "prop:kit.fence.iron",
+   "x": 139.436,
+   "z": -67.7,
+   "pos": [
+    139.436,
+    1.506,
+    -67.7
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, street side by the chapel barn, 6 of 6",
+   "pick": "prop:kit.fence.iron",
+   "x": 141.08,
+   "z": -67.7,
+   "pos": [
+    141.08,
+    1.329,
+    -67.7
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "what": "old graves, east side, 1 of 9",
+   "id": "prop_2848",
+   "to": [
+    160.165,
+    -1.253,
+    -66.79
+   ]
+  },
+  {
+   "op": "move",
+   "what": "old graves, east side, 2 of 9",
+   "id": "prop_2849",
+   "to": [
+    160.165,
+    -0.925,
+    -65.08
+   ]
+  },
+  {
+   "op": "move",
+   "what": "old graves, east side, 3 of 9",
+   "id": "prop_2850",
+   "to": [
+    160.165,
+    -0.61,
+    -63.37
+   ]
+  },
+  {
+   "op": "move",
+   "what": "old graves, east side, 4 of 9",
+   "id": "prop_2851",
+   "to": [
+    160.165,
+    -0.316,
+    -61.66
+   ]
+  },
+  {
+   "op": "move",
+   "what": "old graves, east side, 5 of 9",
+   "id": "prop_2852",
+   "to": [
+    160.165,
+    -0.076,
+    -59.95
+   ]
+  },
+  {
+   "op": "place",
+   "what": "old graves, east side, 6 of 9",
+   "pick": "prop:kit.fence.iron",
+   "x": 160.165,
+   "z": -58.24,
+   "pos": [
+    160.165,
+    0.12,
+    -58.24
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "old graves, east side, 7 of 9",
+   "pick": "prop:kit.fence.iron",
+   "x": 160.165,
+   "z": -56.53,
+   "pos": [
+    160.165,
+    0.268,
+    -56.53
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "old graves, east side, 8 of 9",
+   "pick": "prop:kit.fence.iron",
+   "x": 160.165,
+   "z": -54.82,
+   "pos": [
+    160.165,
+    0.326,
+    -54.82
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "old graves, east side, 9 of 9",
+   "pick": "prop:kit.fence.iron",
+   "x": 160.165,
+   "z": -53.11,
+   "pos": [
+    160.165,
+    0.313,
+    -53.11
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, west of the gate, 1 of 4",
+   "pick": "prop:kit.fence.iron",
+   "x": 132.86,
+   "z": -52.2,
+   "pos": [
+    132.86,
+    2.238,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, west of the gate, 2 of 4",
+   "pick": "prop:kit.fence.iron",
+   "x": 134.603,
+   "z": -52.2,
+   "pos": [
+    134.603,
+    2.157,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, west of the gate, 3 of 4",
+   "pick": "prop:kit.fence.iron",
+   "x": 136.347,
+   "z": -52.2,
+   "pos": [
+    136.347,
+    1.934,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, west of the gate, 4 of 4",
+   "pick": "prop:kit.fence.iron",
+   "x": 138.09,
+   "z": -52.2,
+   "pos": [
+    138.09,
+    1.722,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 1 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 142.81,
+   "z": -52.2,
+   "pos": [
+    142.81,
+    1.314,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 2 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 144.641,
+   "z": -52.2,
+   "pos": [
+    144.641,
+    1.207,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 3 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 146.472,
+   "z": -52.2,
+   "pos": [
+    146.472,
+    1.112,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 4 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 148.303,
+   "z": -52.2,
+   "pos": [
+    148.303,
+    1.026,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 5 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 150.134,
+   "z": -52.2,
+   "pos": [
+    150.134,
+    0.952,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 6 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 151.966,
+   "z": -52.2,
+   "pos": [
+    151.966,
+    0.882,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 7 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 153.797,
+   "z": -52.2,
+   "pos": [
+    153.797,
+    0.794,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 8 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 155.628,
+   "z": -52.2,
+   "pos": [
+    155.628,
+    0.654,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 9 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 157.459,
+   "z": -52.2,
+   "pos": [
+    157.459,
+    0.491,
+    -52.2
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "old graves, walk side, east of the gate, 10 of 10",
+   "pick": "prop:kit.fence.iron",
+   "x": 159.29,
+   "z": -52.2,
+   "pos": [
+    159.29,
+    0.31,
+    -52.2
+   ],
+   "facing": 0
+  }
+ ]
+}
