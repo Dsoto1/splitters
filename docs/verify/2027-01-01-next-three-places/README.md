@@ -4,13 +4,17 @@
 
 - **203, the track behind the student hall.** It ends at the stone walk; the five metres beyond it are lawn again. The walk runs straight on there, without its bend round the track.
 - **204, two doors that opened on bare grass.** The student hall's west door has a doorstep, 19 stones to the street walk and a stone bench under the window, 6 m clear of the parked buggy. The small house below the graves has a doorstep and three stones at its back door.
-- **205, the red hall's street door.** A doorstep and 24 stones down to the street. No steps: the slope is 29 degrees at most, and everybody walks it.
+- **205, the red hall's street door.** A doorstep and 23 stones down to the street. No steps: the slope is 29 degrees at most, and everybody walks it.
 
 ![203](track.jpg)
 ![204](doors.jpg)
 ![205](red-hall.jpg)
 
 The stones show about 3 cm over the lawn in the middle. At the corners it is 1 to 6 cm where the ground bends under a stone, most of all at the top of the red hall's slope.
+
+**206, their colour** ([step](../../map-briefs/st_johns/steps-206-stone-colour.json)). In the pictures above the stones are still the pale trim of the first try, too white on the lawn. Now all 57, the tennis court's too, are one grained stone in the grey of the cobbled walks; the doorsteps and the stone at the court's gate are a shade lighter.
+
+![206](stones.jpg)
 
 ## Play
 
