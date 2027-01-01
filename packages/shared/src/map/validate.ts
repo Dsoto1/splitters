@@ -38,6 +38,7 @@ import { GLASS_EDGES } from '../sim/glass.ts';
 import { SET_PIECE_PLAYED_MAX, MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from './setPieces.ts';
 import { buildingStyles } from '../editor/mapLooks.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
+import { hangingPostIssues, hangingPosts } from './postFeet.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
 import { withNatureAliases, withPlayedAsNature } from './natureAliases.ts';
@@ -467,6 +468,8 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
   issues.push(...ex.issues, ...setPieceOverlapIssues(map, ex, buildOccupancy(map, catalog).cells));
   // Doorways whose outside, as played, buries the sill or drops away under it (feasibility review item 5).
   issues.push(...doorSillIssues(doorSills(map, ex, piecesFor(map, library), catalog)));
+  // Posts under an overhang whose feet don't reach the ground as played.
+  issues.push(...hangingPostIssues(hangingPosts(map, ex, piecesFor(map, library), catalog)));
   // The map as played travels in a joining player's welcome and is loaded again there: it must fit the size budget.
   const played = ex.map === map ? 0 : utf8Length(JSON.stringify(ex.map));
   if (played > RESOURCE_BUDGETS.mapBytes) issues.push({ severity: 'error', code: 'budget.bytes', message: `as played (its set pieces expanded) the map is ${(played / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` });

@@ -1,3 +1,4 @@
+import { pictureAfter } from '../frontend/mapThumbs.ts';
 import { seatPad } from '../seatPad.ts';
 import { VotePad } from './votePad.ts';
 import { inputMode } from '../inputMode.ts';
@@ -134,6 +135,12 @@ export class MapVoteHud {
         })
         .join('');
       this.panel.innerHTML = `<div class="mv-head"><h3></h3><span class="mv-left" aria-live="polite"></span></div><div class="mv-cards">${cards}</div><p class="mv-hint"></p>`;
+      // (A picture that doesn't come: the map's automatic one.)
+      this.panel.querySelectorAll<HTMLElement>('.mv-pic').forEach((el, i) => {
+        const src = this.picture(s.o[i]!.map);
+        const next = src && pictureAfter(src);
+        if (next) Object.assign(new Image(), { onerror: () => (el.style.backgroundImage = `url('${next}')`), src });
+      });
     }
     const done = s.w !== undefined;
     const total = s.n.reduce((a, b) => a + b, 0);

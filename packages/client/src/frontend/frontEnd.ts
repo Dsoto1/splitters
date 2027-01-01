@@ -159,7 +159,7 @@ import { hitboxOverlayAllowed, loadHitboxOverlay, saveHitboxOverlay } from '../g
 import { fetchGames, hubSetting, saveHub } from '../game/hub.ts';
 import { communityMapRow, communityPanel, reportButton } from './communityUi.ts';
 import type { AudioSystem } from '../audio/audio.ts';
-import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs.ts';
+import { mapThumbs, orShot, pictureSource, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import type { CollectionPage } from './design/collection.ts';
@@ -2293,6 +2293,13 @@ export class FrontEnd {
         const thumbs = src ? null : mapThumbs(m, false);
         const picture = src ? el('img', { alt: '', loading: 'lazy', decoding: 'async', src }) : thumbs!.plan;
         if (thumbs) picture.classList.add('d-plan');
+        else
+          orShot(picture as HTMLImageElement, () => {
+            const { plan, draw } = mapThumbs(m, false);
+            plan.classList.add('d-plan');
+            picture.replaceWith(plan);
+            draw();
+          });
         const tile = mapTile({
           key: m.key,
           name: m.metadata.name,

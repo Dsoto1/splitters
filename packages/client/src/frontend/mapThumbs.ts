@@ -13,7 +13,7 @@ export interface MapSource {
 /**
  * A map's two thumbnails, always separate elements, never composited into one image:
  * - the picture: the maker's own (MapMaker → Set thumbnail, stored in the map
- *   as `metadata.thumbnail`) or, for built-in maps, the automatic one
+ *   as `metadata.thumbnail`) or, for built-in maps, its illustration, else the automatic one
  *   (tools/content/capture-map-shots.mjs → public/maps/shots/<id>.jpg);
  * - the plan: the flat top-down MapMaker schematic, drawn live from the map (mapPlan.ts).
  * Each place lays them out itself: map cards put the plan beside the name under
@@ -28,9 +28,40 @@ export interface MapThumbs {
   draw: () => void;
 }
 
-/** The automatic picture shipped with a built-in map (640 × 360 JPEG: the setup panel's banner). */
+/** The maps with an illustration of their own (content/provenance.json has whose they are; tools/content/map-backdrops.mjs). */
+export const PAINTED: ReadonlySet<string> = new Set(['st_johns']);
+
+/**
+ * The picture shipped with a built-in map: its illustration (the small copy, which the lists have fetched already; the
+ * large one is Match Setup's page alone: design/backdrop.ts), else the automatic one (640 × 360 JPEG).
+ */
 export function shippedPicture(id: string): string {
-  return `${import.meta.env.BASE_URL}maps/shots/${id}.jpg`;
+  return PAINTED.has(id) ? shippedCardPicture(id) : shot(id);
+}
+const shot = (id: string) => `${import.meta.env.BASE_URL}maps/shots/${id}.jpg`;
+
+/**
+ * The shipped picture at the size a loading screen's card and a vote's are drawn (style.css: 320 px wide, or 42 % of a
+ * narrow window): the large illustration where the small copy would look soft there, on a screen of 2 dots a pixel.
+ */
+export function cardSizedPicture(id: string): string {
+  const dots = Math.min(320, innerWidth * 0.42) * devicePixelRatio;
+  return PAINTED.has(id) && dots > 500 ? `${import.meta.env.BASE_URL}maps/backdrops/${id}.webp` : shippedPicture(id);
+}
+
+/** What stands in for a shipped picture that doesn't come: the map's automatic one; null: that was it, or it is the maker's own. */
+export function pictureAfter(src: string): string | null {
+  const id = /\/maps\/(?:cards|backdrops)\/(.+?)(?:-phone)?\.webp$/.exec(src)?.[1];
+  return id ? shot(id) : null;
+}
+
+/** A picture that doesn't come gives way to the map's automatic one, then to `none`. */
+export function orShot(img: HTMLImageElement, none: () => void): void {
+  img.addEventListener('error', () => {
+    const next = pictureAfter(img.src);
+    if (next) img.src = next;
+    else none();
+  });
 }
 
 /**
@@ -81,7 +112,7 @@ export function mapThumbs(map: MapDocument | MapSource, shipped: boolean, opts: 
     }
     // Elsewhere decoded with the frame that shows it: a screen rebuilt around a cached picture never flashes without it.
     else img.decoding = 'sync';
-    img.addEventListener('error', none);
+    orShot(img, none);
     img.src = src;
     pic.append(img);
   } else none();

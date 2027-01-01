@@ -7,8 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's shows its illustration everywhere its picture stands: Home, the loading screens and the vote on the next map too.
+- MapMaker: the checks name a building whose posts under an overhang hang in the air over falling ground, with a button that brings the ground up to them.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
-- Blowing a hole in a wall no longer makes the picture hang for a moment on Medium and High.
+- Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
 - St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
 - St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.

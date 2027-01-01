@@ -1,6 +1,6 @@
 import { getLook } from '@tiletrigger/shared';
 import type { ArcadeMap, FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
-import { mapThumbs, pictureSource } from '../mapThumbs.ts';
+import { mapThumbs, orShot, pictureSource } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
 import { backdrop } from './backdrop.ts';
 import { modeName } from './modeFamilies.ts';
@@ -328,7 +328,11 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         b.setAttribute('aria-label', m.lock ? `${m.name}, locked: ${m.lock}` : m.name);
         b.addEventListener('click', () => listedNear[i]?.pick());
         drawn.set(b, () => {
-          if (typeof m.picture === 'string') return b.prepend(el('img', { alt: '', decoding: 'async', src: m.picture }));
+          if (typeof m.picture === 'string') {
+            const img = el('img', { alt: '', decoding: 'async', src: m.picture });
+            orShot(img, () => img.remove());
+            return b.prepend(img);
+          }
           m.picture.plan.classList.add('d-plan');
           b.prepend(m.picture.plan);
           m.picture.draw();
