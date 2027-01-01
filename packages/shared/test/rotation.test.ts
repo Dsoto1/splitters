@@ -9,7 +9,7 @@ const suite = new Set(readdirSync(mapsDir).filter((f) => f.endsWith('.json')).ma
 const MAPS: Record<string, { name: string; modes: GameMode[] }> = {
   frost_basin: { name: 'Frost Basin', modes: ['core.tdm', 'core.deathmatch', 'core.elim', 'core.zombies'] },
   diamond_park: { name: 'Diamond Park', modes: ['core.tdm', 'core.ctf', 'core.koth'] },
-  atomic_court: { name: 'Atomic Court', modes: ['core.deathmatch', 'core.tdm'] },
+  void_yard: { name: 'Void Yard', modes: ['core.deathmatch', 'core.tdm'] },
   razor_edge: { name: 'Razor Edge', modes: ['core.deathmatch'] },
 };
 const lookup: RotationLookup = (id) => MAPS[id] ?? null;
@@ -19,17 +19,17 @@ const seeded = (seed: number) => () => ((seed = (seed * 1103515245 + 12345) % 2 
 
 describe('map rotation', () => {
   it('plays the entries in order after each match and wraps round at the end', () => {
-    const r = new MapRotation([e('frost_basin', 'core.tdm'), e('diamond_park', 'core.ctf'), e('atomic_court', 'core.deathmatch')]);
+    const r = new MapRotation([e('frost_basin', 'core.tdm'), e('diamond_park', 'core.ctf'), e('void_yard', 'core.deathmatch')]);
     expect(r.current).toBeNull();
     expect(r.peek()?.entry).toEqual(e('frost_basin', 'core.tdm'));
     expect(r.advance()).toEqual(e('frost_basin', 'core.tdm'));
     expect(r.advance()).toEqual(e('diamond_park', 'core.ctf'));
     expect(r.current).toBe(1);
-    expect(r.advance()).toEqual(e('atomic_court', 'core.deathmatch'));
+    expect(r.advance()).toEqual(e('void_yard', 'core.deathmatch'));
     // Round again.
     expect(r.peek()?.index).toBe(0);
     expect(r.advance()).toEqual(e('frost_basin', 'core.tdm'));
-    expect(r.state((id) => MAPS[id]!.name)).toMatchObject({ next: 1, current: 0, shuffle: false, entries: [{ name: 'Frost Basin' }, { name: 'Diamond Park' }, { name: 'Atomic Court' }] });
+    expect(r.state((id) => MAPS[id]!.name)).toMatchObject({ next: 1, current: 0, shuffle: false, entries: [{ name: 'Frost Basin' }, { name: 'Diamond Park' }, { name: 'Void Yard' }] });
   });
 
   it('an empty rotation has no next map (the match replays, as before)', () => {
@@ -44,21 +44,21 @@ describe('map rotation', () => {
     const r = new MapRotation([e('razor_edge', 'core.deathmatch')]);
     expect(r.advance()).toEqual(e('razor_edge', 'core.deathmatch'));
     expect(r.advance()).toEqual(e('razor_edge', 'core.deathmatch'));
-    const two = new MapRotation([e('razor_edge', 'core.deathmatch'), e('atomic_court', 'core.tdm')]);
+    const two = new MapRotation([e('razor_edge', 'core.deathmatch'), e('void_yard', 'core.tdm')]);
     two.advance();
     // "Skip to next" is an advance mid-match: the one after the current.
-    expect(two.advance()).toEqual(e('atomic_court', 'core.tdm'));
+    expect(two.advance()).toEqual(e('void_yard', 'core.tdm'));
   });
 
   it('editing the list keeps the map playing now, so the next is the one after it', () => {
-    const r = new MapRotation([e('frost_basin', 'core.tdm'), e('diamond_park', 'core.ctf'), e('atomic_court', 'core.tdm')]);
+    const r = new MapRotation([e('frost_basin', 'core.tdm'), e('diamond_park', 'core.ctf'), e('void_yard', 'core.tdm')]);
     r.advance(); // Frost Basin plays.
     // Moved down, with a map added in front: still current, and the next is what follows it now.
-    r.set([e('razor_edge', 'core.deathmatch'), e('diamond_park', 'core.ctf'), e('frost_basin', 'core.tdm'), e('atomic_court', 'core.tdm')]);
+    r.set([e('razor_edge', 'core.deathmatch'), e('diamond_park', 'core.ctf'), e('frost_basin', 'core.tdm'), e('void_yard', 'core.tdm')]);
     expect(r.current).toBe(2);
-    expect(r.peek()?.entry).toEqual(e('atomic_court', 'core.tdm'));
+    expect(r.peek()?.entry).toEqual(e('void_yard', 'core.tdm'));
     // Removed: start from the top.
-    r.set([e('diamond_park', 'core.ctf'), e('atomic_court', 'core.tdm')]);
+    r.set([e('diamond_park', 'core.ctf'), e('void_yard', 'core.tdm')]);
     expect(r.current).toBeNull();
     expect(r.peek()?.entry).toEqual(e('diamond_park', 'core.ctf'));
     // Set while a map of its own plays that is in the list: it carries on from there.
@@ -90,8 +90,8 @@ describe('map rotation', () => {
   });
 
   it('drops unknown maps and modes a map cannot play, each with a reason, and holds at most 20', () => {
-    const v = validateRotation(['frost_basin:tdm', 'diamond_park:core.ctf', 'razor_edge:ctf', 'somebody_elses_map:tdm', '../secrets', 'atomic_court', 'frost_basin:nonsense', { map: 'diamond_park', mode: 'core.koth' }], lookup);
-    expect(v.entries).toEqual([e('frost_basin', 'core.tdm'), e('diamond_park', 'core.ctf'), e('atomic_court', 'core.deathmatch'), e('diamond_park', 'core.koth')]);
+    const v = validateRotation(['frost_basin:tdm', 'diamond_park:core.ctf', 'razor_edge:ctf', 'somebody_elses_map:tdm', '../secrets', 'void_yard', 'frost_basin:nonsense', { map: 'diamond_park', mode: 'core.koth' }], lookup);
+    expect(v.entries).toEqual([e('frost_basin', 'core.tdm'), e('diamond_park', 'core.ctf'), e('void_yard', 'core.deathmatch'), e('diamond_park', 'core.koth')]);
     expect(v.dropped).toHaveLength(4);
     expect(v.dropped.join('\n')).toMatch(/Razor Edge can't play Capture the Flag/);
     expect(v.dropped.join('\n')).toMatch(/somebody_elses_map is not one of our maps/);

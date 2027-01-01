@@ -5,7 +5,7 @@
   "description": "Everyone for themselves on tight, fast arenas: a new one after every match.",
   "family": "ffa",
   "maps": [
-    { "map": "atomic_court", "mode": "core.deathmatch" },
+    { "map": "maple_court", "mode": "core.deathmatch" },
     { "map": "pump_tower", "mode": "core.deathmatch" },
     { "map": "jade_sanctum", "mode": "core.deathmatch" },
     { "map": "void_yard", "mode": "core.deathmatch" },

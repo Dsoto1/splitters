@@ -9,6 +9,8 @@
 export const MOVED_MAPS: Readonly<Record<string, string>> = {
   // Both homages to one place, built anew as one map: The Annex.
   concrete_annex: 'pump_tower',
+  // Two small streets of homes round a parked truck: The Cul-de-sac (Maple Court before).
+  atomic_court: 'maple_court',
 };
 
 /** The map that plays where `id` is named: the one that took its place, else itself. */

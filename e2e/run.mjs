@@ -38911,12 +38911,12 @@ async function hostcontrolsFlow(browser) {
   const restarted = await page.waitForFunction(() => window.__cs.phase() !== 'intermission', null, { timeout: T(5000) }).then(() => true, () => false);
   const keptScore = await sim(page, (m) => m.rules.scoreLimit);
   check(restarted && keptScore === score, `Restart match starts it over, the applied score limit kept (${keptScore})`);
-  await pickMap(page, 'atomic_court');
+  await pickMap(page, 'twin_spires');
   // The picked map loads on demand (its own chunk), so the announcement can follow a moment later.
   await page.waitForFunction(() => /Changing map to/i.test(document.getElementById('message').textContent), null, { timeout: T(5000) }).catch(() => {});
   const toast = await page.evaluate(() => document.getElementById('message').textContent);
-  check(/Changing map to .*Atomic Court/i.test(toast), `the change is announced (${toast})`);
-  const moved = (await simWait(page, (m) => m.map.metadata.id === 'atomic_court', null, T(60000))) && (await page.waitForFunction(() => window.__cs?.local, null, { timeout: T(60000) }).then(() => true, () => false));
+  check(/Changing map to .*Twin Spires/i.test(toast), `the change is announced (${toast})`);
+  const moved = (await simWait(page, (m) => m.map.metadata.id === 'twin_spires', null, T(60000))) && (await page.waitForFunction(() => window.__cs?.local, null, { timeout: T(60000) }).then(() => true, () => false));
   await page.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
   await noTimeLimit(page);
   const after = { n: await sim(page, (m) => m.combatants().length), skill: await page.evaluate(() => window.__cs.host()?.skill), knight: await sim(page, (m) => m.combatants().some((c) => c.name === 'Sir Testalot' && c.look === 'core.knight')) };
@@ -39030,10 +39030,10 @@ async function hostfriendFlow(browser) {
     await host.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
     await noTimeLimit(host);
     await openPanel(host);
-    await pickMap(host, 'atomic_court');
-    const together = await simWait(host, (m) => m.map.metadata.id === 'atomic_court' && m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(90000));
+    await pickMap(host, 'twin_spires');
+    const together = await simWait(host, (m) => m.map.metadata.id === 'twin_spires' && m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(90000));
     check(together, "the friend rejoins the host's new map by themselves");
-    const friendThere = await friend.waitForFunction(() => window.__cs?.map === 'atomic_court' && window.__cs.local && document.getElementById('menu').hidden, null, { timeout: T(60000) }).then(() => true, () => false);
+    const friendThere = await friend.waitForFunction(() => window.__cs?.map === 'twin_spires' && window.__cs.local && document.getElementById('menu').hidden, null, { timeout: T(60000) }).then(() => true, () => false);
     const sameCode = await host.evaluate(() => document.querySelector('#host-info .host-code b')?.textContent ?? '');
     check(friendThere && sameCode === code, `the friend plays on with the same join code (${sameCode})`);
     const heard = await friend.evaluate(() => window.__notes.some((t) => t.includes('Changing map to')));
@@ -39042,7 +39042,7 @@ async function hostfriendFlow(browser) {
     // page in play on the new map: its match (simWait above) is up before the page has loaded it, and Esc, the pause
     // menu and its Rotation card wait out that load (the flake: "the host queues a map in Host game" failing at once
     // after the map change, passing on the retry; docs/FLAKES.md).
-    const hostIn = await host.waitForFunction(() => window.__cs?.map === 'atomic_court' && window.__cs.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && document.getElementById('loading-screen')?.hidden !== false, null, { timeout: T(60000) }).then(() => true, () => false);
+    const hostIn = await host.waitForFunction(() => window.__cs?.map === 'twin_spires' && window.__cs.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && document.getElementById('loading-screen')?.hidden !== false, null, { timeout: T(60000) }).then(() => true, () => false);
     check(hostIn, "the host's page plays the new map");
     check(await queueMap(host, 'void_yard', 'Void Yard'), 'the host queues a map in Host game');
     await host.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});

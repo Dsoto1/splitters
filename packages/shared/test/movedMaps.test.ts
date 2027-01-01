@@ -14,8 +14,9 @@ const modes: GameMode[] = ['core.deathmatch', 'core.tdm', 'core.koth'];
 const lookup: RotationLookup = (id) => (isUnlistedMap(id) ? null : { name: id, modes });
 
 describe('moved maps', () => {
-  it('Concrete Annex is The Annex now; any other id is itself', () => {
+  it('Concrete Annex is The Annex now, Atomic Court The Cul-de-sac; any other id is itself', () => {
     expect(mapNow('concrete_annex')).toBe('pump_tower');
+    expect(mapNow('atomic_court')).toBe('maple_court');
     for (const id of ['pump_tower', 'sandgate', 'citadel', 'own:concrete_annex', 'constructor', '']) expect(mapNow(id)).toBe(id);
   });
 
