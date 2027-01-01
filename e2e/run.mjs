@@ -35124,7 +35124,12 @@ async function firstlaunchFlow(browser) {
       const { scene, look } = window.__front;
       return scene?.look === look && scene.scene.transformNodes.some((n) => n.name.startsWith('menuHero_') && n.isEnabled()) && document.querySelector('.h-corner .d-pic img')?.naturalWidth > 0 && !document.getElementById('view').classList.contains('veiled');
     }, null, { timeout: T(30000) }).then(() => page.evaluate(() => ({ same: window.__front === window.__was, moved: window.__moved, home: !!document.querySelector('.h-nav'), starting: !!document.getElementById('boot') })), () => null));
-    const stands = !!late && (await page.click('#nav-characters').then(() => page.waitForFunction(() => document.querySelector('.char-grid:not([aria-busy]) .char-tile img')?.naturalWidth > 0, null, { timeout: T(20000) })).then(() => true, () => false));
+    const stands = !!late && (await page.click('#nav-characters').then(() => page.waitForFunction(() => {
+      // (The tiles in view: the list opens at the character worn, and a portrait is asked for as one comes near it.)
+      const g = document.querySelector('.char-grid:not([aria-busy])')?.getBoundingClientRect();
+      const seen = g ? [...document.querySelectorAll('.char-grid .char-tile')].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > g.top && r.top < g.bottom; }) : [];
+      return seen.length > 0 && seen.every((t) => t.querySelector('img')?.naturalWidth > 0);
+    }, null, { timeout: T(20000) })).then(() => true, () => false));
     check(late && late.same && late.moved === 0 && late.home && !late.starting && stands, `the files come after all: your character stands behind Home, your portrait in its corner, nothing has moved or started again, and Characters opens (${JSON.stringify(late)}, ${stands})`);
     await context.close();
   }
