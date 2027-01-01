@@ -19,3 +19,5 @@ Built a little differently from the plan (`plan-and-section.jpg`): the lobby is 
 Checks: outside door to the deck, outside door to the seats, deck to the seats, each both ways: 48 of 48 arrived, normal and the tallest bodies, indoors and dry. Walk to the seats: 21 m. Not tried: a person walking it by hand.
 
 With it, one small mend: the officer's walnut bench in Aldergrove stands 12 cm further from the desk.
+
+After the whole test run: the wall between the bay and the pool is one brick wall up to the ceiling now (one block more). Before, the piece placed without a pool beside it had a corner column over air. A new test walks from the outside door over the lobby onto the deck of a pool hall placed beside it.

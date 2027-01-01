@@ -174,10 +174,13 @@ describe('a hall front in another stone', () => {
     expect(loadMap(room({ facade: 'collegiate_limestone' }), undefined, { forEditing: true }).ok).toBe(false);
   });
 
-  it("St. Jasper's: Aldergrove's visible front and long wing have it, nine pieces and no other", () => {
+  it("St. Jasper's: no piece has it, Aldergrove is in rubble all round (owner, 1 January 2027)", () => {
     const campus = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'), undefined, { forEditing: true });
     if (!campus.ok) throw new Error(JSON.stringify(campus.issues));
-    const buff = (campus.map.setPieces ?? []).filter((p) => p.overrides?.options?.stone === 'buff').map((p) => p.id.replace('setpiece_', '')).sort();
-    expect(buff).toEqual(['2ls5ymrezs', '4brurges11', 'c35wf9iphd', 'g9sbbpnwrm', 'gnormrx3xx', 'ki80jn7ntk', 'pt158vt9jp', 'tb0jpttlgd', 'x6k4wkf6iv']);
+    const placed = new Map((campus.map.setPieces ?? []).map((p) => [p.id.replace('setpiece_', ''), p.overrides?.options?.stone]));
+    // The nine of its front and long wing say so themselves.
+    for (const id of ['2ls5ymrezs', '4brurges11', 'c35wf9iphd', 'g9sbbpnwrm', 'gnormrx3xx', 'ki80jn7ntk', 'pt158vt9jp', 'tb0jpttlgd', 'x6k4wkf6iv']) expect(placed.get(id) ?? 'rubble', id).toBe('rubble');
+    expect([...placed.values()].filter((v) => v === 'buff')).toEqual([]);
+    expect(count(drawn(played(campus.map)), LIMESTONE)).toBe(0);
   });
 });

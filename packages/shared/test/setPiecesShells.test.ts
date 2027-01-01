@@ -268,6 +268,8 @@ describe("the gym wing's and gym front's outside walls are the hall's brick", ()
         const eye = eyeOf(withPiece(id, options));
         const bad: { seen: Seen; at: P3 }[] = [];
         for (const { side, from, to } of sides) {
+          // Its stair bay shared with the pool: that side is the pool's own inside wall, with the door to its deck (the next test), as the locker rooms' is.
+          if (id === 'setpiece.pool_locker_wing' && side === 'E' && options?.bay === 'shared') continue;
           const n: P3 = side === 'N' ? [0, 0, 1] : side === 'S' ? [0, 0, -1] : side === 'E' ? [1, 0, 0] : [-1, 0, 0];
           for (const u of range(from, to, 0.13)) {
             for (const y of range(-0.4, 9.2, 0.35)) {
@@ -708,4 +710,25 @@ describe("a stair end bay's ground floor runs from wall to wall", () => {
       }
     });
   }
+});
+
+describe("the pool locker wing's shared stair bay", () => {
+  it('leads from the outside door through its lobby onto the deck of the Pool Hall beside it, step by step, with room overhead', () => {
+    const map = mapOf([
+      { id: 'wing', piece: 'setpiece.pool_locker_wing', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { ways: 'doors', bay: 'shared' } } },
+      { id: 'pool', piece: 'setpiece.pool_hall', x: 1, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { entry: 'street' } } },
+    ]);
+    const eye = eyeOf(map);
+    let floor = 0;
+    for (const x of range(-3.4, 5.5, 0.1)) {
+      const down = eye([x, floor + 1, 21.45], [0, -1, 0]);
+      expect(down, `a floor at ${x.toFixed(1)}`).toBeTruthy();
+      const next = floor + 1 - down!.dist;
+      expect(Math.abs(next - floor), `the step at ${x.toFixed(1)}`).toBeLessThanOrEqual(PLAYER.maxStepHeight + 1e-6);
+      floor = next;
+      const up = eye([x, floor + 1, 21.45], [0, 1, 0]);
+      expect(up ? up.dist + 1 : 9, `headroom at ${x.toFixed(1)}`).toBeGreaterThan(2.1);
+    }
+    expect(floor).toBeCloseTo(1.5, 1);
+  });
 });
