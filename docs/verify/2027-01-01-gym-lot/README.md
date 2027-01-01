@@ -18,7 +18,7 @@ Changes against the plan: the south bays begin 1.75 m further north, because the
 |---|---|---|---|
 | Props | 1,462 | 1,475 | 1,500 |
 | Kinds | 119 | 119 | 120 |
-| Solid blocks | 2,890 | 2,914 | 3,000 |
+| Solid blocks | 2,890 | 2,915 | 3,000 |
 | Live lights | 238 | 240 (the two are in the stairwell) | 256 |
 | Paths | 64 | 64 | 64 |
 
