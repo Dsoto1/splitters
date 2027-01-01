@@ -12,17 +12,21 @@ Speed comes first: nothing of it may be searched edge by edge for each player in
   and brings them back. So "warning and safe return" exists and only needs to know the new shape.
 - The rectangle is also read by the border, the ground, the plan, the camera for spectators, aeroplanes, Fort Wars, race tracks and the editor's zones.
 
-## The new field (format 85, not started)
+## The field (map format 84)
 
-`playArea`, null on every map there is:
+`playArea`, absent on every map there is:
 
 - `outline`: 3 to 64 points (world X, Z), closed, never crossing itself.
-- `edge`: `hard` (an unseen wall, as today), `soft` (nothing in the way; warned, then brought back), `wall` or `fence` (drawn, with `height`).
-- `closed`: up to 16 closed-off areas inside it, each with a name, its own points, a height from and to (so that a floor under or over it stays open),
-  an edge of its own and whether shots pass it.
+- `edge`: nothing (hard: an unseen wall for bodies) or `soft` (nothing in the way; warned, then brought back after 6 seconds). A drawn `wall` or `fence` is
+  the boundary's own style, and follows the outline.
+- `shots: 'stop'`: a hard edge stops shots and grenades too. Without it they pass.
+- `closed`: up to 16 closed-off areas inside it, each with its own points, a height from and to (at least 2 m, so that a floor under or over it stays open),
+  a name, an edge and shots of its own.
 
-`bounds` stays and is always the outline's enclosing rectangle, kept by the editor and checked by the validator: everything that reads it today goes on unchanged.
-A map without `playArea` builds exactly the boxes it builds today (a test compares every map's).
+`bounds` stays and is always the outline's enclosing rectangle, kept by the editor and checked by the validator: everything that reads it goes on unchanged,
+and its walls still stop everything (12 m further out round a soft outline).
+A map without `playArea` builds exactly the boxes it built before (compared for all 90 maps).
+A hard closed area has a lid: somebody who gets on top of it stands there in mid-air. Draw it as high as the room it closes.
 
 ## In the match
 
@@ -52,7 +56,7 @@ No other map is changed. No map loses its rectangle.
 
 ## The format number
 
-84 is asked for by lane A's rivers and not approved yet. This takes **85**. If it is ready while 84 is still waiting, GPT and lane A are asked in the notes before any format code whether the two swap.
+84, agreed with lane A (18:13 UTC 01-01). Rivers take the next free one when the owner approves them.
 
 ## Files
 
