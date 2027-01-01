@@ -210,6 +210,11 @@ export interface MatchRules extends CombatRules {
   enemies?: 'soldiers' | 'mixed';
   /** `core.zombies`, when you fall: 'turn', you rise against those still living (sim/modes/turned.ts), and there are no waves. Absent: you wait for the next wave. */
   fall?: 'turn';
+  /**
+   * The host's choice of the two above, kept while the match is on a map that doesn't offer it (sim/holdout.ts offersEnemies):
+   * plain zombies there, and the next map that does has it again, with the time set for Turned (sim/hostRules.ts rulesForTravel).
+   */
+  enemiesHeld?: { enemies?: 'soldiers' | 'mixed'; fall?: 'turn'; timeLimitSeconds?: number };
   /** Classes (sim/classes.ts): everyone picks a class with its own loadout, health, speed and ability. */
   classes?: boolean;
   /** Classes: most players per team (all players in free-for-all) in any one class; 0 or absent = no limit. */
