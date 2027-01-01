@@ -1,5 +1,6 @@
 import { ThinEngine } from '@babylonjs/core/Engines/thinEngine';
 import { Effect } from '@babylonjs/core/Materials/effect';
+import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import { Observable } from '@babylonjs/core/Misc/observable';
 import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 import { expect, it } from 'vitest';
@@ -34,6 +35,7 @@ function engine(mended = true) {
     _activeChannel: 0,
     _currentTextureChannel: -1,
     onContextLostObservable: new Observable<void>(),
+    onContextRestoredObservable: new Observable<void>(),
     _createHardwareTexture: () => ({ underlyingResource: { name: `new${++made}`, of: context } }),
     _uploadCompressedDataToTextureDirectly: write,
   });
@@ -51,6 +53,7 @@ function engine(mended = true) {
       context++;
       slots.length = 0;
       Object.assign(e, { _boundTexturesCache: {}, _currentTextureChannel: -1 });
+      e.onContextRestoredObservable.notifyObservers();
     },
   };
 }
@@ -125,4 +128,39 @@ it('a shader finished while the context is gone asks for all its pictures once i
   const plain = shader({ _contextWasLost: false });
   plain._onRenderingStateCompiled(pipeline(has));
   expect(plain.getSamplers()).toEqual(has);
+});
+
+it('a shape made while the context was gone is made again as it is first drawn; one that is there is left as it is', () => {
+  const g = engine();
+  const alive = new Set<unknown>(['there', 'new']);
+  let asked = 0;
+  const drawn: unknown[][] = [];
+  const shape = (buffer: string) => {
+    let now = buffer;
+    let made = 0;
+    return Object.assign(Object.create(Geometry.prototype), {
+      _engine: { _gl: { isBuffer: (b: unknown) => (asked++, alive.has(b)) }, bindBuffers: (_v: unknown, index: { underlyingResource: unknown }) => void drawn.push([index.underlyingResource, now]) },
+      _indexBuffer: { underlyingResource: buffer },
+      _vertexBuffers: { position: { getBuffer: () => ({ underlyingResource: now }) } },
+      isReady: () => true,
+      made: () => made,
+      _rebuild(this: { _indexBuffer: unknown }) {
+        made++;
+        now = 'new';
+        this._indexBuffer = { underlyingResource: 'new' };
+      },
+    });
+  };
+  g.lose();
+  const [gone, there] = [shape('gone'), shape('there')];
+  for (let i = 0; i < 3; i++) for (const s of [gone, there]) s._bind({ key: 'pbr' }, s._indexBuffer);
+  expect([gone.made(), there.made()]).toEqual([1, 0]);
+  expect(drawn).toEqual([['new', 'new'], ['there', 'there'], ['new', 'new'], ['there', 'there'], ['new', 'new'], ['there', 'there']]);
+  // (Asked once a loss, not with every draw.)
+  const before = asked;
+  there._bind({ key: 'pbr' }, there._indexBuffer);
+  expect(asked).toBe(before);
+  g.lose();
+  there._bind({ key: 'pbr' }, there._indexBuffer);
+  expect(asked).toBeGreaterThan(before);
 });

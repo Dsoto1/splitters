@@ -1,9 +1,10 @@
 import { Effect } from '@babylonjs/core/Materials/effect';
+import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import type { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
 
 /**
  * What was still loading as the graphics context was lost comes right once it is back (docs/LOADING.md, "A lost graphics
- * context while a match loads"). Babylon makes everything again that was there; what was on its way it got wrong in three ways:
+ * context while a match loads"). Babylon makes everything again that was there; what was on its way it got wrong in four ways:
  *
  * - **A picture still on its way.** Its texture belongs to the context that is gone: the browser refuses to select it, and the
  *   one selected before takes the picture. It gets a texture of the new context here as its picture comes, and everything
@@ -13,6 +14,9 @@ import type { InternalTexture } from '@babylonjs/core/Materials/Textures/interna
  * - **A shader finished while the context was gone.** The browser knows none of its pictures then, and Babylon strikes each one
  *   it can't find off the shader's list, for good: made again, it asked for none, and the browser refused to draw with it.
  *   Its list stays whole here.
+ * - **A shape made while the context was gone.** Babylon makes the shapes of the scene again, and this one wasn't in it yet: its
+ *   buffers are the old context's for good (the bodies bots have at a distance: nobody to be seen there). Every shape is looked at
+ *   once, as it is first drawn after a loss, and made again from its own numbers where its buffers are gone.
  *
  * Seen on High as a match started: the texture hit was one of those everything is drawn onto, or whole families of things
  * (every plant, or the ground and the walls) were missing, for the rest of the match.
@@ -20,6 +24,7 @@ import type { InternalTexture } from '@babylonjs/core/Materials/Textures/interna
 interface Uploads {
   _gl: WebGL2RenderingContext | null;
   onContextLostObservable: { add(f: () => void): unknown };
+  onContextRestoredObservable: { add(f: () => void): unknown };
   _createHardwareTexture(): InternalTexture['_hardwareTexture'];
   _getTextureTarget(texture: InternalTexture): number;
   _bindTextureDirectly(target: number, texture: InternalTexture, forUpdate: boolean, force: boolean): unknown;
@@ -32,7 +37,13 @@ const WAYS = ['_prepareWebGLTexture', '_uploadCompressedDataToTextureDirectly', 
 export function installLoadingAtLoss(engine: object): void {
   const e = engine as Uploads & Record<(typeof WAYS)[number], (texture: InternalTexture, ...rest: unknown[]) => unknown>;
   let lost = false;
-  e.onContextLostObservable.add(() => (lost = true));
+  e.onContextLostObservable.add(() => {
+    lost = true;
+    losses++;
+    watchShapes();
+  });
+  // (Whatever was drawn before all was made again says nothing: looked at anew.)
+  e.onContextRestoredObservable.add(() => void losses++);
   for (const way of WAYS) {
     const go = e[way];
     if (typeof go !== 'function') continue;
@@ -74,5 +85,38 @@ function keepPictureLists(): void {
     const whole = gone ? this._samplerList.slice() : null;
     finish.call(this, pipeline);
     if (whole) this._samplerList = whole;
+  };
+}
+
+interface Shape {
+  _engine: { _gl?: WebGL2RenderingContext | null };
+  _indexBuffer: { underlyingResource: unknown } | null;
+  _vertexBuffers: Record<string, { getBuffer(): { underlyingResource: unknown } | null }>;
+  _rebuild(): void;
+  _bind(effect: unknown, index?: unknown, ...rest: unknown[]): void;
+}
+let losses = 0;
+let shapesWatched = false;
+/** At which loss, or return, each shape was looked at last. */
+const lookedAt = new WeakMap<object, number>();
+
+/** (From the first loss on: without one nothing stands before a draw.) */
+function watchShapes(): void {
+  if (shapesWatched) return;
+  shapesWatched = true;
+  const proto = Geometry.prototype as unknown as Shape;
+  const bind = proto._bind;
+  proto._bind = function (this: Shape, effect, index, ...rest) {
+    if (lookedAt.get(this) !== losses) {
+      lookedAt.set(this, losses);
+      const gl = this._engine._gl;
+      const gone = (b: { underlyingResource: unknown } | null | undefined) => !!b?.underlyingResource && !gl!.isBuffer(b.underlyingResource as WebGLBuffer);
+      if (gl && (gone(this._indexBuffer) || Object.values(this._vertexBuffers).some((v) => gone(v.getBuffer())))) {
+        const was = this._indexBuffer;
+        this._rebuild();
+        if (index === was) index = this._indexBuffer;
+      }
+    }
+    return bind.call(this, effect, index, ...rest);
   };
 }
