@@ -333,7 +333,7 @@ const RULES = [
   // `classes`, vehicles, touch's Use button in `iphone`; a second player's: `splitscreen5`).
   [/^packages\/client\/src\/game\/usePrompt\.ts$/, ['editor', 'classes', 'vehicles', 'iphone', 'splitscreen5'], ['client']],
   [/^packages\/client\/src\/game\/rouletteHud\.ts$/, ['roulette', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(flagVisuals|modeHud|markerLayout)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'teamsetup', 'classes', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(flagVisuals|modeHud|markerLayout|claws)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'teamsetup', 'classes', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(rankBook|rankGlow|ranksSetting|insigniaSvg|insigniaMesh)\.ts$/, ['teams', 'teamsetup', ...FLASHING_FLOWS], ['client']],
   // Colour vision (Options → Accessibility): safe team colours and the team symbols beside them.
   [/^packages\/client\/src\/game\/(colourVision|teamColours|teamSymbols|colourSim)\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'teamsetup', 'offline'], ['client']],

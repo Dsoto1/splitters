@@ -37,6 +37,7 @@ import {
   trapDamage,
   trapHazard,
   trapTrigger,
+  segmentHitsAabb,
   zoneBox,
   targetZoneAt,
   type Aabb,
@@ -1562,6 +1563,15 @@ export class Scenario {
       k++;
     }
     return mask;
+  }
+
+  /** Does a way over the ground go through a door that stands shut, one anybody may open by hand included? */
+  shutAcross(way: readonly Vec3[]): boolean {
+    for (const d of this.doors.values()) {
+      if (d.open >= 0.9) continue;
+      for (let i = 1; i < way.length; i++) if (segmentHitsAabb({ ...way[i - 1]!, y: way[i - 1]!.y + 0.6 }, { ...way[i]!, y: way[i]!.y + 0.6 }, d.plane)) return true;
+    }
+    return false;
   }
 
   /** Whether a body standing at `pos` (radius `radius`) would be in a door that is not open (spawns keep out of them). */

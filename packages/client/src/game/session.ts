@@ -31,8 +31,6 @@ import {
   gunplayOf,
   bulletPhysics,
   traceBullet,
-  THROWABLE_DEFS,
-  predictThrow,
   mapLadders,
   mapZiplines,
   grabZipline,
@@ -89,6 +87,7 @@ import {
   ZOMBIE_LOOKS,
   waveEnemies,
   waveLook,
+  waveTitle,
   matchPhysics,
   combatRulesOf,
   matchTeams,
@@ -100,7 +99,10 @@ import {
   OBJECTIVE_STATES,
   mapFactions,
   mapTeams,
-  isTeamMode,
+  hasSides,
+  turnedOn,
+  matchName,
+  careerSummary,
   MODE_LABELS,
   NPC_ID_BASE,
   matchRankPoints,
@@ -328,6 +330,7 @@ import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { abilityButton, endsCloak, statusLines } from './statusLines.ts';
+import { aimThrow } from './throwArc.ts';
 import { streakLabel } from './streakLabel.ts';
 import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
@@ -356,6 +359,7 @@ import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
+import { clawed } from './claws.ts';
 import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { CardStay, KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, watchHint, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
@@ -530,7 +534,7 @@ export interface Travel {
 
 const $ = (id: string) => document.getElementById(id)!;
 /** The mode's name in the match. */
-const modeTitle = (rules: MatchRules): string => (rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(rules) && rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[rules.mode]}` : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));
+const modeTitle = (rules: MatchRules): string => (rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(rules) && rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[rules.mode]}` : matchName(rules));
 
 /**
  * One match from the player's point of view: transport messages in, predicted
@@ -1004,7 +1008,7 @@ export class GameSession {
     const short = (this.rules?.scoreLimit ?? 0) - 1;
     const rounds = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
     a.mode({ overtime: !!md?.ft, wave: md?.zb ? md.zb[2] <= 0 : null, deciding: rounds && short > 0 && !!md && md.ts.length > 1 && md.ts.every((n) => n === short) }, now);
-    if (!mode || mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde') return;
+    if (!mode || this.allied) return;
     a.clock(timeLeft, now);
     // (Rounds win it: the most kills are no lead.)
     if (mode === 'core.lastman') return;
@@ -2338,7 +2342,7 @@ export class GameSession {
   /** Who you may watch and whether the free camera is yours (spectatorCam.ts spectateRule). */
   private spectateRule(): SpectateRule {
     const local = this.opts.transport instanceof LocalTransport;
-    return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator: this.spectator, offline: local, runsMatch: local || this.hostState !== null });
+    return spectateRule({ teamMode: !!this.rules && hasSides(this.rules), pureSpectator: this.spectator, offline: local, runsMatch: local || this.hostState !== null });
   }
 
   /** Leave: when friends play in this hosted match, it ends for them too, so ask first. */
@@ -3367,7 +3371,7 @@ export class GameSession {
           if (this.lastRoster) this.hostPanel.setPeople(this.peopleIn(this.lastRoster), this.teamPeople(this.lastRoster));
         }
         // Options → Accessibility → Colour vision: the teams' colours as this player sees them (colourVision.ts).
-        const teams = isTeamMode(msg.rules.mode) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
+        const teams = hasSides(msg.rules) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
         this.teamIds = teams?.map((t) => t.id) ?? null;
         // Teams playing as one of the owner's identities wear its emblem as their symbol, its tag where space is tight.
         setTeamEmblems(teams ? msg.rules.teamEmblems : null);
@@ -3379,10 +3383,10 @@ export class GameSession {
         this.hud.switchTeam.pending = -1;
         this.teamsLocked = false;
         this.drawTeamButton();
-        this.hud.setBoardMode(msg.rules.mode);
+        this.hud.setBoardMode(turnedOn(msg.rules) ? 'turned' : msg.rules.mode);
         this.hud.setModeLabel(modeTitle(msg.rules));
         for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules.mode);
-        this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
+        this.view.keepBodies = waveEnemies(msg.rules) !== null;
         // Classes: the class screen opens as you join (and whenever you're down).
         this.classesOn = classesInPlay(msg.rules);
         this.input.classCount = this.classesOn ? CLASS_IDS.length : 0;
@@ -3395,7 +3399,7 @@ export class GameSession {
         }
         this.hud.setMapName(loaded.map.metadata.name);
         // The loading screen's card, and the line the countdown will show under its number.
-        const modeName = msg.rules.mode === 'core.coop' ? 'Co-op Mission' : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch');
+        const modeName = msg.rules.mode === 'core.coop' ? 'Co-op Mission' : matchName(msg.rules);
         this.hud.setLoadingCard({ name: loaded.map.metadata.name, mode: modeName, picture: this.opts.mapPicture?.(loaded.map.metadata.id) ?? loaded.map.metadata.thumbnail ?? null });
         this.hud.setLoadingProgress(0.25);
         this.hud.setCountdownInfo(`${loaded.map.metadata.name} · ${modeName}`, matchGoal(msg.rules));
@@ -3487,7 +3491,7 @@ export class GameSession {
           this.matchFinds = [];
         }
         if (msg.rules.mode === 'core.lastman') this.modeHud = new ModeHud(this.hud, this.view, loaded.map, [], msg.rules.mode, () => this.slot, null, () => this.rules?.scoreLimit ?? 0);
-        else if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
+        else if (teams && (turnedOn(msg.rules) || msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
         if (this.modeHud) {
           this.modeHud.onHillHeld = (ours) => this.sfx.hillHeld(ours);
           this.modeHud.onHillContested = () => this.sfx.hillContested();
@@ -3595,8 +3599,8 @@ export class GameSession {
         if (teams && msg.rules.mode === 'core.forts') this.forts = new FortsClient(this.view, physics, loaded.map, teams, () => this.hud.team(this.slot)?.id ?? null, this.opts.audio);
         this.scenario.apply(msg.sc);
         this.hud.show();
-        this.hud.npcName = (id) => this.npcLook(id)?.label;
-        this.couchInfo = { teams, mode: MODE_LABELS[msg.rules.mode] ?? '', map: loaded.map.metadata.name };
+        this.nameNpcs(this.hud);
+        this.couchInfo = { teams, mode: matchName(msg.rules), map: loaded.map.metadata.name };
         this.sitCouch();
         // The last map's prediction world, now that nothing points at it (M01d): your local player, the couch seats and
         // the map's states were all made again on this one above. Freed a turn later, after any frame still running.
@@ -4168,8 +4172,8 @@ export class GameSession {
               // Your rank points this match (content/ranks.ts), carried with your career.
               const mine = this.scores.find((x) => x.s === this.slot);
               const waves = this.wavesSurvived();
-              const points = (mine ? matchRankPoints(mine) : 0) + (waves ?? 0) * RANK_POINTS.wave;
-              const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves, this.matchFinds);
+              const points = (mine ? matchRankPoints(mine, !!this.rules && turnedOn(this.rules)) : 0) + (waves ?? 0) * RANK_POINTS.wave;
+              const p = this.opts.career?.record(careerSummary(points ? { ...summary, points } : summary, this.rules), waves, this.matchFinds);
               // The post-match screen takes over from the scoreboard for the intermission's last seconds (PROGRESS_SECS),
               // the board up for at least PROGRESS_BOARD_MS first.
               // Offline (this browser's own match, no friends hosted): the card waits for your choice (P5), the
@@ -4354,7 +4358,7 @@ export class GameSession {
         if (this.rules && msg.rules.mode === this.rules.mode) {
           const before = this.map ? weaponSetInPlay(this.rules, this.map)?.id : undefined;
           this.rules = msg.rules;
-          this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
+          this.view.keepBodies = waveEnemies(msg.rules) !== null;
           // Another weapon set: its guns load now, before a pickup or your next life shows one mid-fight, and grenades
           // wear its looks from now on.
           if (this.map && weaponSetInPlay(msg.rules, this.map)?.id !== before) {
@@ -4487,7 +4491,7 @@ export class GameSession {
     // The zombies' six characters, loaded before the first wave: a zombie whose model was still on its way was a
     // capsule, and one shot in that state dropped like a box (owner, 2026-11-12).
     const waves = waveEnemies(rules);
-    const zombies = waves === 'zombies' || waves === 'mixed' || map.entities.some((e) => e.kind === 'encounter' && (e.roster?.zombie ?? 0) > 0);
+    const zombies = waves === 'zombies' || waves === 'mixed' || turnedOn(rules) || map.entities.some((e) => e.kind === 'encounter' && (e.roster?.zombie ?? 0) > 0);
     if (zombies) for (const look of ZOMBIE_LOOKS) jobs.push(this.view.characters.preload({ look }));
     // Soldiers in the waves likewise (sim/holdout.ts; none in any other match).
     const soldiers = NPC_ROLES.filter((role) => waveLook(rules, role));
@@ -4837,6 +4841,7 @@ export class GameSession {
       winner: () => this.winner,
       winWhy: () => this.winWhy,
       rules: () => this.rules,
+      nameNpcs: (hud) => this.nameNpcs(hud),
       scores: () => this.scores,
       allied: () => this.allied,
       playing: () => !this.closed && !this.loadingUp && $('pause').hidden,
@@ -4867,7 +4872,7 @@ export class GameSession {
       quarter: () => this.quarter,
       spectateRule: (pureSpectator) => {
         const local = this.opts.transport instanceof LocalTransport;
-        return spectateRule({ teamMode: !!this.rules && isTeamMode(this.rules.mode), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
+        return spectateRule({ teamMode: !!this.rules && hasSides(this.rules), pureSpectator, offline: local, runsMatch: local || this.hostState !== null });
       },
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
@@ -5195,7 +5200,7 @@ export class GameSession {
 
   /** Everyone on one side against NPCs (co-op missions and Zombies). */
   private get allied(): boolean {
-    return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies' || this.rules?.mode === 'core.horde';
+    return this.rules?.mode === 'core.coop' || (this.rules?.mode === 'core.zombies' && !turnedOn(this.rules)) || this.rules?.mode === 'core.horde';
   }
 
   /**
@@ -5231,8 +5236,7 @@ export class GameSession {
     if (!zb) return;
     const [wave, left, wait, best] = zb;
     const record = best > wave ? ` · best ${best}` : '';
-    // (Horde runs on the same wave director: its own name on the line.)
-    const name = this.rules?.mode === 'core.horde' ? 'Horde' : 'Zombies';
+    const name = this.rules ? waveTitle(this.rules) : 'Zombies';
     this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
   }
 
@@ -5277,6 +5281,17 @@ export class GameSession {
       for (const [slot, cl] of this.classOf) if (slot !== self && cl === i && (!mine || this.hud.team(slot)?.id === mine)) n++;
       return n >= limit;
     });
+  }
+
+  /** Has this player turned (claws.ts)? */
+  private clawed(slot: number): boolean {
+    return clawed(this.rules, this.hud.team(slot)?.id, this.looks.get(slot));
+  }
+
+  /** The NPCs' names, and which of them are zombies, for a player's HUD. */
+  private nameNpcs(hud: Hud): void {
+    hud.npcName = (id) => this.npcLook(id)?.label;
+    hud.npcZombie = (id) => !!this.npcLook(id)?.zombie;
   }
 
   private npcLook(id: number): { color: string; scale: number; size: number; label: string; creature?: CreatureModel; zombie?: boolean; look?: string } | undefined {
@@ -5421,7 +5436,7 @@ export class GameSession {
         const pose = this.specCam.killCamPose(now, k ? { x: k.x, y: k.y + 1.3, z: k.z } : null, cast)!;
         this.view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
         const hp = this.hp.get(kc.killer);
-        this.hud.setKillCam({ name: this.hud.name(kc.killer), color: kc.killer >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: kc.weapon, hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: kc.killer >= NPC_ID_BASE ? -1 : this.hud.teamIndex(kc.killer) });
+        this.hud.setKillCam({ name: this.hud.name(kc.killer), color: kc.killer >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(kc.killer)?.color ?? slotColor(kc.killer)), weapon: this.hud.struckWith(kc.killer, kc.weapon), hp: k?.alive === false ? 0 : hp === undefined ? null : Math.round(hp * PLAYER.maxHealth), team: kc.killer >= NPC_ID_BASE ? -1 : this.hud.teamIndex(kc.killer) });
         this.hud.setSpectating(null);
         return pose;
       }
@@ -5582,7 +5597,7 @@ export class GameSession {
    */
   private updateWheel(local: LocalPlayer, building: boolean): void {
     const input = this.input;
-    input.canOpenWheel = local.alive && !this.seat && !building && local.inventory.size > 0;
+    input.canOpenWheel = local.alive && !this.seat && !building && !this.hud.clawed && local.inventory.size > 0;
     input.inVehicle = local.alive && !!this.seat;
     if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'weapon') {
@@ -5683,12 +5698,13 @@ export class GameSession {
     const n = ++this.recapShown;
     this.cardStay.shown();
     const color = (slot: number) => (slot >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(slot)?.color ?? slotColor(slot)));
-    const killer = ev.k >= 0 ? { name: this.hud.name(ev.k), color: color(ev.k), weapon: ev.w, weaponName: weaponLabel(ev.w), hp: ev.hp ?? null } : null;
+    const struck = ev.k >= 0 ? this.hud.struckWith(ev.k, ev.w) : ev.w;
+    const killer = ev.k >= 0 ? { name: this.hud.name(ev.k), color: color(ev.k), weapon: struck, weaponName: weaponLabel(struck), hp: ev.hp ?? null } : null;
     const view = {
       killer,
       cause: deathCause(ev.w),
       seconds: RECAP_SECONDS,
-      sources: ev.d.map(([slot, w, damage, hits, heads]) => ({ name: slot < 0 ? deathCause(w) : slot === this.slot ? 'You' : this.hud.name(slot), color: slot < 0 || slot === this.slot ? '#c8d0dc' : color(slot), weapon: w, weaponName: slot < 0 ? '' : weaponLabel(w), damage, hits, heads, killer: slot === ev.k && w === ev.w })),
+      sources: ev.d.map(([slot, w, damage, hits, heads]) => ({ name: slot < 0 ? deathCause(w) : slot === this.slot ? 'You' : this.hud.name(slot), color: slot < 0 || slot === this.slot ? '#c8d0dc' : color(slot), weapon: w, weaponName: slot < 0 ? '' : weaponLabel(this.hud.struckWith(slot, w)), damage, hits, heads, killer: slot === ev.k && w === ev.w })),
     };
     (window as unknown as { __recap?: unknown }).__recap = view;
     const draw = (m: typeof import('./deathRecap.ts')) => {
@@ -6269,7 +6285,7 @@ export class GameSession {
         this.aimState = aimState;
         this.input.cancelAim();
       }
-      this.view.setViewmodel(weapon);
+      this.view.setViewmodel(weapon, (this.hud.clawed = this.clawed(this.slot)));
       // A gun built with an optic you have since changed in your loadout is built again (a version check, cheap).
       this.view.refreshOptics();
       // Guns no longer carried free their first-person copies (and a held copy's video memory).
@@ -6333,12 +6349,7 @@ export class GameSession {
       this.hud.setThrowable(local.throwable, local.alive);
       // Holding G: show where the throw will go (bounces and the blast area). Cloaked, G only ends the cloak.
       const aiming = this.input.throwAiming && local.alive && local.throwable && !handsBusy && !endsCloak(this.myClass) ? local.throwable.kind : null;
-      if (aiming) {
-        const spec = THROWABLE_DEFS[aiming].projectile;
-        const path = predictThrow(spec, local.state.pos, this.input.yaw, this.input.pitch, 0.12, (o, d, len) => this.view.raycastLevel(o, d, len));
-        // How far it reaches where it lands: a mine's trigger, a blast, or a cloud or puddle (gas, smoke, fire).
-        this.view.throwArc.show(path, spec.mine?.triggerRadius ?? (spec.splashRadius || spec.zone?.radius || 0));
-      } else this.view.throwArc.hide();
+      aimThrow(this.view, aiming, local.state.pos, this.input.yaw, this.input.pitch);
       // The throwable in your hands while you line it up (first person; your own model in third person throws as before).
       this.view.setThrowHold(aiming && !this.thirdPerson ? aiming : null);
       // A pair in hand (dual wielding): right mouse, LT and touch's Aim are the second gun's trigger, always held (no
@@ -6486,12 +6497,14 @@ export class GameSession {
         const npc = this.npcLook(id);
         // About half of each squad uses the female mannequin.
         if (npc?.creature) return npc.size === 1 ? { creature: npc.creature } : { creature: npc.creature, size: npc.size };
-        if (npc?.look) return npc.scale === 1 ? { look: npc.look } : { look: npc.look, size: npc.scale };
+        // (A zombie has its claws, not the knife it strikes with.)
+        if (npc?.look) return { look: npc.look, ...(npc.scale === 1 ? {} : { size: npc.scale }), ...(npc.zombie ? { bare: true } : {}) };
         if (npc) return { npc: { color: npc.color, scale: npc.scale, female: id % 2 === 1, ...(npc.zombie ? { zombie: true } : {}) } };
         const role = npcLookRole(this.looks.get(id));
         if (role && NPC_ROLE_SPECS[role].creature && isCreature(role)) return { creature: role, armed: true };
         const size = this.sizeOf(id);
-        return size === 1 ? { look: this.looks.get(id) } : { look: this.looks.get(id), size };
+        const bare = this.clawed(id) ? { bare: true } : {};
+        return size === 1 ? { look: this.looks.get(id), ...bare } : { look: this.looks.get(id), size, ...bare };
       },
       this.phase === 'intermission',
       (id) => {

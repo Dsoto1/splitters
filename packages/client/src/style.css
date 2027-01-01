@@ -2332,6 +2332,7 @@ html.touch.tc-left #powerups .pu-line { align-self: flex-end; }
 html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 336px); }
 #hud:not(.hud-split) #feed > div { display: flex; align-items: center; box-sizing: border-box; max-width: var(--feed); white-space: nowrap; }
 #hud:not(.hud-split) #feed > div > * { flex: none; }
+#hud:not(.hud-split) #feed > div > small { margin: 0 5px; }
 #hud:not(.hud-split) #feed > div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #hud:not(.hud-split) #feed > div > .feed-as { flex-shrink: 1000; }
 #hud:not(.hud-split) #feed > .say { display: block; overflow: hidden; text-overflow: ellipsis; }

@@ -5,6 +5,7 @@ import {
   CORE_BOT_PROFILES,
   CORE_ITEMS,
   DEFAULT_DEATHMATCH_RULES,
+  DEFAULT_DISCS_RULES,
   EXTRA_POWERUPS,
   FX_PHANTOM,
   MOON_GRAVITY,
@@ -32,6 +33,7 @@ import {
   rapidSteps,
   ruleSpec,
   type MapDocument,
+  type MatchRules,
   type PlayerInput,
 } from '../src/index.ts';
 import { Match, heldWeapon, initNavigation, pickupNeed, type Combatant } from '../src/match.ts';
@@ -233,6 +235,22 @@ describe('power-ups: in play', () => {
     expect(r.powerupsOff).toEqual(['regen']);
     spec.write(r, true);
     expect(r.powerupsOff).toBeUndefined();
+  });
+});
+
+describe('pickups the rules leave nobody to take', () => {
+  const lying: { item: string; at: [number, number, number] }[] = [{ item: 'core.weapon_shotgun', at: [-20, 0, 0] }, { item: 'core.ammo_explosive', at: [-20, 0, 3] }, { item: 'core.disc_split', at: [-20, 0, 6] }, { item: 'core.health_small', at: [-20, 0, 9] }];
+  const out = (r: MatchRules) => duel(lying, { ...rules, ...r, spawnProtection: 0 }).match.snapshot([]).pk;
+
+  it('lie on nobody\'s map: disc powers where nobody throws discs', () => {
+    expect(out(rules)).toEqual(['pickup_2']);
+    // A map that lays an arena disc has throwers in any mode.
+    expect(duel([...lying, { item: 'core.weapon_arena_disc', at: [-20, 0, 12] }], rules).match.snapshot([]).pk).toEqual([]);
+  });
+
+  it('lie on nobody\'s map: guns and ammo under Spears only and in Disc Arena', () => {
+    expect(out({ ...rules, weapons: 'spears' })).toEqual(['pickup_0', 'pickup_1', 'pickup_2']);
+    expect(out(DEFAULT_DISCS_RULES)).toEqual(['pickup_0', 'pickup_1']);
   });
 });
 

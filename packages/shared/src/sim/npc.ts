@@ -213,11 +213,18 @@ export function armsLookFor(look: string): string {
   return encodeLook({ body: 'male', parts: ['athlete_torso_m', 'peasant_legs_m', 'peasant_feet_m'], hair: [], colorways: [], skin: NPC_ARM_COLORS[role], hairColor: null });
 }
 
+/** The sides of Holdout where the fallen turn (sim/modes/turned.ts), the same on every map. */
+export const TURNED_SIDES: readonly [Faction, Faction] = [
+  { id: 'living', name: 'Living', color: '#4aa3e6', relations: {} },
+  { id: 'turned', name: 'Turned', color: '#9bbf3f', relations: {} },
+];
+
 /**
  * The teams a match plays with: the map's (two for Capture the Flag and Bomb,
  * else as many as the rules' team sizes), renamed and recoloured by the rules.
  */
 export function matchTeams(map: MapDocument, rules: { mode: string; teamSizes?: number[]; teamNames?: string[]; teamColors?: string[] }): readonly Faction[] {
+  if (rules.mode === 'core.zombies') return TURNED_SIDES;
   const two = rules.mode === 'core.ctf' || rules.mode === 'core.forts' || rules.mode === 'core.bomb' || rules.mode === 'core.hostage' || rules.mode === 'core.breakthrough';
   return mapTeams(map, two ? 2 : (rules.teamSizes?.length ?? 2)).map((t, i) => ({
     ...t,
