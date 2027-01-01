@@ -16493,11 +16493,15 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const b = m.combatants().filter((c) => c.kind === 'bot')[1];
     b.move = { ...b.move, pos: { x: a.at[0] + Math.cos(a.yaw) * 2, y: me.move.pos.y, z: a.at[2] - Math.sin(a.yaw) * 2 }, vx: 0, vz: 0, velY: 0, grounded: true };
     b.queue.yaw = Math.atan2(me.move.pos.x - b.move.pos.x, me.move.pos.z - b.move.pos.z);
+    // Its pistol fires once a press: pressed anew every second until a flash has been drawn. Held down, one round went,
+    // and where the page still had the bot far off it showed the star: nothing more came (WARM-FLASH-THIN).
     b.queue.fire = 2;
+    clearInterval(self.__warmPress);
+    self.__warmPress = setInterval(() => (b.queue.fire = b.queue.fire ? 0 : 2), 500);
   }, { at: ahead(6), yaw: aim.yaw });
   await frames(45);
-  await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
   const rigDrawn = await page.waitForFunction(() => window.__rigTap.draws > 0, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
+  await sim(page, (m) => (clearInterval(self.__warmPress), (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0)));
   const rigFrames = await page.evaluate(() => window.__rigTap.draws);
   check(rigDrawn, `the 6 m bot's muzzle flash (the pack's rig) is drawn (${rigFrames} frames)`);
   // 3b. The same bot 78 m off (where CI missed it twice: runs 50541356970, 50591888504), past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
