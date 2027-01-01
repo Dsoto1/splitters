@@ -10,7 +10,7 @@ The share is how much of the glass has something solid within 0.6 m of it, measu
 
 | | Window | Steps at it | My pick |
 |---|---|---|---|
-| A | DeVarne, ground floor, left of the outside stair's arch (36, 2, -54) | 61 %, outside | **Solid wall.** From outside the stair's side wall hides all of it but a strip of its brick head; from the waiting room one looks at the backs of the steps. The Admin Bay has no such choice yet; the dorm bays and stair ends have one ("Window / Solid wall") that could be added in the same way |
+| A | DeVarne, ground floor, left of the outside stair's arch (36, 2, -54) | 61 %, outside | **Solid wall.** From outside the stair's side wall hides all of it but a strip of its brick head; from the waiting room one looks at the backs of the steps. Shortest way: one plaster block in the opening, as at the refectory (step 187); the strip of brick outside would stay. The Admin Bay's own "Solid (a basement)" is no way: it closes the bay's other windows too and takes its front off |
 | B | DeVarne, ground floor, right of the arch (36, 2, -40) | 12 %, outside | **Leave.** From inside it is clear down to the lowest steps. From outside the stair's side wall covers about half |
 | C | Marchbank gym, the lower front glass right of the entrance (108, 1.5, 24) | 35 %, inside | **Leave.** The mezzanine's stair climbs behind it and is meant to be seen: it reads as a stair from the lawn, and the other half is clear. The glass above it is free |
 
