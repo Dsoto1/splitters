@@ -7,7 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- If the browser takes the graphics away while a match is still loading and gives them back, everything is drawn again. Before, on High, the trees, the ground or whole buildings could be missing for the rest of the match.
+- If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
+- Blowing a hole in a wall no longer makes the picture hang for a moment on Medium and High.
 - Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.
 - Match Setup: a map says how many players it is best with and, apart from that, the most you can choose on your device.
 - Bots use a bridge or floor again in the next round after it was broken in the last one.
