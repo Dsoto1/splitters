@@ -24,6 +24,12 @@ export interface RiseHost {
   spawnSpots(): readonly Vec3[];
   /** Can one that rises here get to the players (Match.inPlay)? Asked for the place picked only. */
   inPlay(p: Vec3): boolean;
+  /**
+   * Did inPlay stop answering this tick, its searches used up, and say no to places it never looked at? Then no place is
+   * picked, and whoever asks asks again in the next tick. A host that has this is never given a place out of play either;
+   * without it (the waves'), with none in play any will do.
+   */
+  spent?(): boolean;
   /** Is there a clear line between two points? */
   sees(a: Vec3, b: Vec3): boolean;
   /** Raise one of wave `wave` at a spot, as tough as its kind is by then (sim/holdout.ts); returns its actor ID (or null when it couldn't be placed). */
@@ -157,7 +163,7 @@ export function takeLost(host: RiseHost, up: Risen, players: readonly Prey[]): n
 /**
  * Where one rises: somewhere out of sight, not too close and not too far: a random pick among
  * the good spots, else the farthest spot that is at least out of sight, else
- * the farthest one. Only a spot in play; with none there, any.
+ * the farthest one. Only a spot in play; with none there, any (RiseHost.spent: none).
  */
 export function risePlace(host: RiseHost, players: readonly Prey[]): Vec3 | null {
   const spots = host.spawnSpots();
@@ -174,14 +180,20 @@ export function risePlace(host: RiseHost, players: readonly Prey[]): Vec3 | null
     }
     return null;
   };
-  if (!players.length) return draw([...spots]) ?? spots[0]!;
+  const any = (s: Vec3): Vec3 | null => (host.spent ? null : s);
+  if (!players.length) return draw([...spots]) ?? any(spots[0]!);
   const near = new Map(spots.map((s) => [s, nearest(players, s)]));
   const seen = new Set<Vec3>();
   const hidden = (s: Vec3) => !seen.has(s) && (!inSight(host, players, s) || (seen.add(s), false));
   const at = draw(spots.filter((s) => near.get(s)! >= SPAWN_CLEAR && near.get(s)! <= SPAWN_REACH), hidden);
   if (at) return at;
+  if (host.spent?.()) return null;
   const byDistance = [...spots].sort((a, b) => near.get(b)! - near.get(a)!);
-  return byDistance.find((s) => near.get(s)! >= SPAWN_CLEAR && host.inPlay(s) && hidden(s)) ?? byDistance.find((s) => host.inPlay(s)) ?? byDistance[0]!;
+  const far = byDistance.find((s) => near.get(s)! >= SPAWN_CLEAR && host.inPlay(s) && hidden(s));
+  if (far) return far;
+  // (Nor one in their sight while others haven't been looked at.)
+  if (host.spent?.()) return null;
+  return byDistance.find((s) => host.inPlay(s)) ?? any(byDistance[0]!);
 }
 
 export class ZombieSurvival {

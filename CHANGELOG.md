@@ -15,9 +15,11 @@ made only on a commit that passed CI on a check branch.
 - Pump Tower is now The Annex: the same idea, built anew at full size, with a red pump floor, a blue control gallery, two stair climbs and two hangars. Your favourites and saved setups lead there.
 - Throwing: a clearer guide while you hold a grenade. A thin line shows its flight, dashed after the first bounce, with a diamond at each bounce; a small target marks where it ends, with the distance in metres. A tinted area shows what it reaches: amber for a blast, cyan dashes for smoke, mint dots for where a mine triggers.
 - Split screen: every player sees a guide for their own throw, in their own view only. Before, only the first player had one.
+- Bots fall into the void less often where they jump a gap: they no longer run off the edge in mid-hop, walk at the far side from beside the jump, or fight a jump pad's throw.
 - Zombies: when a wave is beaten, everyone still standing gets full health, ammo and grenades back.
 - Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - Guns, ammo and grenades no longer lie about under Spears only or in Disc Arena, where nobody can pick them up, nor disc powers where nobody throws discs.
+- St. Jasper's: the lawns look grown, not laid out: a finer mown texture with quiet changes of colour, shorter grass, and worn, uneven edges along the paths and worn ground, on Low too.
 - St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
 - St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.
 - St. Jasper's: upstairs at the east end of Wexcombe Hall, the cadet room beside the sofa is flush with the hall and has its sink and mirror.

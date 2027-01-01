@@ -1466,6 +1466,11 @@ doesn't (a pillar with no way off) is left out. At most 160 a map (50 drops, 80 
 links are cached per navmesh, so the next match on the map reuses them. Lifts, rope lifts included, were links already
 (`liftLinks`); moves players don't have (vaults, mantles) aren't made.
 
+**Not off the edge at a gap** (2026-12-31; `parkourMove`, `watchPadFlight`). On a draft of decks in the void, whose gap jumps come down beside jump pads, bots fell
+20.9 times a match by themselves (18 matches, 8 bots; 12.1 since); three faults at a gap jump were part of it. Come to the jump in the air (a fight's hop), a bot ran on over the edge without
+jumping: now it comes down first. Put down beside a jump's start by the jump before, it walked straight at the far end: now it goes back to the start (6 s at most). Come down
+on a pad, it steered against the throw: now the jump counts as missed and the pad carries it (three misses shut the jump, as before). `parkour.test.ts`, "over a deep gap".
+
 **Off a roof its parapet shuts in** (`overDrops`, 2026-12-23; map/parapets.ts): a roof nothing leads off (no ladder, stair,
 plank, open edge or link) gets the drops it would have if the wall weren't there (`trapExits`' falls, traced past it),
 (since 24 December 2026 also over the battlements, copings and cornices of the fronts built from boxes: gothic and
