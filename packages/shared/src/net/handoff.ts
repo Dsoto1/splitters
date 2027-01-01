@@ -417,8 +417,14 @@ export async function keepJoining(
 
 /** How far apart the two "the code is gone" answers are that a successor waits for before taking over (ms). */
 export const HOST_GONE_CONFIRM_MS = 3000;
-/** How long the successor's confirming try has to be let back in (ms). */
-export const HOST_GONE_CONFIRM_WITHIN_MS = 5000;
+/** How long the successor's confirming try has to be let back in (ms): longer than the broker takes to say a code is gone (5 to 6 s). */
+export const HOST_GONE_CONFIRM_WITHIN_MS = 8000;
+
+/** "The code is gone" answers in a row that the successor had before the link dropped (client hostGoneAsk.ts), the last `ago` ms before. */
+export interface GoneSoFar {
+  answers: number;
+  ago: number;
+}
 
 /** What getting back to a host whose link dropped came to: `hostGone`, proof that it is gone (rejoinDroppedHost). */
 export type DropRejoin = JoinTry & { tries: number; hostGone?: boolean };
@@ -429,17 +435,22 @@ export type DropRejoin = JoinTry & { tries: number; hostGone?: boolean };
  * row, HOST_GONE_CONFIRM_MS apart (a host whose link to the broker blipped is back on it within seconds, and may
  * still be running the match with the others). A refusal (full, banned, a map format we can't read) comes from a
  * live host and ends it, not proven; a confirming try that fails otherwise (no answer, no link) proves nothing, and
- * the successor asks again while there is time (at least once). Only `hostGone: true` lets mayTakeOver say yes
- * after a drop.
+ * the successor asks again while there is time (at least once). What it heard while the host was silent counts
+ * (`seen`): both answers, and there is nothing left to try. Only `hostGone: true` lets mayTakeOver say yes after a drop.
  */
 export async function rejoinDroppedHost(
   attempt: (msLeft: number, tryNo: number) => Promise<JoinTry>,
-  o: { until: number; confirm: boolean; pause?: number; now?: () => number; sleep?: (ms: number) => Promise<void> },
+  o: { until: number; confirm: boolean; seen?: GoneSoFar; pause?: number; now?: () => number; sleep?: (ms: number) => Promise<void> },
 ): Promise<DropRejoin> {
   const now = o.now ?? Date.now;
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const seen = o.confirm ? o.seen : undefined;
+  if (seen && seen.answers >= 2) return { ok: false, reason: 'no game open with code (the broker said so while the host was silent)', tries: 0, hostGone: true };
+  const t0 = now();
   const back = await keepJoining(attempt, o);
   if (back.ok || !o.confirm || !gameIsGone(back.reason)) return back;
+  // The second in a row, if the very first try brought it.
+  if (seen?.answers && back.tries === 1 && seen.ago + now() - t0 >= HOST_GONE_CONFIRM_MS) return { ...back, hostGone: true };
   let last: JoinTry = back;
   let tries = back.tries;
   // "Gone" answers in a row: one so far.

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CHECKPOINT_MAX_AGE_SECONDS, DEFAULT_RULES, agedCheckpoint, handoffKey, initPhysics, mayTakeOver, parseCheckpoint, rejoinDroppedHost, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
+import { CHECKPOINT_MAX_AGE_SECONDS, DEFAULT_RULES, agedCheckpoint, handoffKey, initPhysics, mayTakeOver, parseCheckpoint, rejoinDroppedHost, type GoneSoFar, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -20,7 +20,7 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 type Step = JoinTry & { ms?: number };
 
-async function successorAfterDrop(script: Step[], o: { cpAge?: number; until?: number } = {}) {
+async function successorAfterDrop(script: Step[], o: { cpAge?: number; until?: number; seen?: GoneSoFar } = {}) {
   let t = 0;
   let n = 0;
   const tries: number[] = [];
@@ -32,7 +32,7 @@ async function successorAfterDrop(script: Step[], o: { cpAge?: number; until?: n
       const { ms: _ms, ...r } = s;
       return r;
     },
-    { until: o.until ?? 60_000, confirm: true, now: () => t, sleep: async (ms) => void (t += ms) },
+    { until: o.until ?? 60_000, confirm: true, ...(o.seen ? { seen: o.seen } : {}), now: () => t, sleep: async (ms) => void (t += ms) },
   );
   const checkpointAge = (o.cpAge ?? 1) + t / 1000;
   return { rejoin, took: mayTakeOver({ gone: 'dropped', rejoin, checkpointAge, sameMap: true }), elapsed: t, checkpointAge, tries };
@@ -122,6 +122,37 @@ describe('HC03: a takeover starts only on proof that the host is gone', () => {
       const r = await rejoinDroppedHost(async () => (n++, gone), { until: 60_000, confirm: false, now: () => 0, sleep: async () => undefined });
       expect(n).toBe(1);
       expect(mayTakeOver({ gone: 'dropped', rejoin: r, checkpointAge: 1, sameMap: true })).toBe(false);
+    });
+  });
+
+  describe('what the successor heard while the host was silent', () => {
+    const late: Step = { ...gone, ms: 6000 };
+
+    it('both answers in: nothing left to try, a takeover on a checkpoint as old as the silence', async () => {
+      const r = await successorAfterDrop([back], { cpAge: 23, seen: { answers: 2, ago: 500 } });
+      expect(r.rejoin).toMatchObject({ ok: false, hostGone: true, tries: 0 });
+      expect({ took: r.took, tries: r.tries.length, age: r.checkpointAge }).toEqual({ took: true, tries: 0, age: 23 });
+    });
+
+    it('one answer in: the first try brings the second', async () => {
+      const r = await successorAfterDrop([late], { cpAge: 21, seen: { answers: 1, ago: 2000 } });
+      expect({ took: r.took, tries: r.tries.length, age: r.checkpointAge }).toEqual({ took: true, tries: 1, age: 27 });
+    });
+
+    it('one answer in, then let back in, refused, or no link before the next "gone": no proof from it', async () => {
+      const seen = { answers: 1, ago: 2000 };
+      for (const script of [[back], [full], [noLink, gone, back]]) expect((await successorAfterDrop(script, { seen })).took).toBe(false);
+    });
+
+    it('two answers less than 3 s apart are one', async () => {
+      const r = await successorAfterDrop([gone, gone], { seen: { answers: 1, ago: 1000 } });
+      expect(r.tries).toHaveLength(2);
+      expect(r.took).toBe(true);
+    });
+
+    it('the confirming try waits longer than the broker takes to answer', async () => {
+      const r = await successorAfterDrop([late, late]);
+      expect(r.tries[1]).toBeGreaterThan(6000);
     });
   });
 

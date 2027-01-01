@@ -420,6 +420,15 @@ see then (`client/src/main.ts` `afterHost`, `game/hostLeft.ts`):
   on the broker until it gives up on it, about a minute; a successor must not
   take over a match that is still running). The host keeps the place 60 s by
   the friend's key, so a blip or a reload brings them back to it.
+  The broker takes 5 to 6 s to say so, and a successor needs it said twice, so
+  it asks while the host is silent, from 6 s on (`game/hostGoneAsk.ts`,
+  January 2027): a note on the broker to the host's code that names no
+  connection (a `CANDIDATE` without one). It joins nothing; a host still there
+  drops it, and a code nobody hosts on comes back as `peer-unavailable`. Two
+  answers in a row, at least 3 s apart, are the proof, used only once the link
+  has gone by the rules above; anything heard from the host throws them away.
+  Before this the answers came after the 20 s, the second later than the 5 s
+  it was given, and the match always ended.
 - **Then**: the host-left screen: the last standings the friend had, "The host
   left", and **Host this map** (one click: a Host game on the same map, mode
   and rules, about as many players, listed in the game browser so the others
