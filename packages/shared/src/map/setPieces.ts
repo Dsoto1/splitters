@@ -135,11 +135,18 @@ export function setPiecePartOf(id: string): { placement: string; index: number |
  * version is the one its copies are drawn, played and changed from.
  */
 export function piecesFor(doc: Pick<MapDocument, 'setPieceDefs'>, library: SetPieceLibrary): ReadonlyMap<string, SetPieceDefinition> {
-  if (!doc.setPieceDefs?.length) return library.pieces;
+  const own = doc.setPieceDefs;
+  if (!own?.length) return library.pieces;
+  const kept = piecesOf.get(own);
+  if (kept?.library === library.pieces) return kept.pieces;
   const out = new Map(library.pieces);
-  for (const d of doc.setPieceDefs) if (d.id.startsWith('local.') || !out.has(d.id)) out.set(d.id, d);
+  for (const d of own) if (d.id.startsWith('local.') || !out.has(d.id)) out.set(d.id, d);
+  piecesOf.set(own, { library: library.pieces, pieces: out });
   return out;
 }
+
+/** A map's list of its own pieces → what piecesFor made of it with a library (an edit in MapMaker asks some dozen times; both lists are replaced, never changed). */
+const piecesOf = new WeakMap<readonly SetPieceDefinition[], { library: ReadonlyMap<string, SetPieceDefinition>; pieces: ReadonlyMap<string, SetPieceDefinition> }>();
 
 // ---------------------------------------------------------------- frames
 
