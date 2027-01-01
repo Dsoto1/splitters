@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: Harlan Pryce's ground-floor office is two cadet rooms now, and the open stair beside it stands on a solid base.
 - St. Jasper's: no more pale line where Lantern Hall's rounded roof end meets the ridge; the window hidden behind DeVarne's outside stair is closed.
 - St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
 - St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.

@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_o6vzoqxh6gabwneh",
-      "revision": 252,
-      "contentHash": "sha256:8f6e4604bb43471db0f6e20b557e779dfb360f24efe6be3b9329ff2cc6da711b",
+      "versionId": "v_xzblaoapsyjhzedn",
+      "revision": 254,
+      "contentHash": "sha256:393795b2d8a7adf93233a2983ada18de9b3e259a6a77c64fe0ff73aa9d7e989a",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T00:42:43.206Z"
+      "releasedAt": "2027-01-01T02:53:30.051Z"
     },
     "category": "modern"
   },
@@ -40029,6 +40029,136 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "block_uk8rexg0zu",
+      "position": [
+        -108,
+        0,
+        -80.71
+      ],
+      "kind": "block",
+      "size": [
+        0.12,
+        3.5,
+        5.58
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_njrxmv9ojw",
+      "position": [
+        -106,
+        0,
+        -80.7
+      ],
+      "kind": "prop",
+      "model": "kit.room.cadet",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_wh6p1lc2jk",
+      "position": [
+        -104.39,
+        0,
+        -79.3
+      ],
+      "kind": "prop",
+      "model": "kit.cabinet.sink_mirror",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "light_lkcslink8i",
+      "position": [
+        -106,
+        3.3,
+        -80.6
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffe9c4",
+      "intensity": 0.7,
+      "range": 6,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "prop_6ix1exmk02",
+      "position": [
+        -110,
+        0,
+        -80.7
+      ],
+      "kind": "prop",
+      "model": "kit.room.cadet",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_3h86ldxdgm",
+      "position": [
+        -108.39,
+        0,
+        -79.3
+      ],
+      "kind": "prop",
+      "model": "kit.cabinet.sink_mirror",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "light_va161ez14x",
+      "position": [
+        -110,
+        3.3,
+        -80.6
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffe9c4",
+      "intensity": 0.7,
+      "range": 6,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "block_refwmdk0yb",
+      "position": [
+        -101.18,
+        0,
+        -69.6
+      ],
+      "kind": "block",
+      "size": [
+        2.2,
+        2.2,
+        2.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_plaster_white",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],
@@ -46229,7 +46359,12 @@
           125,
           130,
           141,
-          142
+          142,
+          184,
+          185,
+          186,
+          199,
+          200
         ],
         "options": {
           "offices": "duty",
