@@ -41,7 +41,7 @@ export function paint(seed, c, { rust = 0, rusty = [0.13, 0.045, 0.02], reach = 
 }
 
 /** A body cut from a flat outline: `pts` [[u, y], …] round it, from `a` to `b` along the axis `ax` (0: x, u is z; 2: z, u is x). Convex. */
-function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
+export function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
   const P = (u, y, w) => (ax === 0 ? [w, y, u] : [u, y, w]);
   const mu = pts.reduce((s, p) => s + p[0], 0) / pts.length;
   const my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
@@ -56,7 +56,7 @@ function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
 }
 
 /** A slab on a plan with its corners cut off: half widths x and z, the cut `c`, from y0 to y1; `lean`: how much wider it is at the top. */
-function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = colour } = {}) {
+export function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = colour } = {}) {
   const plan = (k) => [[x + k, z - c], [x - c, z + k], [c - x, z + k], [-x - k, z - c], [-x - k, c - z], [c - x, -z - k], [x - c, -z - k], [x + k, c - z]];
   const ring = (k, y) => plan(k).map(([u, w]) => [u, y, w]).reverse();
   const [A, B] = [ring(0, y0), ring(lean, y1)];
@@ -68,7 +68,7 @@ function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = c
 }
 
 /** A round body standing up at (cx, cz): rows [[r, y], …]. */
-function drum(m, rows, seg, cx, cz, colour, { cap = true, phase = 0 } = {}) {
+export function drum(m, rows, seg, cx, cz, colour, { cap = true, phase = 0 } = {}) {
   const rings = rows.map(([r, y]) => ringAt(r, y, seg, phase).map((p) => [p[0] + cx, p[1], p[2] + cz]));
   skin(m, rings, colour, { wrap: true, hard: rows.map((_, i) => i) });
   if (cap) sheet(m, rings[rings.length - 1], [0, 1, 0], (p) => colour(p, [0, 1, 0], rows.length));
@@ -360,10 +360,10 @@ export const canisterRackMesh = piece((m, seed, [w, h, d], g, look, level) => {
     for (const s of [-1, 1]) box(m, [s > 0 ? 0.55 : -0.85, 0, 0.1 - Z], [s > 0 ? 0.85 : -0.55, 0.14, Z - 0.1], dark, ['py', 'ny']);
   }
   const seg = [12, 6, 5][level];
-  const r = 0.27;
+  const r = 0.318;
   // [radius, height, a crease there]; a band of colour at the foot and round the shoulder.
-  const rows = near ? [[r, 0.375], [r, 0.55, 1], [r - 0.012, 0.565, 1], [r - 0.012, 0.86, 1], [r, 0.875, 1], [r, 0.98], [r - 0.05, 1.05], [0.09, 1.105, 1]] : level === 1 ? [[r, 0.4], [r, 0.59], [r, 0.94], [r - 0.08, h]] : [[r, 0.4], [r, 1.05], [r - 0.08, h]];
-  for (const x of [-0.44, 0.44]) for (const z of [-0.33, 0.33]) {
+  const rows = near ? [[r, 0.375], [r, 0.55, 1], [r - 0.012, 0.565, 1], [r - 0.012, 0.86, 1], [r, 0.875, 1], [r, 1.03], [r - 0.035, 1.085], [0.12, 1.125, 1]] : level === 1 ? [[r, 0.4], [r, 0.59], [r, 1.03], [r - 0.1, h]] : [[r, 0.4], [r, 1.08], [r - 0.1, h]];
+  for (const x of [-0.43, 0.43]) for (const z of [-0.372, 0.372]) {
     if (!near) { drum(m, rows, seg, x, z, (p, q, band = 0) => (level === 2 ? mix3(rail(p, q), pale(p, q), p[1] > 0.6 && p[1] < 1 ? 1 : 0.35) : band !== 1 ? rail(p, q) : pale(p, q))); continue; }
     const put = (R, n, colour, hard, top = true) => { const P = R.map(([q, y]) => ringAt(q, y, n, 0).map((p) => [p[0] + x, p[1], p[2] + z])); skin(m, P, colour, { wrap: true, hard }); if (top) sheet(m, P[P.length - 1], [0, 1, 0], (p) => colour(p, [0, 1, 0], 9)); };
     put(rows, seg, (p, q, b) => (b === 1 || b === 2 ? pale(p, q) : rail(p, q)), rows.flatMap((q, i) => (q[2] ? [i] : [])));
@@ -391,12 +391,12 @@ export const canisterRackMesh = piece((m, seed, [w, h, d], g, look, level) => {
     const y = 0.988 - t;
     const bend = near ? [[-X + t, 0.39, z], [-X + t, y - 0.19, z], [-X + t + 0.045, y - 0.065, z], [-X + t + 0.17, y, z]] : [[-X + t, 0.4, z], [-X + t, y - 0.12, z], [-X + t + 0.12, y, z]];
     const path = [...bend, ...bend.map(([a, b, c]) => [-a, b, c]).reverse()];
-    tube(m, path, t, near ? 7 : 4, rail, { phase: Math.PI / 4 });
-    if (level < 2) box(m, [-X + t, 0.6, z - 0.025], [X - t, 0.68, z + 0.025], pale, ['px', 'nx']);
+    tube(m, path, t, near ? 7 : level === 1 ? 3 : 4, rail, { phase: level === 1 ? Math.PI / 6 : Math.PI / 4 });
+    if (level < 2) box(m, [-X + t, 0.6, z - 0.025], [X - t, 0.68, z + 0.025], pale, near ? ['px', 'nx'] : ['px', 'nx', 'ny', 'py']);
     if (near && g.belt) {
       // A strap round both canisters of this side, drawn to the stay.
       const R = r + 0.006;
-      for (const x of [-0.44, 0.44]) { const P = [0.72, 0.775].map((q) => ringAt(R, q, seg, 0).map((p) => [p[0] + x, p[1], p[2] + s * 0.33])); skin(m, P, dark, { wrap: true }); }
+      for (const x of [-0.43, 0.43]) { const P = [0.72, 0.775].map((q) => ringAt(R, q, seg, 0).map((p) => [p[0] + x, p[1], p[2] + s * 0.372])); skin(m, P, dark, { wrap: true }); }
     }
   }
 });

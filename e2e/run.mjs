@@ -16536,11 +16536,15 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const b = m.combatants().filter((c) => c.kind === 'bot')[1];
     b.move = { ...b.move, pos: { x: a.at[0] + Math.cos(a.yaw) * 2, y: me.move.pos.y, z: a.at[2] - Math.sin(a.yaw) * 2 }, vx: 0, vz: 0, velY: 0, grounded: true };
     b.queue.yaw = Math.atan2(me.move.pos.x - b.move.pos.x, me.move.pos.z - b.move.pos.z);
+    // Its pistol fires once a press: pressed anew every second until a flash has been drawn. Held down, one round went,
+    // and where the page still had the bot far off it showed the star: nothing more came (WARM-FLASH-THIN).
     b.queue.fire = 2;
+    clearInterval(self.__warmPress);
+    self.__warmPress = setInterval(() => (b.queue.fire = b.queue.fire ? 0 : 2), 500);
   }, { at: ahead(6), yaw: aim.yaw });
   await frames(45);
-  await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
   const rigDrawn = await page.waitForFunction(() => window.__rigTap.draws > 0, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
+  await sim(page, (m) => (clearInterval(self.__warmPress), (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0)));
   const rigFrames = await page.evaluate(() => window.__rigTap.draws);
   check(rigDrawn, `the 6 m bot's muzzle flash (the pack's rig) is drawn (${rigFrames} frames)`);
   // 3b. The same bot 78 m off (where CI missed it twice: runs 50541356970, 50591888504), past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
@@ -32940,7 +32944,13 @@ async function padsetupFlow(browser) {
   await press(B.b);
   const back = { ...(await focus()), open: await page.evaluate(() => document.getElementById('match-setup').checkVisibility()), screen: await page.evaluate(() => window.__front.screen) };
   check(inPanel && s1 > s0 && s2 === s0 && stayed === 'arcade-score' && back.id === 'setup-row-match' && !back.open && back.screen === 'play', `a row opens its settings; a stepper takes right and left (${s0} → ${s1} → ${s2}, the ring on ${stayed}); B shuts them, the ring back on the row (${JSON.stringify(back)})`);
+  // (On a map with several modes, found through Find map: where holding down came to rest changes with the list, and a map with one mode has no such row.)
+  await setupMaps(page);
+  await page.click('#map-cards .map-card[data-map="sandgate"]');
+  await setupMaps(page, false);
+  await page.evaluate(() => document.getElementById('setup-row-match').focus());
   await press(B.a);
+  await page.waitForSelector('#setup-modes .on', { timeout: T(10000) }).catch(() => {});
   // Down from the tabs the ring comes into the row of modes on the one that is lit; right and A pick the next.
   await page.evaluate(() => document.getElementById('setup-tab-match').focus());
   await press(B.down);
@@ -32970,8 +32980,51 @@ async function padsetupFlow(browser) {
   check(started, `Menu starts the match (${map ?? chosen})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await padOpensPart(browser);
   await padOwnerPart(browser);
   await againCustomPart(browser);
+}
+
+/**
+ * A page opened by controller has its main button in focus (1 January 2027: on all but Home nothing had it, and on five pages A did
+ * nothing at all). The press that opened Match Setup, held down, starts no match; let go and pressed once more, it does.
+ */
+async function padOpensPart(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.addInitScript(() => {
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+    addEventListener('load', () => dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: pad })));
+  });
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+  await page.waitForSelector('#nav-play', { timeout: T(30000) });
+  const hold = (b, on) => page.evaluate(([i, v]) => new Promise((r) => { window.__pad.buttons[i].pressed = v; requestAnimationFrame(() => requestAnimationFrame(r)); }), [b, on]);
+  const press = async (b) => (await hold(b, true), await hold(b, false));
+  const at = () => page.evaluate(() => { const f = document.activeElement; return { screen: window.__front.screen, id: f?.id ?? '', tile: f?.classList.contains('char-tile') ?? false, text: f?.textContent?.trim() ?? '' }; });
+  for (let i = 0; i < 6 && (await at()).id !== 'nav-play'; i++) await press(13);
+  // Held for half a second of its own time and ten pictures at least.
+  await hold(0, true);
+  await page.evaluate(() => new Promise((r) => { const t = performance.now(); let n = 0; const f = () => (performance.now() - t > 500 && ++n > 10 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+  const held = { ...(await at()), match: await page.evaluate(() => !!window.__cs || document.getElementById('menu').hidden) };
+  await hold(0, false);
+  const pages = {};
+  for (const screen of ['characters', 'armory', 'story', 'online', 'options', 'profile', 'play']) {
+    await page.evaluate((s) => window.__front.go(s), screen);
+    await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body, null, { timeout: T(20000) }).catch(() => {});
+    pages[screen] = await at();
+  }
+  const right = pages.characters.tile && pages.armory.tile && pages.story.id.startsWith('story-launch-') && pages.online.id === 'online-host' && pages.options.text === 'General' && pages.profile.id === 'profile-change-character' && pages.play.id === 'arcade-start';
+  check(right, `every page opened by controller has its main button in focus (${JSON.stringify(pages)})`);
+  await press(0);
+  const started = await page.waitForFunction(() => window.__cs?.local, null, { timeout: T(90000) }).then(() => true, () => false);
+  check(held.screen === 'play' && held.id === 'arcade-start' && !held.match && started, `A held on Custom Match opens Match Setup on Start match and starts nothing; pressed once more it starts (${JSON.stringify(held)}, started ${started})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await page.context().close();
 }
 
 /**
@@ -33063,6 +33116,25 @@ async function againCustomPart(browser) {
   check(quick?.again && quick.custom && JSON.stringify(quick.teams) === '[3,3]' && quick.setup?.skill === 'easy', `Again replays the Custom setup: 3v3 with its own bots' skill, not the map's own size (${JSON.stringify(quick && { again: quick.again, custom: quick.custom, teams: quick.teams, skill: quick.setup?.skill })})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
+  // A browser that knows Concrete Annex, whose place The Annex took (shared MOVED_MAPS): what it kept is the new map's.
+  const oldTimer = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const old = await oldTimer.newPage();
+  livePages.add(old);
+  await old.addInitScript(() => {
+    const setup = { map: 'concrete_annex', mode: 'core.tdm', bots: 5, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] };
+    localStorage.setItem('tiletrigger.mapBrowse', JSON.stringify({ favs: ['concrete_annex', 'pump_tower'], recent: ['concrete_annex'] }));
+    localStorage.setItem('cs.arcade', JSON.stringify(setup));
+    localStorage.setItem('cs.setups', JSON.stringify([{ name: 'Annex night', setup, savedAt: '2026-12-30T00:00:00Z' }]));
+    localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.tdm', last: 'concrete_annex', next: {}, plays: 3, setup, size: { players: 6, teams: [3, 3] } }));
+  });
+  await old.goto(`${CLIENT}/?test=1&name=Tester`);
+  await old.waitForSelector('#home-again', { timeout: T(60000) }).catch(() => {});
+  const keptNow = await old.evaluate(() => {
+    const read = (k) => JSON.parse(localStorage.getItem(k) ?? 'null');
+    return { again: document.getElementById('home-again')?.textContent ?? null, favs: read('tiletrigger.mapBrowse').favs, recent: read('tiletrigger.mapBrowse').recent, setup: window.__front.setup?.map, saved: read('cs.setups')[0].setup.map };
+  });
+  check(/The Annex/i.test(keptNow.again ?? '') && [keptNow.favs, keptNow.recent, keptNow.setup, keptNow.saved].every((x) => String(x) === 'pump_tower'), `favourites, recent, setups and Play again on a map whose place another took are on the new one (${JSON.stringify(keptNow)})`);
+  await oldTimer.close();
   if (pics) {
     // The picker on a desktop and a phone, sideways and upright (and Custom match's Split screen link, on the desktop).
     const fs = await import('node:fs');

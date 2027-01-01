@@ -124,7 +124,7 @@ export * from './sim/npc.ts';
 export * from './sim/zombies.ts';
 export * from './sim/horde.ts';
 export * from './sim/holdout.ts';
-export { TURNED_BODY, TURNED_CLAWS, TURNED_CROWD, TURNED_FIRST_SECONDS, TURNED_JOIN_SECONDS, TURNED_SECONDS } from './sim/modes/turned.ts';
+export { TURNED_BODY, TURNED_CLAWS, TURNED_CROWD, TURNED_FIRST_SECONDS, TURNED_JOIN_SECONDS } from './sim/modes/turned.ts';
 export * from './sim/road.ts';
 export * from './sim/trackDriver.ts';
 export * from './sim/creatures.ts';

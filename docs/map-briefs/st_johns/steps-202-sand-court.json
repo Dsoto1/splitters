@@ -1,0 +1,105 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1202. The sand court: a low timber edge, 2 cm over the sand and 9 over the lawn, and one bench in the shade"
+  },
+  {
+   "op": "place",
+   "what": "the sand's timber edge, north",
+   "pick": "scenario:block:solid",
+   "x": -175,
+   "z": -72.4,
+   "pos": [
+    -175,
+    -2.068,
+    -72.4
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 24.4,
+    "Thickness": 0.3,
+    "Depth": 0.2
+   },
+   "selects": {
+    "Material": "core.dark_wood"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the sand's timber edge, south",
+   "pick": "scenario:block:solid",
+   "x": -175,
+   "z": -87.6,
+   "pos": [
+    -175,
+    -2.068,
+    -87.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 24.4,
+    "Thickness": 0.3,
+    "Depth": 0.2
+   },
+   "selects": {
+    "Material": "core.dark_wood"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the sand's timber edge, west",
+   "pick": "scenario:block:solid",
+   "x": -187.1,
+   "z": -80,
+   "pos": [
+    -187.1,
+    -2.068,
+    -80
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.3,
+    "Depth": 15
+   },
+   "selects": {
+    "Material": "core.dark_wood"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the sand's timber edge, east",
+   "pick": "scenario:block:solid",
+   "x": -162.9,
+   "z": -80,
+   "pos": [
+    -162.9,
+    -2.068,
+    -80
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.2,
+    "Thickness": 0.3,
+    "Depth": 15
+   },
+   "selects": {
+    "Material": "core.dark_wood"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a stone bench in the tall pine's shade, looking along the net",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -159.3,
+   "z": -79.3,
+   "pos": [
+    -159.3,
+    -1.725,
+    -79.3
+   ],
+   "facing": -90
+  }
+ ]
+}

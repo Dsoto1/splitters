@@ -6,7 +6,7 @@
 // MapMaker) took minutes. Each step prints what it did; a step MapMaker would refuse stops the run with its reason and
 // writes nothing. SEED=<n> gives new pieces repeatable ids (as MapMaker under ?test=1).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { MapActions, createRng, loadMap, setIdRandom, type MapStep } from '../../packages/shared/src/index.ts';
+import { MapActions, createRng, loadMap, replacePropsCommand, setIdRandom, type MapStep, type ReplaceSize } from '../../packages/shared/src/index.ts';
 
 const [mapIn, mapOut, ...stepFiles] = process.argv.slice(2);
 if (!mapIn || !mapOut || !stepFiles.length) {
@@ -20,6 +20,20 @@ if (!loaded.ok) {
   process.exit(1);
 }
 const maker = new MapActions(loaded.map);
+
+/**
+ * `replace`: the prop inspector's Replace all (`from`, `to` as `<id>` or `<id>#<variant>`, `size` as its Size row, height if not said, `turn` in
+ * quarter turns). Each piece keeps its id, place and name. `count`, if said, is how many it must find: the step stops otherwise.
+ */
+function replaceAll(s: MapStep): string {
+  const { from, to, size = 'height', turn = 0, count } = s as unknown as { from: string; to: string; size?: ReplaceSize; turn?: number; count?: number };
+  const cmd = replacePropsCommand(maker.doc, from, to, size, turn, maker.viewDoc());
+  const n = cmd.kind === 'updateEntities' ? cmd.after.length : 0;
+  if (!n || (count !== undefined && n !== count)) throw new Error(`${n} of ${from} replaced with ${to}, ${count ?? 'one or more'} expected`);
+  maker.run('Replace all', cmd);
+  return `${n} of ${from} now ${to}${turn ? `, turned by ${turn * 90}°` : ''}`;
+}
+
 const t0 = performance.now();
 for (const file of stepFiles) {
   const raw = JSON.parse(readFileSync(file, 'utf8')) as MapStep[] | { steps: MapStep[] };
@@ -27,7 +41,7 @@ for (const file of stepFiles) {
   console.log(`${file}: ${steps.length} steps`);
   steps.forEach((s, i) => {
     try {
-      const log = s.skip ? 'skipped (marked skip)' : maker.step(s);
+      const log = s.skip ? 'skipped (marked skip)' : s.op === 'replace' ? replaceAll(s) : maker.step(s);
       console.log(`  ${i + 1}. ${s.op}: ${log}`);
     } catch (e) {
       console.error(`  ${i + 1}. ${s.op}: ${(e as Error).message}${s.what ? ` (${String(s.what)})` : ''}`);

@@ -1,0 +1,54 @@
+[
+  {
+    "op": "move",
+    "id": "prop_ziczi5hifs",
+    "facing": 180,
+    "what": "the same engine, turned the same way"
+  },
+  {
+    "op": "move",
+    "id": "block_m8hbsmgve3",
+    "to": [
+      -110,
+      0.3,
+      84.06
+    ],
+    "fields": {
+      "Width (X)": 1.2,
+      "Thickness": 2.35,
+      "Depth (Z)": 5.32
+    },
+    "what": "as Dustwater's boiler block"
+  },
+  {
+    "op": "paint",
+    "id": "block_m8hbsmgve3",
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#8a8d94"
+  },
+  {
+    "op": "move",
+    "id": "block_cwqlh402un",
+    "to": [
+      -110,
+      0.6,
+      82.19
+    ],
+    "fields": {
+      "Width (X)": 2.82,
+      "Thickness": 3.1,
+      "Depth (Z)": 2.62
+    },
+    "what": "as Dustwater's cab block"
+  },
+  {
+    "op": "paint",
+    "id": "block_cwqlh402un",
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#ff5349"
+  }
+]

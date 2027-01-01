@@ -261,6 +261,13 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
       const tone = tones[c + 1];
       quadN(m, [x0, y0 + lip, -Z], [x0, y0 + lip, Z], [x1, y1, Z], [x1, y1, -Z], out, (p) => scale3(roof, tone * (p[1] < y0 + lip + 0.01 ? 0.86 : 1)));
     }
+    // Each end of the slope closed 4 cm down: a hip end or a spire beside it lies up to 2 cm lower near the eave, and one looked in under the edge.
+    // (A gable's end has its verge; a roof that springs from its own foot, the swept gable, has nothing under it to close.)
+    for (const e of s0 >= 0.04 ? [-1, 1] : []) {
+      if (g.gable === 'both' || g.gable === (e < 0 ? 'back' : 'front')) continue;
+      quadN(m, [s * X, s0 - 0.04, e * Z], [s * kx, ky - 0.04, e * Z], [s * kx, ky, e * Z], [s * X, s0, e * Z], [0, 0, e], scale3(roof, tones[0] * 0.82));
+      quadN(m, [s * kx, ky - 0.04, e * Z], [0, yTop - 0.04, e * Z], [0, yTop, e * Z], [s * kx, ky, e * Z], [0, 0, e], scale3(roof, tones[1] * 0.86));
+    }
     // The soffit under the eave, the panel under the slope.
     quadN(m, [s * X, s0 + 0.002, -Z], [s * X, s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, -Z], [0, -1, 0], scale3(roof, 0.35));
     const wi = X - oh - 0.5;
