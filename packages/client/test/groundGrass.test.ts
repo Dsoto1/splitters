@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { groundIndex, loadMap, newMapDocument, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+import { groundIndex, layPathsIntoTerrain, loadMap, newMapDocument, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 
 import * as grass from '../src/groundGrass.ts';
 import { place } from '../src/foliage.ts';
@@ -20,14 +20,14 @@ function worn(theme: string): TerrainData {
   return { ...g.terrain, materials: g.terrain.materials.map((m, i) => ((i % w > 8 && i % w < 11) || (i % w < 4 && i > 9 * w && i < 14 * w) ? g.value : m)) };
 }
 const trail = { id: 't', points: [[-25, 0, -8], [25, 0, 9]] as [number, number, number][], closed: false, uses: ['road' as const], width: 1.4, style: 'dirt' as const, lay: false };
-const doc = (t: TerrainData): MapDocument => ({ ...newMapDocument('Lawn'), terrain: t, paths: [trail] });
+const doc = (t: TerrainData, by = trail): MapDocument => ({ ...newMapDocument('Lawn'), terrain: t, paths: [by] });
 
 const plants = (soft: boolean, t: TerrainData) => [...place(t, [], 'seed', [], undefined, undefined, [], soft)].flatMap(([key, by]) => [...by].flatMap(([model, list]) => Array.from({ length: list.length / 16 }, (_, i) => ({ kind: key.split(':')[0]!, model, at: list.slice(i * 16, i * 16 + 16) }))));
-const drawn = (soft: boolean, t: TerrainData) => {
+const drawn = (soft: boolean, t: TerrainData, by = trail) => {
   const scene = new Scene(new NullEngine());
   const styler = new MapStyler(scene);
   styler.softLawn = soft;
-  const d = doc(t);
+  const d = doc(t, by);
   styler.buildTerrain(d, 'g');
   const paths = mergePathMeshes(buildPathMeshes(scene, d, t, styler, 'path', undefined, undefined, undefined, soft));
   return { styler, paths, meshes: scene.meshes as Mesh[], scene };
@@ -169,6 +169,18 @@ describe("the campus's lawn", () => {
     expect(middle).toBe(1);
     expect(m!.metadata).toMatchObject({ castsNoShadow: true });
     expect(m!.alphaIndex).toBeLessThan(0);
+  });
+
+  // 1 January 2027: where a whole square of ground lies under a trail the match paints it with the trail's own ground, and the
+  // soft borders of those squares were drawn after the trail, over it: green squares in the dirt (55 on the campus).
+  it('the soft borders of the ground under a trail are drawn before it, and before the marks on the ground', () => {
+    const wide = { ...trail, width: 5, lay: true };
+    const { meshes, paths } = drawn(true, layPathsIntoTerrain(ground('core.mown_lawn'), [wide]), wide);
+    const borders = meshes.filter((m) => m.name.includes('_terrainblend_'));
+    expect(borders.length).toBeGreaterThanOrEqual(2);
+    for (const b of borders) for (const p of paths) expect(b.alphaIndex, b.name).toBeLessThan(p.alphaIndex);
+    // (Blood, scorch and the like lie at 0 and 1, splatDecals.ts: over the trail, and over every border.)
+    for (const p of paths) expect(p.alphaIndex).toBeLessThan(0);
   });
 
   it('trails merged into one mesh keep all that', () => {

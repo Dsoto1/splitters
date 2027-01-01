@@ -1,7 +1,7 @@
 // Flavius Rule's octagon, phase 1 (docs/map-briefs/sandfall_colosseum/OCTAGON_PLAN.md §3.1, §3.5, §3.7): the kit's
 // `turned` and `wallRun` parts, plain arch collision, and doors turned off the grid (their blocker, nav opening and
-// spawn check are their own slab). Shipped maps don't change: no kit tile uses the new parts yet and no map has a door
-// off the grid (checked below).
+// spawn check are their own slab). No kit tile uses the new parts yet, and the shipped maps' few doors off the grid are
+// named below.
 import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -288,6 +288,22 @@ describe('doors turned off the grid', () => {
     expect(match.scenario.inShutDoor({ x: C.x, y: 3.5, z: C.z }, r)).toBe(false);
   });
 
+  it.each([30, 150, -30])('a door at %i° blocks and keeps spawns out with its own slab as well', (deg) => {
+    const yaw = (deg * Math.PI) / 180;
+    const match = scene(yaw);
+    const [b] = match.scenario.blockers(null);
+    expect(b!.obox).toMatchObject({ yaw, half: { x: DOOR.width / 2, z: DOOR.thickness } });
+    // `along` the slab and `off` its face (a box's yaw takes +x to -z), to the point in the room.
+    const at = (along: number, off: number, y = 1) => ({ x: C.x + along * Math.cos(yaw) + off * Math.sin(yaw), y, z: C.z - along * Math.sin(yaw) + off * Math.cos(yaw) });
+    for (const along of [-1.4, 0, 1.4]) expect(segmentHitsAabb(at(along, -1), at(along, 1), b!), `through it at ${along}`).toBe(true);
+    for (const side of [-1, 1]) {
+      expect(segmentHitsAabb(at(-1.4, side * 0.3), at(1.4, side * 0.3), b!), 'along its face').toBe(false);
+      expect(segmentHitsAabb(at(side * 1.7, -1), at(side * 1.7, 1), b!), 'past its end').toBe(false);
+      expect(match.scenario.inShutDoor(at(0, side * 0.58, 0), 0.4)).toBe(true);
+      expect(match.scenario.inShutDoor(at(0, side * 0.62, 0), 0.4)).toBe(false);
+    }
+  });
+
   /** The points NavWorld.markOpenings samples for a match's openings. */
   const samples = (match: Match): { x: number; z: number }[] => {
     const query = (match.nav as unknown as { query: { findNearestPoly: (p: { x: number; y: number; z: number }, o: unknown) => unknown } }).query;
@@ -344,11 +360,12 @@ describe('doors turned off the grid', () => {
       const loaded = loadMap(readFileSync(new URL(f, mapDir), 'utf8'));
       if (!loaded.ok) return;
       // (The coverage map, a test map, carries an Arena Corner (Gate): its 45° portcullis is off the grid. Flavius Rule
-      // (phase 4) hangs its own Gate 1-4 portcullis doors at 45° in its four gate corners, each piece's own left out.)
+      // (phase 4) hangs its own Gate 1-4 portcullis doors at 45° in its four gate corners, each piece's own left out.
+      // The Cul-de-sac, in Maple Court's place, has two homes at 30° to its circle: three doors by hand.)
       const gate = f === 'test_coverage.json' ? ((JSON.parse(readFileSync(new URL(f, mapDir), 'utf8')).setPieces ?? []) as { id: string; piece: string }[]).find((p) => p.piece === 'setpiece.arena_corner_gate') : undefined;
       for (const e of loaded.map.entities) {
         if (e.kind !== 'door') continue;
-        const turned = (gate && e.id === `sp_${gate.id}_5`) || (f === 'sandfall_colosseum.json' && /^Gate [1-4]$/.test(e.name ?? ''));
+        const turned = (gate && e.id === `sp_${gate.id}_5`) || (f === 'sandfall_colosseum.json' && /^Gate [1-4]$/.test(e.name ?? '')) || (f === 'maple_court.json' && /^door_0[1-3]$/.test(e.id));
         // (A map the owner is replacing may hang its doors either way.)
         if (turned || (OWNER_SLOTS.has(f.slice(0, -5)) && offGrid(e.yaw))) {
           expect(offGrid(e.yaw)).toBe(true);
@@ -367,8 +384,8 @@ describe('doors turned off the grid', () => {
       }
     });
   }
-  it('every shipped map was looked at: more than 20 doors on the grid, the coverage map\'s one 45° portcullis and Flavius Rule\'s four', () => {
+  it('every shipped map was looked at: more than 20 doors on the grid, the coverage map\'s one 45° portcullis, Flavius Rule\'s four and The Cul-de-sac\'s three', () => {
     expect(doors).toBeGreaterThan(20);
-    expect(gates).toBe(5);
+    expect(gates).toBe(8);
   });
 });
