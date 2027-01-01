@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_lvcbdffjtemwnfs5",
-      "revision": 259,
-      "contentHash": "sha256:520a96f8dc2386073f805198e3a4b42d9e3cd63d47d833f7482577affebeba54",
+      "versionId": "v_dkoouxl364e6cepj",
+      "revision": 260,
+      "contentHash": "sha256:4daa2f85682b226202b4ed3de5624e6d891bbb07564eb1899de69441c3a2089a",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T03:22:35.874Z"
+      "releasedAt": "2027-01-01T04:04:23.389Z"
     },
     "category": "modern"
   },
@@ -40177,9 +40177,79 @@
     {
       "id": "prop_v798e5tm7g",
       "position": [
-        21.4,
+        21.5,
         -0.5,
-        -90.1
+        -90.45
+      ],
+      "kind": "prop",
+      "model": "kit.table.mess_small",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_i00w3hit29",
+      "position": [
+        24,
+        -0.5,
+        -90.45
+      ],
+      "kind": "prop",
+      "model": "kit.table.mess_small",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1wwvfs38ca",
+      "position": [
+        29.5,
+        -0.5,
+        -90.45
+      ],
+      "kind": "prop",
+      "model": "kit.table.mess_small",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_j17iaqv38l",
+      "position": [
+        32,
+        -0.5,
+        -90.45
+      ],
+      "kind": "prop",
+      "model": "kit.table.mess_small",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_llwoq8qgu5",
+      "position": [
+        45.5,
+        -0.5,
+        -90.45
+      ],
+      "kind": "prop",
+      "model": "kit.table.mess_small",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wxrij8u7xp",
+      "position": [
+        48,
+        -0.5,
+        -90.45
       ],
       "kind": "prop",
       "model": "kit.table.mess_small",
@@ -44701,7 +44771,8 @@
       "mirror": false,
       "overrides": {
         "hide": [
-          99
+          99,
+          100
         ],
         "options": {
           "walls": "door_north",
@@ -44724,6 +44795,10 @@
       "rotation": 0,
       "mirror": false,
       "overrides": {
+        "hide": [
+          99,
+          100
+        ],
         "options": {
           "floor": "sunk",
           "ceiling": "timber_piers",
@@ -44763,6 +44838,10 @@
       "rotation": 0,
       "mirror": false,
       "overrides": {
+        "hide": [
+          99,
+          100
+        ],
         "options": {
           "floor": "sunk",
           "ceiling": "timber_piers",

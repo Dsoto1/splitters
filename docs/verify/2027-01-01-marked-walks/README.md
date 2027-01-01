@@ -1,4 +1,4 @@
-# The owner's marked walks, and four small findings
+# The owner's marked walks, four small findings, and the dining hall's side aisle
 
 1 January 2027. Steps [192](../../map-briefs/st_johns/steps-192-marked-walks.json) (the walks), [193](../../map-briefs/st_johns/steps-193-pryce-upper-west-room.json), [194](../../map-briefs/st_johns/steps-194-pryce-plant.json), [195](../../map-briefs/st_johns/steps-195-wexcombe-table.json) and [196](../../map-briefs/st_johns/steps-196-field-guns.json) (the findings). Only the map's file changes.
 
@@ -48,6 +48,15 @@ In the first version a strip of cobbles showed through the archway's paving: the
 
 Seen on the way, not changed: between two front stones of a gun's pad one can see a thin line of lawn up close.
 
+## Wexcombe's dining hall: the side aisle (197)
+
+![From both ends, from above, and on Low](dining-aisle.jpg)
+
+- Each of the six small tables left 80 cm to the arcade's pier beside it. A standard body is 80 cm wide, a large one 94 cm: both got stuck there, on main too. Only the small body passed.
+- All six stand 35 cm nearer the outer wall ([step 197](../../map-briefs/st_johns/steps-197-dining-aisle.json)), 1.15 m from the piers. The two beside a wall pier also stand 70 cm further along, clear of it, and the first table 10 cm.
+- All three sizes get past every table now, both ways. `packages/shared/test/diningAisle.test.ts` keeps it so, and shows that the old places stop the large body every time and the standard one most times. Bots plan the way through as well.
+- No chair stands in a wall, under a sill or in a banner.
+
 ## On Low
 
 ![The walks and the findings, Low](low.jpg)
@@ -63,4 +72,4 @@ Seen on the way, not changed: between two front stones of a gun's pad one can se
 | Saved, opened in MapMaker, saved again | the same, byte for byte |
 | Counts | paths 64 of 64, solid blocks 2,930 of 3,000, pieces 1,416 of 1,500 |
 
-Not done: frame times and draw counts, a film for flicker in motion, and walks by hand in the game. In Wexcombe's side aisle the two routes tried give no planned path, before and after alike; the route from the hall to the moved table works both ways.
+Not done: frame times and draw counts, a film for flicker in motion, and walks by hand in the game.
