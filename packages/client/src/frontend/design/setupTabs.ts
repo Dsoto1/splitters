@@ -1,3 +1,4 @@
+import { endWords } from '../waves.ts';
 import { BOT_TYPES, MODE_LABELS, peopleAndBots } from '@tiletrigger/shared';
 import type { FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
 import { MODE_SHORT } from '../modeIcons.ts';
@@ -122,7 +123,7 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
   const rows = (list: readonly { label: string; tip: string; control: HTMLElement }[]) => list.map((w) => row(w.label, w.control, { tip: w.tip }));
   const wins = rows(p.win.filter((w) => !w.own));
   const form = formPick(p);
-  const out = [form ? el('div', { class: 'd-moded' }, change, form) : change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
+  const out = [form ? el('div', { class: 'd-moded' }, change, form) : change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(endWords(p.s, mode))])];
   // Set by hand: the way back to what suits the match's size.
   if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
@@ -153,8 +154,9 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
 
   const rest: [string, HTMLElement[]][] = [];
   if (p.teams) rest.push(['Teams', [rosterEditor(p.teams, state.card, full.any)]]);
-  const own = [...rows(p.win.filter((w) => w.own)), ...rows(p.modeRows)];
-  if (own.length) rest.push([mode, [more(mode), ...pairs(own)]]);
+  const own = [...rows(p.win.filter((w) => w.own)), ...rows(p.modeRows.filter((w) => !w.whole))];
+  const whole = rows(p.modeRows.filter((w) => w.whole)).map((r) => pair('', r));
+  if (own.length || whole.length) rest.push([mode, [more(mode), ...pairs(own), ...whole]]);
   if (p.variants.length) {
     const variants = el('div', { class: 'd-chips many', id: 'setup-variants', role: 'group' }, ...p.variants.map((v) => {
       const b = el('button', { type: 'button', class: `d-chip${v.on ? ' on' : ''}`, id: `setup-variant-${v.variant.id}`, textContent: v.variant.label });

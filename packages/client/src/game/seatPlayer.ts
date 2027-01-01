@@ -55,7 +55,7 @@ import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, catego
 import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
 import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, pingEntries, squadCallout } from './sayWheels.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
-import type { PadChoice } from '../seatPad.ts';
+import { padWords, type PadChoice } from '../seatPad.ts';
 import { PAD_HINTS } from './keyBindings.ts';
 import { plantHintFor } from './plantHint.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
@@ -129,10 +129,6 @@ export interface SeatHost {
   quarter(): boolean;
 }
 
-/** What a hint shows for an action on their controller (a move key: the stick's way). */
-const PAD_MOVES: Readonly<Record<string, string>> = { forward: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
-const padKey = (action: string): string => PAD_HINTS[action] ?? PAD_MOVES[action] ?? '';
-
 /** How many ticks' halves (the host's `seats` word, the snapshot's own entry) wait for the other. */
 const KEPT = 12;
 
@@ -152,6 +148,8 @@ const KEPT = 12;
  */
 export class SeatPlayer {
   readonly seat: Seat;
+  /** What a hint shows for an action on their controller, in its own words (a move key: the stick's way). */
+  private readonly padKey = (action: string): string => padWords(PAD_HINTS[action] ?? '', this.seat.input.padModel);
   private readonly weaponAsk = new WeaponRequest();
   private readonly triggerLatch = new TriggerLatch();
   private readonly categoryPicks = new CategoryPicks();
@@ -291,8 +289,8 @@ export class SeatPlayer {
     this.ownRounds = new OwnRounds({ removeHole: (r) => host.view.impacts.removeHole(r), moveHole: (r, by) => host.view.impacts.moveHole(r, by) });
     this.captions = host.captions(this.seat.hud.box, { self: () => this.slot, ear: () => this.ear() });
     // (Their Use prompt names their controller's button, whatever the first player plays with.)
-    this.seat.hud.useKey = () => padKey('use');
-    this.seat.hud.keyOf = padKey;
+    this.seat.hud.useKey = () => this.padKey('use');
+    this.seat.hud.keyOf = this.padKey;
     this.wheel = new CategoryWheel(this.seat.hud.box);
     this.orderWheel = new WeaponWheel(this.seat.hud.box, 'order-wheel');
     this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');
@@ -318,7 +316,7 @@ export class SeatPlayer {
     input.onAction.set('vehicleCamera', () => {
       const r = this.seat.local?.alive ? this.rideMount() : undefined;
       if (!r || r.def.kind !== 'vehicle' || r.def.airplane) return;
-      const k = padKey('vehicleCamera');
+      const k = this.padKey('vehicleCamera');
       if (VehicleCamera.drives(r.def, this.ride![1]!)) {
         const view = this.vehicleCam.toggle(r.def);
         this.seat.hud.pickup(view === 'chase' ? `Chase camera (${k} for the cockpit)` : `Cockpit view (${k} for the chase camera)`);
@@ -330,13 +328,13 @@ export class SeatPlayer {
       const r = this.seat.local?.alive ? this.rideMount() : undefined;
       if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
       this.thirdPerson = !this.thirdPerson;
-      this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${padKey('thirdPerson')} to go back)` : 'First-person view');
+      this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${this.padKey('thirdPerson')} to go back)` : 'First-person view');
     });
     // LT + L3: its shoulder.
     input.onAction.set('shoulder', () => {
       const r = this.seat.local?.alive ? this.rideMount() : undefined;
       if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
-      this.seat.hud.pickup(this.shoulder.press(this.thirdPerson, this.host.knowsShoulder(), { swap: padKey('shoulder'), view: padKey('thirdPerson') }));
+      this.seat.hud.pickup(this.shoulder.press(this.thirdPerson, this.host.knowsShoulder(), { swap: this.padKey('shoulder'), view: this.padKey('thirdPerson') }));
     });
   }
 
@@ -1090,7 +1088,7 @@ export class SeatPlayer {
     // Holding the throw: its guide, in this view only (the first player's, session.ts).
     aimThrow(view, input.throwAiming && local.alive && local.throwable && !handsBusy && !endsCloak(this.myClass) ? local.throwable.kind : null, local.state.pos, input.yaw, input.pitch);
     // (The first player's lines, session.ts: what runs out for them, their streak, their power disc and their class.)
-    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, airstrike: local.throwable?.kind === 'airstrike', sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
+    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, airstrike: local.throwable?.kind === 'airstrike', sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: this.padKey }));
     hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);
     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
     input.respawnAsked = false;
@@ -1127,7 +1125,7 @@ export class SeatPlayer {
     // Their Use prompt (usePrompt.ts: the first player's rule, from their own place, aim, team and seat) and the
     // ring of a hold to use.
     const world = out ? null : host.useWorld();
-    const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: padKey, moveKeys: () => 'the left stick', vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
+    const use = world ? usePrompt(world, { local, slot: this.slot, yaw: input.yaw, pitch: input.pitch, team: hud.team(this.slot)?.id ?? (host.rules()?.mode === 'core.coop' ? 'players' : null), seat: this.ride, holding: !!this.holdUse, key: this.padKey, moveKeys: () => 'the left stick', pad: true, vehicleView: (def) => this.vehicleCam.viewFor(def) }) : null;
     hud.setPrompt(use?.text ?? null, use?.denied, use?.hint, use?.plain);
     const h = local.alive && !out ? this.holdUse : null;
     hud.setHold(h ? HOLD_LABEL[h.kind] : null, h ? Math.min(1, (h.done + ((clock - h.at) / 1000) * TICK_RATE) / h.total) : 0);

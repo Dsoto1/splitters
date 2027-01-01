@@ -2,6 +2,7 @@
 // Apart from input.ts so the menu's first JS doesn't carry the match's input code (docs/LOADING.md, "The budget").
 
 import { aimAssistChoice, type AimAssistChoice } from './aimAssist.ts';
+import { STICK_FEEL_DEFAULT, stickFeelOf, type StickFeel } from './stickFeel.ts';
 
 const MOUSE_PREF_KEY = 'tiletrigger.mouse';
 /** How far a stick must move before it counts, unless the player set their own. */
@@ -19,6 +20,8 @@ export interface MousePrefs {
   padZoom: number;
   /** How far a stick must move before it counts (0.05–0.3). */
   padDeadzone: number;
+  /** How the right stick turns the view (stickFeel.ts). */
+  padFeel: StickFeel;
   invertY: boolean;
   /** Aim assist's strength (aimAssist.ts), or Auto (Standard on a controller, Off with a mouse); saved as a word, while the old option's boolean reads `true` Standard, `false` Auto. */
   aimAssist: AimAssistChoice;
@@ -33,11 +36,12 @@ export function loadMousePrefs(): MousePrefs {
       padLook: Math.min(3, Math.max(0.2, Number(p.padLook) || 1)),
       padZoom: Math.min(3, Math.max(0.2, Number(p.padZoom) || 1)),
       padDeadzone: Math.min(0.3, Math.max(0.05, Number(p.padDeadzone) || STICK_DEADZONE)),
+      padFeel: stickFeelOf(p.padFeel),
       invertY: p.invertY === true,
       aimAssist: aimAssistChoice(p.aimAssist),
     };
   } catch {
-    return { sensitivity: 1, zoomSensitivity: 1, padLook: 1, padZoom: 1, padDeadzone: STICK_DEADZONE, invertY: false, aimAssist: 'auto' };
+    return { sensitivity: 1, zoomSensitivity: 1, padLook: 1, padZoom: 1, padDeadzone: STICK_DEADZONE, padFeel: STICK_FEEL_DEFAULT, invertY: false, aimAssist: 'auto' };
   }
 }
 
@@ -50,7 +54,7 @@ export function saveMousePrefs(p: MousePrefs): void {
 }
 
 /** The stick settings each split-screen seat keeps for itself (docs/SPLIT_SCREEN.md, section 9). */
-export type SeatStickPrefs = Pick<MousePrefs, 'padLook' | 'padZoom' | 'padDeadzone' | 'invertY'>;
+export type SeatStickPrefs = Pick<MousePrefs, 'padLook' | 'padZoom' | 'padDeadzone' | 'padFeel' | 'invertY'>;
 
 /**
  * A seat's stick settings from what was saved for it (`raw`, parsed JSON or nothing): each one clamped as the first
@@ -64,6 +68,7 @@ export function seatStickPrefs(raw: unknown, from: SeatStickPrefs): SeatStickPre
     padLook: num(p.padLook, 0.2, 3, from.padLook),
     padZoom: num(p.padZoom, 0.2, 3, from.padZoom),
     padDeadzone: num(p.padDeadzone, 0.05, 0.3, from.padDeadzone),
+    padFeel: p.padFeel === undefined ? from.padFeel : stickFeelOf(p.padFeel),
     invertY: typeof p.invertY === 'boolean' ? p.invertY : from.invertY,
   };
 }
@@ -83,7 +88,7 @@ export function loadSeatStickPrefs(index: number, from: SeatStickPrefs): SeatSti
 
 export function saveSeatStickPrefs(index: number, p: SeatStickPrefs): void {
   try {
-    localStorage.setItem(seatStickKey(index), JSON.stringify({ padLook: p.padLook, padZoom: p.padZoom, padDeadzone: p.padDeadzone, invertY: p.invertY }));
+    localStorage.setItem(seatStickKey(index), JSON.stringify({ padLook: p.padLook, padZoom: p.padZoom, padDeadzone: p.padDeadzone, padFeel: p.padFeel, invertY: p.invertY }));
   } catch {
     // Private windows: the setting lasts for this session.
   }

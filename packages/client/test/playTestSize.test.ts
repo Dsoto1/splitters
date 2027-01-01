@@ -23,13 +23,21 @@ const PHONE = { max: 16, name: 'this phone' };
 
 describe("a Play test's size (CUSTOM-SIZE)", () => {
   it("Recommended is what a Play test always was: the map's saved teams, or the bots picked", () => {
-    expect(recommendedSize(map('core.tdm', [6, 6]), AUTO_BOTS)).toEqual({ teams: [6, 6], players: 12 });
+    expect(recommendedSize(map('core.tdm', [6, 6]), AUTO_BOTS, DESK)).toEqual({ teams: [6, 6], players: 12 });
     // (The bots picked don't change a team map's.)
-    expect(recommendedSize(map('core.tdm', [6, 6]), '2')).toEqual({ teams: [6, 6], players: 12 });
-    expect(recommendedSize(map('core.tdm', [20, 20]), AUTO_BOTS).players).toBe(32);
-    expect(recommendedSize(map('core.ctf', [5, 5, 5]), AUTO_BOTS)).toEqual({ teams: [5, 5], players: 10 });
-    expect(recommendedSize(map('core.deathmatch'), AUTO_BOTS)).toEqual({ teams: null, players: 4 });
-    expect(recommendedSize(map('core.deathmatch'), '7')).toEqual({ teams: null, players: 8 });
+    expect(recommendedSize(map('core.tdm', [6, 6]), '2', DESK)).toEqual({ teams: [6, 6], players: 12 });
+    expect(recommendedSize(map('core.tdm', [20, 20]), AUTO_BOTS, DESK).players).toBe(32);
+    expect(recommendedSize(map('core.ctf', [5, 5, 5]), AUTO_BOTS, DESK)).toEqual({ teams: [5, 5], players: 10 });
+    expect(recommendedSize(map('core.deathmatch'), AUTO_BOTS, DESK)).toEqual({ teams: null, players: 4 });
+    expect(recommendedSize(map('core.deathmatch'), '7', DESK)).toEqual({ teams: null, players: 8 });
+  });
+
+  it('Recommended holds to what this device runs, the teams made smaller alike', () => {
+    expect(recommendedSize(map('core.tdm', [12, 12]), AUTO_BOTS, PHONE)).toEqual({ teams: [8, 8], players: 16 });
+    expect(recommendedSize(map('core.tdm', [20, 12]), AUTO_BOTS, PHONE)).toEqual({ teams: [10, 6], players: 16 });
+    // (Never over, where it doesn't divide.)
+    expect(recommendedSize(map('core.tdm', [10, 10, 10]), AUTO_BOTS, PHONE)).toEqual({ teams: [5, 5, 5], players: 15 });
+    expect(recommendedSize(map('core.tdm', [8, 8]), AUTO_BOTS, PHONE)).toEqual({ teams: [8, 8], players: 16 });
   });
 
   it('Custom size starts from it and goes to what this device runs, every team alike; free-for-all counts everyone', () => {
@@ -60,7 +68,7 @@ describe("a Play test's size (CUSTOM-SIZE)", () => {
     expect(sizeWords({ teams: null, players: 9 })).toBe('9 players, you + 8 bots');
     expect(sizeWords({ teams: null, players: 1 })).toBe('1 player, you alone');
     const tdm = map('core.tdm', [6, 6]);
-    expect(sizeWarning(tdm, recommendedSize(tdm, AUTO_BOTS), DESK)).toBeNull();
+    expect(sizeWarning(tdm, recommendedSize(tdm, AUTO_BOTS, DESK), DESK)).toBeNull();
     expect(sizeWarning(tdm, customSize(tdm, 10, DESK), DESK)).toMatch(/made for 2–12 players: 20 will be crowded/);
     expect(sizeWarning(tdm, customSize(tdm, 32, DESK), DESK)).toMatch(/64 is far more than that/);
   });

@@ -285,12 +285,14 @@ export interface WatchHint {
   joins: boolean;
   /** Played by touch: the buttons that are there (touchControls.ts) instead of keys. */
   touch: boolean;
+  /** By controller: there is nothing to click. */
+  pad?: boolean;
   key: (action: string) => string;
   move: string;
 }
 
-export function watchHint({ free, more, freeCam, joins, touch, key, move }: WatchHint): string {
-  const next = free ? (touch ? '' : `${move} fly · ${key('freeUp')}/${key('freeDown')} up and down · ${key('freeFast')} faster`) : more ? (touch ? '◀ ▶: next player' : `Click or ${key('specPrev')}/${key('specNext')}: next player`) : '';
+export function watchHint({ free, more, freeCam, joins, touch, pad, key, move }: WatchHint): string {
+  const next = free ? (touch ? '' : `${move} fly · ${key('freeUp')}/${key('freeDown')} up and down · ${key('freeFast')} faster`) : more ? (touch ? '◀ ▶: next player' : `${pad ? '' : 'Click or '}${key('specPrev')}/${key('specNext')}: next player`) : '';
   const camera = freeCam ? `${touch ? 'Camera' : key('specCamera')}: ${free ? 'follow players' : 'free camera'}` : '';
   return [next, camera, joins ? `${touch ? 'Join' : key('joinGame')}: join the game` : ''].filter(Boolean).join(' · ');
 }

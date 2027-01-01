@@ -235,7 +235,7 @@ export class TopBar {
   /** How large the next Play test is (playTestSize.ts). */
   testSize(): PlayTestSize {
     const { doc } = this.app;
-    return this.sizeCustom ? customSize(doc, this.custom!.count, testDevice()) : recommendedSize(doc, $<HTMLSelectElement>('ed-bots').value);
+    return this.sizeCustom ? customSize(doc, this.custom!.count, testDevice()) : recommendedSize(doc, $<HTMLSelectElement>('ed-bots').value, testDevice());
   }
 
   /** A Play test has begun: the size was for that one, and the next is the recommended again. */

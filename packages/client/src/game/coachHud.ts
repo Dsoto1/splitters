@@ -1,5 +1,6 @@
 import './coach.css';
-import { hintKey } from './keyBindings.ts';
+import { hintDevice, hintKey } from './keyBindings.ts';
+import { hintMode } from '../inputMode.ts';
 import { tipText, type TipId } from './tips.ts';
 import { TUTORIAL_STEPS, type Tutorial } from './tutorial.ts';
 
@@ -18,6 +19,7 @@ export class CoachHud {
   private readonly panel: HTMLDivElement | null = null;
   private readonly tip: HTMLDivElement;
   private shownTip: TipId | null = null;
+  private tipDevice = '';
   private drawn = '';
   private justDone = 0;
 
@@ -55,7 +57,9 @@ export class CoachHud {
     if (stepDone) this.justDone = now + 0.7;
     const step = t.step;
     const total = TUTORIAL_STEPS.length;
-    const key = step ? `${t.index}` : 'done';
+    const pad = hintMode() === 'pad';
+    const touch = this.touch && !pad;
+    const key = `${step ? t.index : 'done'}|${hintDevice()}`;
     if (key !== this.drawn) {
       this.drawn = key;
       p.dataset.step = step?.id ?? 'done';
@@ -65,8 +69,10 @@ export class CoachHud {
       });
       p.querySelector('.tut-title')!.textContent = step ? step.title : 'Tutorial complete';
       p.querySelector('.tut-text')!.innerHTML = step
-        ? keyMarkup(this.touch ? step.touch : step.kb)
-        : keyMarkup(this.touch ? "You're ready. Practise here as long as you like; [II] then Leave goes back to the menu, where Quick Play starts a match." : "You're ready. Practise here as long as you like; [Esc] then Leave goes back to the menu, where Quick Play starts a match.");
+        ? keyMarkup(touch ? step.touch : pad ? (step.pad ?? step.kb) : step.kb)
+        : keyMarkup(touch ? "You're ready. Practise here as long as you like; [II] then Leave goes back to the menu, where Quick Play starts a match." : "You're ready. Practise here as long as you like; [Esc] then Leave goes back to the menu, where Quick Play starts a match.".replace('[Esc]', pad ? '[@pause]' : '[Esc]'));
+      const pauses = p.querySelector('.tut-skip small');
+      if (pauses) pauses.textContent = `${pad ? hintKey('pause') : 'Esc'} pauses`;
       (p.querySelector('#tutorial-skip') as HTMLButtonElement).hidden = !step;
     }
     p.classList.toggle('just-done', now < this.justDone);
@@ -75,10 +81,13 @@ export class CoachHud {
 
   /** The tip to show (null: none); `waits`: the dead wait for the next wave or round (tips.ts waitsForRound). */
   setTip(id: TipId | null, waits = false): void {
-    if (id === this.shownTip) return;
+    // (Written again when the player takes up another device; a tip fading out keeps its words.)
+    const device = hintDevice();
+    if (id === this.shownTip && (!id || device === this.tipDevice)) return;
     this.shownTip = id;
+    this.tipDevice = device;
     if (id) {
-      this.tip.innerHTML = `<span class="tip-kicker">Tip</span> ${keyMarkup(tipText(id, this.touch, waits))}`;
+      this.tip.innerHTML = `<span class="tip-kicker">Tip</span> ${keyMarkup(tipText(id, this.touch && hintMode() !== 'pad', waits))}`;
       this.tip.dataset.tip = id;
     }
     this.tip.classList.toggle('on', !!id);

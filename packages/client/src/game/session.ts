@@ -218,7 +218,7 @@ import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
 import { blockedSlots, protectedSlots } from './hitMarks.ts';
 import { cuts, drawnZone } from './hitLook.ts';
 import { Seat } from './seat.ts';
-import { type PadChoice, defaultPads, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
+import { type PadChoice, defaultPads, padWords, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
@@ -291,6 +291,7 @@ import { pickFile } from './communityPlays.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
+import { stickFeelOf } from './stickFeel.ts';
 import { loadGuests, newcomer, rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey, touchHints } from './keyBindings.ts';
@@ -373,6 +374,7 @@ const weaponDef = (id: string) => CORE_WEAPONS[id];
 /** The four move keys as a hint reads them ("WASD"). */
 const moveKeys = (): string => {
   if (touchHints()) return 'the pad';
+  if (hintMode() === 'pad') return 'the left stick';
   const k = ['forward', 'left', 'back', 'right'].map((a) => hintKey(a));
   return k.every((x) => x.length === 1) ? k.join('') : k.join('/');
 };
@@ -1544,6 +1546,7 @@ export class GameSession {
     const padZoomVal = $('pad-zoom-val');
     const padDead = $('pad-dead') as HTMLInputElement;
     const padDeadVal = $('pad-dead-val');
+    const padFeel = $('pad-feel') as HTMLSelectElement;
     const invert = $('mouse-invert') as HTMLInputElement;
     const assist = $('aim-assist') as HTMLSelectElement;
     const assistLabel = $('aim-assist-label');
@@ -1565,12 +1568,13 @@ export class GameSession {
       padZoomVal.textContent = `${stick.padZoom.toFixed(2)}×`;
       padDead.value = String(stick.padDeadzone);
       padDeadVal.textContent = stick.padDeadzone.toFixed(2);
+      padFeel.value = stick.padFeel;
       invert.checked = stick.invertY;
     };
     this.showMouse = showMouse;
     showMouse();
     const mouseChanged = () => {
-      const stick: SeatStickPrefs = { padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked };
+      const stick: SeatStickPrefs = { padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, padFeel: stickFeelOf(padFeel.value), invertY: invert.checked };
       const by = this.pauser();
       if (by) {
         by.seat.input.mouse = { ...by.seat.input.mouse, ...stick };
@@ -1587,6 +1591,7 @@ export class GameSession {
     sens.addEventListener('input', mouseChanged, { signal });
     zoomSens.addEventListener('input', mouseChanged, { signal });
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged, { signal });
+    padFeel.addEventListener('change', mouseChanged, { signal });
     invert.addEventListener('change', mouseChanged, { signal });
     // The third-person camera's shoulder: each player's own too, whoever paused.
     const side = $('tp-shoulder') as HTMLSelectElement;
@@ -4394,8 +4399,8 @@ export class GameSession {
       $('hud').append(el);
       this.fightHint = el;
     }
-    const pad = !!seatPad(this.input.padChoice);
-    this.fightHint.textContent = this.touch ? 'Tap to fight' : pad ? 'Click or press A to fight' : 'Click to fight';
+    const pad = seatPad(this.input.padChoice);
+    this.fightHint.textContent = this.touch ? 'Tap to fight' : pad ? `Click or press ${padWords('A', pad.id)} to fight` : 'Click to fight';
     this.fightHint.hidden = !on;
   }
 
@@ -5359,7 +5364,7 @@ export class GameSession {
     // Use prompt: get out, get in, or the button or door in front of the player (usePrompt.ts: one rule for every
     // player on the screen).
     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
-    const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, vehicleView: (def) => this.vehicleCam.viewFor(def) });
+    const use = usePrompt(this.useWorld()!, { local, slot: this.slot, yaw: this.input.yaw, pitch: this.input.pitch, team: myTeam, seat: this.seat, holding: !!this.holdUse, key: (a) => hintKey(a), moveKeys, pad: hintMode() === 'pad', vehicleView: (def) => this.vehicleCam.viewFor(def) });
     this.useHere = use.useHere;
     this.hud.setPrompt(use.text, use.denied, use.hint, use.plain);
 
@@ -5444,7 +5449,7 @@ export class GameSession {
     this.hud.setKillCam(null);
     const list = followable(poses, this.slot, rule, (s) => this.hud.team(s)?.id, NPC_ID_BASE);
     const touch = touchHints();
-    const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, key: hintKey, move: moveKeys() });
+    const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, pad: hintMode() === 'pad', key: hintKey, move: moveKeys() });
     if (picks.toggle && rule.freeCam) {
       const from = this.view.cameraPosition();
       if (!this.specCam.free) {
@@ -5608,7 +5613,8 @@ export class GameSession {
         const p = this.categoryPicks.pick(cat, groups.get(cat)!);
         if (p !== null) picks.set(cat, p);
       }
-      this.wheel.keyLabels = this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
+      this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
+      this.wheel.keyLabels = hintMode() === 'pad' ? [] : this.hud.categoryKeys;
       this.wheel.show(wheelEntries(owned, local.inventory, this.switchingFrom(local), this.hud.emp.out), picks);
       this.wheel.aim(input.wheelAim.x, input.wheelAim.y);
     }
