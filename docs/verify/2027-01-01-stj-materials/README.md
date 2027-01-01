@@ -45,10 +45,12 @@ and brick are as they were.
 |---|---|---|---|
 | Medium, one player | 1,029 | 972 | 990 |
 | Medium, two players | 1,677 | 1,763 | 1,598 |
+| The same, measured again | 1,548 | 1,593 | 1,644 |
 | High, one player | 1,101 | 1,101 | 1,054 |
 | High, two players | 1,485 | 1,489 | 1,508 |
 
-  The machine was uneasy that hour: off against off differs by up to 5 %. Medium with two players reads slower here; it is being measured again.
+  The machine was uneasy that hour: off against off differs by up to 5 %. Medium with two players read slower at first and, measured again, lies
+  between the two offs. So: no slower anywhere that can be told.
 
 ![Medium, without the joints on the left, with them on the right](medium.jpg)
 
