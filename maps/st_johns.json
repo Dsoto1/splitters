@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_znaclscl4bbwflds",
-      "revision": 267,
-      "contentHash": "sha256:87408b221aa1ab4e68ede9772086f5ddb408826bd6e18736b50d009cfe1c73b1",
+      "versionId": "v_eubfvsmofb7lh6c3",
+      "revision": 268,
+      "contentHash": "sha256:7a4691ed7470466550cb76b0f0777fa3cb4e9282cb8033e87aa572b08327d413",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T10:11:03.837Z"
+      "releasedAt": "2027-01-01T10:11:22.264Z"
     },
     "category": "modern"
   },
@@ -41446,6 +41446,570 @@
       "respawnSeconds": 8,
       "health": 120,
       "roll": 0.017453292519943295
+    },
+    {
+      "id": "block_lu5bf0xmlw",
+      "position": [
+        112,
+        2.057,
+        -68.7
+      ],
+      "kind": "block",
+      "size": [
+        3,
+        0.3,
+        1
+      ],
+      "yaw": 0,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.017453292519943295
+    },
+    {
+      "id": "block_x6bnv6opcl",
+      "position": [
+        112,
+        1.927,
+        -70.7
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.255,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.10471975511965977,
+      "roll": 0.08726646259971647
+    },
+    {
+      "id": "block_ltzckyu4wg",
+      "position": [
+        112.318,
+        1.814,
+        -71.919
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.255,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.06981317007977318,
+      "roll": 0.08726646259971647
+    },
+    {
+      "id": "block_eunaffqmyk",
+      "position": [
+        112.636,
+        1.661,
+        -73.138
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.255,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.15707963267948966,
+      "roll": 0.10471975511965977
+    },
+    {
+      "id": "block_947bk4gugj",
+      "position": [
+        112.954,
+        1.466,
+        -74.357
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.255,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.15707963267948966,
+      "roll": 0.06981317007977318
+    },
+    {
+      "id": "block_dd6dhjur4p",
+      "position": [
+        113.218,
+        1.26,
+        -75.585
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.128,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.17453292519943295,
+      "roll": 0.03490658503988659
+    },
+    {
+      "id": "block_afpmdpzl3f",
+      "position": [
+        113.296,
+        1.035,
+        -76.842
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.062,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.19198621771937624,
+      "roll": 0.017453292519943295
+    },
+    {
+      "id": "block_tznixcc2m2",
+      "position": [
+        113.375,
+        0.775,
+        -78.1
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": 0.02,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.22689280275926285,
+      "roll": -0.017453292519943295
+    },
+    {
+      "id": "block_zvv9o4jn0e",
+      "position": [
+        113.198,
+        0.498,
+        -79.335
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": 0.231,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.20943951023931953,
+      "roll": -0.06981317007977318
+    },
+    {
+      "id": "block_43qv9273ku",
+      "position": [
+        112.901,
+        0.198,
+        -80.559
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": 0.238,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.24434609527920614,
+      "roll": -0.06981317007977318
+    },
+    {
+      "id": "block_y7s90xk7n8",
+      "position": [
+        112.604,
+        -0.127,
+        -81.783
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": 0.086,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.2617993877991494,
+      "roll": -0.03490658503988659
+    },
+    {
+      "id": "block_rw0hbwx5vu",
+      "position": [
+        112.689,
+        -0.484,
+        -83.04
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.071,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.29670597283903605
+    },
+    {
+      "id": "block_w20pds6z5q",
+      "position": [
+        112.778,
+        -0.868,
+        -84.296
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.071,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.29670597283903605
+    },
+    {
+      "id": "block_epb3yzt2we",
+      "position": [
+        112.868,
+        -1.28,
+        -85.553
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.078,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.3316125578789226,
+      "roll": -0.017453292519943295
+    },
+    {
+      "id": "block_jgwtc5i1gn",
+      "position": [
+        112.981,
+        -1.717,
+        -86.808
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.098,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.3316125578789226
+    },
+    {
+      "id": "block_77e073p2kv",
+      "position": [
+        113.106,
+        -2.183,
+        -88.061
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.1,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.3665191429188092
+    },
+    {
+      "id": "block_tk7nya4wi0",
+      "position": [
+        113.231,
+        -2.671,
+        -89.315
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.1,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.3665191429188092
+    },
+    {
+      "id": "block_xzatul77l1",
+      "position": [
+        113.357,
+        -3.2,
+        -90.568
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.096,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.41887902047863906
+    },
+    {
+      "id": "block_vj20270ol5",
+      "position": [
+        113.47,
+        -3.764,
+        -91.823
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.085,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.41887902047863906
+    },
+    {
+      "id": "block_muouw9xr0f",
+      "position": [
+        113.576,
+        -4.392,
+        -93.078
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.084,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.5061454830783556
+    },
+    {
+      "id": "block_s9melnltbq",
+      "position": [
+        113.682,
+        -5.082,
+        -94.334
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.084,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.5061454830783556,
+      "roll": 0.017453292519943295
+    },
+    {
+      "id": "block_6cse322idp",
+      "position": [
+        113.788,
+        -5.713,
+        -95.589
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.084,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.4363323129985824
+    },
+    {
+      "id": "block_1fybo32cq4",
+      "position": [
+        113.894,
+        -6.297,
+        -96.845
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.084,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "pitch": 0.4363323129985824
+    },
+    {
+      "id": "block_a4126s1qub",
+      "position": [
+        114,
+        -6.588,
+        -98.1
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        0.3,
+        0.85
+      ],
+      "yaw": -0.084,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "roll": -0.03490658503988659
     }
   ],
   "factions": [],
