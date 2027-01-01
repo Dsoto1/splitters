@@ -1,0 +1,1257 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1182. Memorials and benches (owner, 31 December): four class stones a side of the main brick walk, 17 m apart along its line and 5.1 m from it, crossings clear, each square to the walk; the six of the inner curve go one to a lawn pocket off the side paths, four south of the walk, two by the north way, each facing its path; benches under the trees along the walk and in the shade by a memorial. Names, years and bases as they were"
+  },
+  {
+   "op": "move",
+   "id": "prop_swwrqknf00",
+   "to": [
+    -26.45,
+    0.153,
+    -9.17
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_swwrqknf00",
+   "to": [
+    null,
+    0.153,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_5v5t9mojal",
+   "to": [
+    -25.2,
+    0.156,
+    -9.24
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_5v5t9mojal",
+   "to": [
+    null,
+    0.156,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_jklll3qv6f",
+   "to": [
+    -22.55,
+    0.147,
+    -9.16
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_jklll3qv6f",
+   "to": [
+    null,
+    0.147,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_gar6g5qouy",
+   "to": [
+    -21.2,
+    0.128,
+    -9.02
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_gar6g5qouy",
+   "to": [
+    null,
+    0.128,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_t0xiwu62nv",
+   "to": [
+    -23.87,
+    0.09,
+    -8.49
+   ],
+   "facing": 358.6,
+   "what": "class stone 1 of 4, south side"
+  },
+  {
+   "op": "move",
+   "id": "prop_t0xiwu62nv",
+   "to": [
+    null,
+    0.09,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_u65tegexen",
+   "to": [
+    -26.73,
+    0.034,
+    2.27
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_u65tegexen",
+   "to": [
+    null,
+    0.034,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_h0h5nwbm50",
+   "to": [
+    -21.48,
+    0.032,
+    2.37
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_h0h5nwbm50",
+   "to": [
+    null,
+    0.032,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_j0x8swd6j3",
+   "to": [
+    -22.42,
+    -0.033,
+    2.25
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_j0x8swd6j3",
+   "to": [
+    null,
+    -0.033,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_zoar509kye",
+   "to": [
+    -22.94,
+    -0.014,
+    3.14
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_zoar509kye",
+   "to": [
+    null,
+    -0.014,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_02g6w1aioz",
+   "to": [
+    -24.35,
+    0.005,
+    3.31
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_02g6w1aioz",
+   "to": [
+    null,
+    0.005,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_g0f4hmlrq7",
+   "to": [
+    -25.64,
+    -0.023,
+    2.78
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_g0f4hmlrq7",
+   "to": [
+    null,
+    -0.023,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_ajony93c0g",
+   "to": [
+    -25.91,
+    -0.024,
+    1.57
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_ajony93c0g",
+   "to": [
+    null,
+    -0.024,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_kz6gx697xj",
+   "to": [
+    -24.11,
+    0.013,
+    1.71
+   ],
+   "facing": 178.6,
+   "what": "class stone 1 of 4, north side"
+  },
+  {
+   "op": "move",
+   "id": "prop_kz6gx697xj",
+   "to": [
+    null,
+    0.013,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_mub8tnsj7q",
+   "to": [
+    -9.46,
+    -0.005,
+    -8.76
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_mub8tnsj7q",
+   "to": [
+    null,
+    -0.005,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_70zg8wpjt2",
+   "to": [
+    -5.15,
+    -0.085,
+    -8.74
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_70zg8wpjt2",
+   "to": [
+    null,
+    -0.085,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_c2i53ryruh",
+   "to": [
+    -5.44,
+    -0.099,
+    -9.44
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_c2i53ryruh",
+   "to": [
+    null,
+    -0.099,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_o02yx9db6y",
+   "to": [
+    -5.02,
+    -0.07,
+    -7.93
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_o02yx9db6y",
+   "to": [
+    null,
+    -0.07,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_yibenbftlw",
+   "to": [
+    -4.86,
+    -0.082,
+    -8.38
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_yibenbftlw",
+   "to": [
+    null,
+    -0.082,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_oxvxqg9030",
+   "to": [
+    -6.87,
+    -0.037,
+    -8.08
+   ],
+   "facing": 358.6,
+   "what": "class stone 2 of 4, south side"
+  },
+  {
+   "op": "move",
+   "id": "prop_oxvxqg9030",
+   "to": [
+    null,
+    -0.037,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_giqnf2bhoa",
+   "to": [
+    -9.73,
+    0.106,
+    2.68
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_giqnf2bhoa",
+   "to": [
+    null,
+    0.106,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2v4cxbjswi",
+   "to": [
+    -4.48,
+    0.108,
+    2.79
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_2v4cxbjswi",
+   "to": [
+    null,
+    0.108,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_37urip40sw",
+   "to": [
+    -7.12,
+    0.056,
+    2.12
+   ],
+   "facing": 178.6,
+   "what": "class stone 2 of 4, north side"
+  },
+  {
+   "op": "move",
+   "id": "prop_37urip40sw",
+   "to": [
+    null,
+    0.056,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_za1rxogkev",
+   "to": [
+    10.12,
+    -0.134,
+    -7.67
+   ],
+   "facing": 358.6,
+   "what": "class stone 3 of 4, south side"
+  },
+  {
+   "op": "move",
+   "id": "prop_za1rxogkev",
+   "to": [
+    null,
+    -0.134,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_bmiyb34t3l",
+   "to": [
+    7.27,
+    -0.061,
+    3.09
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_bmiyb34t3l",
+   "to": [
+    null,
+    -0.061,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_4yhofo1ojo",
+   "to": [
+    12.51,
+    -0.073,
+    3.19
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_4yhofo1ojo",
+   "to": [
+    null,
+    -0.073,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_1hhjb22m2q",
+   "to": [
+    10.74,
+    -0.184,
+    4.15
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_1hhjb22m2q",
+   "to": [
+    null,
+    -0.184,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_n9cm36gb88",
+   "to": [
+    10.14,
+    -0.172,
+    4.28
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_n9cm36gb88",
+   "to": [
+    null,
+    -0.172,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_v0qp1phdl9",
+   "to": [
+    9.49,
+    -0.166,
+    4.22
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_v0qp1phdl9",
+   "to": [
+    null,
+    -0.166,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_th3azp1b64",
+   "to": [
+    8.89,
+    -0.155,
+    4.05
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_th3azp1b64",
+   "to": [
+    null,
+    -0.155,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_mrmfcmijka",
+   "to": [
+    9.88,
+    -0.11,
+    2.53
+   ],
+   "facing": 178.6,
+   "what": "class stone 3 of 4, north side"
+  },
+  {
+   "op": "move",
+   "id": "prop_mrmfcmijka",
+   "to": [
+    null,
+    -0.11,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_3vqqo318ri",
+   "to": [
+    24.35,
+    -0.05,
+    -8.34
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_3vqqo318ri",
+   "to": [
+    null,
+    -0.05,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_0s66nf7pa2",
+   "to": [
+    25.54,
+    -0.044,
+    -8.75
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_0s66nf7pa2",
+   "to": [
+    null,
+    -0.044,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_pttzk357hn",
+   "to": [
+    28.1,
+    -0.033,
+    -9.38
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_pttzk357hn",
+   "to": [
+    null,
+    -0.033,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_o6fd34s7qz",
+   "to": [
+    29.44,
+    -0.044,
+    -9.63
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_o6fd34s7qz",
+   "to": [
+    null,
+    -0.044,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_ez4gj6yot5",
+   "to": [
+    27.02,
+    -0.059,
+    -8.38
+   ],
+   "facing": 14.4,
+   "what": "class stone 4 of 4, south side"
+  },
+  {
+   "op": "move",
+   "id": "prop_ez4gj6yot5",
+   "to": [
+    null,
+    -0.059,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_sbza9y5ckn",
+   "to": [
+    24.59,
+    -0.013,
+    3.42
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_sbza9y5ckn",
+   "to": [
+    null,
+    -0.013,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_aeu3vkokzr",
+   "to": [
+    25.82,
+    -0.024,
+    3.2
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_aeu3vkokzr",
+   "to": [
+    null,
+    -0.024,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_wobdozhce3",
+   "to": [
+    29.02,
+    -0.116,
+    2.56
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_wobdozhce3",
+   "to": [
+    null,
+    -0.116,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_khuds3gykn",
+   "to": [
+    28.57,
+    -0.082,
+    1.65
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_khuds3gykn",
+   "to": [
+    null,
+    -0.082,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_59g0lwjhuz",
+   "to": [
+    25.7,
+    -0.059,
+    3.73
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_59g0lwjhuz",
+   "to": [
+    null,
+    -0.059,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_mcvbsmj8z2",
+   "to": [
+    26.95,
+    -0.031,
+    2.17
+   ],
+   "facing": 194.4,
+   "what": "class stone 4 of 4, north side"
+  },
+  {
+   "op": "move",
+   "id": "prop_mcvbsmj8z2",
+   "to": [
+    null,
+    -0.031,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_q88hxwpu3h",
+   "to": [
+    -29.5,
+    0.204,
+    -17
+   ],
+   "facing": 122.3,
+   "what": "the class of 1958, west of the diagonal walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_q88hxwpu3h",
+   "to": [
+    null,
+    0.204,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_gq9qb4vbj0",
+   "to": [
+    -15.3,
+    0.016,
+    -13.9
+   ],
+   "facing": 302.3,
+   "what": "the wreath, east of it"
+  },
+  {
+   "op": "move",
+   "id": "prop_gq9qb4vbj0",
+   "to": [
+    null,
+    0.016,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_o3kxjjy1uv",
+   "to": [
+    9,
+    -0.425,
+    -29.3
+   ],
+   "facing": 199.6,
+   "what": "an open book, by the dirt track"
+  },
+  {
+   "op": "move",
+   "id": "prop_o3kxjjy1uv",
+   "to": [
+    null,
+    -0.425,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_k694qbu8yw",
+   "to": [
+    25.72,
+    -0.239,
+    -17.34
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_k694qbu8yw",
+   "to": [
+    null,
+    -0.239,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2tmxfjs37r",
+   "to": [
+    25.06,
+    -0.22,
+    -22.54
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_2tmxfjs37r",
+   "to": [
+    null,
+    -0.22,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_aihfsua3od",
+   "to": [
+    25.84,
+    -0.219,
+    -18.16
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_aihfsua3od",
+   "to": [
+    null,
+    -0.219,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_6e589kb58e",
+   "to": [
+    25.09,
+    -0.227,
+    -21.6
+   ],
+   "what": "its own planting"
+  },
+  {
+   "op": "move",
+   "id": "prop_6e589kb58e",
+   "to": [
+    null,
+    -0.227,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_6ijda9c9sr",
+   "to": [
+    26,
+    -0.149,
+    -20
+   ],
+   "facing": 97.5,
+   "what": "the class of 1962, by the east way"
+  },
+  {
+   "op": "move",
+   "id": "prop_6ijda9c9sr",
+   "to": [
+    null,
+    -0.149,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_g0a8kb4j0o",
+   "to": [
+    -30,
+    0.271,
+    11.6
+   ],
+   "facing": 180,
+   "what": "the other book, by the north way"
+  },
+  {
+   "op": "move",
+   "id": "prop_g0a8kb4j0o",
+   "to": [
+    null,
+    0.271,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_1ed96deql4",
+   "to": [
+    13,
+    -0.173,
+    11.7
+   ],
+   "facing": 180,
+   "what": "the parade marker, by the north way"
+  },
+  {
+   "op": "move",
+   "id": "prop_1ed96deql4",
+   "to": [
+    null,
+    -0.173,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_r02c7tbdty",
+   "to": [
+    -14.3,
+    0.033,
+    1.1
+   ],
+   "facing": 181.3,
+   "what": "a bench under the tree, facing the diagonal walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_r02c7tbdty",
+   "to": [
+    null,
+    0.033,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_4n5anb7acb",
+   "to": [
+    2,
+    -0.011,
+    1.1
+   ],
+   "facing": 178.5,
+   "what": "a bench under the tree"
+  },
+  {
+   "op": "move",
+   "id": "prop_4n5anb7acb",
+   "to": [
+    null,
+    -0.011,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_duxkgnjpy0",
+   "to": [
+    19,
+    -0.077,
+    1.4
+   ],
+   "facing": 178.5,
+   "what": "a bench under the tree"
+  },
+  {
+   "op": "move",
+   "id": "prop_duxkgnjpy0",
+   "to": [
+    null,
+    -0.077,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_7j9bba073m",
+   "to": [
+    1.6,
+    -0.082,
+    -7.3
+   ],
+   "facing": 358.7,
+   "what": "a bench under the tree"
+  },
+  {
+   "op": "move",
+   "id": "prop_7j9bba073m",
+   "to": [
+    null,
+    -0.082,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_arun9xx9ow",
+   "to": [
+    19.5,
+    -0.143,
+    -7.1
+   ],
+   "facing": 358.8,
+   "what": "a bench under the tree"
+  },
+  {
+   "op": "move",
+   "id": "prop_arun9xx9ow",
+   "to": [
+    null,
+    -0.143,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_4eu2njoqv9",
+   "to": [
+    -32.3,
+    0.092,
+    -8.2
+   ],
+   "facing": 1.2,
+   "what": "a bench under the tree"
+  },
+  {
+   "op": "move",
+   "id": "prop_4eu2njoqv9",
+   "to": [
+    null,
+    0.092,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_0zew450zmk",
+   "to": [
+    13.6,
+    -0.402,
+    -27.2
+   ],
+   "facing": 245.5,
+   "what": "a bench in the shade, looking at the book"
+  },
+  {
+   "op": "move",
+   "id": "prop_0zew450zmk",
+   "to": [
+    null,
+    -0.402,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_l138d5s8f9",
+   "to": [
+    -24.8,
+    0.158,
+    13
+   ],
+   "facing": 254.9,
+   "what": "a bench in the shade, looking at the book"
+  },
+  {
+   "op": "move",
+   "id": "prop_l138d5s8f9",
+   "to": [
+    null,
+    0.158,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_s5gepyo3qy",
+   "to": [
+    18.7,
+    -0.069,
+    13.7
+   ],
+   "facing": 250.7,
+   "what": "a bench in the shade, looking at the parade marker"
+  },
+  {
+   "op": "move",
+   "id": "prop_s5gepyo3qy",
+   "to": [
+    null,
+    -0.069,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_6pjez2e642",
+   "to": [
+    24.6,
+    -0.193,
+    -25.8
+   ],
+   "facing": 13.6,
+   "what": "a bench in the shade by the class of 1962"
+  },
+  {
+   "op": "move",
+   "id": "prop_6pjez2e642",
+   "to": [
+    null,
+    -0.193,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_1d3rf52nxv",
+   "to": [
+    -10,
+    0.057,
+    -28.7
+   ],
+   "facing": 35,
+   "what": "a bench under the tree by the dirt track"
+  },
+  {
+   "op": "move",
+   "id": "prop_1d3rf52nxv",
+   "to": [
+    null,
+    0.057,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  },
+  {
+   "op": "move",
+   "id": "prop_zz7aba5116",
+   "to": [
+    -23.6,
+    -0.292,
+    -27.6
+   ],
+   "facing": 101.7,
+   "what": "a bench at the bend of the brick path, looking over the lawn"
+  },
+  {
+   "op": "move",
+   "id": "prop_zz7aba5116",
+   "to": [
+    null,
+    -0.292,
+    null
+   ],
+   "what": "and its height (moved sideways, MapMaker beds a thing anew)"
+  }
+ ]
+}

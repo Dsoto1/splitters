@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, TICK_RATE, WAVE_KINDS, hordeInWave, hordeToughness, initPhysics, loadMap, waveEnemies, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, MIXED_SOLDIERS_MAX, PICKABLE_LOOKS, SOLDIER_LOOKS, TICK_RATE, WAVE_KINDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, hordeInWave, hordeToughness, initPhysics, loadMap, mixedSoldiers, waveEnemies, waveLook, waveToughness, zombieToughness, zombiesInWave, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
+import { lookHitbox } from '../src/sim/lookHitbox.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -41,23 +42,56 @@ describe('holdout', () => {
     expect([WAVE_KINDS.zombies.tuning.inWave(5, 4), WAVE_KINDS.zombies.tuning.firstBreak, WAVE_KINDS.zombies.tuning.breakSeconds]).toEqual([zombiesInWave(5, 4), 8, 12]);
     expect([WAVE_KINDS.soldiers.tuning.inWave(5, 4), WAVE_KINDS.soldiers.tuning.firstBreak, WAVE_KINDS.soldiers.tuning.breakSeconds]).toEqual([hordeInWave(5, 4), 10, 15]);
     expect([waveToughness('zombie', 6), waveToughness('sniper', 6)]).toEqual([zombieToughness(6), hordeToughness(6)]);
-    expect([WAVE_KINDS.zombies.resupply, WAVE_KINDS.soldiers.resupply, WAVE_KINDS.mixed.resupply]).toEqual([false, true, false]);
   });
 
-  it('mixed: no soldiers in wave 1, up to a third of a later wave, no heavies, and never more than its most at once', () => {
+  it('a beaten wave makes everyone standing whole again, whoever came in it', () => {
+    for (const enemies of [undefined, 'soldiers', 'mixed'] as const) {
+      const m = new Match(sandgate(), { ...ZOMBIES, ...(enemies && { enemies }) }, 5);
+      const ann = m.addHuman('Ann')!;
+      ann.invulnerable = true;
+      const said: string[] = [];
+      for (let t = 0; t < 120 * TICK_RATE && !said.length; t++) {
+        for (const e of m.step()) if (e.e === 'msg' && /^Resupplied/.test(e.text)) said.push(e.text);
+        if (said.length) break;
+        ann.health = 40;
+        for (const w of ann.weapons.values()) w.mag = 1;
+        for (const c of m.actors()) if (c.npc && c.alive) (m as unknown as { kill(c: unknown, by: unknown, w: string): void }).kill(c, ann, 'core.rifle');
+      }
+      expect([enemies, said.length, ann.health, [...ann.weapons.values()].every((w) => w.mag === w.def.magazine)]).toEqual([enemies, 1, ann.maxHealth, true]);
+    }
+  }, 120_000);
+
+  it('mixed: no soldiers in wave 1, one in ten after it, no heavies, and more of them up at once with the wave and the side', () => {
     let i = 0;
     const even = () => ((i++ * 7919) % 1000) / 1000;
-    const wave = (n: number, up = 0) => Array.from({ length: 3000 }, () => WAVE_KINDS.mixed.role(n, up, even));
+    const wave = (n: number, up = 0, players = 4) => Array.from({ length: 3000 }, () => WAVE_KINDS.mixed.role(n, players, up, even));
     const share = (roles: string[]) => roles.filter((r) => r !== 'zombie').length / roles.length;
     expect(share(wave(1))).toBe(0);
-    expect(share(wave(2))).toBeGreaterThan(0.1);
-    expect(share(wave(20))).toBeLessThan(0.37);
+    for (const n of [2, 20]) expect(share(wave(n))).toBeCloseTo(0.1, 1);
+    expect(share(wave(20))).toBeGreaterThan(0.07);
     expect(wave(20)).not.toContain('heavy');
-    expect(share(wave(20, MIXED_SOLDIERS_MAX))).toBe(0);
+    expect([mixedSoldiers(1, 16), mixedSoldiers(2, 1), mixedSoldiers(8, 1), mixedSoldiers(6, 4), mixedSoldiers(20, 16)]).toEqual([0, 1, 1, 2, MIXED_SOLDIERS_MAX]);
+    expect(share(wave(6, 4))).toBe(0);
   });
 
   it('soldiers beside `core.zombies` are the match Horde was, tick for tick', () => {
     expect(played({ ...ZOMBIES, enemies: 'soldiers' }, 30)).toEqual(played(DEFAULT_RULES['core.horde'], 30));
+  }, 120_000);
+
+  it('the soldiers of a wave wear characters of ours, and are hit as them; elsewhere they are the mannequins', () => {
+    const picks = new Set(PICKABLE_LOOKS.map((l) => l.id));
+    for (const [role, look] of Object.entries(SOLDIER_LOOKS)) {
+      expect(picks.has(look), look).toBe(true);
+      expect(waveLook({ ...ZOMBIES, enemies: 'soldiers' }, role as never)).toBe(look);
+      expect(waveLook(ZOMBIES, role as never)).toBeUndefined();
+      expect(waveLook(DEFAULT_RULES['core.coop'], role as never)).toBeUndefined();
+    }
+    expect((['zombie', 'trooper', 'heavy'] as const).map((r) => !!waveLook({ ...ZOMBIES, enemies: 'mixed' }, r))).toEqual([false, true, false]);
+    let seen = 0;
+    played({ ...ZOMBIES, enemies: 'soldiers' }, 14, (m) => {
+      for (const c of m.actors()) if (c.npc && ++seen) expect(c.hitbox).toBe(lookHitbox(SOLDIER_LOOKS[c.npc.role]).box);
+    });
+    expect(seen).toBeGreaterThan(0);
   }, 120_000);
 
   it('mixed in play: zombies and soldiers rise in one wave', () => {
@@ -71,4 +105,63 @@ describe('holdout', () => {
     expect([...roles].some((r) => r !== 'zombie')).toBe(true);
     expect(roles).not.toContain('heavy');
   }, 120_000);
+
+  it('a soldier who rises far from everybody comes for the players, by itself and past any noise', () => {
+    const r = loadMap(readFileSync(new URL('../../../maps/crossroads.json', import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error('crossroads did not load');
+    const m = new Match(r.map, { ...ZOMBIES, enemies: 'soldiers' }, 1);
+    const ann = m.addHuman('Ann')!;
+    ann.invulnerable = true;
+    let one = m.actors().find((c) => c.npc);
+    for (let t = 0; t < 20 * TICK_RATE && !one; t++) {
+      m.step();
+      one = m.actors().find((c) => c.npc);
+    }
+    const off = (p: { x: number; z: number }) => Math.hypot(p.x - ann.move.pos.x, p.z - ann.move.pos.z);
+    // Further than anybody's earshot (70 m), where it used to stand still, and nothing seen yet.
+    const places = m.nav.mainPlaces();
+    ann.move = { pos: { ...places.reduce((a, b) => (b.x + b.z < a.x + a.z ? b : a)) }, velY: 0, grounded: true };
+    const far = places.reduce((a, b) => (off(b) > off(a) ? b : a));
+    expect(off(far)).toBeGreaterThan(72);
+    one!.move = { pos: { ...far }, velY: 0, grounded: true };
+    const from = off(far);
+    let nearest = from;
+    for (let t = 0; t < 25 * TICK_RATE && one!.alive; t++) {
+      m.step();
+      nearest = Math.min(nearest, off(one!.move.pos));
+    }
+    expect(nearest).toBeLessThan(from - 30);
+  }, 120_000);
+
+  it('who comes no nearer for long is lost and rises again, but not while it is in a fight', () => {
+    const gone: number[] = [];
+    let tick = 0;
+    let fires = true;
+    const me = { slot: 0, alive: true, pos: { x: 0, y: 0, z: 0 }, eye: { x: 0, y: 1.6, z: 0 }, bot: false };
+    const waves = new ZombieSurvival({
+      get tick() {
+        return tick;
+      },
+      players: () => [me],
+      spawnSpots: () => [{ x: 30, y: 0, z: 0 }],
+      inPlay: () => true,
+      sees: () => false,
+      spawnZombie: () => 7,
+      zombieAt: () => ({ x: 30, y: 0, z: 0 }),
+      fighting: () => fires,
+      takeAway: (id) => void gone.push(id),
+      revive: () => {},
+      emit: () => {},
+      defeat: () => {},
+      random: () => 0,
+    });
+    const play = (seconds: number) => {
+      for (let t = 0; t < seconds * TICK_RATE; t++, tick++) waves.step();
+    };
+    play(60);
+    expect(gone).toEqual([]);
+    fires = false;
+    play(ZOMBIE_LOST_SECONDS + 2);
+    expect(gone.length).toBeGreaterThan(0);
+  });
 });

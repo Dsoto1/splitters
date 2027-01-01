@@ -130,6 +130,9 @@ describe('zombie survival director', () => {
     }
     expect([state.zombies.has(stuck), state.zombies.has(coming), state.zombies.has(near)]).toEqual([false, true, true]);
     expect(z.left).toBe(left);
+    // Close by it gets twice as long (it may be behind a door), but not for ever.
+    run(z, state, ZOMBIE_LOST_SECONDS);
+    expect([state.zombies.has(near), z.left]).toEqual([false, left]);
     // Right under somebody, on a floor with no way up, is as lost as far away.
     const under = fakeHost(1);
     const z3 = new ZombieSurvival(under.host);
@@ -164,12 +167,13 @@ describe('zombies mode', () => {
     const r = loadMap(readFileSync(new URL('../../../maps/atomic_court.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('atomic_court');
     const match = new Match(r.map, DEFAULT_RULES[mode], 2);
-    const me = match.addHuman('me')!;
+    // (A side of three: one player alone meets a wave's soldiers one by one.)
+    const side = ['Ann', 'Bea', 'Cid'].map((n) => match.addHuman(n)!);
     const seen = new Set<number>();
     const out: Vec3[] = [];
     for (let t = 0; t < TICK_RATE * 60; t++) {
       match.step();
-      me.health = me.maxHealth;
+      for (const c of side) c.health = c.maxHealth;
       for (const z of match.actors()) {
         if (!z.npc || seen.has(z.slot)) continue;
         seen.add(z.slot);
