@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { initPhysics, loadMap, newMapDocument, type MapDocument, type Vec3 } from '../src/index.ts';
+import { initPhysics, loadMap, newMapDocument, rulesForMode, type MapDocument, type Vec3 } from '../src/index.ts';
 import { LIFT_FLAG, OPENING_BITS, TICK_RATE } from '../src/sim/constants.ts';
 import { Match, initNavigation } from '../src/match.ts';
 
@@ -146,5 +146,18 @@ describe('the navmesh flag bits', () => {
     expect(throughIt()).toBe(false);
     // The windows' flags and that of ground that has gone are never the same bit.
     expect(sc.openingsShut(null) & match.nav.goneFlag).toBe(0);
+  });
+
+  it('a floor broken in one round is there again in the next, and its breaking then is seen again', () => {
+    const doc = newMapDocument('Rounds');
+    const slab = { id: 'slab', kind: 'block', position: [10, 1, 10], yaw: 0, size: [3, 0.3, 3], material: null, tint: null, behaviour: 'breakable', trigger: 'logic', delaySeconds: 0.8, respawnSeconds: null, health: 10 } as Any;
+    const sc = (new Match({ ...doc, entities: [...doc.entities, slab] }, rulesForMode(doc, 'core.deathmatch'), 1) as Any).scenario;
+    const fall = () => sc.destroy(sc.destructibles.get(doc.entities.length), null);
+    fall();
+    expect(sc.surfacesGone()).toEqual([true]);
+    sc.reset();
+    expect(sc.surfacesGone()).toEqual([false]);
+    fall();
+    expect(sc.surfacesGone()).toEqual([true]);
   });
 });
