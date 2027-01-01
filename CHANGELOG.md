@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Our own steam locomotive stands in Rail Stockyard and Undergate Transit and pulls Dustwater's train, in place of the old one.
+- Our own steam locomotive stands in Rail Stockyard and Undergate Transit and pulls Dustwater's train, in place of the old one; the black boxes on that train are gone.
 - MapMaker: the Bench with a Leaning Back, Short Round Column, Round-headed Headstone, Statue of a Rearing Stag, Bare Forked Tree and Canisters on a Trolley are a little fuller and give better cover.
 - St. Jasper's: nobody gets stuck between the small tables and the pillars in Wexcombe's dining hall any more.
 - St. Jasper's: red brick walks from Lantern Hall to the avenue, to Brennock's west door and across to the fountain; Harlan Pryce's walk no longer runs through its gate wall; four small faults with furniture and field guns mended.
