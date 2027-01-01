@@ -19600,6 +19600,7 @@ async function breakthroughFlow(browser) {
   await page.evaluate(() => document.querySelector('#map-cards [data-map="test_breakthrough"]').click());
   await page.waitForFunction(() => window.__front.setup.map === 'test_breakthrough' && !!document.getElementById('change-mode'), null, { timeout: T(30000) });
   if ((await page.evaluate(() => window.__front.setup.mode)) !== 'core.breakthrough') await setupMode(page, 'breakthrough');
+  await setupTab(page, 'match');
   await page.waitForSelector('#arcade-bt-swap', { timeout: T(10000) });
   const setup = {
     ...(await page.evaluate(() => ({
@@ -33022,7 +33023,7 @@ async function againCustomPart(browser) {
       await p.screenshot({ path: `${pics}/picker-sizes-${vp.name}.png` });
       if (!vp.phone) {
         await p.click('#qp-pick');
-        await p.waitForSelector('#setup-split', { timeout: T(30000) }).catch(() => {});
+        await p.waitForSelector('#setup-split', { state: 'attached', timeout: T(30000) }).catch(() => {});
         await p.screenshot({ path: `${pics}/custom-split-link-desktop.png` });
       }
       await ctx.close();
