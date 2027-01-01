@@ -14,6 +14,9 @@ const MOST = 0.08;
 const OPEN = {
   'kit.hall.bare_tree': 40, // its boughs, three metres up and higher: thin, and free of boxes as the old piece's were
   'kit.hall.banner_hung': 65, // cloth: only its middle half metre collides, as the old piece's did
+  'kit.camp.hay_cart': 10, // the round of the hay and the hoops between the old piece's boxes, kept as they were: 9.3 % of its shots pass
+  'kit.camp.water_wheel': 18.5, // the floats' ends beyond the rims: the old piece's boxes, kept as they were; 2.9 % of its shots pass
+  'kit.station.dish_large': 11, // the dish's round edge between the old piece's boxes, kept as they were: 6.9 % of its shots pass
   'kit.hull.globe': 18, // a globe of light
   'kit.depot.water_tower': 16, // a ladder, two railings and crossed rods between the legs, 2 to 4 cm thick
   'kit.fence.chainlink': 40, // wire mesh
