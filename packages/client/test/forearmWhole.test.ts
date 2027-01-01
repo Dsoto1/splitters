@@ -13,7 +13,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { PLAYER, getWeapon } from '@tiletrigger/shared';
+import { PLAYER, STANCES, getWeapon } from '@tiletrigger/shared';
 import { CharacterLibrary } from '../src/content/characters.ts';
 import { ModelLibrary } from '../src/content/models.ts';
 import { createViewCamera, poseCamera } from '../src/game/cameraPose.ts';
@@ -259,3 +259,31 @@ it('shows no ground through your arm, shoulder or collar, from level to straight
   }
   expect(open).toEqual({});
 }, 120_000);
+
+/** A glider lying down stays upright (stanceFor lets it go prone): its body goes down with your eye, or you looked out from inside its chest. */
+it('keeps a gliding body under your eye when you lie down', async () => {
+  await loadLimbPass();
+  scene.activeCamera = createViewCamera('eye3', scene);
+  const bodies = new CharacterLibrary(scene, { atlas: true });
+  for (const look of ['core.rollerbot', 'core.snowman']) {
+    const holder = new TransformNode('body', scene);
+    const ch = await bodies.create({ look }, 'fp');
+    expect(ch.locomotion).toBe('roll');
+    fitFirstPersonBody(ch, holder);
+    const anim = new CharacterAnimator(scene, ch);
+    const rig = new FirstPersonBodyRig(scene, ch, anim, holder);
+    for (let i = 0; i < 40; i++) {
+      now += FRAME * 1000;
+      rig.eye.set(0, STANCES[2].eye, 0);
+      anim.stepAt(now);
+      anim.update(FRAME, { ...STILL, stance: 2 });
+      scene.render();
+    }
+    const neck = ch.joints.get('neck_01')!;
+    neck.computeWorldMatrix(true);
+    expect(neck.getAbsolutePosition().y, look).toBeLessThan(STANCES[2].eye - 0.1);
+    rig.dispose();
+    anim.dispose();
+    holder.dispose();
+  }
+}, 60_000);

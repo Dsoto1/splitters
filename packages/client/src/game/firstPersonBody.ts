@@ -31,6 +31,8 @@ const FP_HEAD_TIP_MAX = 0.9;
 /** How far (m) the body may be moved to put the neck there: across (prone lies a body's length ahead), and down / up. */
 const PIN_ACROSS = 1.6;
 const PIN_DOWN = 0.25;
+/** A gliding body (`roll`) stays upright lying down while the eye goes to the ground: it goes down with it, into the floor, or you look out from inside its chest. */
+const PIN_DOWN_ROLL = 1.4;
 const PIN_UP = 0.08;
 /** Joints whose skin is drawn over the world with the gun (rendering group 1): forearms, hands and fingers. */
 const FOREARM = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_/;
@@ -63,6 +65,7 @@ export class FirstPersonBodyRig {
   private readonly headShadow: Mesh;
   private readonly neck?: TransformNode;
   private readonly headSize: number;
+  private readonly pinDown: number;
   private enabled = true;
 
   constructor(
@@ -76,6 +79,7 @@ export class FirstPersonBodyRig {
   ) {
     this.neck = ch.joints.get('neck_01') ?? ch.joints.get('Head');
     this.headSize = 0.24;
+    this.pinDown = ch.locomotion === 'roll' ? PIN_DOWN_ROLL : PIN_DOWN;
     this.cut = keptCut(scene, ch, this.neck, keep);
     this.cut.users++;
     this.forearms = this.cut.shapes.flatMap((c) => (c.arms ? [wearing(ch.meshes[c.index] as Mesh, c.arms, 'fpForearms', true)] : []));
@@ -134,7 +138,7 @@ export class FirstPersonBodyRig {
     const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
     const dx = clamp(this.eye.x - fx * back - at.x, -PIN_ACROSS, PIN_ACROSS);
     const dz = clamp(this.eye.z - fz * back - at.z, -PIN_ACROSS, PIN_ACROSS);
-    const dy = clamp(this.eye.y - drop - at.y, -PIN_DOWN, PIN_UP);
+    const dy = clamp(this.eye.y - drop - at.y, -this.pinDown, PIN_UP);
     this.headShadow.position.set(at.x + dx, at.y + dy + this.headSize * 0.7, at.z + dz);
     this.headShadow.rotation.y = this.yaw;
     h.position.set(h.position.x + dx, h.position.y + dy, h.position.z + dz);
