@@ -26,7 +26,6 @@ made only on a commit that passed CI on a check branch.
 - Zombies: a wave no longer hangs when its last zombie is stuck close by where nobody can see it.
 - Guns, ammo and grenades no longer lie about under Spears only or in Disc Arena, where nobody can pick them up, nor disc powers where nobody throws discs.
 - St. Jasper's: the lawns look grown, not laid out: a finer mown texture with quiet changes of colour, shorter grass, and worn, uneven edges along the paths and worn ground, on Low too.
-- St. Jasper's: Aldergrove's roof and the clock tower's terrace have their battlement all the way round, the pool wing's top landing its rail, and the stairs in two brick houses a handrail.
 - St. Jasper's: the court before Wexcombe Hall's porch is paved from the refectory's arch to the cobbled walk; the porch's small oak door that led nowhere is gone and the gap beside it closed in stone.
 - St. Jasper's: upstairs at the east end of Wexcombe Hall, the cadet room beside the sofa is flush with the hall and has its sink and mirror.
 - St. Jasper's: fewer, fuller tufts of grass at walls and trees, and the lawn before each memorial is clear, so its names can be read.
@@ -345,6 +344,7 @@ made only on a commit that passed CI on a check branch.
 - Bullets fly through fire: the flames of braziers, torches, fire bowls and camp fires no longer stop a shot, only what holds them does.
 - On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 - High graphics: a fighter behind a camp fire, a burning patch or a burning wreck no longer shows through the flames as a dark figure.
+- MapMaker: 22 more pieces of our own: a burial enclosure, a pillar with a cross, two dish aerials, a transmitter, a slot vent, a broad road barrier, a cannon, a pile of logs, a hay cart, a water wheel, two round-lidded chests, a raft, a wide steel stair, floor spikes, a sprung pad, a bear trap and four floor marks. The plank heap, the fire bowl and the hanging banner are fuller.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
