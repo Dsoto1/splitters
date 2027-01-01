@@ -77,7 +77,7 @@ const NO_MODS: AttachmentMods = Object.freeze({});
 import { SHIELD_ZONE, lastHit, shapesFor, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import { lookHitbox, npcHitbox } from './lookHitbox.ts';
 import { classStats, matchStats, type CharacterStats } from './characterStats.ts';
-import { charactersTaken, freeLook, givesWay, mayWear, type LookPick } from './oneOfEach.ts';
+import { charactersTaken, freeLook, givesWay, mayWear, type LookPick, type Wearer } from './oneOfEach.ts';
 import { randomLook } from './randomLooks.ts';
 import { RouletteDirector } from './roulette.ts';
 import { RESOURCE_BUDGETS } from '../map/budgets.ts';
@@ -114,16 +114,17 @@ import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
 import { BREATH_SECONDS, JET, LIQUID_SPECS, SWIM_DEPTH, floatSurface, liquidAt, mapLiquids, outOfAir, stepBreath, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
-import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
+import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, hasSides, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, turnedOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
 import { HANDOFF_HOLD_SECONDS, LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointKit, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classCarries, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
 import { FortsMode } from './modes/forts.ts';
-import { createMode, type ModeLogic } from './modes/index.ts';
+import { createMode, type ModeHost, type ModeLogic } from './modes/index.ts';
 import { KothMode, onHill } from './modes/koth.ts';
 import { LastManMode } from './modes/lastMan.ts';
+import { TurnedMode, type TurnedHost } from './modes/turned.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Squares } from './squares.ts';
@@ -137,8 +138,8 @@ import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
-import { ZombieSurvival, zombieHeadcount } from './zombies.ts';
-import { WAVE_KINDS, waveEnemies, waveLook, waveToughness, type WaveEnemies } from './holdout.ts';
+import { ZombieSurvival, zombieHeadcount, type RiseHost } from './zombies.ts';
+import { WAVE_KINDS, waveEnemies, waveLook, waveToughness, type WaveEnemies, type WaveKind } from './holdout.ts';
 import { roadHandling } from './road.ts';
 import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
 import { vehicleGuides, type Guide } from '../bots/guides.ts';
@@ -147,7 +148,7 @@ import { chargeIntoMelee } from './creatures.ts';
 import { DEFAULT_LOOK, botLookOrder, botVariantPick, getLook, locomotionOf, lookBase } from '../content/looks.ts';
 import { BOT_NAMES, botNameFor } from '../content/botNames.ts';
 import { castAllows, castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
-import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
+import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, TURNED_SIDES, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
   RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, sprayHold, stepAds, stepReload, storeOff, surfaceMaterial, triggerBuffer,
@@ -480,6 +481,8 @@ export interface Combatant {
    * else plays its character (sim/oneOfEach.ts); and lives begun with random ones.
    */
   ownLook?: string;
+  /** Its own character, while it has turned and wears a zombie's body (sim/modes/turned.ts). */
+  risen?: string;
   /** How its look was chosen (sim/oneOfEach.ts: who gives way); absent until it is. */
   pick?: LookPick;
   /** A weapon put in hand at each spawn (the Armory's Try it in the range: Match holdOnSpawn). */
@@ -1313,6 +1316,7 @@ export class Match {
       .map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, team: e.faction }));
     const solid: FacingRay = (o, d, max) => this.physics.raycastWorld(o, d, max);
     const walled = this.spawnPoints.filter((sp) => looksAtWall(sp.pos, sp.yaw, solid));
+    const discs = rules.weapons === 'discs' || rules.startingWeapons.includes(ARENA_DISC) || map.entities.some((e) => e.kind === 'pickup' && e.item === 'core.weapon_arena_disc');
     this.pickups = [];
     for (const e of map.entities) {
       if (e.kind !== 'pickup') continue;
@@ -1325,6 +1329,9 @@ export class Match {
       }
       const p: PickupState = { id: e.id, item, placed: item, pool: null, rolls: 0, entity: { item: e.item, random: e.random, keepFixed: e.keepFixed }, pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, respawnTicks: Math.round((e.respawnSeconds ?? item.respawnSeconds) * TICK_RATE), availableAt: 0, enabled: true };
       if (item.effect.kind === 'powerup' && powerupOff(rules, item.effect.powerup)) p.ruledOut = true;
+      // Nor anything lies about that nobody could take: other weapons, ammo and grenades under Spears only or in Disc Arena, disc powers where nobody throws discs.
+      const kind = item.effect.kind;
+      if ((restrictedWeapons(rules) && (kind === 'weapon' || kind === 'ammo' || kind === 'throwable')) || (kind === 'disc' && !discs)) p.ruledOut = true;
       this.pickups.push(p);
     }
     this.repool();
@@ -1454,8 +1461,8 @@ export class Match {
       fire: (event, target, instigator) => this.scenario.fire(event, target, instigator),
       random: () => this.rng(),
     });
-    this.mode = this.teams || rules.mode === 'core.lastman'
-      ? createMode(rules.mode, {
+    const modeHost: ModeHost | null = this.teams || rules.mode === 'core.lastman'
+      ? {
           get tick() {
             return match.tick;
           },
@@ -1494,6 +1501,7 @@ export class Match {
           retrip: () => {
             this.trips = null;
           },
+          playedTicks: () => this.tick - this.liveFrom,
           forgetDue: () => {
             for (const s of [...this.spectators.values(), ...this.leavers.values()]) delete s.due;
           },
@@ -1501,13 +1509,18 @@ export class Match {
             [...this.spectators.values(), ...this.leavers.values()].some(
               (s) => !!s.due && s.team === team && s.match === this.matchNo && this.tick - (s.gone ?? this.tick) < AWAY.holdSeconds * TICK_RATE,
             ),
-        })
+        }
       : null;
+    this.turned = modeHost && turnedOn(rules) ? new TurnedMode(modeHost, this.turnedHost()) : null;
+    this.mode = this.turned ?? (modeHost && createMode(rules.mode, modeHost));
     const enemies = waveEnemies(rules);
     this.zombies = enemies ? this.waveDirector(enemies) : null;
     this.classes = classesInPlay(rules) ? this.classDirector() : null;
     this.roulette = rouletteOn(rules) ? this.rouletteDirector() : null;
   }
+
+  /** Holdout where the fallen turn (sim/modes/turned.ts): `mode`, where it is that; null in any other match. */
+  readonly turned: TurnedMode | null;
 
   /**
    * Roulette (sim/roulette.ts): decks, rolls, picks, tokens, the awards and Lunar's gravity storm, when the match
@@ -1538,6 +1551,7 @@ export class Match {
 
   /** Roulette, Swap on kill: `c` becomes `look` at once, keeping its share of health and its weapons. */
   private swapLook(c: Combatant, look: string): void {
+    if (this.bare(c)) return;
     const share = c.maxHealth > 0 ? c.health / c.maxHealth : 1;
     c.look = look;
     this.roulette?.took(c.slot, lookBase(look));
@@ -1696,41 +1710,14 @@ export class Match {
   private waveDirector(enemies: WaveEnemies): ZombieSurvival {
     const kind = WAVE_KINDS[enemies];
     const horde = EncounterSchema.parse({ id: enemies === 'soldiers' ? 'horde_wave' : 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
-    let spots: Vec3[] | null = null;
     const match = this;
     return new ZombieSurvival(
       {
+        ...this.riseHost(horde, kind),
         get tick() {
           return match.tick;
         },
         players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, eye: { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, bot: c.kind === 'bot' })),
-        // The map's NPC spawners (their vents, hatches and burrows) and spawn points, then open floor all over.
-        spawnSpots: () =>
-          (spots ??= [
-            ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
-            ...this.dryPlaces(),
-          ]),
-        inPlay: (p) => this.inPlay(p, true),
-        sees: (a, b) => this.physics.lineOfSight(a, b),
-        spawnZombie: (pos, wave) => {
-          let soldiers = 0;
-          for (const c of this.npcs.values()) if (c.alive && c.npc?.role !== 'zombie') soldiers++;
-          const side = zombieHeadcount(this.combatants().map((c) => ({ bot: c.kind === 'bot' })));
-          const role = kind.role(wave, side, soldiers, () => this.rng());
-          const id = this.spawnNpc(horde, role, pos, this.rng() * Math.PI * 2);
-          const c = id === null ? undefined : this.npcs.get(id);
-          if (!c) return null;
-          const tough = waveToughness(role, wave);
-          c.health = c.maxHealth = Math.round(c.maxHealth * tough.health);
-          c.speedMul *= tough.speed;
-          return id;
-        },
-        zombieAt: (id) => this.waveNpcAt(id),
-        fighting: (id) => {
-          const c = this.npcs.get(id);
-          return !!c && this.waveSoldier(c) && match.tick - (this.lastShot.get(id) ?? -Infinity) < SOLDIER_FIGHT_TICKS;
-        },
-        takeAway: (id) => this.removeNpc(id),
         revive: (slot) => {
           const c = this.slots[slot];
           if (c && !c.alive) this.spawn(c);
@@ -1738,7 +1725,6 @@ export class Match {
         cleared: () => this.resupplySide(),
         emit: (ev) => this.pendingEvents.push(ev),
         defeat: () => this.endRound(null, 'defeat'),
-        random: () => this.rng(),
       },
       !kind.tellKills
         ? kind.tuning
@@ -1750,6 +1736,94 @@ export class Match {
             },
           },
     );
+  }
+
+  /** How one of the enemies who come for the players is raised, looked after and taken away (`horde`: whose side it is on). */
+  private riseHost(horde: EncounterEntity, kind: WaveKind): RiseHost {
+    let spots: Vec3[] | null = null;
+    const match = this;
+    return {
+      get tick() {
+        return match.tick;
+      },
+      // The map's NPC spawners (their vents, hatches and burrows) and spawn points, then open floor all over.
+      spawnSpots: () =>
+        (spots ??= [
+          ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
+          ...this.dryPlaces(),
+        ]),
+      inPlay: (p) => this.inPlay(p, true),
+      sees: (a, b) => this.physics.lineOfSight(a, b),
+      spawnZombie: (pos, wave) => {
+        let soldiers = 0;
+        for (const c of this.npcs.values()) if (c.alive && c.npc?.role !== 'zombie') soldiers++;
+        const side = zombieHeadcount(this.combatants().map((c) => ({ bot: c.kind === 'bot' })));
+        const role = kind.role(wave, side, soldiers, () => this.rng());
+        const id = this.spawnNpc(horde, role, pos, this.rng() * Math.PI * 2);
+        const c = id === null ? undefined : this.npcs.get(id);
+        if (!c) return null;
+        const tough = waveToughness(role, wave);
+        c.health = c.maxHealth = Math.round(c.maxHealth * tough.health);
+        c.speedMul *= tough.speed;
+        return id;
+      },
+      zombieAt: (id) => this.waveNpcAt(id),
+      fighting: (id) => {
+        const c = this.npcs.get(id);
+        return !!c && this.waveSoldier(c) && match.tick - (this.lastShot.get(id) ?? -Infinity) < SOLDIER_FIGHT_TICKS;
+      },
+      takeAway: (id) => this.removeNpc(id),
+      random: () => this.rng(),
+    };
+  }
+
+  /** What the turned side's zombies rise through (sim/modes/turned.ts): zombies as in the waves, and never in a room the living hold shut. */
+  private turnedHost(): TurnedHost {
+    const crowd = EncounterSchema.parse({ id: 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: TURNED_SIDES[1].id });
+    const match = this;
+    return {
+      ...this.riseHost(crowd, WAVE_KINDS.zombies),
+      get tick() {
+        return match.tick;
+      },
+      inPlay: (p) => this.inPlay(p, true) && !this.shutInWith(p),
+      putOn: (c, side) => this.joinTeam(c, side),
+    };
+  }
+
+  /**
+   * Is `p` in a room one of the living holds shut? They get to it past no shut door, but to most of the map only through
+   * one: what rose there would be in with them, behind their door.
+   */
+  private shutInWith(p: Vec3): boolean {
+    return this.combatants().some((c) => c.alive && !this.bare(c) && this.behindDoors(c) && this.openWay(c.move.pos, p));
+  }
+
+  /** Who stands in a room held shut (shutInWith), as worked out within the last second. */
+  private readonly shutIn = new Map<number, { tick: number; shut: boolean }>();
+
+  private behindDoors(c: Combatant): boolean {
+    const was = this.shutIn.get(c.slot);
+    if (was && this.tick - was.tick < TICK_RATE) return was.shut;
+    const all = this.nav.mainPlaces();
+    // (A few places all over: most of them, as the room itself may hold one.)
+    const n = Math.min(all.length, SHUT_IN_PLACES);
+    let cut = 0;
+    for (let i = 0; i < n; i++) if (!this.openWay(c.move.pos, all[Math.floor(((i + 0.5) * all.length) / n)]!)) cut++;
+    const shut = cut * 2 > n;
+    this.shutIn.set(c.slot, { tick: this.tick, shut });
+    return shut;
+  }
+
+  /** A way over the ground from `a` to `b` through nothing that stands shut. */
+  private openWay(a: Vec3, b: Vec3): boolean {
+    const way = this.nav.findPath(a, b, this.scenario.openingsShut(TURNED_SIDES[1].id));
+    return !!way && !this.scenario.shutAcross(way);
+  }
+
+  /** Has `c` turned (sim/modes/turned.ts)? They have their claws and nothing else: no pickups, seats, rewards. */
+  private bare(c: Combatant): boolean {
+    return !!this.turned?.has(c);
   }
 
   /** The breather after a wave: everyone standing back to full health and ammo, grenades topped up to the start's. */
@@ -1787,14 +1861,14 @@ export class Match {
 
   /** The sides in team modes (2–8; Capture the Flag always has two); null in other modes. */
   get teams(): readonly Faction[] | null {
-    if (this.teamList === undefined) this.teamList = isTeamMode(this.rules.mode) ? matchTeams(this.map, this.rules) : null;
+    if (this.teamList === undefined) this.teamList = hasSides(this.rules) ? matchTeams(this.map, this.rules) : null;
     return this.teamList;
   }
 
   /** Target players per team: the rules' sizes, or even teams. */
   teamTargets(): Map<string, number> {
     const teams = this.teams ?? [];
-    return new Map(teams.map((t, i) => [t.id, this.rules.teamSizes?.[i] ?? 16]));
+    return new Map(teams.map((t, i) => [t.id, (this.turned ? undefined : this.rules.teamSizes?.[i]) ?? 16]));
   }
 
   /**
@@ -1812,6 +1886,7 @@ export class Match {
    * bots, and people under 'balanced', go where playerFaction puts them.
    */
   private factionFor(kind: Combatant['kind']): string | null {
+    if (this.turned) return this.sideNow(kind) ?? TURNED_SIDES[0].id;
     if (this.teams && kind === 'human') {
       const assign = this.rules.teamAssign;
       const people = this.combatants().filter((c) => c.kind === 'human').length;
@@ -1839,6 +1914,18 @@ export class Match {
       return best;
     }
     return this.rules.mode === 'core.coop' || this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde' ? PLAYERS_FACTION : null;
+  }
+
+  /**
+   * Where the fallen turn: the side whoever comes into the match now is on, whatever side was meant for them. Undefined:
+   * that one, else the living. After the first seconds it is the turned side; but for a bot in the place one of the
+   * living has just left (vacate).
+   */
+  private sideNow(kind: Combatant['kind']): string | undefined {
+    if (!this.turned?.late() || this.phase !== 'playing') return undefined;
+    const [living, turned] = TURNED_SIDES;
+    const v = this.vacated.get(living.id);
+    return kind === 'bot' && v?.tick === this.tick && v.up > 0 ? living.id : turned.id;
   }
 
   /**
@@ -1988,7 +2075,7 @@ export class Match {
       kind,
       name,
       look: DEFAULT_LOOK,
-      faction: kind === 'npc' ? null : (team !== undefined ? team : this.factionFor(kind)),
+      faction: kind === 'npc' ? null : (this.sideNow(kind) ?? (team !== undefined ? team : this.factionFor(kind))),
       speedMul: 1,
       size: 1,
       hitbox: DEFAULT_HITBOX.box,
@@ -2216,18 +2303,23 @@ export class Match {
     return !!this.roulette || !!this.rules.randomCharacters;
   }
 
+  /** Everybody in the match as they were dealt: whoever has turned in their own character (a zombie's body is nobody's). */
+  private asThemselves(): readonly (Wearer | null)[] {
+    return this.turned ? this.slots.map((c) => (c?.risen === undefined ? c : { slot: c.slot, look: c.risen, ownLook: c.ownLook, alive: c.alive, pick: c.pick })) : this.slots;
+  }
+
   /** The characters a draw for `slot` leaves alone (sim/oneOfEach.ts charactersTaken), those of people who watch and (`gone`) of people who left and may be back included. */
   private charactersTaken(slot: number, dealt = this.dealsLooks, gone = true): Set<string> {
-    return charactersTaken(this.slots, slot, dealt, dealt ? [] : [...this.spectators.values(), ...(gone ? this.leavers.values() : [])].map((s) => s.look));
+    return charactersTaken(this.asThemselves(), slot, dealt, dealt ? [] : [...this.spectators.values(), ...(gone ? this.leavers.values() : [])].map((s) => s.look));
   }
 
   /** The characters the people in the match picked, but for `slot`. */
   private peoplesPicks(slot: number): Set<string> {
-    return new Set(this.combatants().filter((c) => c.slot !== slot && c.pick === 'own').map((c) => lookBase(c.ownLook ?? c.look)));
+    return new Set(this.combatants().filter((c) => c.slot !== slot && c.pick === 'own').map((c) => lookBase(ownCharacter(c))));
   }
 
   private mayWear(c: Combatant, look: string): boolean {
-    return mayWear(this.slots, c, look, [...this.spectators.values()].map((s) => s.look));
+    return mayWear(this.asThemselves(), c, look, [...this.spectators.values()].map((s) => s.look));
   }
 
   /** A free character for whoever can't have `pick` just now: one that plays the same (size, health, speed) while there is one; every one taken, `pick`. */
@@ -2268,8 +2360,13 @@ export class Match {
   pickAnew(c: Combatant, look: string | undefined): void {
     if (look === undefined) return;
     const next = validLookId(look);
-    if (next === (c.ownLook ?? c.look)) return;
+    if (next === ownCharacter(c)) return;
     c.pick = 'own';
+    if (c.risen !== undefined) {
+      c.ownLook = undefined;
+      c.risen = next;
+      return;
+    }
     c.ownLook = next === c.look && !this.dealsLooks ? undefined : next;
   }
 
@@ -2286,7 +2383,7 @@ export class Match {
     const pool = castLooks(cast);
     for (const c of this.combatants()) {
       // A variant counts as its character (botLook): kept while its character, and that look of it, are allowed.
-      if (c.kind !== 'bot' || c.away || c.botSet) continue;
+      if (c.kind !== 'bot' || c.away || c.botSet || c.risen !== undefined) continue;
       // While the match deals the characters, the setting has a say in what the bot wears after that only.
       if (this.dealsLooks && c.ownLook !== undefined) {
         if (!castAllows(cast, c.ownLook)) c.ownLook = this.botLook(c.slot);
@@ -2313,7 +2410,7 @@ export class Match {
   takeOverBot(name: string, look?: string, party?: string, team?: string, left?: Spectator, beside?: string): Combatant | null {
     const all = this.combatants();
     // An away player's place is held for them: never given to someone else.
-    const bots = all.filter((c) => c.kind === 'bot' && !c.away);
+    const bots = all.filter((c) => c.kind === 'bot' && !c.away && !this.lastLiving(c));
     if (!bots.length) return null;
     const targets = this.teamTargets();
     const people = (team: string | null) => all.filter((c) => c.kind === 'human' && c.faction === team).length / (team ? (targets.get(team) ?? 1) : 1);
@@ -2322,7 +2419,7 @@ export class Match {
     // `team`: someone back in the match they played on that team (`left`: leaver): a bot there makes room.
     // `beside`: another player at one screen: beside its first player, whichever side the assignment gave that one.
     const forced = team !== undefined && this.teams?.some((t) => t.id === team) ? team : undefined;
-    const want = forced ?? beside ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
+    const want = this.sideNow('human') ?? forced ?? beside ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
     const mine = (c: Combatant) => (want !== undefined && c.faction === want ? 0 : 1);
     // A party stays together: the team most of the joiner's party is on (`beside`: the one asked for), while it has a bot to give way.
     const with_ = beside ?? (party ? this.partyTeam(party) : undefined);
@@ -2346,6 +2443,11 @@ export class Match {
     return c;
   }
 
+  /** Where the fallen turn: the last of the living, and whoever comes in now would not be one. A bot that is makes room for nobody: the match would be over. */
+  lastLiving(c: Combatant): boolean {
+    return !!this.turned && this.sideNow('human') !== undefined && !this.bare(c) && !this.combatants().some((o) => o !== c && !this.bare(o));
+  }
+
   /**
    * Who left this match and may be back in it, by their reconnect key (hashed, as a checkpoint has it), the latest last
    * (LEAVERS_KEPT at most): whoever's link closed while they watched, or whose held place ran out (BotFiller.hold,
@@ -2364,9 +2466,14 @@ export class Match {
   keepLeaver(key: string, slot: number): void {
     const c = this.slots[slot];
     const out = this.satOut();
-    const s = c ? this.leftWith({ look: c.ownLook ?? c.look, team: (this.teams && c.faction) || undefined, out: out !== null && !this.hasLife(c) ? out : undefined }) : this.spectators.get(slot);
+    const s = c ? this.leftWith({ look: ownCharacter(c), team: this.sideKept(c), out: out !== null && !this.hasLife(c) ? out : undefined }) : this.spectators.get(slot);
     // (Whoever has only watched, since an earlier match or since before play began, is new to this one.)
     if (s?.match === this.matchNo && !s.early) this.remember(handoffKey(key), s);
+  }
+
+  /** The side somebody who leaves play now comes back to: theirs. Where the fallen turn, always the turned one: leaving saves nobody. */
+  private sideKept(c: Combatant): string | undefined {
+    return (this.turned && this.phase === 'playing' ? TURNED_SIDES[1].id : this.teams && c.faction) || undefined;
   }
 
   /** What is kept of whoever comes back under one of `keys` (keepLeaver); undefined: they are new to this match. */
@@ -2579,6 +2686,12 @@ export class Match {
    */
   private chooseLook(c: Combatant, look: string, pick: LookPick): void {
     c.pick = pick;
+    // (Turned: for when they are themselves again.)
+    if (c.risen !== undefined) {
+      c.risen = look;
+      c.ownLook = undefined;
+      return;
+    }
     if (c.ownLook !== undefined) {
       c.ownLook = look;
       return;
@@ -2608,6 +2721,18 @@ export class Match {
   private relookOnSpawn(c: Combatant): boolean {
     if (c.kind === 'npc') return false;
     const was = c.look;
+    if (this.bare(c)) {
+      c.risen ??= c.look;
+      c.look = this.turned!.lookFor(c);
+      this.applyBodySize(c);
+      return c.look !== was;
+    }
+    // Among the living again: its own character.
+    if (c.risen !== undefined) {
+      c.look = c.risen;
+      c.risen = undefined;
+      this.applyBodySize(c);
+    }
     if (this.roulette) {
       // Roulette: the next card of the player's own deck (or the streak pick chosen), every life.
       c.ownLook ??= c.look;
@@ -2622,7 +2747,7 @@ export class Match {
       c.look = randomLook(this.seed, c.slot, c.lives, c.look, undefined, this.charactersTaken(c.slot));
     } else {
       // (Just made: its look is chosen in a moment.)
-      if (!c.pick) return false;
+      if (!c.pick) return c.look !== was;
       const own = c.ownLook ?? c.look;
       if (this.mayWear(c, own)) {
         c.ownLook = undefined;
@@ -2663,6 +2788,8 @@ export class Match {
     const c = this.blankCombatant(slot, kind, name, team);
     this.slots[slot] = c;
     this.squadsDirty = true;
+    // (The place one of the living left is taken: the next to come in has it no more.)
+    if (this.turned && kind === 'bot' && !this.bare(c)) this.takePlace(c.faction, 'up');
     this.comeIn(c, left);
     if (left) {
       const { kills, deaths, selfKills, objective, assists } = left;
@@ -2902,7 +3029,10 @@ export class Match {
 
   /** Latches the team lock when a threshold is reached (every tick in play, and when asked); switches still waiting expire then. */
   private updateTeamLock(): void {
-    if (this.teamLock || !this.teams || this.phase !== 'playing') return;
+    if (this.teamLock || !this.teams) return;
+    // (Who turned is decided by the match.)
+    if (this.turned) this.teamLock = true;
+    if (this.teamLock || this.phase !== 'playing') return;
     const r = this.rules;
     const live = this.tick - this.liveFrom;
     let lock = ROUND_MODES.has(r.mode) || live >= TEAM_LOCK_SECONDS * TICK_RATE || (r.timeLimitSeconds > 0 && live >= TEAM_LOCK_SHARE * r.timeLimitSeconds * TICK_RATE);
@@ -3031,7 +3161,7 @@ export class Match {
    * for that side. 'wait': nobody it could be is down now, or a player's own switch comes first; 'even': nothing to do.
    */
   evenOut(free: (bot: Combatant, team: string) => boolean): 'moved' | 'wait' | 'even' {
-    if (!this.teams || this.zombies) return 'even';
+    if (!this.teams || this.turned) return 'even';
     const targets = this.teamTargets();
     const on = (id: string) => this.combatants().filter((c) => c.faction === id).length;
     const by = this.teams.map((t) => ({ id: t.id, now: on(t.id) / targets.get(t.id)!, more: (on(t.id) + 1) / targets.get(t.id)! }));
@@ -3108,7 +3238,7 @@ export class Match {
     this.squadLeads = null;
     this.fireteams?.scores.leave(c.slot);
     this.assistHits.leave(c.slot);
-    if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams!.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
+    if (c.kind === 'human' && !this.turned) this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams!.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
   }
 
   /**
@@ -3122,7 +3252,7 @@ export class Match {
   spectate(slot: number): boolean {
     const c = this.asking(slot);
     if (!c || c.kind !== 'human') return false;
-    const s: Spectator = { name: c.name, look: c.ownLook ?? c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), match: this.matchNo, ...(this.teams && c.faction ? { team: c.faction } : {}) };
+    const s: Spectator = { name: c.name, look: ownCharacter(c), kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), match: this.matchNo, ...((team) => (team ? { team } : {}))(this.sideKept(c)) };
     const out = this.satOut();
     if (this.phase === 'waiting' || this.phase === 'countdown') s.early = true;
     if (this.phase === 'playing' && (!c.alive || this.zombies)) {
@@ -3601,7 +3731,7 @@ export class Match {
     }
     const coop = this.rules.mode === 'core.coop';
     // (Horde holds out the same way: the squad together against the waves.)
-    const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
+    const zombies = !!this.zombies;
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
     // What stands still and solid that the bots' map doesn't know of: the mounts, and the ammo boxes (walked round, but
     // for the one a bot is going to: hullDetour).
@@ -3670,6 +3800,7 @@ export class Match {
       // Objective modes can narrow what a bot notices (flag carriers keep running).
       const aware = this.mode && !c.npc ? this.mode.botAwareness(c) : Infinity;
       const npc = c.npc;
+      const bare = this.bare(c);
       // Dormant NPCs (no enemy within earshot of the squad's area) skip thinking entirely.
       // Zombies always know where the living are, and a wave's soldiers come for them from wherever they rose.
       const shambler = npc?.role === 'zombie';
@@ -3699,7 +3830,7 @@ export class Match {
         smoke: this.smokeClouds().length ? this.smokeClouds() : undefined,
         nav: this.nav,
         spawnPoints: orderGoal === undefined ? spawnPoints : npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints,
-        pickups: npc ? npcPickups : this.withSupplyStops(classCarries(c.cls, 'frag') ? this.withoutFull(pickups, c) : (classPickups ??= pickups.filter((p) => p.item.effect.kind !== 'throwable' || p.item.effect.throwable === 'airstrike')), c),
+        pickups: npc || bare ? npcPickups : this.withSupplyStops(classCarries(c.cls, 'frag') ? this.withoutFull(pickups, c) : (classPickups ??= pickups.filter((p) => p.item.effect.kind !== 'throwable' || p.item.effect.throwable === 'airstrike')), c),
         inventory: this.inventoryOf(c),
         // (An Inverter it couldn't set now is nothing to throw: setLimit.)
         throwables: c.throwable && !this.setLimit(c, THROWABLE_DEFS[c.throwable.kind].projectile) ? c.throwable.count : 0,
@@ -3737,7 +3868,7 @@ export class Match {
         steps: aware < Infinity ? undefined : steps,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
-        mounts: aware < Infinity ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
+        mounts: aware < Infinity || bare ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
         // Every mount's hull, for walking round the ones standing still (BotBrain.pastHulls), even for a focused bot.
         hulls: c.mount ? undefined : hulls,
         deepAt: this.liquids.length ? this.deepAt : undefined,
@@ -3747,7 +3878,7 @@ export class Match {
         squad: npc ? this.encounters.squadFor(c.slot, npc.role) : null,
         // (Always present, so every view has one shape: bot code reading it stays monomorphic.)
         alliesGrid: every > 1 && c.faction !== null ? alliesGrids.get(c.faction) : undefined,
-        plan: npc || !director || c.kind !== 'bot' ? undefined : director.planFor(c.slot),
+        plan: npc || bare || !director || c.kind !== 'bot' ? undefined : director.planFor(c.slot),
       };
       // Big matches: between its full thinks a fighting bot steers: perception runs when due, its aim
       // follows the target and the trigger discipline runs, its move carries on (see BotBrain.steer).
@@ -5112,6 +5243,8 @@ export class Match {
 
       if (c.mount) {
         // Seated players ride along; nothing else to do this input.
+      } else if (this.bare(c)) {
+        // The turned pick nothing up.
       } else if (!c.npc) this.collectPickups(c);
       // NPCs never run dry: their reserve refills.
       else if (held.reserve < held.def.magazine) held.reserve = held.def.reserveMax;
@@ -7894,6 +8027,7 @@ export class Match {
    * the event says which, so the HUD can).
    */
   private resupplyAtMount(c: Combatant): boolean {
+    if (this.bare(c)) return false;
     let best: MountRt | null = null;
     let bestD = Infinity;
     for (const m of this.mounts) {
@@ -7929,6 +8063,7 @@ export class Match {
   }
 
   private enterMount(c: Combatant): boolean {
+    if (this.bare(c)) return false;
     let best: MountRt | null = null;
     let bestD = Infinity;
     for (const m of this.mounts) {
@@ -9948,7 +10083,7 @@ export class Match {
     this.pendingEvents.push({ e: 'spawn', s: c.slot, ...(relook ? { l: c.look } : {}), ...(roll ? { j: roll === 'jackpot' ? (1 as const) : (2 as const) } : {}), ...(rl ? { nx: rl.upcoming(c, 3) } : {}) });
     if (rl && c.kind === 'bot') rl.botChoose(c, this.botBodyStyle(c));
     // Play from here: on foot where you asked (no grid, no plane).
-    if (at) return;
+    if (at || this.bare(c)) return;
     // Air drop maps start you (or always spawn you) in the transport plane.
     if (this.mounts.some((m) => m.route && m.airdrop && m.airdrop !== 'off')) this.boardPlane(c);
   }
@@ -10054,7 +10189,7 @@ export class Match {
    * scoped gun, a bot that is no longer one the set's main gun.
    */
   private rearmForRole(c: Combatant): void {
-    if (!c.alive || c.kind !== 'bot' || c.cls || !this.sniperGun || c.spawnedAt !== this.tick) return;
+    if (!c.alive || c.kind !== 'bot' || c.cls || this.bare(c) || !this.sniperGun || c.spawnedAt !== this.tick) return;
     const set = this.weaponSet;
     if (!set) return;
     const life = c.spawns ?? 0;
@@ -10105,7 +10240,7 @@ export class Match {
     const planned = [...targets.values()].reduce((a, b) => a + b, 0);
     // At the sizes the match is set up for, those; filled past them, as many as are in it, shared out the same way.
     const share = sized && players <= sized ? 1 : target / Math.max(1, planned);
-    const sides = this.teams ? this.teams.map((t) => ({ id: t.id, players: Math.ceil((targets.get(t.id) ?? 1) * share) })) : null;
+    const sides = this.teams && !this.turned ? this.teams.map((t) => ({ id: t.id, players: Math.ceil((targets.get(t.id) ?? 1) * share) })) : null;
     const short = spawnShortfall(mapSpots, sides, target);
     if (!short.size) return;
     const avoid = this.map.entities.filter((e) => e.kind === 'trap' || e.kind === 'zone' || e.kind === 'pad' || e.kind === 'portal').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] }));
@@ -10286,7 +10421,7 @@ export class Match {
         ...(person && c.party ? { py: c.party } : {}),
         // What everyone sees them as, so nobody changes body with the host: a pick somebody waits for comes back with their
         // own hello (BotFiller.reclaim). Characters dealt by the match are dealt again there: a person's pick, then.
-        look: person && this.dealsLooks ? (c.ownLook ?? c.look) : c.look,
+        look: c.risen ?? (person && this.dealsLooks ? (c.ownLook ?? c.look) : c.look),
         team: c.faction,
         k: c.kills,
         d: c.deaths,
@@ -10436,6 +10571,10 @@ export class Match {
     if (p.py && p.kind === 'human') c.party = p.py;
     if (p.alive && p.p) {
       if (!c.alive) this.spawn(c);
+      if (this.bare(c)) {
+        this.relookOnSpawn(c);
+        this.turned!.dress(c);
+      }
       this.leaveMount(c, false);
       c.move = { pos: { x: p.p[0], y: p.p[1], z: p.p[2] }, velY: 0, grounded: false };
       c.yaw = p.yaw ?? c.yaw;
@@ -10620,6 +10759,8 @@ export class Match {
       c.assists = 0;
       c.alive = false;
       this.leaveMount(c, false);
+      // Everybody is living again.
+      if (this.turned && this.bare(c)) this.joinTeam(c, TURNED_SIDES[0].id);
     }
     this.airdropped.clear();
     this.mode?.reset();
@@ -10837,7 +10978,7 @@ export class Match {
 
   /** Kill-streak rewards, earned at these streaks. */
   private streakReward(c: Combatant): void {
-    if (this.rules.killstreaks === false || c.npc) return;
+    if (this.rules.killstreaks === false || c.npc || this.bare(c)) return;
     const r = STREAK_REWARDS.findIndex((x) => x.kills === c.streak);
     if (r < 0) return;
     const reward = STREAK_REWARDS[r]!;
@@ -11516,7 +11657,7 @@ export class BotFiller {
 
   /** A team of the match by order (a set's `team`), or undefined (auto, or no such team). */
   private teamAt(i: number | undefined): string | undefined {
-    return i === undefined ? undefined : this.match.teams?.[i]?.id;
+    return i === undefined || this.match.turned ? undefined : this.match.teams?.[i]?.id;
   }
 
   /**
@@ -11945,7 +12086,7 @@ export class BotFiller {
   rebalance(fill: number, first?: 'up' | 'down'): void {
     const life = (c: Combatant) => (first && this.match.hasLife(c) !== (first === 'up') ? 1 : 0);
     // Uneven teams resized: a team over its size gives up bots first (worst-scoring first), then the fill tops the others up.
-    if (this.match.teams) {
+    if (this.match.teams && !this.match.turned) {
       // ("Only these bots" is kept to the sizes as it always was: which team its next bot goes to depends on them.)
       const targets = this.set?.fill === 'only' ? this.match.teamTargets() : this.shares(fill);
       const score = (c: Combatant) => c.kills - c.deaths;
@@ -11965,9 +12106,11 @@ export class BotFiller {
       // In team modes, take bots from the team most over its size so the sides stay as set.
       const live = this.match.combatants();
       // How full the team stays without one of its bots: the team left fullest gives one up (ties: the bigger team).
-      const over = (team: string | null) => (live.filter((c) => c.faction === team).length - 1) / (team ? (targets.get(team) ?? 1) : 1);
+      // (Where the fallen turn, the turned bots go first, and the last of the living never.)
+      const over = (team: string | null) => (this.match.turned ? (team === TURNED_SIDES[1].id ? 1 : 0) : (live.filter((c) => c.faction === team).length - 1) / (team ? (targets.get(team) ?? 1) : 1));
       const score = (c: Combatant) => c.kills - c.deaths;
-      const left = live.filter((c) => c.kind === 'bot' && !c.away).sort((a, b) => over(b.faction) - over(a.faction) || life(a) - life(b) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
+      const left = live.filter((c) => c.kind === 'bot' && !c.away && !this.match.lastLiving(c)).sort((a, b) => over(b.faction) - over(a.faction) || life(a) - life(b) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
+      if (!left.length) break;
       this.match.remove(left[0]!.slot);
     }
     // The host's set first, in order (per team in team modes), then random bots (unless the set says only these).
@@ -12049,6 +12192,10 @@ const COAST_BUTTONS = BUTTON_SPRINT | BUTTON_CROUCH | BUTTON_PRONE;
  * over it wait a tick, following the route they have.
  */
 const SEARCH_BUDGET = 24;
+/** The character `c` chose, whatever it plays just now. */
+const ownCharacter = (c: Combatant): string => c.ownLook ?? c.risen ?? c.look;
+/** Places all over the map asked for a way out of a room (Match.behindDoors). */
+const SHUT_IN_PLACES = 7;
 /**
  * The tick's budget for bots' heavy calls (bot review 2026-12-11, fix 8; NavWorld.beginTick): long route searches (ends
  * over 150 m apart, a few ms each) a tick, and physics calls for vehicle fit checks (a long route's check was thousands,

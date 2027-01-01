@@ -982,7 +982,7 @@ export class MatchHost {
       // A guest that can't read this map (an older build) is told so now, before it takes a place or retires a working
       // tab of the same browser (GPT audit MV01/MV02; the dedicated server's hello does the same).
       // (Nor one that doesn't know the mode.)
-      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf) ?? modeRefusal(match.rules.mode, msg.hv);
+      const tooNew = mapFormatRefusal(this.map.formatVersion, msg.mf) ?? modeRefusal(match.rules, msg.hv);
       if (tooNew) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: tooNew } satisfies ServerMessage));
         return this.drop(id);
