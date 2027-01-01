@@ -19,8 +19,6 @@ const [LIVING, TURNED] = TURNED_SIDES.map((s) => s.id) as [string, string];
  * after them once the first player has turned.
  */
 export const TURNED_CROWD = 2;
-/** The clock (MatchRules.timeLimitSeconds, as the setting makes it): whoever stands when it runs out has held out. */
-export const TURNED_SECONDS = 240;
 /** Whoever joins in the first seconds comes in as one of the living, later turned. */
 export const TURNED_JOIN_SECONDS = 30;
 /** The first zombies rise after this long, and then one at most every so often (s). */

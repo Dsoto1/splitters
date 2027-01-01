@@ -64,6 +64,10 @@ export const isTwoTeamMode = (mode: string): boolean => mode === 'core.ctf' || m
 
 export const isGameMode = (mode: string): mode is GameMode => (GAME_MODES as readonly string[]).includes(mode);
 
+/** Turned's clock (`fall: 'turn'`, MatchRules.timeLimitSeconds): whoever stands when it runs out has held out. Here, not in
+ * sim/modes/turned.ts: Match Setup reads it in the menu, and the mode's file brings the weapon table with it. */
+export const TURNED_SECONDS = 240;
+
 /** Reusable, mode-agnostic match rules (v1 spec §4.3). */
 /** Combat rules (sim/combatRules.ts, GUNPLAY G5): headshots, ammo, reloads, bullets through walls, damage and health scales; absent: the map's, else the standard. */
 /**
