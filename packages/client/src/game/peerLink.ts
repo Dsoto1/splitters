@@ -1,6 +1,7 @@
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
+import { HostGoneAsk } from './hostGoneAsk.ts';
 import { hostSilent } from './hostSilence.ts';
-import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, MessageGuard, MAP_FORMAT_VERSION, PROTOCOL_VERSION, SnapshotDecoder, isJoinCode, parseCheckpoint, sanitizeName, type ClientMessage, type MatchCheckpoint, type PlayerInput, type ServerMessage } from '@tiletrigger/shared';
+import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, MessageGuard, MAP_FORMAT_VERSION, PROTOCOL_VERSION, SnapshotDecoder, isJoinCode, parseCheckpoint, sanitizeName, type ClientMessage, type GoneSoFar, type MatchCheckpoint, type PlayerInput, type ServerMessage } from '@tiletrigger/shared';
 import type { HostLink, RemoteLink, Signaling, Transport } from './transport.ts';
 import { CHUNK, GUEST_TO_HOST_LIMITS, HOST_TO_GUEST_LIMITS, Reassembler, Unzipper, plainPiece, type ReassemblyLimits } from '@tiletrigger/shared/peerZip';
 import { hubAddress, hubSetting } from './hub.ts';
@@ -282,6 +283,8 @@ export interface Handoff {
   checkpoint: { cp: MatchCheckpoint; at: number } | null;
   /** The host's game browser listing, which came with its goodbye (to the successor only). */
   listing?: { id: string; secret: string };
+  /** The successor of a silent host: what the broker said about its code meanwhile. */
+  gone?: GoneSoFar;
 }
 
 /** The friend's side: a Transport to the host's browser, like the WebSocket one to a server. */
@@ -346,6 +349,7 @@ export class PeerTransport implements Transport {
     let brokered = false;
     /** When the host last sent anything: a host that goes silent (its machine slept, its tab was killed) has dropped. */
     let heardAt = 0;
+    const ask = new HostGoneAsk();
     const fail = (reason: string) => {
       if (this.closedByUs) return;
       this.closedByUs = true;
@@ -372,7 +376,9 @@ export class PeerTransport implements Transport {
     let timeout = window.setTimeout(giveUp, 20000);
     peer.on('error', (e) => {
       const type = (e as { type?: string }).type;
-      if (type === 'peer-unavailable') fail(`no game open with code ${this.code} — check the code, and that the host still has the match open (Esc → Host game)`);
+      // In the match already: the answer to what we asked about a silent host (askIfGone).
+      if (type === 'peer-unavailable' && opened) ask.gone(performance.now(), heardAt);
+      else if (type === 'peer-unavailable') fail(`no game open with code ${this.code} — check the code, and that the host still has the match open (Esc → Host game)`);
       else if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
         if (!brokered) fail(unreachable());
       } else if (type === 'webrtc' || type === 'negotiation-failed') fail(noDirect);
@@ -406,12 +412,15 @@ export class PeerTransport implements Transport {
           // A host streams 20 snapshots a second and answers every ping: silence this long is a dropped host (a
           // dedicated one: a link it has dropped, so we reconnect).
           if (hostSilent(now, heardAt, this.dedicated, linkUp(conn))) return hostLost('silent');
+          if (this.takesOver() && ask.tick(now, heardAt)) this.askIfGone(peer);
           this.send({ t: 'ping', id: 0, ct: performance.now(), ...(this.rttMs ? { rtt: Math.round(this.rttMs) } : {}) });
         }, 1000);
       });
       const hostLost = (why: string) => {
         if (opened && !this.closedByUs) {
           this.hostGone = this.saidBye ? 'left' : 'dropped';
+          const gone = ask.soFar(performance.now(), heardAt);
+          if (gone) this.handoff.gone = gone;
           console.warn(`the host's link went (${why}${this.saidBye ? ', after its goodbye' : ''})`);
           if (why !== 'closed') noteLink(`host: ${why}`);
         }
@@ -507,6 +516,21 @@ export class PeerTransport implements Transport {
     if (!h.standby) return;
     const cp = parseCheckpoint(msg.cp);
     if (cp) h.checkpoint = { cp, at: performance.now() };
+  }
+
+  /** The browser host named us: should it go, the match goes on here. */
+  private takesOver(): boolean {
+    const { standby, successor } = this.handoff;
+    return !this.dedicated && !!standby && standby.code === successor?.code;
+  }
+
+  /**
+   * Ask the broker whether the host's code still exists, without joining: a note to it that opens no connection. Nobody
+   * there, and the broker says so in a few seconds ('peer-unavailable'); a host still there gets the note, which names
+   * no connection, and its PeerJS drops it.
+   */
+  private askIfGone(peer: Peer): void {
+    if (peer.open && !peer.disconnected) peer.socket.send({ type: 'CANDIDATE', dst: PREFIX + this.code, payload: {} });
   }
 
   /** The host has gone: what we know for a handoff. The standby code (if any) is now the caller's to host on, or close. */
