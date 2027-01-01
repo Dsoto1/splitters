@@ -13,7 +13,9 @@ import { LAWN, LAWN_SCALE, lawnAt, lawnColour, ragged } from './groundGrass.ts';
 import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
-import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
+import { jpegPixels, mergeLevel, readWorld, type MergeSource } from './levelMerge.ts';
+import { shadeAside, type Shaded, type ShadeTask } from './bakedShade.ts';
+import { hollowLayer, lookName, surfaceLook } from './surfaceLook.ts';
 import { drawLevel, faceArrays, faceStyle, levelBoxes, takeLevel, type FaceArrays } from './levelDrawing.ts';
 import { sunSkirtMesh } from './game/sunSkirtMesh.ts';
 import { perfOn } from './game/perfSwitches.ts';
@@ -427,6 +429,7 @@ export class MapStyler {
   /** `apart`: boxes drawn elsewhere (play's breakable walls, game/breakWallVisuals.ts), left out here with their trim. */
   build(doc: MapDocument, boxes: readonly WorldBox[], name = 'map', apart?: (b: WorldBox) => boolean): Mesh[] {
     const list = levelBoxes(doc, boxes, apart);
+    this.shadeBy = this.bakedShade ? { boxes: list.map(({ min, max, yaw, pitch, roll }) => ({ min, max, yaw, pitch, roll })), terrain: doc.terrain, strength: this.bakedShade } : null;
     const sun = !!this.scene.getLightByName('sun')?.getShadowGenerator() && perfOn('sunskirts');
     // (A Test from MapMaker: as its check drew it, else from the faces MapMaker drew last.)
     const level = takeLevel(doc, list) ?? drawLevel(doc, list, facesFromHanded(list), sun);
@@ -1028,6 +1031,11 @@ export class MapStyler {
   terrainBlend = true;
   /** The lawn varied, its painted borders ragged (groundGrass.ts): the game sets it on the campus. */
   softLawn = false;
+  /** St. Jasper's materials on trial (`?looks=materials`, surfaceLook.ts). */
+  richSurfaces = false;
+  /** St. Jasper's baked shade on trial (`?looks=shade`, bakedShade.ts): how much of it, 0 for none. */
+  bakedShade = 0;
+  private shadeBy: Omit<ShadeTask, 'meshes'> | null = null;
 
   /**
    * Soft paint borders: over each cell, every other material painted on a neighbouring cell is drawn again, fading
@@ -1192,7 +1200,18 @@ export class MapStyler {
   async merge(name = 'map', mipBias = 0): Promise<{ before: number; after: number; merged: string[] } | null> {
     const all = [...this.meshes, ...this.terrainMeshes].filter((m) => !m.isDisposed());
     const sources = this.mergeSources();
-    const result = await mergeLevel(this.scene, sources, name, mipBias);
+    let shading: Promise<Map<Mesh, Shaded>> | null = null;
+    if (this.shadeBy) {
+      // (Not the ground: its corners stand metres apart.)
+      const ground = new Set<unknown>(this.terrainMeshes);
+      const faces = sources.flatMap(({ mesh }) => {
+        const g = ground.has(mesh) ? null : readWorld(mesh);
+        return g ? [{ mesh, g }] : [];
+      });
+      shading = shadeAside({ ...this.shadeBy, meshes: faces.map((f) => f.g) }).then((made) => new Map(made.map((m, i) => [faces[i]!.mesh, m])));
+      this.shadeBy = null;
+    }
+    const result = await mergeLevel(this.scene, sources, name, mipBias, shading);
     if (!result || this.scene.isDisposed) return null;
     const names = result.merged.map((m) => m.name);
     // The merged styles' meshes go (a style alone at its texture size stays as it was).
@@ -1227,10 +1246,18 @@ export class MapStyler {
       const specular = def.shine * 0.6;
       const power = 16 + def.shine * 96;
       const lift = def.shadeLift ?? 0;
+      const picture = (id: string, map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
+      const look = this.richSurfaces ? surfaceLook(def) : null;
       if (def.texture) {
-        const id = def.texture;
-        const pixels = (map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
-        sources.push({ mesh, key: `img:${id}`, size: 512, color: pixels('color'), normal: pixels('normal'), tint, specular, power, lift, shades: this.shades.get(mesh) });
+        const key = `img:${def.texture}`;
+        const normal = picture(def.texture, 'normal');
+        // Finishes with one picture between them may have looks of their own.
+        const rich = this.richSurfaces && { hollow: true, normalKey: `${key}:${lookName(look)}`, normal: async () => hollowLayer(look, 512, null, await normal()) };
+        sources.push({ mesh, key, size: 512, color: picture(def.texture, 'color'), normal, tint, specular, power, lift, shades: this.shades.get(mesh), ...rich });
+      } else if (look) {
+        const size = patternSize(def);
+        const color = async () => materialPixels(def, size);
+        sources.push({ mesh, key: `pat:${def.id}`, size, color, normal: async () => hollowLayer(look, size, await color(), null), hollow: true, tint, specular, power, lift, shades: this.shades.get(mesh) });
       } else {
         const size = patternSize(def);
         sources.push({ mesh, key: `pat:${def.id}`, size, color: async () => materialPixels(def, size), normal: null, tint, specular, power, lift, shades: this.shades.get(mesh) });

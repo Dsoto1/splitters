@@ -15,6 +15,8 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { retrying } from './content/retryLoad.ts';
 import { perfOn } from './game/perfSwitches.ts';
+import type { Shaded } from './bakedShade.ts';
+import { HOLLOW_TOP } from './surfaceLook.ts';
 import { spanOf, squareIn, type Span } from './squares.ts';
 import { SOON_MS } from './pictureRetry.ts';
 
@@ -65,6 +67,10 @@ export interface MergeSource {
   lift?: number;
   /** Shares of the tint, three a corner of the mesh (the lawn's, groundGrass.ts); absent: the tint alone. (A surface with them has no `lift`.) */
   shades?: ArrayLike<number>;
+  /** Names `normal`'s layer where sources with one colour picture have normal maps of their own; absent: `key`. */
+  normalKey?: string;
+  /** The blue of `normal` is how dark each texel lies in a joint (surfaceLook.ts; every surface of a level has it, or none). */
+  hollow?: boolean;
 }
 
 /**
@@ -85,8 +91,12 @@ export class LevelArrayPlugin extends MaterialPluginBase {
      * cuts light times tint off at one, and in full sun (Low nearly everywhere) no tint near white was left to see.
      */
     private readonly lawn = false,
+    /** The normal maps' blue is how dark a texel lies in a joint (surfaceLook.ts). */
+    private readonly hollow = false,
+    /** Each corner carries its baked shade (bakedShade.ts). */
+    private readonly shaded = false,
   ) {
-    super(material, 'LevelArray', 200, lawn ? { LEVELARRAY: false, LEVELLAWN: false } : { LEVELARRAY: false }, true, true);
+    super(material, 'LevelArray', 200, { LEVELARRAY: false, ...(lawn && { LEVELLAWN: false }), ...(hollow && { LEVELHOLLOW: false }), ...(shaded && { LEVELSHADE: false }) }, true, true);
   }
 
   override getClassName(): string {
@@ -96,10 +106,13 @@ export class LevelArrayPlugin extends MaterialPluginBase {
   override prepareDefines(defines: Record<string, unknown>): void {
     defines['LEVELARRAY'] = true;
     if (this.lawn) defines['LEVELLAWN'] = true;
+    if (this.hollow) defines['LEVELHOLLOW'] = true;
+    if (this.shaded) defines['LEVELSHADE'] = true;
   }
 
   override getAttributes(attributes: string[]): void {
     attributes.push('levelA', 'levelB');
+    if (this.shaded) attributes.push('levelS');
   }
 
   override getSamplers(samplers: string[]): void {
@@ -124,14 +137,14 @@ export class LevelArrayPlugin extends MaterialPluginBase {
     const bias = this.mipBias > 0 ? `,${this.mipBias.toFixed(2)}` : '';
     if (shaderType === 'vertex') {
       return {
-        CUSTOM_VERTEX_DEFINITIONS: 'attribute vec4 levelA;\nattribute vec4 levelB;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;',
-        CUSTOM_VERTEX_MAIN_END: 'vLevelA=levelA;\nvLevelB=levelB;',
+        CUSTOM_VERTEX_DEFINITIONS: 'attribute vec4 levelA;\nattribute vec4 levelB;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;' + (this.shaded ? '\nattribute float levelS;\nvarying float vLevelS;' : ''),
+        CUSTOM_VERTEX_MAIN_END: 'vLevelA=levelA;\nvLevelB=levelB;' + (this.shaded ? '\nvLevelS=levelS;' : ''),
       };
     }
     // (A lawn's corners say so by a lift of -1, all of a triangle's alike.)
     const lawn = this.lawn;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;',
+      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;' + (this.hollow ? '\nfloat levelHollow=1.;' : '') + (this.shaded ? '\nvarying float vLevelS;' : ''),
       // Tint: the per-style material's diffuse colour.
       '!vec3 diffuseColor=vDiffuseColor\\.rgb;': lawn ? 'vec3 diffuseColor=vLevelB.w<-0.5?vec3(1.0):vLevelA.rgb;' : 'vec3 diffuseColor=vLevelA.rgb;',
       // Colour texel from the surface's layer.
@@ -140,11 +153,16 @@ export class LevelArrayPlugin extends MaterialPluginBase {
       // chosen: a texture lookup inside a branch that differs between neighbouring pixels picks its mip level from
       // undefined derivatives (GLSL ES 3.0), which some phone GPUs show as sparkling.
       '!normalW=perturbNormal\\(TBN,TEXRD\\(bumpSampler,vBumpUV\\+uvOffset\\)\\.xyz,vBumpInfos\\.y\\);':
-        `normalW=perturbNormal(TBN,mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,1.0),step(vLevelB.x,-0.5)),vBumpInfos.y);`,
+        this.hollow
+          ? `vec3 levelN=mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,${(1 / HOLLOW_TOP).toFixed(4)}),step(vLevelB.x,-0.5));levelHollow=levelN.z*${HOLLOW_TOP.toFixed(4)};vec2 levelLean=levelN.xy*2.-1.;normalW=perturbNormal(TBN,vec3(levelN.xy,sqrt(max(1.-dot(levelLean,levelLean),0.0025))*0.5+0.5),vBumpInfos.y);`
+          : `normalW=perturbNormal(TBN,mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,1.0),step(vLevelB.x,-0.5)),vBumpInfos.y);`,
       // Shade lift: a share of the tint as emissive, added to the light before the colour texel multiplies it.
       '!vec3 emissiveColor=vEmissiveColor;': `vec3 emissiveColor=vEmissiveColor+diffuseColor*${lawn ? 'max(vLevelB.w,0.0)' : 'vLevelB.w'};`,
       // Specular colour and power.
       '!float glossiness=vSpecularColor\\.a;vec3 specularColor=vSpecularColor\\.rgb;': 'float glossiness=vLevelB.z;vec3 specularColor=vec3(vLevelB.y);',
+      // Joints and corners are darker in any light, after the light is cut off at one. (Named with neither on too, as it stands: Babylon
+      // asks which lines a plugin changes before its constructor has set these fields, and may never ask again.)
+      '!finalDiffuse\\*baseAmbientColor': ['finalDiffuse', this.hollow && 'levelHollow', this.shaded && 'vLevelS', 'baseAmbientColor'].filter(Boolean).join('*'),
     };
   }
 }
@@ -155,6 +173,8 @@ interface Chunk {
   uvs: number[];
   a: number[];
   b: number[];
+  /** The baked shade of each corner, where there is one. */
+  s: number[];
   indices: number[];
 }
 
@@ -172,7 +192,7 @@ export function planLayers(sources: readonly MergeSource[]): Map<number, Layered
     if (!g) groups.set(s.size, (g = { sources: [], colorLayer: new Map(), normalLayer: new Map() }));
     g.sources.push(s);
     if (!g.colorLayer.has(s.key)) g.colorLayer.set(s.key, g.colorLayer.size);
-    if (s.normal && !g.normalLayer.has(s.key)) g.normalLayer.set(s.key, g.normalLayer.size);
+    if (s.normal && !g.normalLayer.has(s.normalKey ?? s.key)) g.normalLayer.set(s.normalKey ?? s.key, g.normalLayer.size);
   }
   return groups;
 }
@@ -181,14 +201,14 @@ export function planLayers(sources: readonly MergeSource[]): Map<number, Layered
  * Sort `group`'s triangles into MERGE_CHUNK squares (by their centre), each vertex carrying its surface's layers,
  * tint and shine. Pure (no GPU), so it is tested on its own.
  */
-export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null, span: Span | null = null): Map<string, Chunk> {
+export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number>; light?: ArrayLike<number> } | null, span: Span | null = null): Map<string, Chunk> {
   const chunks = new Map<string, Chunk>();
   for (const s of group.sources) {
     const g = read(s.mesh);
     if (!g) continue;
     const { positions: pos, normals: nrm, uvs, indices: idx } = g;
     const colorLayer = group.colorLayer.get(s.key)!;
-    const normalLayer = s.normal ? group.normalLayer.get(s.key)! : -1;
+    const normalLayer = s.normal ? group.normalLayer.get(s.normalKey ?? s.key)! : -1;
     const remap = new Map<string, Map<number, number>>();
     for (let t = 0; t + 2 < idx.length; t += 3) {
       const i0 = idx[t]!;
@@ -198,7 +218,7 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
       const cz = (pos[i0 * 3 + 2]! + pos[i1 * 3 + 2]! + pos[i2 * 3 + 2]!) / 3;
       const key = squareIn(cx, cz, MERGE_CHUNK, span);
       let c = chunks.get(key);
-      if (!c) chunks.set(key, (c = { positions: [], normals: [], uvs: [], a: [], b: [], indices: [] }));
+      if (!c) chunks.set(key, (c = { positions: [], normals: [], uvs: [], a: [], b: [], s: [], indices: [] }));
       let map = remap.get(key);
       if (!map) remap.set(key, (map = new Map()));
       for (const v of [i0, i1, i2]) {
@@ -212,6 +232,7 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
           const by = s.shades;
           if (by) c.a.push(s.tint.r * by[v * 3]!, s.tint.g * by[v * 3 + 1]!, s.tint.b * by[v * 3 + 2]!, colorLayer);
           else c.a.push(s.tint.r, s.tint.g, s.tint.b, colorLayer);
+          if (g.light) c.s.push(g.light[v]!);
           c.b.push(normalLayer, s.specular, s.power, by ? -1 : (s.lift ?? 0));
         }
         c.indices.push(at);
@@ -229,7 +250,7 @@ function corners(m: Mesh): { x: number; z: number }[] {
 }
 
 /** A merged mesh's geometry, read from a source mesh in world space (level meshes sit at the origin). */
-function readWorld(m: Mesh): { positions: Float32Array; normals: Float32Array; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null {
+export function readWorld(m: Mesh): { positions: Float32Array; normals: Float32Array; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null {
   const p = m.getVerticesData(VertexBuffer.PositionKind);
   const n = m.getVerticesData(VertexBuffer.NormalKind);
   const uv = m.getVerticesData(VertexBuffer.UVKind);
@@ -278,7 +299,7 @@ function arrayTexture(scene: Scene, layers: Uint8Array[], size: number, name: st
  * meshes (named `${name}_merged_…`, frozen, not pickable), or null when nothing was merged. The caller disposes the
  * sources it no longer needs.
  */
-export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], name = 'map', mipBias = 0): Promise<{ meshes: Mesh[]; merged: Mesh[] } | null> {
+export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], name = 'map', mipBias = 0, shading: Promise<ReadonlyMap<Mesh, Shaded>> | null = null): Promise<{ meshes: Mesh[]; merged: Mesh[] } | null> {
   if (sources.length < 2) return null;
   const groups = planLayers(sources);
   // Every size's squares over the whole level's ground, so they lie alike.
@@ -290,9 +311,10 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     if (group.sources.length < 2) continue;
     // Pixels of each layer (the same texture key once).
     const byKey = new Map(group.sources.map((s) => [s.key, s]));
+    const byNormal = new Map(group.sources.filter((s) => s.normal).map((s) => [s.normalKey ?? s.key, s]));
     const colorKeys = [...group.colorLayer.keys()];
     const normalKeys = [...group.normalLayer.keys()];
-    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byKey.get(k)!.normal!()))]).catch((e: unknown) => {
+    const [colors, normals, shades] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byNormal.get(k)!.normal!())), shading]).catch((e: unknown) => {
       // A picture never came, so the level stays as it was built: the sizes merged by now go, or they'd be drawn beside the pieces they were made from.
       // Only what was made here: a material's list of textures holds the clouds' shade too, which every lit material of the match waits for.
       for (const m of out) m.dispose(false, true);
@@ -316,8 +338,14 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     mat.zOffsetUnits = first?.zOffsetUnits ?? 0;
     // Any non-black specular keeps the specular term in the shader; each vertex brings its own colour and power.
     mat.specularColor = new Color3(0.1, 0.1, 0.1);
-    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades));
-    for (const [key, c] of mergeGeometry(group, readWorld, span)) {
+    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades), !!normalArray && group.sources.some((s) => s.hollow), !!shading);
+    const read = !shades
+      ? readWorld
+      : (m: Mesh) => {
+          const g = shades.get(m) ?? readWorld(m);
+          return g && ('light' in g ? g : { ...g, light: new Float32Array(g.positions.length / 3).fill(1) });
+        };
+    for (const [key, c] of mergeGeometry(group, read, span)) {
       if (!c.indices.length) continue;
       const mesh = new Mesh(`${name}_merged_${size}_${key}`, scene);
       const vd = new VertexData();
@@ -332,6 +360,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
       vd.applyToMesh(mesh);
       mesh.setVerticesData('levelA', new Float32Array(c.a), false, 4);
       mesh.setVerticesData('levelB', new Float32Array(c.b), false, 4);
+      if (shading) mesh.setVerticesData('levelS', new Float32Array(c.s), false, 1);
       mesh.material = mat;
       mesh.isPickable = false;
       mesh.freezeWorldMatrix();

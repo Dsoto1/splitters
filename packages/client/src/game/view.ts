@@ -198,6 +198,7 @@ import { LastingFx } from './lastingFx.ts';
 import { HeatHaze, exhaustHeat } from './heatHaze.ts';
 import { FIRE_FX, ballPlace, straightDown } from './fireFx.ts';
 import { groundGrassFor, softOnLow } from '../groundGrass.ts';
+import { lookOn } from '../looks.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -2417,6 +2418,9 @@ export class GameView {
     // (On Low too on the campus's lawn, with little painted on it: groundGrass.ts.)
     const softLawn = groundGrassFor(doc);
     styler.softLawn = this.foliage.softLawn = softLawn;
+    styler.richSurfaces = loadGraphicsQuality() !== 'low' && lookOn('materials', doc);
+    // (Not on High: its ambient occlusion darkens corners already. Not on Low: walking at Pryce's entrance got 2.5 % slower.)
+    styler.bakedShade = lookOn('shade', doc) && loadGraphicsQuality() === 'medium' ? 0.6 : 0;
     styler.terrainBlend = loadGraphicsQuality() !== 'low' || (softLawn && softOnLow(doc.terrain!));
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
