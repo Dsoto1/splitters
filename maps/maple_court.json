@@ -64,11 +64,11 @@
     },
     "release": {
       "mapId": "m_tqonszbqjn5i6g6u",
-      "versionId": "v_iprwckt5quvl36wn",
-      "revision": 14,
-      "contentHash": "sha256:63eb5746bf09862ace4cecc41cadf27f8f74bcf4da55a585418b21a037c75542",
+      "versionId": "v_5ltdrgbrmxmaqih6",
+      "revision": 15,
+      "contentHash": "sha256:022d9a24d328549595b186284b552ae1cfd9cb7fabf4e36fcf93cbc335e2129d",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T08:33:31.651Z"
+      "releasedAt": "2027-01-01T10:43:39.341Z"
     },
     "category": "modern"
   },
@@ -20264,62 +20264,6 @@
       "tint": null
     },
     {
-      "id": "prop_282",
-      "position": [
-        -17.8,
-        0,
-        -37
-      ],
-      "kind": "prop",
-      "model": "env.broadleaf.maple",
-      "yaw": -2.337,
-      "scale": 1.5,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_283",
-      "position": [
-        -20.6,
-        0,
-        37
-      ],
-      "kind": "prop",
-      "model": "env.broadleaf.maple",
-      "yaw": -0.803,
-      "scale": 1.4,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_284",
-      "position": [
-        31.5,
-        0,
-        36.6
-      ],
-      "kind": "prop",
-      "model": "env.broadleaf.maple",
-      "yaw": -1.083,
-      "scale": 1.2,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_285",
-      "position": [
-        31.5,
-        0,
-        -36.6
-      ],
-      "kind": "prop",
-      "model": "env.broadleaf.maple",
-      "yaw": -2.057,
-      "scale": 1.1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "hill_001",
       "position": [
         0,
@@ -20351,12 +20295,12 @@
     },
     {
       "id": "glass_01",
-      "name": "Window pane",
       "position": [
         -12.679,
         1.05,
         -15.762
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20375,12 +20319,12 @@
     },
     {
       "id": "glass_02",
-      "name": "Window pane",
       "position": [
         -7.311,
         1.05,
         -18.862
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20399,12 +20343,12 @@
     },
     {
       "id": "glass_03",
-      "name": "Window pane",
       "position": [
         -17.349,
         1.05,
         -23.249
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20423,12 +20367,12 @@
     },
     {
       "id": "glass_04",
-      "name": "Window pane",
       "position": [
         -15.925,
         1.05,
         -17.364
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -20447,12 +20391,12 @@
     },
     {
       "id": "glass_05",
-      "name": "Window pane",
       "position": [
         -7.075,
         1.05,
         -22.474
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -20471,12 +20415,12 @@
     },
     {
       "id": "glass_06",
-      "name": "Window pane",
       "position": [
         -12.679,
         4.45,
         -15.761
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20495,12 +20439,12 @@
     },
     {
       "id": "glass_07",
-      "name": "Window pane",
       "position": [
         -7.311,
         4.45,
         -18.863
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20519,12 +20463,12 @@
     },
     {
       "id": "glass_08",
-      "name": "Window pane",
       "position": [
         -16.484,
         4.45,
         -23.75
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20543,12 +20487,12 @@
     },
     {
       "id": "glass_09",
-      "name": "Window pane",
       "position": [
         -12.679,
         1.05,
         15.762
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20567,12 +20511,12 @@
     },
     {
       "id": "glass_10",
-      "name": "Window pane",
       "position": [
         -7.311,
         1.05,
         18.862
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20591,12 +20535,12 @@
     },
     {
       "id": "glass_11",
-      "name": "Window pane",
       "position": [
         -17.351,
         1.05,
         23.252
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20615,12 +20559,12 @@
     },
     {
       "id": "glass_12",
-      "name": "Window pane",
       "position": [
         -15.926,
         1.05,
         17.363
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -20639,12 +20583,12 @@
     },
     {
       "id": "glass_13",
-      "name": "Window pane",
       "position": [
         -7.076,
         1.05,
         22.473
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -20663,12 +20607,12 @@
     },
     {
       "id": "glass_14",
-      "name": "Window pane",
       "position": [
         -7.309,
         4.45,
         18.859
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20687,12 +20631,12 @@
     },
     {
       "id": "glass_15",
-      "name": "Window pane",
       "position": [
         -12.681,
         4.45,
         15.765
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20711,12 +20655,12 @@
     },
     {
       "id": "glass_16",
-      "name": "Window pane",
       "position": [
         -16.484,
         4.45,
         23.751
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20735,12 +20679,12 @@
     },
     {
       "id": "glass_17",
-      "name": "Window pane",
       "position": [
         -19.99,
         1.05,
         3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20759,12 +20703,12 @@
     },
     {
       "id": "glass_18",
-      "name": "Window pane",
       "position": [
         -19.99,
         1.05,
         -3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20783,12 +20727,12 @@
     },
     {
       "id": "glass_19",
-      "name": "Window pane",
       "position": [
         -23,
         1.05,
         5.108
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -20807,12 +20751,12 @@
     },
     {
       "id": "glass_20",
-      "name": "Window pane",
       "position": [
         -23,
         1.05,
         -5.112
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -20831,12 +20775,12 @@
     },
     {
       "id": "glass_21",
-      "name": "Window pane",
       "position": [
         -19.986,
         4.45,
         3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20855,12 +20799,12 @@
     },
     {
       "id": "glass_22",
-      "name": "Window pane",
       "position": [
         -19.994,
         4.45,
         -3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20879,12 +20823,12 @@
     },
     {
       "id": "glass_23",
-      "name": "Window pane",
       "position": [
         -28.806,
         4.45,
         3
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20903,12 +20847,12 @@
     },
     {
       "id": "glass_24",
-      "name": "Window pane",
       "position": [
         -28.814,
         4.45,
         -3
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -20927,12 +20871,12 @@
     },
     {
       "id": "glass_25",
-      "name": "Window pane",
       "position": [
         19.99,
         1.05,
         -3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20951,12 +20895,12 @@
     },
     {
       "id": "glass_26",
-      "name": "Window pane",
       "position": [
         19.99,
         1.05,
         3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -20975,12 +20919,12 @@
     },
     {
       "id": "glass_27",
-      "name": "Window pane",
       "position": [
         23,
         1.05,
         -5.109
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -20999,12 +20943,12 @@
     },
     {
       "id": "glass_28",
-      "name": "Window pane",
       "position": [
         23,
         1.05,
         5.111
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         0.05,
@@ -21023,12 +20967,12 @@
     },
     {
       "id": "glass_29",
-      "name": "Window pane",
       "position": [
         19.988,
         4.45,
         -3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -21047,12 +20991,12 @@
     },
     {
       "id": "glass_30",
-      "name": "Window pane",
       "position": [
         19.992,
         4.45,
         3.1
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -21071,12 +21015,12 @@
     },
     {
       "id": "glass_31",
-      "name": "Window pane",
       "position": [
         28.808,
         4.45,
         -3
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -21095,12 +21039,12 @@
     },
     {
       "id": "glass_32",
-      "name": "Window pane",
       "position": [
         28.812,
         4.45,
         3
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         1.2,
@@ -21119,12 +21063,12 @@
     },
     {
       "id": "glass_33",
-      "name": "Window pane",
       "position": [
         7.309,
         1.05,
         -18.86
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -21143,12 +21087,12 @@
     },
     {
       "id": "glass_34",
-      "name": "Window pane",
       "position": [
         12.681,
         1.05,
         -15.764
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -21167,12 +21111,12 @@
     },
     {
       "id": "glass_35",
-      "name": "Window pane",
       "position": [
         12.678,
         1.05,
         15.759
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -21191,12 +21135,12 @@
     },
     {
       "id": "glass_36",
-      "name": "Window pane",
       "position": [
         7.312,
         1.05,
         18.865
       ],
+      "name": "Window pane",
       "kind": "block",
       "size": [
         2.6,
@@ -21215,115 +21159,115 @@
     },
     {
       "id": "door_01",
-      "name": "Teal: front door",
       "position": [
         -9.995,
         0.15,
         -17.312
       ],
+      "name": "Teal: front door",
       "kind": "door",
       "yaw": 0.524,
+      "style": "painted",
       "size": "room",
       "startOpen": false,
       "locked": false,
-      "auto": false,
-      "style": "painted"
+      "auto": false
     },
     {
       "id": "door_02",
-      "name": "Teal: back door",
       "position": [
         -11.634,
         0.15,
         -26.55
       ],
+      "name": "Teal: back door",
       "kind": "door",
       "yaw": 0.524,
+      "style": "painted",
       "size": "room",
       "startOpen": false,
       "locked": false,
-      "auto": false,
-      "style": "painted"
+      "auto": false
     },
     {
       "id": "door_03",
-      "name": "Coral: front door",
       "position": [
         -9.995,
         0.15,
         17.312
       ],
+      "name": "Coral: front door",
       "kind": "door",
       "yaw": 2.619,
+      "style": "painted",
       "size": "room",
       "startOpen": false,
       "locked": false,
-      "auto": false,
-      "style": "painted"
+      "auto": false
     },
     {
       "id": "door_04",
-      "name": "Yellow: front door",
       "position": [
         -19.99,
         0.15,
         0
       ],
+      "name": "Yellow: front door",
       "kind": "door",
       "yaw": 1.5707963267948966,
+      "style": "painted",
       "size": "room",
       "startOpen": false,
       "locked": false,
-      "auto": false,
-      "style": "painted"
+      "auto": false
     },
     {
       "id": "door_05",
-      "name": "Yellow: back door",
       "position": [
         -28.81,
         0.15,
         -3.2
       ],
+      "name": "Yellow: back door",
       "kind": "door",
       "yaw": 1.5707963267948966,
+      "style": "painted",
       "size": "room",
       "startOpen": false,
       "locked": false,
-      "auto": false,
-      "style": "painted"
+      "auto": false
     },
     {
       "id": "door_06",
-      "name": "White: front door",
       "position": [
         19.99,
         0.15,
         0
       ],
+      "name": "White: front door",
       "kind": "door",
       "yaw": -1.5707963267948966,
+      "style": "painted",
       "size": "room",
       "startOpen": false,
       "locked": false,
-      "auto": false,
-      "style": "painted"
+      "auto": false
     },
     {
       "id": "door_07",
-      "name": "White: back door",
       "position": [
         28.81,
         0.15,
         3.2
       ],
+      "name": "White: back door",
       "kind": "door",
       "yaw": -1.5707963267948966,
+      "style": "painted",
       "size": "room",
       "startOpen": false,
       "locked": false,
-      "auto": false,
-      "style": "painted"
+      "auto": false
     },
     {
       "id": "pickup_008",
@@ -21423,6 +21367,2030 @@
       "kind": "pickup",
       "item": "core.health_small",
       "respawnSeconds": null
+    },
+    {
+      "id": "hedge_core_000",
+      "position": [
+        -10.3,
+        0.86,
+        -3.4
+      ],
+      "kind": "block",
+      "size": [
+        0.66,
+        1.08,
+        4.4
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_001",
+      "position": [
+        -10.3,
+        0.86,
+        3.4
+      ],
+      "kind": "block",
+      "size": [
+        0.66,
+        1.08,
+        4.4
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_002",
+      "position": [
+        -5.1,
+        0,
+        -21.8
+      ],
+      "kind": "block",
+      "size": [
+        1.28,
+        2.347,
+        3.841
+      ],
+      "yaw": -0.895,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_003",
+      "position": [
+        4.7,
+        0,
+        -21.4
+      ],
+      "kind": "block",
+      "size": [
+        1.202,
+        2.204,
+        3.607
+      ],
+      "yaw": 0.984,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_004",
+      "position": [
+        -17.8,
+        0,
+        -14.4
+      ],
+      "kind": "block",
+      "size": [
+        1.099,
+        2.015,
+        3.297
+      ],
+      "yaw": -1.815,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_005",
+      "position": [
+        -31.6,
+        0,
+        -11.25
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_006",
+      "position": [
+        -31.6,
+        0,
+        -7.75
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_007",
+      "position": [
+        16.35,
+        0,
+        -13.775
+      ],
+      "kind": "block",
+      "size": [
+        1.091,
+        2,
+        3.272
+      ],
+      "yaw": 1.245,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_008",
+      "position": [
+        19.45,
+        0,
+        -12.725
+      ],
+      "kind": "block",
+      "size": [
+        1.091,
+        2,
+        3.272
+      ],
+      "yaw": 1.245,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_009",
+      "position": [
+        21.4,
+        0,
+        -7.7
+      ],
+      "kind": "block",
+      "size": [
+        1.328,
+        2.435,
+        3.985
+      ],
+      "yaw": -2.835,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_010",
+      "position": [
+        27.883,
+        0,
+        -8.55
+      ],
+      "kind": "block",
+      "size": [
+        1.217,
+        2.231,
+        3.651
+      ],
+      "yaw": -2.854,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_011",
+      "position": [
+        26.85,
+        0,
+        -12.05
+      ],
+      "kind": "block",
+      "size": [
+        1.217,
+        2.231,
+        3.651
+      ],
+      "yaw": -2.854,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_012",
+      "position": [
+        25.817,
+        0,
+        -15.55
+      ],
+      "kind": "block",
+      "size": [
+        1.217,
+        2.231,
+        3.651
+      ],
+      "yaw": -2.854,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_013",
+      "position": [
+        -5.1,
+        0,
+        21.8
+      ],
+      "kind": "block",
+      "size": [
+        1.28,
+        2.347,
+        3.841
+      ],
+      "yaw": -2.245,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_014",
+      "position": [
+        4.7,
+        0,
+        21.4
+      ],
+      "kind": "block",
+      "size": [
+        1.202,
+        2.204,
+        3.607
+      ],
+      "yaw": 2.159,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_015",
+      "position": [
+        -17.8,
+        0,
+        14.4
+      ],
+      "kind": "block",
+      "size": [
+        1.099,
+        2.015,
+        3.297
+      ],
+      "yaw": -1.325,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_016",
+      "position": [
+        -31.6,
+        0,
+        11.25
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_017",
+      "position": [
+        -31.6,
+        0,
+        7.75
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_018",
+      "position": [
+        16.35,
+        0,
+        13.775
+      ],
+      "kind": "block",
+      "size": [
+        1.091,
+        2,
+        3.272
+      ],
+      "yaw": 1.898,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_019",
+      "position": [
+        19.45,
+        0,
+        12.725
+      ],
+      "kind": "block",
+      "size": [
+        1.091,
+        2,
+        3.272
+      ],
+      "yaw": 1.898,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_020",
+      "position": [
+        21.4,
+        0,
+        7.7
+      ],
+      "kind": "block",
+      "size": [
+        1.328,
+        2.435,
+        3.985
+      ],
+      "yaw": -0.305,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_021",
+      "position": [
+        27.883,
+        0,
+        8.55
+      ],
+      "kind": "block",
+      "size": [
+        1.217,
+        2.231,
+        3.651
+      ],
+      "yaw": -0.286,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_022",
+      "position": [
+        26.85,
+        0,
+        12.05
+      ],
+      "kind": "block",
+      "size": [
+        1.217,
+        2.231,
+        3.651
+      ],
+      "yaw": -0.286,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_023",
+      "position": [
+        25.817,
+        0,
+        15.55
+      ],
+      "kind": "block",
+      "size": [
+        1.217,
+        2.231,
+        3.651
+      ],
+      "yaw": -0.286,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_024",
+      "position": [
+        -14.8,
+        0,
+        -33.9
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        2.75,
+        4.5
+      ],
+      "yaw": -0.119,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_025",
+      "position": [
+        14.5,
+        0,
+        -38.067
+      ],
+      "kind": "block",
+      "size": [
+        1.289,
+        2.363,
+        3.867
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_026",
+      "position": [
+        14.5,
+        0,
+        -34.2
+      ],
+      "kind": "block",
+      "size": [
+        1.289,
+        2.363,
+        3.867
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_027",
+      "position": [
+        14.5,
+        0,
+        -30.333
+      ],
+      "kind": "block",
+      "size": [
+        1.289,
+        2.363,
+        3.867
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_028",
+      "position": [
+        36.15,
+        0,
+        -15.8
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_029",
+      "position": [
+        32.45,
+        0,
+        -15.8
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_030",
+      "position": [
+        -14.683,
+        0,
+        34.9
+      ],
+      "kind": "block",
+      "size": [
+        1.008,
+        1.848,
+        3.024
+      ],
+      "yaw": -3.019,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_031",
+      "position": [
+        -15.05,
+        0,
+        31.9
+      ],
+      "kind": "block",
+      "size": [
+        1.008,
+        1.848,
+        3.024
+      ],
+      "yaw": -3.019,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_032",
+      "position": [
+        -15.417,
+        0,
+        28.9
+      ],
+      "kind": "block",
+      "size": [
+        1.008,
+        1.848,
+        3.024
+      ],
+      "yaw": -3.019,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_033",
+      "position": [
+        14.5,
+        0,
+        37.85
+      ],
+      "kind": "block",
+      "size": [
+        1.433,
+        2.627,
+        4.299
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_034",
+      "position": [
+        14.5,
+        0,
+        33.55
+      ],
+      "kind": "block",
+      "size": [
+        1.433,
+        2.627,
+        4.299
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_035",
+      "position": [
+        36.15,
+        0,
+        15.8
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_036",
+      "position": [
+        32.45,
+        0,
+        15.8
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_037",
+      "position": [
+        -28.45,
+        0,
+        -15.6
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        2.017,
+        3.301
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_038",
+      "position": [
+        -31.75,
+        0,
+        -15.6
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        2.017,
+        3.301
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_039",
+      "position": [
+        -33.2,
+        0,
+        15.6
+      ],
+      "kind": "block",
+      "size": [
+        1.067,
+        1.956,
+        3.2
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_040",
+      "position": [
+        -36.4,
+        0,
+        15.6
+      ],
+      "kind": "block",
+      "size": [
+        1.067,
+        1.956,
+        3.2
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_041",
+      "position": [
+        -30.05,
+        0,
+        22.625
+      ],
+      "kind": "block",
+      "size": [
+        0.982,
+        1.8,
+        2.945
+      ],
+      "yaw": 0.702,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_042",
+      "position": [
+        -28.15,
+        0,
+        24.875
+      ],
+      "kind": "block",
+      "size": [
+        0.982,
+        1.8,
+        2.945
+      ],
+      "yaw": 0.702,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_043",
+      "position": [
+        -23.4,
+        0,
+        35.5
+      ],
+      "kind": "block",
+      "size": [
+        1.5,
+        2.75,
+        4.5
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_044",
+      "position": [
+        30.55,
+        0,
+        -25.15
+      ],
+      "kind": "block",
+      "size": [
+        1.361,
+        2.495,
+        4.083
+      ],
+      "yaw": -2.6,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_045",
+      "position": [
+        28.45,
+        0,
+        -28.65
+      ],
+      "kind": "block",
+      "size": [
+        1.361,
+        2.495,
+        4.083
+      ],
+      "yaw": -2.6,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_046",
+      "position": [
+        6.88,
+        0,
+        -32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_047",
+      "position": [
+        3.44,
+        0,
+        -32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_048",
+      "position": [
+        0,
+        0,
+        -32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_049",
+      "position": [
+        -3.44,
+        0,
+        -32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_050",
+      "position": [
+        -6.88,
+        0,
+        -32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_051",
+      "position": [
+        30.55,
+        0,
+        25.15
+      ],
+      "kind": "block",
+      "size": [
+        1.361,
+        2.495,
+        4.083
+      ],
+      "yaw": -0.54,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_052",
+      "position": [
+        28.45,
+        0,
+        28.65
+      ],
+      "kind": "block",
+      "size": [
+        1.361,
+        2.495,
+        4.083
+      ],
+      "yaw": -0.54,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_053",
+      "position": [
+        6.88,
+        0,
+        32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_054",
+      "position": [
+        3.44,
+        0,
+        32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_055",
+      "position": [
+        0,
+        0,
+        32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_056",
+      "position": [
+        -3.44,
+        0,
+        32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_057",
+      "position": [
+        -6.88,
+        0,
+        32.2
+      ],
+      "kind": "block",
+      "size": [
+        1.147,
+        2.103,
+        3.441
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_058",
+      "position": [
+        -27.95,
+        0,
+        -21.5
+      ],
+      "kind": "block",
+      "size": [
+        0.96,
+        1.76,
+        2.88
+      ],
+      "yaw": -1.215,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_059",
+      "position": [
+        -30.65,
+        0,
+        -20.5
+      ],
+      "kind": "block",
+      "size": [
+        0.96,
+        1.76,
+        2.88
+      ],
+      "yaw": -1.215,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_060",
+      "position": [
+        -21.1,
+        0,
+        -23.2
+      ],
+      "kind": "block",
+      "size": [
+        1.273,
+        2.334,
+        3.82
+      ],
+      "yaw": -0.748,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_061",
+      "position": [
+        -25.8,
+        0,
+        30.9
+      ],
+      "kind": "block",
+      "size": [
+        1.462,
+        2.68,
+        4.385
+      ],
+      "yaw": 0.818,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_062",
+      "position": [
+        -37.2,
+        0,
+        -5.833
+      ],
+      "kind": "block",
+      "size": [
+        1.223,
+        2.242,
+        3.668
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_063",
+      "position": [
+        -37.2,
+        0,
+        -9.5
+      ],
+      "kind": "block",
+      "size": [
+        1.223,
+        2.242,
+        3.668
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_064",
+      "position": [
+        -37.2,
+        0,
+        -13.167
+      ],
+      "kind": "block",
+      "size": [
+        1.223,
+        2.242,
+        3.668
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_065",
+      "position": [
+        37.4,
+        0,
+        -9.45
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_066",
+      "position": [
+        37.4,
+        0,
+        -13.15
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": -3.141,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_067",
+      "position": [
+        -18.25,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_068",
+      "position": [
+        -21.75,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_069",
+      "position": [
+        -25.25,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_070",
+      "position": [
+        -28.75,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_071",
+      "position": [
+        17.812,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_072",
+      "position": [
+        21.438,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_073",
+      "position": [
+        25.062,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_074",
+      "position": [
+        28.688,
+        0,
+        -39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_075",
+      "position": [
+        -37.2,
+        0,
+        5.833
+      ],
+      "kind": "block",
+      "size": [
+        1.223,
+        2.242,
+        3.668
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_076",
+      "position": [
+        -37.2,
+        0,
+        9.5
+      ],
+      "kind": "block",
+      "size": [
+        1.223,
+        2.242,
+        3.668
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_077",
+      "position": [
+        -37.2,
+        0,
+        13.167
+      ],
+      "kind": "block",
+      "size": [
+        1.223,
+        2.242,
+        3.668
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_078",
+      "position": [
+        37.4,
+        0,
+        9.45
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_079",
+      "position": [
+        37.4,
+        0,
+        13.15
+      ],
+      "kind": "block",
+      "size": [
+        1.234,
+        2.262,
+        3.701
+      ],
+      "yaw": 0.001,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_080",
+      "position": [
+        -18.25,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_081",
+      "position": [
+        -21.75,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_082",
+      "position": [
+        -25.25,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_083",
+      "position": [
+        -28.75,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.166,
+        2.138,
+        3.499
+      ],
+      "yaw": -1.57,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_084",
+      "position": [
+        17.812,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_085",
+      "position": [
+        21.438,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_086",
+      "position": [
+        25.062,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
+    },
+    {
+      "id": "hedge_core_087",
+      "position": [
+        28.688,
+        0,
+        39.2
+      ],
+      "kind": "block",
+      "size": [
+        1.208,
+        2.215,
+        3.625
+      ],
+      "yaw": 1.572,
+      "material": "core.pbr_moss",
+      "tint": "#6f7f6a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "name": "Hedge core"
     }
   ],
   "factions": [],
