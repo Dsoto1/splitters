@@ -63,6 +63,8 @@ export interface MergeSource {
   power: number;
   /** Shade lift (MaterialDefinition.shadeLift), 0 for none. */
   lift?: number;
+  /** Shares of the tint, three a corner of the mesh (the lawn's, groundGrass.ts); absent: the tint alone. (A surface with them has no `lift`.) */
+  shades?: ArrayLike<number>;
 }
 
 /**
@@ -78,8 +80,13 @@ export class LevelArrayPlugin extends MaterialPluginBase {
     private readonly normals: BaseTexture | null,
     /** Mip level bias of the surface lookups (`levelMipBias`): blurrier, steadier textures on a magnified low-res view. */
     private readonly mipBias = 0,
+    /**
+     * A lawn is among the surfaces (groundGrass.ts): its colour by the corner goes on its picture, not on its light. The shader
+     * cuts light times tint off at one, and in full sun (Low nearly everywhere) no tint near white was left to see.
+     */
+    private readonly lawn = false,
   ) {
-    super(material, 'LevelArray', 200, { LEVELARRAY: false }, true, true);
+    super(material, 'LevelArray', 200, lawn ? { LEVELARRAY: false, LEVELLAWN: false } : { LEVELARRAY: false }, true, true);
   }
 
   override getClassName(): string {
@@ -88,6 +95,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
 
   override prepareDefines(defines: Record<string, unknown>): void {
     defines['LEVELARRAY'] = true;
+    if (this.lawn) defines['LEVELLAWN'] = true;
   }
 
   override getAttributes(attributes: string[]): void {
@@ -120,19 +128,21 @@ export class LevelArrayPlugin extends MaterialPluginBase {
         CUSTOM_VERTEX_MAIN_END: 'vLevelA=levelA;\nvLevelB=levelB;',
       };
     }
+    // (A lawn's corners say so by a lift of -1, all of a triangle's alike.)
+    const lawn = this.lawn;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;',
       // Tint: the per-style material's diffuse colour.
-      '!vec3 diffuseColor=vDiffuseColor\\.rgb;': 'vec3 diffuseColor=vLevelA.rgb;',
+      '!vec3 diffuseColor=vDiffuseColor\\.rgb;': lawn ? 'vec3 diffuseColor=vLevelB.w<-0.5?vec3(1.0):vLevelA.rgb;' : 'vec3 diffuseColor=vLevelA.rgb;',
       // Colour texel from the surface's layer.
-      '!baseColor=TEXRD\\(diffuseSampler,vDiffuseUV\\+uvOffset\\);': `baseColor=texture(levelColors,vec3(vDiffuseUV+uvOffset,vLevelA.w)${bias});`,
+      '!baseColor=TEXRD\\(diffuseSampler,vDiffuseUV\\+uvOffset\\);': `baseColor=texture(levelColors,vec3(vDiffuseUV+uvOffset,vLevelA.w)${bias});${lawn ? 'if(vLevelB.w<-0.5)baseColor.rgb*=vLevelA.rgb;' : ''}`,
       // Normal-map texel from the surface's layer (a surface without one stays flat). Sampled on every pixel, then
       // chosen: a texture lookup inside a branch that differs between neighbouring pixels picks its mip level from
       // undefined derivatives (GLSL ES 3.0), which some phone GPUs show as sparkling.
       '!normalW=perturbNormal\\(TBN,TEXRD\\(bumpSampler,vBumpUV\\+uvOffset\\)\\.xyz,vBumpInfos\\.y\\);':
         `normalW=perturbNormal(TBN,mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,1.0),step(vLevelB.x,-0.5)),vBumpInfos.y);`,
       // Shade lift: a share of the tint as emissive, added to the light before the colour texel multiplies it.
-      '!vec3 emissiveColor=vEmissiveColor;': 'vec3 emissiveColor=vEmissiveColor+diffuseColor*vLevelB.w;',
+      '!vec3 emissiveColor=vEmissiveColor;': `vec3 emissiveColor=vEmissiveColor+diffuseColor*${lawn ? 'max(vLevelB.w,0.0)' : 'vLevelB.w'};`,
       // Specular colour and power.
       '!float glossiness=vSpecularColor\\.a;vec3 specularColor=vSpecularColor\\.rgb;': 'float glossiness=vLevelB.z;vec3 specularColor=vec3(vLevelB.y);',
     };
@@ -199,8 +209,10 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
           c.positions.push(pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!);
           c.normals.push(nrm[v * 3]!, nrm[v * 3 + 1]!, nrm[v * 3 + 2]!);
           c.uvs.push(uvs[v * 2]!, uvs[v * 2 + 1]!);
-          c.a.push(s.tint.r, s.tint.g, s.tint.b, colorLayer);
-          c.b.push(normalLayer, s.specular, s.power, s.lift ?? 0);
+          const by = s.shades;
+          if (by) c.a.push(s.tint.r * by[v * 3]!, s.tint.g * by[v * 3 + 1]!, s.tint.b * by[v * 3 + 2]!, colorLayer);
+          else c.a.push(s.tint.r, s.tint.g, s.tint.b, colorLayer);
+          c.b.push(normalLayer, s.specular, s.power, by ? -1 : (s.lift ?? 0));
         }
         c.indices.push(at);
       }
@@ -304,7 +316,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     mat.zOffsetUnits = first?.zOffsetUnits ?? 0;
     // Any non-black specular keeps the specular term in the shader; each vertex brings its own colour and power.
     mat.specularColor = new Color3(0.1, 0.1, 0.1);
-    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias);
+    new LevelArrayPlugin(mat, colorArray, normalArray, mipBias, group.sources.some((s) => s.shades));
     for (const [key, c] of mergeGeometry(group, readWorld, span)) {
       if (!c.indices.length) continue;
       const mesh = new Mesh(`${name}_merged_${size}_${key}`, scene);
