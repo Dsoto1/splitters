@@ -1,0 +1,112 @@
+{
+ "prop.banner_green": {
+  "model": "kit.hall.banner_hung",
+  "variant": 2,
+  "scale": 1,
+  "why": "the same box in the middle; the rest of the cloth is walked through, as before"
+ },
+ "prop.banner_red": {
+  "model": "kit.hall.banner_hung",
+  "variant": 0,
+  "scale": 1,
+  "why": "the same box in the middle; the rest of the cloth is walked through, as before"
+ },
+ "prop.crate_open": {
+  "model": "kit.home.carton_tall",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.dg_woodfire": {
+  "model": "kit.hall.wood_fire",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.dungeon_chair": {
+  "model": "kit.hall.chair_carved",
+  "variant": 2,
+  "scale": 1
+ },
+ "prop.fire_basket": {
+  "model": "kit.hall.fire_bowl",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.gravestone_round": {
+  "model": "kit.hall.headstone_round",
+  "variant": 0,
+  "scale": 1,
+  "why": "collides as a stone with a round head, where the old one was one box"
+ },
+ "prop.graveyard_bench": {
+  "model": "kit.hall.bench_backed",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.hm_chair_office": {
+  "model": "kit.house.chair_padded",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.hm_chair_wood": {
+  "model": "kit.house.chair",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.os_canister_rack": {
+  "model": "kit.oddments.canister_rack",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.planks_stack": {
+  "model": "kit.supply.loose_planks",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.potted_plant": {
+  "model": "kit.supply.potted_plant",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.rn_column_broken": {
+  "model": "kit.hall.column_short",
+  "variant": 2,
+  "scale": 1
+ },
+ "prop.rn_dead_tree": {
+  "model": "kit.hall.bare_tree",
+  "variant": 1,
+  "scale": 1,
+  "why": "the same trunk; its boughs are above a head, as before"
+ },
+ "prop.rn_statue_stag": {
+  "model": "kit.garden.statue_stag",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.sf_railing_4": {
+  "model": "kit.hull.railing",
+  "variant": 0,
+  "scale": 1,
+  "why": "one sheet still, 6.7 cm thick, where the old one was 20"
+ },
+ "prop.sv_campfire": {
+  "model": "kit.supply.campfire",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.sv_torch_stand": {
+  "model": "kit.supply.torch",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.tv": {
+  "model": "kit.house.tv",
+  "variant": 0,
+  "scale": 1
+ },
+ "prop.woodpile": {
+  "model": "kit.supply.fallen_log",
+  "variant": 0,
+  "scale": 1
+ }
+}
