@@ -5,7 +5,7 @@ import type { MapSource } from '../src/frontend/mapThumbs.ts';
 import { readdirSync } from 'node:fs';
 import { pageDom } from './pageDom.ts';
 pageDom();
-const { orShot, PAINTED, pictureAfter, pictureSource, shippedPicture } = await import('../src/frontend/mapThumbs.ts');
+const { cardSizedPicture, orShot, PAINTED, pictureAfter, pictureSource, shippedPicture } = await import('../src/frontend/mapThumbs.ts');
 const { cardPicture, setLoadingCard } = await import('../src/loadingScreen.ts');
 
 const map = (id: string, thumbnail?: string) => ({ metadata: { id, name: id, thumbnail } }) as unknown as MapSource;
@@ -33,6 +33,15 @@ it('a map with an illustration shows it wherever a picture of it is asked for; a
   expect(pictureSource(map('st_johns'), true)).toBe(shippedPicture('st_johns'));
   expect(shippedPicture('sandgate')).toMatch(/shots\/sandgate\.jpg$/);
   expect(pictureSource(map('st_johns', 'data:own'), true)).toBe('data:own');
+});
+
+it('a loading screen’s card: the large illustration on a fine screen, where the small copy would be soft; a phone and a plain screen the small one', () => {
+  const on = (width: number, dots: number) => {
+    Object.assign(globalThis, { innerWidth: width, devicePixelRatio: dots });
+    return [cardSizedPicture('st_johns'), cardSizedPicture('sandgate')].map((s) => s.split('/maps/')[1]);
+  };
+  expect(on(1920, 2)).toEqual(['backdrops/st_johns.webp', 'shots/sandgate.jpg']);
+  for (const [w, d] of [[1920, 1], [390, 3]] as const) expect(on(w, d)).toEqual(['cards/st_johns.webp', 'shots/sandgate.jpg']);
 });
 
 it('the list of illustrations is the folder’s', () => {

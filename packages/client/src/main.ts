@@ -53,7 +53,7 @@ import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
 import { guardRoute, isCurrentRoute } from './routeGuard.ts';
 import { HOME_ART } from './frontend/design/homeArt.generated.ts';
 import { SHIPPED_PORTRAITS } from './frontend/portraitIndex.ts';
-import { shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
+import { cardSizedPicture, shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
 import { joinParty, myParty, rememberJoin } from './game/party.ts';
 import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, leaveMessage } from './game/rejoinPolicy.ts';
 
@@ -553,7 +553,7 @@ class App {
 
   /** The match's loading screen over everything, with the map's card (loadingScreen.ts; session.ts stages the rest). */
   private showMatchLoading(map: Parameters<typeof rulesForMap>[0], mode: string): void {
-    const picture = cardPicture(map.metadata, (id) => (inSuite(id) ? shippedPicture(id) : null));
+    const picture = cardPicture(map.metadata, (id) => (inSuite(id) ? cardSizedPicture(id) : null));
     showLoadingScreen({ name: map.metadata.name, mode: (isGameMode(mode) ? MODE_LABELS[mode] : null) ?? '', picture }, 0.05);
     $('menu').hidden = true;
   }
@@ -1280,7 +1280,7 @@ class App {
       // The vote's cards: a suite map's own picture, else the shipped one.
       mapPicture: (id) => {
         const e = MAP_INDEX.find((x) => x.key === id);
-        return e ? (e.metadata.thumbnail ?? shippedPicture(e.metadata.id)) : null;
+        return e ? (e.metadata.thumbnail ?? cardSizedPicture(e.metadata.id)) : null;
       },
       ...(o.tutorial ? { tutorial: true } : {}),
       ...(o.range ? { range: true, ...(o.rangeBack ? { rangeBack: o.rangeBack } : {}), ...(o.rangeHeld ? { rangeHeld: o.rangeHeld } : {}), ...(o.rangeHand ? { rangeHand: o.rangeHand } : {}) } : {}),
