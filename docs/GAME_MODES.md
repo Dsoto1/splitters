@@ -549,7 +549,8 @@ of zombies (`sim/zombies.ts`).
   many are up at once (10 + 3 × wave, 3 more for every player after the first,
   64 at the most); the rest wait
   their turn. A wave is beaten when every zombie in it is down, then there is
-  a 12 s break.
+  a 12 s break, and everyone standing is **resupplied**: full health, full magazines, reserves topped up, grenades back
+  to the start's.
 - **The fallen** stay down until the next wave starts, then come back. When
   nobody is left standing the game is over ("Overrun on wave N") and a new
   one starts after the intermission. The HUD shows the wave, how many are
@@ -561,7 +562,7 @@ of zombies (`sim/zombies.ts`).
   the walls or under the map, however large).
 - **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
   (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
-  another floor, rises again elsewhere. Horde goes by both rules too.
+  another floor, rises again elsewhere; closer by, after twice as long. Horde goes by both rules too.
 - **Zombies** are an NPC kind on the soldiers' rig with Quaternius' zombie
   clips (UAL2): they shamble at the nearest living player and claw (no
   weapon). They always know where you are. They are also an encounter
@@ -581,8 +582,8 @@ holds the rework. What follows is how it plays when it comes back.
 
 **It comes back as a choice of enemy, not as a mode** (Holdout; docs/design/2026-12-31-holdout.md, `sim/holdout.ts`).
 Zombies' rules can say who comes, `MatchRules.enemies`: absent, zombies; `soldiers`, everything below; `mixed`, Zombies'
-waves with soldiers among them from wave 2 (a tenth more of the wave each time, a third at most, 12 up at once, no heavies,
-each as tough as its own kind is by then, nothing resupplied). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
+waves with soldiers among them from wave 2 (one in ten; up at once a twelfth of wave × headcount, 1 to 12; no heavies,
+each as tough as its own kind is by then). No screen offers either yet: `?offline=<map>&gamemode=core.zombies&enemies=soldiers&test=1`
 plays them. The choice goes along to the next map and the next host (`hv` 10; an older successor goes on with zombies).
 
 Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own
@@ -590,8 +591,8 @@ numbers, `HORDE_TUNING`). You and your bot squadmates (one side, the players' fa
 against **waves of armed soldiers**: the NPC roles' soldiers, each playing with its role's bot brain (`NPC_ROLE_BOTS`),
 on the map's first faction.
 
-- **Waves**: 6 soldiers for one player in wave 1, two more each wave, more with a bigger squad (people count one, bot
-  squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
+- **Waves**: 3 soldiers for one player in wave 1, one at a time, two more each wave, more with a bigger squad (people
+  count one, bot squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
   (faster as the waves go on), at the map's spawn points first. Each wave a little tougher (+10 % health a wave).
 - **The mix** (`hordeRole`): troopers (rifles) to start; gunners (shotguns) from wave 2, snipers from wave 3, heavies
   (launchers) from wave 4, the heavier ones more often as it goes on.
