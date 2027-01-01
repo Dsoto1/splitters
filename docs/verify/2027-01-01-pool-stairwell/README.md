@@ -20,4 +20,4 @@ Checks: outside door to the deck, outside door to the seats, deck to the seats, 
 
 With it, one small mend: the officer's walnut bench in Aldergrove stands 12 cm further from the desk.
 
-After the whole test run: the wall between the bay and the pool is one brick wall up to the ceiling now (one block more). Before, the piece placed without a pool beside it had a corner column over air. A new test walks from the outside door over the lobby onto the deck of a pool hall placed beside it.
+After the whole test run: the wall between the bay and the pool is a brick wall up to the ceiling now, in two blocks (one block more; `pool-side.jpg` shows the pool side before and after, unchanged). Before, the piece placed without a pool beside it had a corner column over air. A new test walks from the outside door over the lobby onto the deck of a pool hall placed beside it.
