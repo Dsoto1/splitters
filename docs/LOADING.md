@@ -505,6 +505,27 @@ plays while a page is behind the screen for the start of a match: the countdown 
 **When you add something that takes a step per drawn frame while a match loads:** wait with `afterFrames`, or give it a turn
 where `render` puts a frame off.
 
+## A lost graphics context while a match loads
+
+`loadingAtLoss.ts` (installed by `createEngine`, 1 January 2027). Babylon makes everything again that was there as the context
+went; what was still on its way it got wrong, seen on High at St. Jasper's, Test from MapMaker, the loss as the match starts:
+
+- A picture that arrives after the loss belongs to a texture of the old context. The browser refuses to select it and the picture
+  lands in the texture selected before: among others the depth texture of the surface everything is drawn onto. It gets a texture
+  of the new context first. The same for a compressed map whose slot isn't the live one.
+- A shader finished while the context was gone had every picture struck off its list, for good. Made again it asked for none and
+  the browser refused every draw with it ("Two textures of different types use the same sampler location"): all plants, or the
+  ground and the walls. Its list stays whole.
+- A shape made while the context was gone wasn't in the scene yet as Babylon made the scene's shapes again: its buffers stayed the
+  old context's. The bodies bots have at a distance were among them, and those bots could not be seen from afar. From the first loss
+  on, each shape is looked at once as it is drawn, and made again where its buffers are gone.
+- A picture read back from the card while the context was gone gives zeros: the surfaces our merged kit pieces share (`kitOne.ts`) stayed
+  black, St. Jasper's gym roof among them. Such a reading waits until the picture is back.
+- A picture asked for while Babylon makes it again counts as on its way, and nobody is told once it is in its place: every model that
+  shares it waited for good. Seen with all the trees, the gym's roof and the gun in your own hands. They are told.
+
+The rest of a loss: `view.ts` `contextRestored`, `propBatches.ts` `restored`, `contextLosses.ts`.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the

@@ -59,7 +59,9 @@ export function proxyable(m: AbstractMesh, lodInstances = perfOn('smallcasters')
   if (m.isDisposed() || !m.isEnabled() || !m.isVisible || !m.isWorldMatrixFrozen || m.renderingGroupId !== 0) return false;
   // A prop that can break (propVisuals.ts marks its meshes) casts on its own: a proxy would keep its shadow once it is
   // broken (its node switched off), until the proxies were rebuilt. On its own its shadow goes with it.
-  if ((m.metadata as { breakable?: boolean } | null)?.breakable === true) return false;
+  // (So does a wall that can, made again with every break: breakWallVisuals.ts, `castsAlone`.)
+  const md = m.metadata as { breakable?: boolean; castsAlone?: boolean } | null;
+  if (md?.breakable === true || md?.castsAlone === true) return false;
   const g = geometryOf(m);
   if (!g || g.getTotalVertices() === 0 || g.skeleton || g.morphTargetManager) return false;
   const lods = g.getLODLevels();
