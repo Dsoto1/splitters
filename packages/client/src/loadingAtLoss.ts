@@ -4,7 +4,7 @@ import type { InternalTexture } from '@babylonjs/core/Materials/Textures/interna
 
 /**
  * What was still loading as the graphics context was lost comes right once it is back (docs/LOADING.md, "A lost graphics
- * context while a match loads"). Babylon makes everything again that was there; what was on its way it got wrong in four ways:
+ * context while a match loads"). Babylon makes everything again that was there; what was on its way it got wrong in five ways:
  *
  * - **A picture still on its way.** Its texture belongs to the context that is gone: the browser refuses to select it, and the
  *   one selected before takes the picture. It gets a texture of the new context here as its picture comes, and everything
@@ -17,12 +17,15 @@ import type { InternalTexture } from '@babylonjs/core/Materials/Textures/interna
  * - **A shape made while the context was gone.** Babylon makes the shapes of the scene again, and this one wasn't in it yet: its
  *   buffers are the old context's for good (the bodies bots have at a distance: nobody to be seen there). Every shape is looked at
  *   once, as it is first drawn after a loss, and made again from its own numbers where its buffers are gone.
+ * - **A picture read back from the card while the context was gone.** The browser gives zeros and says nothing, and what is made of
+ *   them stays (our own furniture's and roofs' surfaces black: game/kitOne.ts). Such a reading waits until the picture is back.
  *
  * Seen on High as a match started: the texture hit was one of those everything is drawn onto, or whole families of things
  * (every plant, or the ground and the walls) were missing, for the rest of the match.
  */
 interface Uploads {
   _gl: WebGL2RenderingContext | null;
+  _contextWasLost?: boolean;
   onContextLostObservable: { add(f: () => void): unknown };
   onContextRestoredObservable: { add(f: () => void): unknown };
   _createHardwareTexture(): InternalTexture['_hardwareTexture'];
@@ -58,6 +61,20 @@ export function installLoadingAtLoss(engine: object): void {
     };
   }
   keepPictureLists();
+
+  // (Asked of the engine's kind at each reading: Babylon adds the way to read with a file of its own, later than this.)
+  type Read = (texture: InternalTexture, ...rest: unknown[]) => Promise<unknown>;
+  const kind = Object.getPrototypeOf(e) as { _readTexturePixels?: Read };
+  const gone = () => !!e._contextWasLost || !!e._gl?.isContextLost?.();
+  (e as unknown as { _readTexturePixels: Read })._readTexturePixels = function (this: typeof e, texture, ...rest) {
+    const read = () => kind._readTexturePixels!.call(this, texture, ...rest);
+    if (!gone()) return read();
+    return (async () => {
+      // (`isReady` goes down as Babylon makes the picture again and up once it is there; freed meanwhile: nothing to read.)
+      while (texture._hardwareTexture && (gone() || !texture.isReady)) await new Promise((r) => setTimeout(r, 50));
+      return texture._hardwareTexture ? read() : null;
+    })();
+  };
 
   /** A texture of the context there is now, its settings to be told to it anew. */
   function renew(texture: InternalTexture): void {
