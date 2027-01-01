@@ -190,7 +190,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   const cards = el('div', { class: 'd-grid map-cards', id: 'map-cards' });
   const maps = el(
     'section',
-    { class: 'd-over d-left', id: 'map-browse', hidden: true },
+    { class: 'd-part d-left', id: 'map-browse', hidden: true },
     el('div', { class: 'd-overhead' }, el('h3', { class: 'd-name', textContent: 'Find map' }), signButton('close', 'Close', () => shut(), 'map-browse-close')),
     el('div', { class: 'd-sec s-maps map-bar', id: 'map-bar' }, el('div', { class: 'd-finds' }, listed, seek), el('span', { class: 'd-find' }, filter), count),
     cards,
@@ -209,7 +209,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   // (Scrolled still as it goes from the page for a map that loads, it would say 0 there. `capture`: the modes' line scrolls in it.)
   body.addEventListener('scroll', () => void (body.isConnected && (o.scroll.to(body.scrollTop), more())), { passive: true, capture: true });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(more).observe(body);
-  const panel = el('section', { class: 'd-over d-panel', id: 'match-setup', hidden: true });
+  const panel = el('section', { class: 'd-part d-panel', id: 'match-setup', hidden: true });
   panel.setAttribute('aria-label', 'Match setup');
   const tabs = (changed: number) =>
     el('div', { class: 'd-overhead' }, tabBar(o.tabs.map((t) => ({ ...t, on: t.id === o.tab(), changed: t.id === 'rules' ? changed : 0, open: () => tab(t.id) })), { id: 'setup-tabs', label: 'Match setup' }), signButton('close', 'Close', () => shut(), 'match-setup-close'));

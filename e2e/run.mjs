@@ -18855,11 +18855,12 @@ async function customSetupFlow(browser) {
   await page.reload();
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.click('#nav-play');
-  // A window this narrow is one page that scrolls: the map, the maps, the setup on its first tab with how many teams of how
-  // many; the teams' cards and the variants behind More, a line under it.
+  // A window this narrow is one page that scrolls: the map, Start match, the rows. Team size opens the setup's first tab on how many
+  // teams of how many; the teams' cards and the variants stand behind More, a line under it.
   await page.waitForSelector('#arcade-team-count', { state: 'attached', timeout: T(30000) });
+  await page.click('#setup-row-size');
   const closed = await page.evaluate(() => ({ more: document.getElementById('setup-more')?.open, tab: document.querySelector('#setup-tabs .on')?.dataset.tab, teams: !!document.getElementById('arcade-team-count')?.offsetParent }));
-  check(closed.more === false && closed.tab === 'match' && closed.teams, `a small window starts on the Match Setup tab, the teams in it, More closed (${JSON.stringify(closed)})`);
+  check(closed.more === false && closed.tab === 'match' && closed.teams, `in a small window Team size opens the Match Setup tab, the teams in it, More closed (${JSON.stringify(closed)})`);
   // Uneven teams: Even teams off first (on, every team changes alike); your team's card opens with it.
   await page.evaluate(() => document.getElementById('arcade-even-off').click());
   const uneven = await page.waitForFunction(() => document.getElementById('setup-more')?.open && !!document.querySelector('#arcade-team-edit [id^="arcade-team-size-"]')?.checkVisibility(), null, { timeout: T(5000) }).then(() => true, () => false);

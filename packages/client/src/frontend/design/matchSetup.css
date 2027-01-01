@@ -97,8 +97,8 @@
 #menu .tt-design.d-campus .d-nearmap:focus-visible, :root[data-input='pad'] #menu .tt-design.d-campus .d-nearmap:focus { outline-offset: -3px; }
 
 /* ---- the two parts over the page */
-#menu .tt-design.d-campus .d-over { position: absolute; z-index: 2; inset: 0 calc(var(--u) * 50) calc(var(--u) * 24) calc(var(--u) * 560); margin: 0; padding: 0; display: flex; flex-direction: column; background: linear-gradient(150deg, rgb(24 42 66 / 0.98) 0, rgb(16 22 36 / 0.98) 80%); box-shadow: inset 0 0 0 1px rgb(44 53 68); clip-path: none; }
-#menu .tt-design.d-campus .d-over[hidden] { display: none; }
+#menu .tt-design.d-campus .d-part { position: absolute; z-index: 2; inset: 0 calc(var(--u) * 50) calc(var(--u) * 24) calc(var(--u) * 560); margin: 0; padding: 0; display: flex; flex-direction: column; background: linear-gradient(150deg, rgb(24 42 66 / 0.98) 0, rgb(16 22 36 / 0.98) 80%); box-shadow: inset 0 0 0 1px rgb(44 53 68); clip-path: none; }
+#menu .tt-design.d-campus .d-part[hidden] { display: none; }
 #menu .tt-design.d-campus.d-opened .d-spot { visibility: hidden; }
 #menu .tt-design .d-overhead { flex: none; display: flex; align-items: center; background: var(--d-navy); }
 #menu .tt-design .d-overhead > .d-tabs { flex: 1; min-width: 0; }
@@ -156,9 +156,9 @@
   #menu .tt-design .d-rowto > svg:first-child { width: 22px; height: 20px; } #menu .tt-design .d-rowto > span { font-size: 19px; } #menu .tt-design .d-rowto > b { font-size: 16px; } #menu .tt-design .d-rowto > .d-size { font-size: 22px; } #menu .tt-design .d-rowto > svg:last-child { width: 7px; height: 12px; }
   #menu .tt-design .d-whereat { padding-top: 12px; }
   /* (Each part over the page is a page of its own, under the header.) */
-  #menu .tt-design.d-campus .d-over { position: fixed; inset: calc(45px + env(safe-area-inset-top)) 0 0; z-index: 4; padding-bottom: env(safe-area-inset-bottom); }
-  #menu .tt-design.d-campus .d-over .d-body { overflow: hidden auto; }
-  #menu .tt-design.d-campus .d-over .d-grid { overflow: hidden auto; }
+  #menu .tt-design.d-campus .d-part { position: fixed; inset: calc(45px + env(safe-area-inset-top)) 0 0; z-index: 4; padding-bottom: env(safe-area-inset-bottom); }
+  #menu .tt-design.d-campus .d-part .d-body { overflow: hidden auto; }
+  #menu .tt-design.d-campus .d-part .d-grid { overflow: hidden auto; }
   #menu .tt-design .d-overhead > .d-icon { width: 46px; height: 46px; } #menu .tt-design .d-overhead > .d-name { padding: 10px 14px; }
   #menu .tt-design.d-campus #map-browse :is(.s-maps, .d-grid) { margin-inline: 12px; }
   #menu .tt-design.d-campus.d-opened .d-low { visibility: hidden; }
@@ -193,7 +193,7 @@
   #menu .tt-design.d-campus .d-title { position: absolute; top: calc(var(--u) * 20); left: calc(var(--u) * 70); }
   #menu .tt-design .d-rowto { flex: none; height: calc(var(--u) * 66); }
   #menu .tt-design .d-whereat { margin-top: calc(var(--u) * 14); }
-  #menu .tt-design.d-campus .d-over { inset: 0 calc(var(--u) * 30) calc(var(--u) * 24); }
+  #menu .tt-design.d-campus .d-part { inset: 0 calc(var(--u) * 30) calc(var(--u) * 24); }
 }
 
 /* (Keys a controller has nothing for.) */
