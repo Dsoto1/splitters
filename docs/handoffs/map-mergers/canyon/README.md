@@ -1,4 +1,8 @@
-# The Canyon: play file 3 (private preview)
+# The Canyon: play files (private previews)
+
+**Newest: [the-canyon-4.json](the-canyon-4.json)**, three times the ground; [its page](step-4b/README.md). It replaces no map, and play 3 stays as it is below.
+
+# Play file 3
 
 **The file: [the-canyon-3.json](the-canyon-3.json).** It replaces play 2 for playing. It needs the rock pieces (`kit.crag.*`) in the game, so it opens only on a build that has them. Its own name and id; it replaces no map. Plays 2 and 1 are further down.
 
