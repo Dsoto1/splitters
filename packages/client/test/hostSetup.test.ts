@@ -21,6 +21,14 @@ describe('the Host tab as Match Setup (hostSetup.ts)', () => {
     for (const k of ['mode', 'teamSizes', 'squadSpawn', 'killstreaks', 'friendlyFire', 'respawnDelayTicks', 'weather', 'teamAssign', 'hostTeam', 'scoreLimit', 'timeLimitSeconds'] as const) expect(again[k], k).toEqual(rules[k]);
   });
 
+  it("keeps the waves' two choices, so a host's restart plays the same match (Holdout)", () => {
+    const read = (over: Partial<MatchRules>) => setupOfMatch({ ...DEFAULT_RULES['core.zombies'], ...over }, host({ mode: 'core.zombies', fill: 6 }), 'arena');
+    expect(read({ enemies: 'mixed' })).toMatchObject({ enemies: 'mixed' });
+    const turned = read({ fall: 'turn', timeLimitSeconds: 240 });
+    expect(rulesFromSetup(turned, map(), 16).rules).toMatchObject({ fall: 'turn', timeLimitSeconds: 240 });
+    expect(Object.keys(read({}))).not.toEqual(expect.arrayContaining(['enemies']));
+  });
+
   it('sorts a change into now and at restart', () => {
     const base = setupOfMatch({ ...DEFAULT_RULES['core.deathmatch'] }, host(), 'arena');
     expect(setupChanges(base, { ...base })).toEqual({ live: [], restart: [], patched: true });

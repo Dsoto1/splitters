@@ -401,6 +401,7 @@ export class Scenario {
       }
     });
     this.glass = [...this.destructibles.values()].filter((d) => d.b.glass);
+    this.surfaceCache = null;
     this.pathWalls = [...this.destructibles.values()].filter((d) => d.b.blocksPaths).map((d) => ({ d, box: oboxAabb(d.b.box) }));
     const logic = this.map.logic;
     this.vars = new Map(logic.variables.map((v) => [v.id, v.initial]));

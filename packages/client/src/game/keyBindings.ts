@@ -1,5 +1,6 @@
 import { keysShape } from '@tiletrigger/shared';
-import { fingerLast, hintMode } from '../inputMode.ts';
+import { fingerLast, hintMode, hintPadId } from '../inputMode.ts';
+import { padLayout, padWords } from '../seatPad.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 
 /**
@@ -367,11 +368,14 @@ export function keyFor(action: string, b: Bindings = bindings()): string {
   return keyLabel(k?.[0] || k?.[1] || '');
 }
 
-/** What a controller uses for an action (input.ts pollPad); an action not here has no button. */
+/** What a controller uses for an action (input.ts pollPad), in Xbox's words; an action not here has no button. Join and Switch team are in the pause menu. */
 export const PAD_HINTS: Readonly<Record<string, string>> = {
   use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', altFire: 'LT + D-pad down', fireMode: 'Hold R3', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
   nextWeapon: 'Y', thirdPerson: 'R3', shoulder: 'LT + L3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
+  forward: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right', prone: 'Hold B', leanLeft: 'LT + D-pad left', leanRight: 'LT + D-pad right',
+  weaponWheel: 'Hold Y', prevWeapon: 'D-pad left', quickMessage: 'D-pad up', bigMap: 'View', scoreboard: 'View', freeUp: 'RT', freeDown: 'LT', freeFast: 'L3', joinGame: 'Menu', switchTeam: 'Menu', pause: 'Menu',
 };
+const padHint = (action: string): string => padWords(PAD_HINTS[action] ?? '', hintPadId());
 
 /**
  * The on-screen buttons by the words on them (touchControls.ts); an action not here has none. The pad's middle is Jump,
@@ -379,7 +383,7 @@ export const PAD_HINTS: Readonly<Record<string, string>> = {
  */
 const TOUCH_HINTS: Readonly<Record<string, string>> = {
   use: 'Use', jump: 'Jump', vehicleUp: 'Jump', fire: 'Fire', aim: 'Aim', reload: 'Reload', throw: 'Throw', melee: 'Melee', dodge: 'Dodge', ping: 'Ping', joinGame: 'Join', specCamera: 'Camera', specPrev: '◀', specNext: '▶',
-  forward: 'Pad up', back: 'Pad down', left: 'Pad left', right: 'Pad right',
+  crouch: "the pad's middle", forward: 'Pad up', back: 'Pad down', left: 'Pad left', right: 'Pad right',
 };
 
 /** Whether hints name the on-screen buttons: there are some, and a finger was used last (a tablet's keyboard, mouse or controller takes them over as it is used). */
@@ -391,12 +395,15 @@ export const touchHints = (): boolean => isTouchDevice() && fingerLast();
  * doesn't count).
  */
 export function hintKey(action: string, b: Bindings = bindings()): string {
-  return (touchHints() ? TOUCH_HINTS[action] : hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
+  return (touchHints() ? TOUCH_HINTS[action] : hintMode() === 'pad' && padHint(action)) || keyFor(action, b);
 }
+
+/** What the hints go by now, as one word: a line that stands there is written again when it changes. */
+export const hintDevice = (): string => (hintMode() === 'pad' ? `pad ${padLayout(hintPadId())}` : touchHints() ? 'touch' : 'keys');
 
 /** The same for a readout that stands there all the time: '' for a controller or a touch screen without a button for it (a key would be no use). */
 export function ownKey(action: string): string {
-  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : touchHints() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
+  return hintMode() === 'pad' ? padHint(action) : touchHints() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
 }
 
 /** Both keys of an action, "F · Left Alt". */

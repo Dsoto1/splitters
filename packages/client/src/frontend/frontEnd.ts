@@ -132,9 +132,11 @@ import { emblemSvg } from '../game/emblemSvg.ts';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
+import { endWords, offeredSetup, waveRows } from './waves.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
 import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
+import { STICK_FEELS, STICK_FEEL_LABELS, stickFeelOf } from '../game/stickFeel.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
 import { loadSteerMode, saveSteerMode, type SteerMode } from '../game/steerMode.ts';
@@ -325,6 +327,8 @@ export interface SetupRow {
   label: string;
   tip: string;
   control: HTMLElement;
+  /** It takes a line of its own. */
+  whole?: boolean;
 }
 export type FootParts = ReturnType<FrontEnd['footParts']>;
 /** (Players: who shares this screen, docs/SPLIT_SCREEN.md; chosen before the match, so not in the pause menu's copy.) */
@@ -663,7 +667,7 @@ export class FrontEnd {
       raw = null;
     }
     const savedMap = maps.find((m) => m.key === (raw as { map?: unknown } | null)?.map);
-    const saved = savedMap ? normalizeSetup(raw, savedMap.modes) : null;
+    const saved = savedMap ? offeredSetup(normalizeSetup(raw, savedMap.modes)) : null;
     const first = maps.find((m) => m.key === 'sandgate') ?? maps[0]!;
     // Its map retired or now a training map: the default map, and a line saying so as the menu shows.
     if (!saved) this.notice = unlistedMapNotice((raw as { map?: unknown } | null)?.map, first.metadata.name);
@@ -1428,7 +1432,7 @@ export class FrontEnd {
     if (this.root.hidden) return;
     // The map's own mode and size (campaign/storyMatch.ts), scaled to this device.
     const setup = storyStageSetup(stage, sector?.expedition.crew ?? 10, map, entry.key, entry.modes, deviceMaxPlayers());
-    const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers()).max);
+    const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers(), setup).max);
     // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13; until they
     // pick a difficulty on Story's page), and a Story stage counts as one of them (quickPlay.ts, `countedPlay`).
     saveQuickPrefs(countedPlay(loadQuickPrefs()));
@@ -1686,7 +1690,7 @@ export class FrontEnd {
         return this.setStatus(`${entry.metadata.name} failed to load`);
       }
       setup = custom ?? quickSetup(mode, map, entry.key, deviceMaxPlayers());
-      ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max));
+      ({ rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers(), setup).max));
     }
     if (this.root.hidden) return;
     // The bots' skill as this tap finds it (a preload may be older than the last match), before this match is counted;
@@ -1877,7 +1881,7 @@ export class FrontEnd {
     f(this.setup);
     // Score and time that follow the size: stored as what they'll play (the setup saves as it reads).
     const map = this.currentMap().map;
-    if (map) this.setup = withSetupLimits(this.setup, map, playerCap(this.setup.mode, map, this.device().max).max);
+    if (map) this.setup = withSetupLimits(this.setup, map, playerCap(this.setup.mode, map, this.device().max, this.setup).max);
     this.stopped = stopped;
     this.saveSetup();
     this.refreshSetup();
@@ -2355,7 +2359,7 @@ export class FrontEnd {
     const breakthrough = s.mode === 'core.breakthrough';
     const dev = this.device();
     // What this setup plays here: at most what this device runs, and everyone at this screen, however few it was kept with.
-    const cap = playerCap(s.mode, map, dev.max);
+    const cap = playerCap(s.mode, map, dev.max, s);
     const here = couchSeats();
     const full = { ...s, bots: Math.max(s.bots, here - 1) };
     const players = setupPlayers(full, map, cap.max);
@@ -2371,7 +2375,7 @@ export class FrontEnd {
     const made = `Made for ${rec.min}–${rec.max} players; ${spawnCount} spawn points.`;
     // Breakthrough: up to each sector's time, for each round.
     const btLength = breakthrough ? Math.max(1, breakthroughSectors(map).length) * lim.minutes * (s.btSwap ? 2 : 1) : 0;
-    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? 'Until the last wave' : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
+    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? (s.fall === 'turn' ? '4 min' : 'Until the last wave') : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
     // The weapon set in play, when it isn't Standard (the map's default or the setup's own; none with fixed weapons).
     const factSet = s.spears || s.discs || s.mode === 'core.discs' ? null : getWeaponSet(matchWeaponSet({ weaponSet: s.weaponSet }, map));
     const facts = el(
@@ -2465,7 +2469,7 @@ export class FrontEnd {
     const goal = coop || breakthrough ? [length] : [`First to ${lim.scoreLimit}`, forts || !lim.minutes ? length : `${lim.minutes} min`];
 
     // ---- sizes worked out for this map and device (any change makes it Custom), and the party bundles
-    const presets = sizePresets(s.mode, map, { teams: team ? sizes.length : undefined, deviceMax: dev.max, device: dev.name, pickPlayers });
+    const presets = sizePresets(s.mode, map, { teams: team ? sizes.length : undefined, deviceMax: dev.max, device: dev.name, waves: s, pickPlayers });
     const onPreset = matchingPreset(s, map, presets, cap.max);
     const unit = coop ? 'in the squad' : 'players';
     // Teams and free-for-all: one row of layout chips (1v1 … 32v32, FFA; the map's pick first when it's another
@@ -2691,9 +2695,9 @@ export class FrontEnd {
     const changed = [...live(extras), ...combatChanged, ...live(arsenal), ...live(botRules)].sort((a, b) => (RULE_RANK[a.id] ?? 50) - (RULE_RANK[b.id] ?? 50));
     const reset = el('button', { type: 'button', class: 'link rule-reset', id: 'setup-reset', textContent: 'Reset', title: 'Back to the standard rules (every variant off)' });
     reset.addEventListener('click', () => this.change((x) => {
-      for (const k of ['spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
+      for (const k of ['enemies', 'fall', 'spears', 'discs', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'classes', 'classLimit', 'botStyle', 'botCast', 'themedNames', 'gravity', 'fallDamage', 'friendlyFire', 'killstreaks', 'squadSpawn', 'emotes', 'aimAssist', 'sizes', 'stats', 'randomChars', 'vehicleDamage', 'leaders', 'lethality', 'ballistics', 'respawn', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const) delete x[k];
     }));
-    const modeRows: SetupRow[] = [];
+    const modeRows: SetupRow[] = waveRows(s, ui, (f) => this.change(f));
     if (forts) {
       modeRows.push(
         { label: 'Cycles', tip: 'Build-then-fight rounds before the match ends. Pieces stand until they are broken; each build phase you can rebuild with the points they cost.', control: ui.stepper({ value: s.fortCycles ?? 1, min: 1, max: 5, id: 'arcade-fort-cycles', onChange: (v) => this.change((x) => (x.fortCycles = v)) }) },
@@ -2777,7 +2781,7 @@ export class FrontEnd {
     if (tiles > 6) modeChips.classList.add('rows2');
     // The mode in a line, on the title's line; what the score and time follow, beside them where there's room.
     const essentials = numbered({ n: 1, id: 'setup-essentials', title: 'Game mode', icon: GLYPHS.gamepad, extra: [el('p', { class: 'setup-hint mode-line', textContent: MODE_LINES[s.mode] })] }, modeChips);
-    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: `${MODE_LABEL[s.mode]} ends through the mission, not a score or a clock.` })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
+    const win = coop ? [el('p', { class: 'setup-hint win-note', textContent: endWords(s, MODE_LABEL[s.mode]) })] : p.win.map((w) => field(w.label, w.tip, w.control, { custom: w.custom }));
     const settings = numbered({ n: 2, id: 'setup-settings', title: 'Match settings', icon: GLYPHS.gear }, el('div', { class: 'win-row' }, el('div', { class: 'field-grid', id: 'setup-win' }, ...win), ...p.limitsLine));
     const variantChips = variants.length
       ? [el('div', { class: 'variant-row', id: 'setup-variants', role: 'group' }, ...variants.map((v) => {
@@ -3244,7 +3248,7 @@ export class FrontEnd {
     const fallback = this.maps.find((m) => m.key === 'sandgate') ?? this.maps[0]!;
     const gone = found && !this.maps.some((m) => m.key === savedKey) ? unlistedMapNotice(savedKey, fallback.metadata.name) : null;
     const map = found && (gone ? fallback : this.maps.find((m) => m.key === savedKey));
-    const setup = found && map ? normalizeSetup(gone ? { ...(found.setup as object), map: map.key } : found.setup, map.modes) : null;
+    const setup = found && map ? offeredSetup(normalizeSetup(gone ? { ...(found.setup as object), map: map.key } : found.setup, map.modes)) : null;
     if (!setup) {
       this.setStatus(`"${name}" can't be loaded: its map isn't here any more.`);
       return void this.refreshSetup();
@@ -3322,9 +3326,9 @@ export class FrontEnd {
     this.browse.recent = [m.key, ...this.browse.recent.filter((k) => k !== m.key)].slice(0, RECENT_MAPS);
     saveBrowsePrefs(this.browse);
     // What fits here: this device's limit (a setup saved on a bigger computer plays smaller on a phone).
-    const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers()).max);
+    const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers(), this.setup).max);
     const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist && PLAYLISTS.some((p) => p.id === this.setup.playlist);
-    const spectate = this.footParts(setupPlayers(this.setup, m.map, playerCap(this.setup.mode, m.map, this.device().max).max)).watch.on;
+    const spectate = this.footParts(setupPlayers(this.setup, m.map, playerCap(this.setup.mode, m.map, this.device().max, this.setup).max)).watch.on;
     this.watching = false;
     // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots); on any mode, a co-op
     // playlist too, it is one of a new player's first matches (quickPlay.ts quickPlays).
@@ -4327,10 +4331,11 @@ export class FrontEnd {
     const padZoomVal = el('output', { textContent: `${mouse.padZoom.toFixed(2)}×` });
     const padDead = el('input', { type: 'range', min: '0.05', max: '0.3', step: '0.01', value: String(mouse.padDeadzone) });
     const padDeadVal = el('output', { textContent: mouse.padDeadzone.toFixed(2) });
+    const padFeel = el('select', { id: 'opt-pad-feel' }, ...STICK_FEELS.map((f) => el('option', { value: f, textContent: STICK_FEEL_LABELS[f], selected: f === mouse.padFeel })));
     const invert = el('input', { type: 'checkbox', checked: mouse.invertY });
     const assist = el('select', { id: 'opt-aim-assist' }, ...AIM_ASSIST_CHOICES.map((l) => el('option', { value: l, textContent: AIM_ASSIST_LABELS[l], selected: l === mouse.aimAssist })));
     const mouseChanged = () => {
-      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, invertY: invert.checked, aimAssist: aimAssistChoice(assist.value) });
+      saveMousePrefs({ sensitivity: Number(sens.value) || 1, zoomSensitivity: Number(zoomSens.value) || 1, padLook: Number(padLook.value) || 1, padZoom: Number(padZoom.value) || 1, padDeadzone: Number(padDead.value) || 0.15, padFeel: stickFeelOf(padFeel.value), invertY: invert.checked, aimAssist: aimAssistChoice(assist.value) });
       sensVal.textContent = `${(Number(sens.value) || 1).toFixed(1)}×`;
       zoomSensVal.textContent = `${(Number(zoomSens.value) || 1).toFixed(2)}×`;
       padLookVal.textContent = `${(Number(padLook.value) || 1).toFixed(2)}×`;
@@ -4342,6 +4347,7 @@ export class FrontEnd {
     sens.addEventListener('input', mouseChanged);
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged);
     zoomSens.addEventListener('input', mouseChanged);
+    padFeel.addEventListener('change', mouseChanged);
     invert.addEventListener('change', mouseChanged);
     assist.addEventListener('change', mouseChanged);
     // The third-person camera's shoulder (game/shoulder.ts): the first player's; the pause menu has each player's own.
@@ -4471,6 +4477,7 @@ export class FrontEnd {
         row('Mouse sensitivity', el('span', { class: 'opt-range' }, sens, sensVal)),
         row('Stick look', el('span', { class: 'opt-range' }, padLook, padLookVal), "The controller's right stick, apart from the mouse slider. 1.00× is the standard turn speed."),
         row('Stick aim', el('span', { class: 'opt-range' }, padZoom, padZoomVal), 'The right stick while aiming down the sights or through a scope; as Zoom sensitivity is for the mouse.'),
+        row('Stick feel', padFeel, 'Classic: as it always was. Quick: the view goes exactly the way you push, turns faster, and faster still while the stick is held right over to a side (not while aiming).'),
         row('Stick dead zone', el('span', { class: 'opt-range' }, padDead, padDeadVal), 'How far a stick must move before it counts. Raise it if the view drifts on its own.'),
         row('Zoom sensitivity', el('span', { class: 'opt-range' }, zoomSens, zoomSensVal), 'Look speed when aiming down the sights or through a scope. At 1.00× the view moves on screen just as it does in hip fire; lower is steadier, higher is quicker.'),
         row('Invert look', toggle(invert), 'Mouse up looks down.'),
