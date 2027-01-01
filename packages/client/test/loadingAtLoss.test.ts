@@ -2,6 +2,7 @@ import { ThinEngine } from '@babylonjs/core/Engines/thinEngine';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import { Observable } from '@babylonjs/core/Misc/observable';
+import { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
 import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 import '@babylonjs/core/Engines/Extensions/engine.readTexture';
 import { expect, it, vi } from 'vitest';
@@ -198,4 +199,23 @@ it('a picture read back while the context is gone is read once it is there again
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('who asks for a picture while it is made again hears of it once it is in its place', async () => {
+  engine().lose();
+  let arrives: (t: object) => void = () => undefined;
+  const cache: object[] = [];
+  const maker = { _createHardwareTexture: () => ({ setUsage: () => undefined }), getLoadedTexturesCache: () => cache, createTexture: (...a: unknown[]) => void (arrives = a[5] as typeof arrives) };
+  const picture = new InternalTexture(maker as never, 1);
+  Object.assign(picture, { url: 'bark.webp', isReady: true });
+  // Made again: on its way, and a model asks for it now.
+  picture._rebuild();
+  expect(picture.isReady).toBe(false);
+  let heard = 0;
+  picture.onLoadedObservable.add(() => heard++);
+  const again = new InternalTexture(maker as never, 1);
+  again.isReady = true;
+  arrives(again);
+  await Promise.resolve();
+  expect([picture.isReady, heard, picture.onLoadedObservable.hasObservers()]).toEqual([true, 1, false]);
 });

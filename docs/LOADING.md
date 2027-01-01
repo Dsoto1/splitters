@@ -514,6 +514,8 @@ went; what was still on its way it got wrong, seen on High at St. Jasper's, Test
   on, each shape is looked at once as it is drawn, and made again where its buffers are gone.
 - A picture read back from the card while the context was gone gives zeros: the surfaces our merged kit pieces share (`kitOne.ts`) stayed
   black, St. Jasper's gym roof among them. Such a reading waits until the picture is back.
+- A picture asked for while Babylon makes it again counts as on its way, and nobody is told once it is in its place: every model that
+  shares it waited for good. Seen with all the trees, the gym's roof and the gun in your own hands. They are told.
 
 The rest of a loss: `view.ts` `contextRestored`, `propBatches.ts` `restored`, `contextLosses.ts`.
 

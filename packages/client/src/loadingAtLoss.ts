@@ -1,10 +1,10 @@
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Geometry } from '@babylonjs/core/Meshes/geometry';
-import type { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
+import { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
 
 /**
  * What was still loading as the graphics context was lost comes right once it is back (docs/LOADING.md, "A lost graphics
- * context while a match loads"). Babylon makes everything again that was there; what was on its way it got wrong in five ways:
+ * context while a match loads"). Babylon makes everything again that was there; what was on its way it got wrong in six ways:
  *
  * - **A picture still on its way.** Its texture belongs to the context that is gone: the browser refuses to select it, and the
  *   one selected before takes the picture. It gets a texture of the new context here as its picture comes, and everything
@@ -19,6 +19,9 @@ import type { InternalTexture } from '@babylonjs/core/Materials/Textures/interna
  *   once, as it is first drawn after a loss, and made again from its own numbers where its buffers are gone.
  * - **A picture read back from the card while the context was gone.** The browser gives zeros and says nothing, and what is made of
  *   them stays (our own furniture's and roofs' surfaces black: game/kitOne.ts). Such a reading waits until the picture is back.
+ * - **A picture asked for while it is made again.** It counts as on its way then, so whoever asks waits for it; Babylon puts it in
+ *   its place and tells nobody. Every model that shares it waited for good (all the trees, a roof, the gun in your hands). They
+ *   are told here.
  *
  * Seen on High as a match started: the texture hit was one of those everything is drawn onto, or whole families of things
  * (every plant, or the ground and the walls) were missing, for the rest of the match.
@@ -44,6 +47,7 @@ export function installLoadingAtLoss(engine: object): void {
     lost = true;
     losses++;
     watchShapes();
+    tellWhoWaits();
   });
   // (Whatever was drawn before all was made again says nothing: looked at anew.)
   e.onContextRestoredObservable.add(() => void losses++);
@@ -135,5 +139,23 @@ function watchShapes(): void {
       }
     }
     return bind.call(this, effect, index, ...rest);
+  };
+}
+
+let waitersTold = false;
+
+/** (From the first loss on.) A picture made again takes its place by `_swapAndDie`, and is ready right after. */
+function tellWhoWaits(): void {
+  if (waitersTold) return;
+  waitersTold = true;
+  const proto = InternalTexture.prototype;
+  const swap = proto._swapAndDie;
+  proto._swapAndDie = function (this: InternalTexture, target: InternalTexture, ...rest: [boolean?]) {
+    swap.call(this, target, ...rest);
+    queueMicrotask(() => {
+      if (!target.isReady || !target.onLoadedObservable.hasObservers()) return;
+      target.onLoadedObservable.notifyObservers(target);
+      target.onLoadedObservable.clear();
+    });
   };
 }
