@@ -795,7 +795,7 @@
     {
       "id": "kit.sign.mark_warning",
       "displayName": "Floor Mark: Warning",
-      "category": "Sci-Fi Decals",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): a warning triangle painted on a thin floor plate, no lettering. The size of the old floor sign (`prop.sf_decal_caution`); like it, nothing collides."
@@ -814,7 +814,7 @@
     {
       "id": "kit.sign.mark_emblem",
       "displayName": "Floor Mark: Emblem",
-      "category": "Sci-Fi Decals",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): a peak over two waves in a ring painted on a thin floor plate, no lettering. The size of the old floor sign (`prop.sf_decal_logo`); like it, nothing collides."
@@ -833,7 +833,7 @@
     {
       "id": "kit.sign.mark_cross",
       "displayName": "Floor Mark: Cross",
-      "category": "Sci-Fi Decals",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): a cross painted on a thin floor plate, no lettering. The size of the old floor sign (`prop.sf_decal_x`); like it, nothing collides."
@@ -852,7 +852,7 @@
     {
       "id": "kit.sign.mark_dashes",
       "displayName": "Floor Mark: Dashes",
-      "category": "Sci-Fi Decals",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): six slanted dashes painted on a thin floor plate, no lettering. The size of the old floor sign (`prop.sf_decal_dashes`); like it, nothing collides."

@@ -302,7 +302,7 @@
     {
       "id": "kit.camp.raft",
       "displayName": "Rubber Raft",
-      "category": "Survival",
+      "category": "Coastal Harbor",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): an inflated raft, its ends bent up, two thwarts, a rope along its sides. The size, the 12 collision boxes and the bullet class (concrete) of the old Raft (`prop.sv_raft`)."
@@ -321,7 +321,7 @@
     {
       "id": "kit.camp.bear_trap",
       "displayName": "Bear Trap",
-      "category": "Survival",
+      "category": "Frontier",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): two toothed jaws set round a pan, a ring on a short chain. The size of the old Bear Trap (`prop.sv_beartrap`); like it, nothing collides and nobody is caught."

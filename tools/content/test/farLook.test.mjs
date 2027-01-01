@@ -88,7 +88,8 @@ describe('far looks baked from the real model', () => {
       for (let i = 1; i < f.lodTriangles.length; i++) expect(f.lodTriangles[i], f.src).toBeLessThanOrEqual(f.lodTriangles[i - 1]);
     }
     // Most of the flat blocks are gone.
-    const last = baked.map((f) => f.far.at(-1).how);
+    // A piece light enough to need one level only (a mark on the floor) has no far look.
+    const last = baked.filter((f) => f.far.length).map((f) => f.far.at(-1).how);
     expect(last.filter((h) => h !== 'own').length / last.length).toBeGreaterThan(0.5);
   });
 });

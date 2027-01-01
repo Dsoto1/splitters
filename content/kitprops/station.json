@@ -1647,7 +1647,7 @@
     {
       "id": "kit.station.slot_vent",
       "displayName": "Slot Vent",
-      "category": "Sci-Fi Base",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): a long low grille with slanted slats in a screwed frame. The size of the old Slot Vent (`prop.sf_vent_wide`); like it, nothing collides."
@@ -1667,7 +1667,7 @@
     {
       "id": "kit.station.wide_stair",
       "displayName": "Wide Steel Stair",
-      "category": "Sci-Fi Platforms",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (1 January 2027): nine steel steps, 2 m up in 4 m, closed at the sides. The size, the nine collision boxes (each step where it was) and the bullet class (concrete) of the old Wide Stairs (`prop.sf_stairs_wide`)."
