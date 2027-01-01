@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_gghoxuqghs6ky5so",
-      "revision": 270,
-      "contentHash": "sha256:dfbe00525e601e53a382f271ea2ed4ac440f4679e0d43b5a74fa6522bedad38e",
+      "versionId": "v_b7x2awm3aavbfxy7",
+      "revision": 271,
+      "contentHash": "sha256:a379e8654d371b88bbd1a398c07768a6323de3418f56cc0ee526c8fe522d0792",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T12:06:40.170Z"
+      "releasedAt": "2027-01-01T12:06:56.701Z"
     },
     "category": "modern"
   },
@@ -42273,6 +42273,340 @@
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prop_22ljwyf6dp",
+      "position": [
+        148.7,
+        -7.5,
+        -126.95
+      ],
+      "kind": "prop",
+      "model": "kit.table.mess_small",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_p1jwzijua3",
+      "position": [
+        149.6,
+        -7.5,
+        -124.72
+      ],
+      "kind": "prop",
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kr2b8zd2p3",
+      "position": [
+        150.5,
+        -7.5,
+        -124.72
+      ],
+      "kind": "prop",
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z58822nkb6",
+      "position": [
+        151.6,
+        -7.5,
+        -124.85
+      ],
+      "kind": "prop",
+      "model": "kit.bin.waste",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ivtxdisuj2",
+      "position": [
+        141.05,
+        -7.5,
+        -125.1
+      ],
+      "kind": "prop",
+      "model": "kit.plant.potted",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_o0byhshi86",
+      "position": [
+        147.6,
+        -6.35,
+        -124.53
+      ],
+      "kind": "block",
+      "size": [
+        1.9,
+        1.15,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.oak_planks",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_4vnod103sc",
+      "position": [
+        146.92,
+        -6,
+        -124.563
+      ],
+      "kind": "block",
+      "size": [
+        0.3,
+        0.42,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#f4f1e6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_icvg1cohv2",
+      "position": [
+        147.35,
+        -5.77,
+        -124.563
+      ],
+      "kind": "block",
+      "size": [
+        0.42,
+        0.3,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#f0d070",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_rnv2i7qqy6",
+      "position": [
+        147.32,
+        -6.21,
+        -124.563
+      ],
+      "kind": "block",
+      "size": [
+        0.3,
+        0.36,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#f4f1e6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ai94bazgrh",
+      "position": [
+        147.8,
+        -6.05,
+        -124.563
+      ],
+      "kind": "block",
+      "size": [
+        0.34,
+        0.48,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#a8c8e0",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_s95v7gdleg",
+      "position": [
+        148.24,
+        -5.8,
+        -124.563
+      ],
+      "kind": "block",
+      "size": [
+        0.32,
+        0.4,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#f4f1e6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_u4sipv1pyv",
+      "position": [
+        148.22,
+        -6.21,
+        -124.563
+      ],
+      "kind": "block",
+      "size": [
+        0.4,
+        0.28,
+        0.05
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#e0a890",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_bxouuf667t",
+      "position": [
+        141.15,
+        -7.5,
+        -130.55
+      ],
+      "kind": "block",
+      "size": [
+        0.75,
+        0.5,
+        0.6
+      ],
+      "yaw": 0.07,
+      "material": "core.paint_matte",
+      "tint": "#b48f62",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_frzunelspo",
+      "position": [
+        141.1,
+        -7,
+        -130.58
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.34,
+        0.42
+      ],
+      "yaw": -0.14,
+      "material": "core.paint_matte",
+      "tint": "#a27b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_gr3fidh0ak",
+      "position": [
+        141.95,
+        -7.5,
+        -130.75
+      ],
+      "kind": "block",
+      "size": [
+        0.45,
+        0.36,
+        0.45
+      ],
+      "yaw": 0.209,
+      "material": "core.paint_matte",
+      "tint": "#b48f62",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_2hdofr3iyh",
+      "position": [
+        141,
+        -6.4,
+        -131.5
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.3,
+        0.36
+      ],
+      "yaw": 0,
+      "material": "core.paint_matte",
+      "tint": "#a27b4e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_sfqmp0oo7a",
+      "position": [
+        141.65,
+        -6.4,
+        -131.52
+      ],
+      "kind": "block",
+      "size": [
+        0.34,
+        0.22,
+        0.3
+      ],
+      "yaw": -0.175,
+      "material": "core.paint_matte",
+      "tint": "#b48f62",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],

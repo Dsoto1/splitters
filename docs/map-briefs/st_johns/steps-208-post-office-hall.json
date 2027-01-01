@@ -1,0 +1,408 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1208. The post office, customers' side: a writing table, chairs under the window, a notice board, parcels at the counter's end. The ways from both doors to the counter and the weapon stay clear"
+  },
+  {
+   "op": "place",
+   "what": "a writing table with chairs",
+   "pick": "prop:kit.table.mess_small",
+   "x": 148.7,
+   "z": -126.95,
+   "pos": [
+    148.7,
+    -7.5,
+    -126.95
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "a chair under the window",
+   "pick": "prop:kit.seat.bench",
+   "x": 149.6,
+   "z": -124.72,
+   "pos": [
+    149.6,
+    -7.5,
+    -124.72
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "another",
+   "pick": "prop:kit.seat.bench",
+   "x": 150.5,
+   "z": -124.72,
+   "pos": [
+    150.5,
+    -7.5,
+    -124.72
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "a bin",
+   "pick": "prop:kit.bin.waste",
+   "x": 151.6,
+   "z": -124.85,
+   "pos": [
+    151.6,
+    -7.5,
+    -124.85
+   ],
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "a plant",
+   "pick": "prop:kit.plant.potted",
+   "x": 141.05,
+   "z": -125.1,
+   "pos": [
+    141.05,
+    -7.5,
+    -125.1
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "the notice board",
+   "pick": "scenario:block:solid",
+   "x": 147.6,
+   "z": -124.53,
+   "pos": [
+    147.6,
+    -6.35,
+    -124.53
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.9,
+    "Thickness": 1.15,
+    "Depth": 0.05
+   },
+   "selects": {
+    "Material": "core.oak_planks"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a notice, 1 of 6",
+   "pick": "scenario:block:solid",
+   "x": 146.92,
+   "z": -124.563,
+   "pos": [
+    146.92,
+    -6.0,
+    -124.563
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.3,
+    "Thickness": 0.42,
+    "Depth": 0.02
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a notice, 2 of 6",
+   "pick": "scenario:block:solid",
+   "x": 147.35,
+   "z": -124.563,
+   "pos": [
+    147.35,
+    -5.77,
+    -124.563
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.42,
+    "Thickness": 0.3,
+    "Depth": 0.02
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a notice, 3 of 6",
+   "pick": "scenario:block:solid",
+   "x": 147.32,
+   "z": -124.563,
+   "pos": [
+    147.32,
+    -6.21,
+    -124.563
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.3,
+    "Thickness": 0.36,
+    "Depth": 0.02
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a notice, 4 of 6",
+   "pick": "scenario:block:solid",
+   "x": 147.8,
+   "z": -124.563,
+   "pos": [
+    147.8,
+    -6.05,
+    -124.563
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.34,
+    "Thickness": 0.48,
+    "Depth": 0.02
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a notice, 5 of 6",
+   "pick": "scenario:block:solid",
+   "x": 148.24,
+   "z": -124.563,
+   "pos": [
+    148.24,
+    -5.8,
+    -124.563
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.32,
+    "Thickness": 0.4,
+    "Depth": 0.02
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a notice, 6 of 6",
+   "pick": "scenario:block:solid",
+   "x": 148.22,
+   "z": -124.563,
+   "pos": [
+    148.22,
+    -6.21,
+    -124.563
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.4,
+    "Thickness": 0.28,
+    "Depth": 0.02
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a parcel at the counter's end, 1 of 5",
+   "pick": "scenario:block:solid",
+   "x": 141.15,
+   "z": -130.55,
+   "pos": [
+    141.15,
+    -7.5,
+    -130.55
+   ],
+   "facing": 4,
+   "fields": {
+    "Width": 0.75,
+    "Thickness": 0.5,
+    "Depth": 0.6
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a parcel at the counter's end, 2 of 5",
+   "pick": "scenario:block:solid",
+   "x": 141.1,
+   "z": -130.58,
+   "pos": [
+    141.1,
+    -7.0,
+    -130.58
+   ],
+   "facing": -8,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 0.34,
+    "Depth": 0.42
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a parcel at the counter's end, 3 of 5",
+   "pick": "scenario:block:solid",
+   "x": 141.95,
+   "z": -130.75,
+   "pos": [
+    141.95,
+    -7.5,
+    -130.75
+   ],
+   "facing": 12,
+   "fields": {
+    "Width": 0.45,
+    "Thickness": 0.36,
+    "Depth": 0.45
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a parcel at the counter's end, 4 of 5",
+   "pick": "scenario:block:solid",
+   "x": 141.0,
+   "z": -131.5,
+   "pos": [
+    141.0,
+    -6.4,
+    -131.5
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 0.3,
+    "Depth": 0.36
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a parcel at the counter's end, 5 of 5",
+   "pick": "scenario:block:solid",
+   "x": 141.65,
+   "z": -131.52,
+   "pos": [
+    141.65,
+    -6.4,
+    -131.52
+   ],
+   "facing": -10,
+   "fields": {
+    "Width": 0.34,
+    "Thickness": 0.22,
+    "Depth": 0.3
+   },
+   "selects": {
+    "Material": "core.paint_matte"
+   }
+  },
+  {
+   "op": "paint",
+   "id": "block_4vnod103sc",
+   "material": "core.paint_matte",
+   "tint": "#f4f1e6",
+   "what": "a notice, 1 of 6: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_icvg1cohv2",
+   "material": "core.paint_matte",
+   "tint": "#f0d070",
+   "what": "a notice, 2 of 6: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_rnv2i7qqy6",
+   "material": "core.paint_matte",
+   "tint": "#f4f1e6",
+   "what": "a notice, 3 of 6: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_ai94bazgrh",
+   "material": "core.paint_matte",
+   "tint": "#a8c8e0",
+   "what": "a notice, 4 of 6: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_s95v7gdleg",
+   "material": "core.paint_matte",
+   "tint": "#f4f1e6",
+   "what": "a notice, 5 of 6: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_u4sipv1pyv",
+   "material": "core.paint_matte",
+   "tint": "#e0a890",
+   "what": "a notice, 6 of 6: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_bxouuf667t",
+   "material": "core.paint_matte",
+   "tint": "#b48f62",
+   "what": "a parcel at the counter's end, 1 of 5: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_frzunelspo",
+   "material": "core.paint_matte",
+   "tint": "#a27b4e",
+   "what": "a parcel at the counter's end, 2 of 5: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_gr3fidh0ak",
+   "material": "core.paint_matte",
+   "tint": "#b48f62",
+   "what": "a parcel at the counter's end, 3 of 5: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_2hdofr3iyh",
+   "material": "core.paint_matte",
+   "tint": "#a27b4e",
+   "what": "a parcel at the counter's end, 4 of 5: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_sfqmp0oo7a",
+   "material": "core.paint_matte",
+   "tint": "#b48f62",
+   "what": "a parcel at the counter's end, 5 of 5: its colour"
+  }
+ ]
+}
