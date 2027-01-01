@@ -3,8 +3,8 @@ import type { MaterialDefinition } from '@tiletrigger/shared';
 /**
  * STJ-LOOKS, materials (`?looks=materials`, looks.ts): how a surface's relief and gloss are had from the pictures it has
  * already. Worked out once, as the level is merged, into the layers its normal maps lie in (levelMerge.ts): the relief is in
- * their red and green as ever, and the gloss of each texel in their alpha, which nothing used. No draw, no lookup and no file
- * more. The colours aren't touched.
+ * their red and green as ever, how hollow each texel lies in their blue (the third of a slope follows from the other two), and
+ * its gloss in their alpha, which nothing used. No draw, no lookup and no file more. A surface is as bright on the whole as before.
  */
 export interface SurfaceLook {
   /** How much steeper its own relief is drawn (1: as it is). Some of the pictures' normal maps are nearly flat. */
@@ -15,13 +15,17 @@ export interface SurfaceLook {
   gloss: readonly [number, number];
   /** How much of the gloss a slope takes away, 0 to 1: joints and edges stay dull, faces catch the light. */
   dull: number;
+  /** How much darker than its surroundings the steepest place is, in any light: most of the campus is seen in shade, where relief alone hardly shows. */
+  hollow?: number;
 }
 
 /** The gloss an alpha of 255 stands for. */
 export const GLOSS_TOP = 10;
+/** The brightness a blue of 255 stands for (1: as the picture is). */
+export const HOLLOW_TOP = 1.5;
 
 /** Dressed limestone: its joints are there but nearly flat; the slabs are a little polished, the pits are not. */
-const LIMESTONE: SurfaceLook = { relief: 6, gloss: [1, 7], dull: 0.8 };
+const LIMESTONE: SurfaceLook = { relief: 6, gloss: [1, 7], dull: 0.8, hollow: 0.45 };
 
 /**
  * What the campus is built of (counted on its save). The gloss is large because a stone's own shine is next to nothing (0.05 to
@@ -32,21 +36,21 @@ export const SURFACE_LOOKS: Readonly<Record<string, SurfaceLook>> = {
   'core.pbr_limestone': LIMESTONE,
   'core.pbr_limestone_buff': LIMESTONE,
   // Rubble: mortar and broken edges dull, the stones' faces brighter.
-  'core.pbr_collegiate_rubble': { relief: 1.6, gloss: [0.5, 5], dull: 0.9 },
-  // Brick is darker than its mortar.
-  'core.pbr_brick_red': { relief: 2, gloss: [5, 0.5], dull: 0.8 },
-  'core.collegiate_trim': { carve: 2, gloss: [0.7, 5], dull: 0.5 },
-  'core.stone_trim': { carve: 2, gloss: [0.7, 5], dull: 0.5 },
+  'core.pbr_collegiate_rubble': { relief: 1.6, gloss: [0.5, 5], dull: 0.9, hollow: 0.4 },
+  // Brick is darker than its mortar, and the pale mortar is what it is known by: hardly a hollow.
+  'core.pbr_brick_red': { relief: 2, gloss: [5, 0.5], dull: 0.8, hollow: 0.12 },
+  'core.collegiate_trim': { carve: 2, gloss: [0.7, 5], dull: 0.5, hollow: 0.3 },
+  'core.stone_trim': { carve: 2, gloss: [0.7, 5], dull: 0.5, hollow: 0.3 },
   // Timber: the seams go in, the boards' faces have a worn sheen.
-  'core.oak_planks': { carve: 4, gloss: [1, 9], dull: 0.8 },
-  'core.oak_beam': { carve: 4, gloss: [1, 7], dull: 0.8 },
-  'core.dark_wood': { carve: 4, gloss: [1.5, 10], dull: 0.8 },
-  'core.cedar': { carve: 4, gloss: [1, 7], dull: 0.8 },
-  'core.pbr_floorboards': { relief: 6, gloss: [1.5, 8], dull: 0.8 },
-  'core.pbr_walnut': { relief: 3, gloss: [2, 8], dull: 0.8 },
-  'core.pbr_weathered_planks': { relief: 2.5, gloss: [0.4, 3], dull: 0.9 },
+  'core.oak_planks': { carve: 4, gloss: [1, 9], dull: 0.8, hollow: 0.5 },
+  'core.oak_beam': { carve: 4, gloss: [1, 7], dull: 0.8, hollow: 0.5 },
+  'core.dark_wood': { carve: 4, gloss: [1.5, 10], dull: 0.8, hollow: 0.5 },
+  'core.cedar': { carve: 4, gloss: [1, 7], dull: 0.8, hollow: 0.5 },
+  'core.pbr_floorboards': { relief: 6, gloss: [1.5, 8], dull: 0.8, hollow: 0.5 },
+  'core.pbr_walnut': { relief: 3, gloss: [2, 8], dull: 0.8, hollow: 0.4 },
+  'core.pbr_weathered_planks': { relief: 2.5, gloss: [0.4, 3], dull: 0.9, hollow: 0.4 },
   'core.pbr_plaster_white': { relief: 1, gloss: [0.8, 2], dull: 0.9 },
-  'core.pbr_clapboard': { relief: 2, gloss: [0.5, 4], dull: 0.9 },
+  'core.pbr_clapboard': { relief: 2, gloss: [0.5, 4], dull: 0.9, hollow: 0.4 },
 };
 
 export const surfaceLook = (def: Pick<MaterialDefinition, 'id'>): SurfaceLook | null => SURFACE_LOOKS[def.id] ?? null;
@@ -89,6 +93,8 @@ export function lookLayer(look: SurfaceLook, color: Uint8Array, normal: Uint8Arr
   };
   const lo = share(0.05);
   const hi = share(0.95);
+  const hollow = new Float32Array(normal.length / 4);
+  let sum = 0;
   for (let i = 0; i < normal.length; i += 4) {
     const x = (normal[i]! / 127.5 - 1) * steep;
     const y = (normal[i + 1]! / 127.5 - 1) * steep;
@@ -96,12 +102,15 @@ export function lookLayer(look: SurfaceLook, color: Uint8Array, normal: Uint8Arr
     const l = Math.hypot(x, y, z);
     out[i] = byte((x / l + 1) * 127.5);
     out[i + 1] = byte((y / l + 1) * 127.5);
-    out[i + 2] = byte((z / l + 1) * 127.5);
     const light = hi - lo < 0.02 ? 1 : Math.max(0, Math.min(1, (lightAt(color, i) - lo) / (hi - lo)));
     // A slope of 45 degrees and more is all edge.
     const slope = Math.min(1, Math.hypot(x, y) / l / 0.7);
     out[i + 3] = byte(((look.gloss[0] + (look.gloss[1] - look.gloss[0]) * light) * (1 - look.dull * slope) * 255) / GLOSS_TOP);
+    sum += hollow[i / 4] = 1 - (look.hollow ?? 0) * slope;
   }
+  // As bright on the whole as the picture: the faces gain what the joints lose.
+  const even = hollow.length / sum;
+  for (let i = 0; i < hollow.length; i++) out[i * 4 + 2] = byte((hollow[i]! * even * 255) / HOLLOW_TOP);
   return out;
 }
 

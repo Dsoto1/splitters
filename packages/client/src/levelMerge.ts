@@ -15,7 +15,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { retrying } from './content/retryLoad.ts';
 import { perfOn } from './game/perfSwitches.ts';
-import { GLOSS_TOP } from './surfaceLook.ts';
+import { GLOSS_TOP, HOLLOW_TOP } from './surfaceLook.ts';
 import { spanOf, squareIn, type Span } from './squares.ts';
 import { SOON_MS } from './pictureRetry.ts';
 
@@ -66,7 +66,7 @@ export interface MergeSource {
   lift?: number;
   /** Shares of the tint, three a corner of the mesh (the lawn's, groundGrass.ts); absent: the tint alone. (A surface with them has no `lift`.) */
   shades?: ArrayLike<number>;
-  /** The alpha of `normal` is the gloss of each texel (surfaceLook.ts; every surface of a level has it, or none). */
+  /** The blue of `normal` is how hollow each texel lies, its alpha the gloss (surfaceLook.ts; every surface of a level has it, or none). */
   gloss?: boolean;
 }
 
@@ -88,7 +88,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
      * cuts light times tint off at one, and in full sun (Low nearly everywhere) no tint near white was left to see.
      */
     private readonly lawn = false,
-    /** The normal maps' alpha is the gloss, `GLOSS_TOP` at the most (surfaceLook.ts). */
+    /** The normal maps' blue and alpha are how hollow a texel lies and its gloss (surfaceLook.ts). */
     private readonly gloss = false,
   ) {
     super(material, 'LevelArray', 200, { LEVELARRAY: false, ...(lawn && { LEVELLAWN: false }), ...(gloss && { LEVELGLOSS: false }) }, true, true);
@@ -137,7 +137,7 @@ export class LevelArrayPlugin extends MaterialPluginBase {
     // (A lawn's corners say so by a lift of -1, all of a triangle's alike.)
     const lawn = this.lawn;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;' + (this.gloss ? '\nfloat levelGloss=1.;' : ''),
+      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform highp sampler2DArray levelColors;\nuniform highp sampler2DArray levelNormals;\nvarying vec4 vLevelA;\nvarying vec4 vLevelB;' + (this.gloss ? '\nfloat levelGloss=1.;\nfloat levelHollow=1.;' : ''),
       // Tint: the per-style material's diffuse colour.
       '!vec3 diffuseColor=vDiffuseColor\\.rgb;': lawn ? 'vec3 diffuseColor=vLevelB.w<-0.5?vec3(1.0):vLevelA.rgb;' : 'vec3 diffuseColor=vLevelA.rgb;',
       // Colour texel from the surface's layer.
@@ -147,12 +147,17 @@ export class LevelArrayPlugin extends MaterialPluginBase {
       // undefined derivatives (GLSL ES 3.0), which some phone GPUs show as sparkling.
       '!normalW=perturbNormal\\(TBN,TEXRD\\(bumpSampler,vBumpUV\\+uvOffset\\)\\.xyz,vBumpInfos\\.y\\);':
         this.gloss
-          ? `vec4 levelN=mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}),vec4(0.5,0.5,1.0,${(1 / GLOSS_TOP).toFixed(4)}),step(vLevelB.x,-0.5));levelGloss=levelN.a*${GLOSS_TOP.toFixed(1)};normalW=perturbNormal(TBN,levelN.xyz,vBumpInfos.y);`
+          ? `vec4 levelN=mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}),vec4(0.5,0.5,${(1 / HOLLOW_TOP).toFixed(4)},${(1 / GLOSS_TOP).toFixed(4)}),step(vLevelB.x,-0.5));levelGloss=levelN.a*${GLOSS_TOP.toFixed(1)};levelHollow=levelN.b*${HOLLOW_TOP.toFixed(4)};vec2 levelLean=levelN.xy*2.-1.;normalW=perturbNormal(TBN,vec3(levelN.xy,sqrt(max(1.-dot(levelLean,levelLean),0.0025))*0.5+0.5),vBumpInfos.y);`
           : `normalW=perturbNormal(TBN,mix(texture(levelNormals,vec3(vBumpUV+uvOffset,max(vLevelB.x,0.0))${bias}).xyz,vec3(0.5,0.5,1.0),step(vLevelB.x,-0.5)),vBumpInfos.y);`,
       // Shade lift: a share of the tint as emissive, added to the light before the colour texel multiplies it.
       '!vec3 emissiveColor=vEmissiveColor;': `vec3 emissiveColor=vEmissiveColor+diffuseColor*${lawn ? 'max(vLevelB.w,0.0)' : 'vLevelB.w'};`,
       // Specular colour and power.
       '!float glossiness=vSpecularColor\\.a;vec3 specularColor=vSpecularColor\\.rgb;': 'float glossiness=vLevelB.z;vec3 specularColor=vec3(vLevelB.y' + (this.gloss ? '*levelGloss);' : ');'),
+      // Hollows are darker in any light, and a glossy face takes up the light round it at a shallow angle, as no lamp's own glint does.
+      ...(this.gloss && {
+        '!vec3 finalSpecular=specularBase\\*specularColor;':
+          'finalDiffuse*=levelHollow;vec3 finalSpecular=specularBase*specularColor+min(diffuseBase,vec3(1.))*specularColor*1.5*pow(1.-clamp(dot(viewDirectionW,normalW),0.,1.),5.);',
+      }),
     };
   }
 }

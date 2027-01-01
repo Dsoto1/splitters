@@ -1,7 +1,7 @@
 // STJ-LOOKS, materials (surfaceLook.ts, looks.ts).
 import { describe, expect, it } from 'vitest';
 import { coreMaterials } from '@tiletrigger/shared';
-import { GLOSS_TOP, PLAIN_LOOK, SURFACE_LOOKS, carved, lookLayer } from '../src/surfaceLook.ts';
+import { GLOSS_TOP, HOLLOW_TOP, PLAIN_LOOK, SURFACE_LOOKS, carved, lookLayer } from '../src/surfaceLook.ts';
 import { lookOn } from '../src/looks.ts';
 
 const N = 8;
@@ -56,6 +56,7 @@ describe('the materials on trial', () => {
     const n = carved(picture((x, y) => ((x + y) % 3) / 2), N, 1);
     const out = lookLayer(PLAIN_LOOK, flat(), n);
     for (let i = 0; i < n.length; i++) if (i % 4 === 3) expect((out[i]! / 255) * GLOSS_TOP).toBeCloseTo(1, 1);
+      else if (i % 4 === 2) expect((out[i]! / 255) * HOLLOW_TOP).toBeCloseTo(1, 1);
       else expect(Math.abs(out[i]! - n[i]!)).toBeLessThanOrEqual(1);
   });
   it('give light parts and dark parts their gloss, less on a slope, and steepen the relief', () => {
@@ -67,5 +68,15 @@ describe('the materials on trial', () => {
     const s = lookLayer({ gloss: [1, 1], dull: 1, relief: 3 }, color, lean);
     expect(s[0]!).toBeGreaterThan(180);
     expect((s[3]! / 255) * GLOSS_TOP).toBeLessThan(0.7);
+  });
+  it('darken a hollow and leave the surface as bright on the whole', () => {
+    const lean = Uint8Array.from(flat(), (v, i) => (i % 4 === 0 && (i / 4) % N === 2 ? 210 : v));
+    const h = lookLayer({ gloss: [1, 1], dull: 0, hollow: 0.5 }, picture(() => 0.5), lean);
+    const at = (x: number) => (h[x * 4 + 2]! / 255) * HOLLOW_TOP;
+    expect(at(2)).toBeLessThan(0.7);
+    expect(at(5)).toBeGreaterThan(1);
+    let sum = 0;
+    for (let x = 0; x < N; x++) sum += at(x) / N;
+    expect(sum).toBeCloseTo(1, 1);
   });
 });
