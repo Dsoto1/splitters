@@ -1017,9 +1017,10 @@
       "id": "kit.supply.loose_planks",
       "displayName": "Heap of Loose Planks",
       "category": "Rocks & Wood",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (28 December 2026): eight stout boards thrown on a heap, nail holes at their ends. The size, the health and the bullet class (thin wood) of the old Plank Stack (`prop.planks_stack`)."
+        "1": "First version (28 December 2026): eight stout boards thrown on a heap, nail holes at their ends. The size, the health and the bullet class (thin wood) of the old Plank Stack (`prop.planks_stack`).",
+        "2": "The cover of the old Plank Stack: sixteen boards in five layers, where eight lay with gaps between them. Three boxes."
       },
       "size": [
         1.992,
@@ -1034,115 +1035,11 @@
       },
       "generator": {
         "kind": "looseplanks",
+          "hidden": [1, 2, 3, 6, 7, 10],
+          "small": [12, 13],
         "t": 0.1,
-        "planks": [
-          [
-            -0.66,
-            0,
-            0.05,
-            0.05,
-            0,
-            3.1,
-            0.34
-          ],
-          [
-            -0.2,
-            0,
-            -0.12,
-            -0.02,
-            0,
-            2.9,
-            0.32
-          ],
-          [
-            0.24,
-            0,
-            0.12,
-            0.04,
-            0,
-            3.0,
-            0.34
-          ],
-          [
-            0.7,
-            0,
-            -0.1,
-            0.06,
-            0,
-            2.7,
-            0.34
-          ],
-          [
-            -0.38,
-            0.105,
-            0.12,
-            0.19,
-            0,
-            3.0,
-            0.34
-          ],
-          [
-            0.4,
-            0.105,
-            -0.1,
-            0.09,
-            0,
-            2.9,
-            0.32
-          ],
-          [
-            0.05,
-            0.21,
-            0.1,
-            0.48,
-            0,
-            2.7,
-            0.34
-          ],
-          [
-            -0.05,
-            0.33,
-            0,
-            -0.1,
-            0.045,
-            2.9,
-            0.34
-          ]
-        ],
-        "boxes": [
-          [
-            -0.9,
-            0,
-            -1.6,
-            0.95,
-            0.1,
-            1.6
-          ],
-          [
-            -0.92,
-            0.1,
-            -1.5,
-            0.88,
-            0.21,
-            1.62
-          ],
-          [
-            -0.82,
-            0.2,
-            -1.35,
-            0.85,
-            0.32,
-            1.35
-          ],
-          [
-            -0.42,
-            0.25,
-            -1.55,
-            0.32,
-            0.5,
-            1.55
-          ]
-        ]
+        "planks": [[-0.8, 0, 0, 0.02, 0, 3.2, 0.33], [-0.41, 0, 0.05, -0.02, 0, 3.1, 0.36], [0, 0, -0.06, 0.015, 0, 3.2, 0.36], [0.4, 0, 0.04, -0.02, 0, 3.1, 0.36], [0.79, 0, -0.05, 0.03, 0, 2.9, 0.33], [-0.66, 0.096, 0.1, -0.05, 0, 3.1, 0.34], [-0.22, 0.092, -0.05, 0.03, 0, 3.0, 0.36], [0.2, 0.096, 0.08, -0.03, 0, 2.9, 0.36], [0.63, 0.092, -0.12, 0.05, 0, 2.7, 0.34], [-0.54, 0.192, 0.05, 0.06, 0, 2.95, 0.34], [-0.14, 0.188, -0.04, -0.04, 0, 2.8, 0.34], [0.3, 0.192, 0.1, 0.05, 0, 2.7, 0.36], [-0.44, 0.288, 0, -0.07, 0, 2.75, 0.34], [-0.02, 0.284, 0.06, 0.05, 0, 2.6, 0.34], [-0.47, 0.384, 0.03, 0.09, 0, 2.3, 0.32], [-0.06, 0.384, -0.05, -0.12, 0.012, 2.45, 0.34]],
+        "boxes": [[-0.99, 0, -1.6, 0.99, 0.2, 1.6], [-0.7, 0.1, -1.5, 0.7, 0.4, 1.5], [-0.72, 0.3, -1.4, 0.4, 0.5, 1.36]]
       },
       "lods": [
         {
@@ -1490,6 +1387,65 @@
             "handle": "#22384c"
           }
         }
+      ]
+    },
+    {
+      "id": "kit.supply.chest",
+      "displayName": "Wooden Chest",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a plank chest with a round lid, two iron straps and a lock plate. The size, the health and the bullet class (concrete) of the old Chest (`prop.chest`)."
+      },
+      "size": [0.709, 0.7, 0.74],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "breakable": {"health": 80, "debris": "#8a5a32"},
+      "generator": {"kind": "roundchest", "lid": 0.42, "end": 0.026, "feet": 0.05, "bind": [[0.19, 0.25, 0.008]], "nails": true, "lock": [0.05, 0.31, 0.41], "lockOut": 0.012},
+      "lods": [{"distance": 0},{"distance": 14},{"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "oak", "seed": 82801, "look": {"wood": "#7d5735", "dark": "#40291a", "iron": "#3b3c3f", "worn": "#5a4a3e", "lock": "#8d7a4a"}},
+        {"index": 1, "name": "red", "seed": 82802, "look": {"wood": "#713c2b", "dark": "#3a1d15", "iron": "#35363a", "worn": "#57493f", "lock": "#8d7a4a"}},
+        {"index": 2, "name": "grey", "seed": 82803, "look": {"wood": "#7f776a", "dark": "#48423a", "iron": "#45403c", "worn": "#6b4d38", "lock": "#5d5a52"}}
+      ]
+    },
+    {
+      "id": "kit.supply.bound_chest",
+      "displayName": "Iron-bound Chest",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a heavy chest held at both ends by broad iron hoops it stands on, a thick lock before it. The size, the health and the bullet class (concrete) of the old Treasure Chest (`prop.dungeon_chest`)."
+      },
+      "size": [0.889, 0.8, 0.889],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "breakable": {"health": 80, "debris": "#8a5a32"},
+      "generator": {"kind": "roundchest", "lid": 0.46, "end": 0.026, "feet": 0.06, "foot": "iron", "bind": [[0.25, 0.416, 0.03]], "nails": true, "lock": [0.075, 0.33, 0.48], "lockOut": 0.022},
+      "lods": [{"distance": 0},{"distance": 14},{"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "oak", "seed": 82811, "look": {"wood": "#74502f", "dark": "#3b2717", "iron": "#45484d", "worn": "#66615a", "lock": "#9a7f45"}},
+        {"index": 1, "name": "black", "seed": 82812, "look": {"wood": "#4a3a2e", "dark": "#241a13", "iron": "#2d2f33", "worn": "#57524b", "lock": "#8d7a4a"}},
+        {"index": 2, "name": "rusted", "seed": 82813, "look": {"wood": "#7a7062", "dark": "#443d34", "iron": "#54423a", "worn": "#7a4b31", "lock": "#6a5f4c"}}
+      ]
+    },
+    {
+      "id": "kit.supply.jump_pad",
+      "displayName": "Sprung Pad",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a padded top on a steel coil. The size of the old Spring (`prop.spring`); like it, nothing collides and it throws nobody."
+      },
+      "size": [0.801, 0.5, 0.801],
+      "collide": "none",
+      "surface": "plastic",
+      "detail": "plastic",
+      "generator": {"kind": "jumppad"},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "red", "seed": 82861, "look": {"pad": "#a33c28", "steel": "#7d8287", "foot": "#55595e", "band": "#d0ccc0"}},
+        {"index": 1, "name": "blue", "seed": 82862, "look": {"pad": "#2f5f8a", "steel": "#7d8287", "foot": "#55595e", "band": "#d0ccc0"}}
       ]
     }
   ]
