@@ -20,11 +20,11 @@
     ],
     "release": {
       "mapId": "m_5lhttjun3ohakisn",
-      "versionId": "v_vr5dkrprot36g6px",
-      "revision": 11,
-      "contentHash": "sha256:fe7b3ceff8a243e450ac4f256575b740f6135f2a25eb9d8ac5d3ee5847ddd658",
+      "versionId": "v_kbu5kskbdlk3thyi",
+      "revision": 12,
+      "contentHash": "sha256:37473603ca1601e5cbdab5485fc868da2e62ef0186e38f0e1adcf0dc2b2aa164",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T04:27:21.483Z"
+      "releasedAt": "2027-01-01T11:44:06.303Z"
     },
     "category": "modern"
   },
@@ -17279,8 +17279,8 @@
       "yaw": 3.1416,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 2
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_751",
