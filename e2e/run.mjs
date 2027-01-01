@@ -32804,14 +32804,14 @@ async function padsetupFlow(browser) {
   const walk = [];
   for (const b of [B.down, B.down, B.down, B.up, B.up, B.right]) {
     await press(b);
-    walk.push((await focus()).id || (await page.evaluate(() => document.activeElement?.className)));
+    walk.push((await focus()).id || (await page.evaluate(() => document.activeElement?.dataset.near)));
   }
   const modeWas = await page.evaluate(() => window.__front.setup.mode);
   await press(B.rb);
   const modeNext = await page.evaluate(() => window.__front.setup.mode);
   await press(B.lb);
   const modeBack = await page.evaluate(() => window.__front.setup.mode);
-  check(walk[0] === 'arcade-start' && walk[1] === 'change-mode' && walk[2] === 'setup-row-size' && walk[3] === 'change-mode' && walk[4] === 'arcade-start' && walk[5] !== 'arcade-start' && modeNext !== modeWas && modeBack === modeWas, `the ring starts on Start match and walks the page; RB and LB step the mode and back (${walk.join(', ')}; ${modeWas}, ${modeNext})`);
+  check(walk[0] === 'arcade-start' && walk[1] === 'change-mode' && walk[2] === 'setup-row-size' && walk[3] === 'change-mode' && walk[4] === 'arcade-start' && walk[5] === (await page.evaluate(() => window.__front.setup.map)) && modeNext !== modeWas && modeBack === modeWas, `the ring starts on Start match and walks the page; RB and LB step the mode and back (${walk.join(', ')}; ${modeWas}, ${modeNext})`);
   // X opens Find map, the ring on the map picked; right and down move over the grid.
   await press(B.x);
   await page.waitForFunction(() => document.getElementById('map-browse')?.checkVisibility(), null, { timeout: T(5000) }).catch(() => {});
@@ -32902,8 +32902,8 @@ async function padsetupFlow(browser) {
   const sc1 = await page.evaluate(() => document.getElementById('map-cards').scrollTop);
   check(sc1 > sc0 + 100, `the right stick scrolls the map grid (${sc0} → ${sc1})`);
   // The footer's hints show the controller's buttons.
-  const hints = await page.evaluate(() => [...document.querySelectorAll('.d-footer .d-keys > span')].map((h) => [...h.querySelectorAll('kbd')].filter((k) => k.offsetParent).map((k) => k.textContent).join('/') + ' ' + h.lastChild.textContent));
-  check(hints.filter((h) => h[0] !== ' ').join() === 'LB/RB Mode,X Find map,B Home', `the hints show the controller's buttons (${hints.join(' · ')})`);
+  const hints = await page.evaluate(() => [...document.querySelectorAll('.d-footer .d-keys > span')].filter((h) => h.checkVisibility()).map((h) => [...h.querySelectorAll('kbd')].filter((k) => k.offsetParent).map((k) => k.textContent).join('/') + ' ' + h.lastChild.textContent));
+  check(hints.join() === 'LB RB Mode,X Find map,B Home', `the hints show the controller's buttons (${hints.join(' · ')})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/padsetup.png` });
   // Menu starts the match from anywhere.
   await press(B.start);

@@ -1036,7 +1036,11 @@ export class FrontEnd {
       const list = this.padZone('front').filter((e) => e !== f);
       if (!f || f === document.body || !this.root.contains(f)) return this.padFocus(this.padHome());
       const i = nextInDirection(f.getBoundingClientRect(), list.map((e) => e.getBoundingClientRect()), dir);
-      return i === null ? undefined : this.padFocus(list[i]!);
+      if (i !== null) return this.padFocus(list[i]!);
+      // (Nothing level with it: across to the map picked in its line, and back onto Start match.)
+      if (dir === 'right' && f.closest('.d-side')) return this.padFocus(this.body.querySelector<HTMLElement>('.d-nearmap.on'));
+      if (dir === 'left' && f.closest('.d-spot')) return this.padFocus(document.getElementById('arcade-start'));
+      return;
     }
     const zoneOf = (e: HTMLElement | null): 'cards' | 'bars' | 'panel' | null =>
       !e ? null : e.closest('#map-cards :is(.map-card, #load-again)') ? 'cards' : e.closest('.map-bar, .d-left > .d-overhead') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
