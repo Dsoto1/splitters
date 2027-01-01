@@ -10,7 +10,13 @@
 | Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,480 of 2,480 MapMaker steps. Built again from the files here: the same but for the release stamp |
 | Modes | Team Deathmatch, Deathmatch, King of the Hill; 8 to 14 players, as before |
 
-`plan.png` is the plan at scale. The step 6 map stays as it is, as the fallback.
+## Look at
+- `before-after.jpg`: step 6, step 9 and the new estate from the same five spots (High).
+- `walk-high.jpg`, `walk-low.jpg`: the rest of the grounds.
+- `see.jpg`: soldiers up the drive and behind a willow.
+- `plan.png`: the plan at scale.
+
+The step 6 map stays as it is, as the fallback.
 
 ## New since the form
 - **Steps, cheek walls, porch** in the house's dark stone, trim only as a thin edge. **Gate** lower and further apart.
@@ -74,6 +80,21 @@ Two players on one screen, Medium, one run (one version earlier): 188 to 205 dra
 - **Flicker:** gate, drive, willow, bridge lamp and library pass, with Reduce flashing on and off.
 - **Routes:** every room and the grounds reached with the bookcase open and shut. With the study floor dropped only its rim is cut off, as in step 9.
 
+## Seeing a soldier
+How far a dark soldier's colours stand off what is right behind, as in step 9's page (higher is easier; mean of four):
+
+| | High | Low |
+|---|---|---|
+| Up the drive, 18 m | 14.7 (step 9: 24.6) | 15.5 (21.6) |
+| By the steps, 30 m, half behind a low hedge | 27.1 | 27.8 |
+| Behind a willow, 15 m | 11.9 | 16.5 |
+| On the marsh path, 27 m | 10.7 | 10.8 |
+| Graveyard, 19 m | 14.0 | 13.8 |
+
+- Up the drive a soldier is harder to read than in step 9, but still plain (`see.jpg`).
+- No step 9 figure for the flanks: my two soldiers weren't drawn there, so there is nothing to compare.
+- Behind a willow the soldier is seen between the shoots; on High one has to look, because the wall behind is dark too. The trunk hides one who stands right behind it.
+
 ## Faults I see
 - The north side still has plain white arched windows.
 - Red panelling glows in the west and garden doorways.
@@ -84,4 +105,3 @@ Two players on one screen, Medium, one run (one version earlier): 188 to 205 dra
 
 ## Not proven
 - Nothing was played by a person or seen on a real graphics card.
-- How well a far fighter stands out behind a willow and far up the drive: being measured now, with the last sheets of pictures.
