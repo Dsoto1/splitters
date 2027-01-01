@@ -40,14 +40,19 @@ most places are refused, one rise goes through nearly all of them:
 | sunstone_crag 2 | 3119 | 2,683 | 2,667 | 2,683 | 188 | 208 |
 | eagle_spires 1 | 911 | 1,437 | 1,413 | 10,179 | 102 | 133 |
 
-One player counted as held shut is enough. Smallest cure I see, **not built or tried**: ask at most some 40 places a tick
+One player counted as held shut is enough. My first idea for a cure: ask at most some 40 places a tick
 and go on with the rest in the next; a rise then comes a second or two late instead of the match standing still.
 
 Single ticks over 33 ms, seen once and not looked into: underdrain 75, pharaohs_reach 47, sandfall_colosseum 35 (Turned),
 capitol_mall 35 (Soldiers).
 
-Not checked: at tick 911 of eagle_spires all twelve living count as held shut. They may only be somewhere with no plain
+As first seen, before the cure: at tick 911 of eagle_spires all twelve living count as held shut. They may only be somewhere with no plain
 walking way to most of the map. If so, the rule keeps zombies away from people who hold no room at all.
+
+**Cured** on `wip/turned-freeze`. None of the three maps has a door: the players counted as shut in were in the air on the way down
+from their starts, or up where no walking way leads on. Now only what a shut door shuts off counts, and a rise makes at most 16 searches a tick
+and goes on in the next. Same seeds, twelve bots, worst tick before and after: frost_basin 836 and 649 to 16 and 22 ms, sunstone_crag
+180 and 210 to 20 and 13, eagle_spires 141 and 66 to 20 and 12. Six maps with 4 to 45 doors: worst tick 12 to 21 ms.
 
 ## How it was played
 
