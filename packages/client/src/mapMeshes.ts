@@ -1031,9 +1031,9 @@ export class MapStyler {
   terrainBlend = true;
   /** The lawn varied, its painted borders ragged (groundGrass.ts): the game sets it on the campus. */
   softLawn = false;
-  /** St. Jasper's materials on trial (`?looks=materials`, surfaceLook.ts). */
+  /** St. Jasper's dark joints (surfaceLook.ts, looks.ts). */
   richSurfaces = false;
-  /** St. Jasper's baked shade on trial (`?looks=shade`, bakedShade.ts): how much of it, 0 for none. */
+  /** St. Jasper's baked shade (bakedShade.ts, looks.ts): how much of it, 0 for none. */
   bakedShade = 0;
   private shadeBy: Omit<ShadeTask, 'meshes'> | null = null;
 

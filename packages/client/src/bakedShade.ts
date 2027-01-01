@@ -1,7 +1,7 @@
 import { boxQuat, terrainHeightAt, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 
 /**
- * STJ-LOOKS, baked shade (`?looks=shade`, looks.ts): corners, wall feet and door sills darker, worked out once as the level is
+ * STJ-LOOKS, baked shade (`?perfoff=stjlooks`: off; looks.ts): corners, wall feet and door sills darker, worked out once as the level is
  * merged and carried by its vertices. How shut in a point is comes from how near the level's boxes are to points straight out from
  * it: cheap enough for a whole campus at the load, where rays aren't. Faces are cut finer only where the shade bends.
  */

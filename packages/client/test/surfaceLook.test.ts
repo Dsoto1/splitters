@@ -3,7 +3,7 @@ import { Mesh, NullEngine, Scene, StandardMaterial, type BaseTexture } from '@ba
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coreMaterials } from '@tiletrigger/shared';
 import { HOLLOW_TOP, SURFACE_LOOKS, hollowLayer } from '../src/surfaceLook.ts';
-import { lookOn } from '../src/looks.ts';
+import { campusLooks } from '../src/looks.ts';
 
 /** Every picture read, in order. */
 const reads = vi.hoisted(() => ({ urls: [] as string[] }));
@@ -35,14 +35,23 @@ const leaning = (f: (x: number) => number): Uint8Array =>
 const row = (layer: Uint8Array) => Array.from({ length: N }, (_, x) => (layer[x * 4 + 2]! / 255) * HOLLOW_TOP);
 const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
 
-describe('the materials on trial', () => {
-  it('are on only where the page asks and only on the campus', () => {
-    const on = (id: string, search: string) => lookOn('materials', { metadata: { id } as never }, search);
-    expect(on('st_johns', '?looks=materials')).toBe(true);
-    expect(on('st_johns', '')).toBe(false);
-    expect(on('st_johns', '?looks=shade')).toBe(false);
-    expect(on('backwoods', '?looks=materials')).toBe(false);
+describe("St. Jasper's looks in a match", () => {
+  const at = (id: string, quality: 'low' | 'medium' | 'high', on?: boolean, parentId?: string) => campusLooks({ metadata: { id, parentId } as never }, quality, on);
+  it('are on by themselves: joints on Medium and High, the shade on Medium, Low as it was', () => {
+    expect(at('st_johns', 'high')).toEqual({ joints: true, shade: 0 });
+    expect(at('st_johns', 'medium')).toEqual({ joints: true, shade: 0.6 });
+    expect(at('st_johns', 'low')).toEqual({ joints: false, shade: 0 });
+    expect(at('a_copy', 'medium', true, 'st_johns').shade).toBe(0.6);
   });
+  it('leave every other map alone, and one switch takes both off', () => {
+    for (const q of ['low', 'medium', 'high'] as const) {
+      expect(at('backwoods', q)).toEqual({ joints: false, shade: 0 });
+      expect(at('st_johns', q, false)).toEqual({ joints: false, shade: 0 });
+    }
+  });
+});
+
+describe('the joints', () => {
   it('name materials there are, and a drawn pattern has a way to its seams', () => {
     for (const [id, l] of Object.entries(SURFACE_LOOKS)) {
       expect(coreMaterials.get(id), id).toBeTruthy();

@@ -1,6 +1,7 @@
-# St. Jasper's baked shade on trial (STJ-LOOKS b)
+# St. Jasper's baked shade (STJ-LOOKS b)
 
-Off. `?looks=shade` turns it on, in matches on St. Jasper's, **on Medium only**. High is left as it is: its own corner shading already
+On by itself in matches on St. Jasper's, **on Medium only**, on this branch (`wip/stj-looks-on`); `?perfoff=stjlooks` takes it off, with the
+dark joints. (The trial's switch was `?looks=shade`; it does nothing any more.) High is left as it is: its own corner shading already
 does this, and the two together darken twice. Low is left out because walking at Pryce's entrance got 2.5 % slower. MapMaker is left
 out, so nothing there can be out of date after an edit.
 

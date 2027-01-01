@@ -1,19 +1,24 @@
 import { isCampus } from './groundGrass.ts';
+import { perfOn } from './game/perfSwitches.ts';
+import type { GraphicsQuality } from './game/graphicsSettings.ts';
 import type { MapDocument } from '@tiletrigger/shared';
 
 /**
- * STJ-LOOKS (owner, 2026-12-31): trials of St. Jasper's look, all off, each alone or together: `?looks=materials,shade`.
- * - `materials`: dark joints from the pictures its walls and floors have (surfaceLook.ts). Not on Low.
- * - `shade`: corners and wall feet darker, worked out at the load (bakedShade.ts). On Medium: High darkens corners itself, and Low got slower.
+ * STJ-LOOKS (owner, 2026-12-31): St. Jasper's in a match, one look (`?perfoff=stjlooks`: as before, both parts;
+ * docs/verify/2027-01-01-stj-materials, docs/verify/2027-01-01-stj-shade). MapMaker shows the map without it.
  */
-export type Look = 'materials' | 'shade';
-
-/** The trials a page's address asks for. */
-export function looksAsked(search: string): Set<string> {
-  return new Set((new URLSearchParams(search).get('looks') ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+export interface CampusLooks {
+  /** Dark joints from the pictures its walls and floors have (surfaceLook.ts). */
+  joints: boolean;
+  /** How much darker corners and wall feet are, worked out at the load (bakedShade.ts); 0: not at all. */
+  shade: number;
 }
 
-/** Whether this map is drawn with a trial: on the campus alone, and only if the page asks. */
-export function lookOn(look: Look, doc: Pick<MapDocument, 'metadata'>, search = (globalThis as { location?: { search: string } }).location?.search ?? ''): boolean {
-  return isCampus(doc.metadata) && looksAsked(search).has(look);
+/**
+ * What a match draws of it. Low stays as it is: without the normal layer there are no joints, and with the shade it got 2.5 %
+ * slower walking at Pryce's entrance. High has no shade: its ambient occlusion darkens corners already.
+ */
+export function campusLooks(doc: Pick<MapDocument, 'metadata'>, quality: GraphicsQuality, on = perfOn('stjlooks')): CampusLooks {
+  const here = on && isCampus(doc.metadata);
+  return { joints: here && quality !== 'low', shade: here && quality === 'medium' ? 0.6 : 0 };
 }

@@ -1,7 +1,7 @@
 import type { MaterialDefinition } from '@tiletrigger/shared';
 
 /**
- * STJ-LOOKS, materials (`?looks=materials`, looks.ts): the joints of stone and the seams of boards darker, in any light, worked
+ * STJ-LOOKS, materials (`?perfoff=stjlooks`: off; looks.ts): the joints of stone and the seams of boards darker, in any light, worked
  * out of the pictures a surface has already. Most of the campus is seen in shade or even light, where relief hardly shows. Done
  * once, as the level is merged, into the blue of the layers its normal maps lie in (levelMerge.ts; the third part of a slope
  * follows from the other two). No draw, no lookup and no file more, and a surface is as bright on the whole as before.
