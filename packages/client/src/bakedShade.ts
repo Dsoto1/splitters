@@ -18,7 +18,7 @@ const SKIN = 0.02;
  * seen whole, and a false band shows there; so does a step where a wall goes on in another face (`seam`). In the open air (`sky`) the shade is
  * lost in the stone and the sun.
  */
-export const CUT = { off: 0.3, floor: 0.08, seam: 0.15, sky: 0.5 };
+export const CUT = { off: 0.36, floor: 0.08, seam: 0.1, sky: 0.5 };
 /** A box thinner than this two ways (m) is left out. */
 const THIN = 0.5;
 
@@ -175,19 +175,33 @@ function places(length: number): number[] {
 /** The lines of a grid of light that are needed: one goes if the light along it is as good from the lines beside it. */
 function needed(at: readonly number[], across: number, light: (i: number, k: number) => number, off: number, seam: number, joined: (i: number, k: number) => boolean): number[] {
   const keep = at.map((_, i) => i);
-  for (let n = keep.length - 2; n > 0; n--) {
+  /** How far off the light is without a kept line, against what is allowed: over 1, it stays. */
+  const without = (n: number): number => {
     const [a, c] = [keep[n - 1]!, keep[n + 1]!];
-    let plain = true;
+    let worst = 0;
     // (Every line between the two that stay, gone ones too, so that small steps don't add up.)
-    for (let b = a + 1; b < c && plain; b++) {
+    for (let b = a + 1; b < c; b++) {
       const w = (at[b]! - at[a]!) / (at[c]! - at[a]!);
-      for (let k = 0; k < across && plain; k++) {
+      for (let k = 0; k < across; k++) {
         const wrong = Math.abs(light(b, k) - light(a, k) * (1 - w) - light(c, k) * w);
+        if (wrong > off) return 2;
+        worst = Math.max(worst, wrong / off);
         // (Where the wall goes on in another face, that one is cut elsewhere: both must be right there, or the seam is seen.)
-        plain = wrong <= off && (wrong <= seam || (k > 0 && k < across - 1) || !joined(b, k));
+        if (wrong > seam && (k === 0 || k === across - 1) && joined(b, k)) return 2;
       }
     }
-    if (plain) keep.splice(n, 1);
+    return worst;
+  };
+  // (The least needed first: of two lines close together, the one that matters stays.)
+  for (;;) {
+    let least = 1;
+    let which = 0;
+    for (let n = keep.length - 2; n > 0; n--) {
+      const w = without(n);
+      if (w <= least && (!which || w < least)) [least, which] = [w, n];
+    }
+    if (!which) break;
+    keep.splice(which, 1);
   }
   return keep;
 }
