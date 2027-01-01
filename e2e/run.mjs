@@ -7747,6 +7747,8 @@ async function editorshellFlow(browser) {
   d = await doc();
   check(named, `the name given is the map's, shown in the title, and it is saved (${JSON.stringify({ name: d.metadata.name, title: await page.textContent('#ed-title-name'), dirty: await page.evaluate(() => document.getElementById('ed-dirty').classList.contains('on')) })})`);
   await page.evaluate(() => window.__editor.run('Spawn', { kind: 'addEntities', entities: [{ id: 'shell_spawn2', kind: 'spawn', position: [12, 0, 12], yaw: 0, team: null }] }));
+  // (The unsaved dot follows on a frame after the edit: seen before the Save, or the wait below ends on the dot of before the edit.)
+  await page.waitForFunction(() => document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
   await page.keyboard.press('Control+KeyS');
   await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
   const second = await page.evaluate(() => ({ dialog: document.getElementById('ed-save-dialog').open, dirty: document.getElementById('ed-dirty').classList.contains('on') }));
@@ -12799,7 +12801,20 @@ async function offlineFlow(browser) {
   check(overFace.length === 0, `the portraits leave the painted face clear at every size (${overFace.join('; ') || 'clear'})`);
   check(chooseBad.length === 0, `EQUIP takes its click inside its block for every character, their words on nothing else, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
-  await page.waitForFunction(() => [...document.querySelectorAll('.char-grid .c-pic > img')].every((i) => i.naturalWidth > 0), null, { timeout: T(30000) }).catch(() => {});
+  // (A portrait is asked for as one comes near it: the list is gone through, a view at a time, and each view is whole when it stands.)
+  const near = () => page.evaluate(() => { const g = document.querySelector('.char-grid').getBoundingClientRect(); return [...document.querySelectorAll('.char-grid .char-tile')].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > g.top && r.top < g.bottom && !(t.querySelector('.c-pic > img').naturalWidth > 0); }).map((t) => t.dataset.look); });
+  const wait = () => page.waitForFunction(() => { const g = document.querySelector('.char-grid').getBoundingClientRect(); return [...document.querySelectorAll('.char-grid .char-tile')].every((t) => { const r = t.getBoundingClientRect(); return !r.height || r.bottom <= g.top || r.top >= g.bottom || t.querySelector('.c-pic > img').naturalWidth > 0; }); }, null, { timeout: T(30000) }).catch(() => {});
+  await page.evaluate(() => (document.querySelector('.char-grid').scrollTop = 0));
+  await wait();
+  const unseen = await page.$$eval('.char-grid .c-pic > img', (l) => l.filter((i) => !i.src).length);
+  const empty = [];
+  for (let more = true, n = 0; more && n < 60; n++) {
+    await wait();
+    empty.push(...(await near()));
+    more = await page.evaluate(() => { const g = document.querySelector('.char-grid'); const was = g.scrollTop; g.scrollTop += g.clientHeight * 0.9; return g.scrollTop > was; });
+  }
+  await wait();
+  check(empty.length === 0, `every portrait is there when the list stands at it (${empty.join(', ') || 'none empty'}; ${unseen} not yet asked for at the list's top)`);
   const pictures = await page.$$eval('.char-grid .char-tile', (ts) => ts.map((t) => ({ look: t.dataset.look, img: t.querySelector('.c-pic > img') })).map(({ look, img }) => ({ look, there: img.naturalWidth > 0, live: /^(data|blob):/.test(img.src) })));
   const badPictures = pictures.filter((p) => !p.there || p.live).map((p) => p.look);
   check(pictures.length > 100 && badPictures.length === 0, `every built-in character's portrait is shipped, none drawn live (${badPictures.join(', ') || `${pictures.length} there`})`);
@@ -35109,7 +35124,12 @@ async function firstlaunchFlow(browser) {
       const { scene, look } = window.__front;
       return scene?.look === look && scene.scene.transformNodes.some((n) => n.name.startsWith('menuHero_') && n.isEnabled()) && document.querySelector('.h-corner .d-pic img')?.naturalWidth > 0 && !document.getElementById('view').classList.contains('veiled');
     }, null, { timeout: T(30000) }).then(() => page.evaluate(() => ({ same: window.__front === window.__was, moved: window.__moved, home: !!document.querySelector('.h-nav'), starting: !!document.getElementById('boot') })), () => null));
-    const stands = !!late && (await page.click('#nav-characters').then(() => page.waitForFunction(() => document.querySelector('.char-grid:not([aria-busy]) .char-tile img')?.naturalWidth > 0, null, { timeout: T(20000) })).then(() => true, () => false));
+    const stands = !!late && (await page.click('#nav-characters').then(() => page.waitForFunction(() => {
+      // (The tiles in view: the list opens at the character worn, and a portrait is asked for as one comes near it.)
+      const g = document.querySelector('.char-grid:not([aria-busy])')?.getBoundingClientRect();
+      const seen = g ? [...document.querySelectorAll('.char-grid .char-tile')].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > g.top && r.top < g.bottom; }) : [];
+      return seen.length > 0 && seen.every((t) => t.querySelector('img')?.naturalWidth > 0);
+    }, null, { timeout: T(20000) })).then(() => true, () => false));
     check(late && late.same && late.moved === 0 && late.home && !late.starting && stands, `the files come after all: your character stands behind Home, your portrait in its corner, nothing has moved or started again, and Characters opens (${JSON.stringify(late)}, ${stands})`);
     await context.close();
   }
