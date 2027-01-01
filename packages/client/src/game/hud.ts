@@ -1,7 +1,7 @@
 import { isPerson, ownName } from './person.ts';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, TURNED_CLAWS, TURNED_SIDES, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -71,6 +71,8 @@ const HAZARD_DEATHS: Record<string, string> = {
 };
 /** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
 export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+/** Whole seconds as m:ss (how long somebody stood, on the board). */
+const stood = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** In the modes of rounds. */
 export const OUT_THIS_ROUND = 'Out until the next round';
 /** The same for whoever came in during the round and has had no body yet. */
@@ -79,8 +81,10 @@ const JOINS_NEXT_ROUND = 'You join at the next round';
 /** What follows the result's words: the tie-break that decided the match (round_end `why`: CTF after overtime), or that nobody won. */
 const WIN_WHY: Record<EndReason, string> = { flag: ' on flag time', kills: ' on kills', draw: ': a draw' };
 
+/** What the feed and the cards call claws, which strike with the knife's code. */
+const CLAWS = 'core.claws';
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
-const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
+const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick', [CLAWS]: 'Claws' };
 export const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
 /** How someone went down with nobody to blame (the death recap): "Fell", "Drowned", else the weapon's name (your own blast). */
 export const deathCause = (id: string): string => {
@@ -298,7 +302,7 @@ export class Hud {
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
     this.killsCol = killsColumn(mode);
-    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : mode === 'core.lastman' ? 'Won' : null;
+    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : mode === 'core.lastman' ? 'Won' : mode === 'turned' ? 'Time' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
 
@@ -435,7 +439,7 @@ export class Hud {
   updateRanks(scores: readonly ScoreEntry[], localSlot: number): void {
     if (!ranksOn()) return;
     this.ranks ??= new RankBook(() => this.rankPoints());
-    const up = this.ranks.update(this.roster, scores, localSlot, (slot) => (this.leaders.has(slot) ? 'team' : this.squadLeaders().has(slot) ? 'squad' : null));
+    const up = this.ranks.update(this.roster, scores, localSlot, (slot) => (this.leaders.has(slot) ? 'team' : this.squadLeaders().has(slot) ? 'squad' : null), this.objLabel === 'Time');
     for (const slot of up) {
       this.feedRankUp(slot);
       this.onRankUp?.(slot);
@@ -785,6 +789,15 @@ export class Hud {
 
   /** Display names for NPC actor IDs, provided by the session. */
   npcName: (id: number) => string | undefined = () => undefined;
+  /** Is it a zombie? */
+  npcZombie: (id: number) => boolean = () => false;
+
+  /** What somebody struck with, as the feed and the cards name it: a zombie's knife, or that of a player who turned, is their claws. */
+  struckWith(by: number | null, weapon: string): string {
+    if (by === null || weapon !== TURNED_CLAWS) return weapon;
+    return (by >= NPC_ID_BASE ? this.npcZombie(by) : this.team(by)?.id === TURNED_SIDES[1].id) ? CLAWS : weapon;
+  }
+
 
   name(slot: number | null): string {
     if (slot === null) return 'The arena';
@@ -1040,7 +1053,7 @@ export class Hud {
     const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
     if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
     const ammo = owned.get(held);
-    this.nameWeapon(alive && def ? def.displayName : '');
+    this.nameWeapon(alive && def ? (this.clawed ? 'Claws' : def.displayName) : '');
     setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) ? String(ammo[1]) : '');
     if (!alive || !def || !ammo) setText(this.ammoCount, '');
     else if (barrel) setText(this.ammoCount, String(ammo[2]));
@@ -1426,10 +1439,13 @@ export class Hud {
 
   /** Shown while you are dead ("Respawning…", or "Next round" in Elimination). */
   waitLabel = 'Respawning…';
+  /** You have turned (claws.ts): the weapon in hand is your claws. */
+  clawed = false;
   /** The banner when the players lose together (matchGoal.ts defeatLine). */
   defeatLabel = 'Mission failed';
 
   kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false, assisters: readonly number[] = []): void {
+    weapon = this.struckWith(killer, weapon);
     const line = document.createElement('div');
     const color = (slot: number | null) => (slot === null ? '#ccc' : this.nameColor(slot, localSlot));
     // With Ranks & badges on, the rank badge and title before the name (feedName; a rank-up redraws it: feedRankUp).
@@ -2097,7 +2113,7 @@ export class Hud {
         k: s.k,
         a: s.a ?? 0,
         d: s.d,
-        obj: this.objLabel ? String(s.o ?? 0) : '',
+        obj: this.objLabel === 'Time' ? stood(s.o ?? 0) : this.objLabel ? String(s.o ?? 0) : '',
         ping: p?.bot ? '–' : ping === undefined ? '' : String(ping),
         ...(squads ? { pts: String(s.p ?? 0) } : {}),
         leader: this.leaders.has(s.s),
@@ -2106,7 +2122,7 @@ export class Hud {
         ...(who !== 'bot' ? { hl: who, ...(tag ? { tag } : {}) } : {}),
       };
     };
-    const sorted = [...scores].sort((a, b) => (this.objLabel === 'Won' ? (b.o ?? 0) - (a.o ?? 0) : 0) || b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
+    const sorted = [...scores].sort((a, b) => (this.objLabel === 'Won' || this.objLabel === 'Time' ? (b.o ?? 0) - (a.o ?? 0) : 0) || b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
     const clock = this.timer.textContent ? ` · ${this.timer.textContent} left` : '';
     const watching = [...this.roster.values()].filter((p) => p.sp).map((p) => p.name);
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';

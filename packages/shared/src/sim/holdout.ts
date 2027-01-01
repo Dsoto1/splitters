@@ -1,6 +1,6 @@
 import type { NpcRole } from '../map/schema.ts';
 import { HORDE_TUNING, hordeRole, hordeToughness } from './horde.ts';
-import type { MatchRules } from './rules.ts';
+import { turnedOn, type MatchRules } from './rules.ts';
 import { ZOMBIE_TUNING, zombieToughness, type WaveTuning } from './zombies.ts';
 
 /**
@@ -45,11 +45,18 @@ export const WAVE_KINDS: Record<WaveEnemies, WaveKind> = {
 export const waveToughness = (role: NpcRole, n: number): { health: number; speed: number } => (role === 'zombie' ? zombieToughness(n) : hordeToughness(n));
 
 /** Who comes in this match's waves; null in a mode without waves. Anything a newer build asks for that this one doesn't know is zombies. */
-export function waveEnemies(rules: Pick<MatchRules, 'mode' | 'enemies'>): WaveEnemies | null {
+export function waveEnemies(rules: Pick<MatchRules, 'mode' | 'enemies' | 'fall'>): WaveEnemies | null {
   // (Horde by its old id, before it was Holdout's soldiers.)
   if (rules.mode === 'core.horde') return 'soldiers';
-  if (rules.mode !== 'core.zombies') return null;
+  if (rules.mode !== 'core.zombies' || turnedOn(rules)) return null;
   return rules.enemies === 'soldiers' || rules.enemies === 'mixed' ? rules.enemies : 'zombies';
+}
+
+/** What the line over the match calls the waves: by who comes, as the menu names them (Horde by its old id keeps its name). */
+export function waveTitle(rules: Pick<MatchRules, 'mode' | 'enemies' | 'fall'>): string {
+  if (rules.mode === 'core.horde') return 'Horde';
+  const enemies = waveEnemies(rules);
+  return enemies === 'soldiers' ? 'Soldiers' : enemies === 'mixed' ? 'Mixed' : 'Zombies';
 }
 
 /**
@@ -65,7 +72,7 @@ export const SOLDIER_LOOKS: Partial<Record<NpcRole, string>> = {
 };
 
 /** The look an NPC of this role wears in a match with these rules, where the waves give it one: the match hits it as such, the page draws it as such. */
-export function waveLook(rules: Pick<MatchRules, 'mode' | 'enemies'>, role: NpcRole): string | undefined {
+export function waveLook(rules: Pick<MatchRules, 'mode' | 'enemies' | 'fall'>, role: NpcRole): string | undefined {
   const enemies = waveEnemies(rules);
   return enemies && WAVE_KINDS[enemies].soldiers.includes(role) ? SOLDIER_LOOKS[role] : undefined;
 }

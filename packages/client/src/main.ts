@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isMenuMode, offeredMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isMenuMode, offeredMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick, TURNED_SECONDS } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -1467,9 +1467,10 @@ else if (params.has('offline')) {
   const weapons = params.get('weapons');
   // &daycycle=24 a day cycle (minutes a day; 0 off) over the map's own (map/dayCycle.ts).
   const daycycle = params.get('daycycle');
-  // &enemies=soldiers or mixed: who comes in the waves (sim/holdout.ts). Only for tests until they are offered.
+  // &enemies=soldiers or mixed: who comes in the waves (sim/holdout.ts); &fall=turn (&time= seconds): no waves, the
+  // fallen turn (sim/modes/turned.ts). Only for tests until they are offered.
   const enemies = TEST ? params.get('enemies') : null;
-  void app.playOffline(which || 'arena', params.get('gamemode'), { ...(classes ? { classes: true, ...(Number(classes) > 1 ? { classLimit: Number(classes) } : {}) } : {}), ...(weapons ? { weaponSet: weapons } : {}), ...(daycycle !== null && Number.isFinite(Number(daycycle)) ? { dayCycle: Number(daycycle) } : {}), ...(enemies === 'soldiers' || enemies === 'mixed' ? { enemies } : {}) }, Math.max(0, Math.min(96, Number(params.get('bots')) || 0)));
+  void app.playOffline(which || 'arena', params.get('gamemode'), { ...(classes ? { classes: true, ...(Number(classes) > 1 ? { classLimit: Number(classes) } : {}) } : {}), ...(weapons ? { weaponSet: weapons } : {}), ...(daycycle !== null && Number.isFinite(Number(daycycle)) ? { dayCycle: Number(daycycle) } : {}), ...(enemies === 'soldiers' || enemies === 'mixed' ? { enemies } : {}), ...(TEST && params.get('fall') === 'turn' ? { fall: 'turn' as const, timeLimitSeconds: Number(params.get('time')) || TURNED_SECONDS } : {}) }, Math.max(0, Math.min(96, Number(params.get('bots')) || 0)));
 } else if (params.has('join')) {
   // An invite link: the friend's game, on their side (the link's party).
   joinParty(params.get('party'));

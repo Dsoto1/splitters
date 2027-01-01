@@ -7,6 +7,8 @@
  * (docs/MULTIPLAYER_DIRECTION.md §6: basic sanity is enough).
  */
 
+import { turnedOn, type MatchRules } from '../sim/rules.ts';
+
 /** One match as the player's browser counted it. */
 export interface MatchSummary {
   /** The mode played (a GameMode id). */
@@ -148,6 +150,13 @@ export function matchProblem(m: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * A match as the career keeps it. A win where the fallen turn (Holdout, sim/modes/turned.ts) is kept as no result: it is a
+ * match of Zombies by its id, whose wins stand in for its two "Down … in Zombies" characters (unlocks.ts zombiesKills). The
+ * hub knows 'none' already (every match with waves ends so).
+ */
+export const careerSummary = (m: MatchSummary, rules: Pick<MatchRules, 'mode' | 'fall'> | null): MatchSummary => (rules && turnedOn(rules) && m.result === 'win' ? { ...m, result: 'none' } : m);
 
 /** Only the summary's own fields (what the hub stores: nothing else a client sends). */
 export function cleanSummary(m: MatchSummary): MatchSummary {
