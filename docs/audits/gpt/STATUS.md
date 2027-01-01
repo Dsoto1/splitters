@@ -1,12 +1,12 @@
 # GPT audit status
 
-**Owner priorities · 1 Jan 2027 · 21:59 UTC**
+**Owner priorities · 1 Jan 2027 · 22:01 UTC**
 
 - **Lane B lead · [CI04 / MapMaker](MASTER.md#lane-coordination) first.** Find and fix the cause of the failed Build tool timing check so both lanes can land again. Preserve visual quality and the existing performance limits.
 - **Lane A lead · [FULL-BODY-WHOLE](MASTER.md#forearm-look-down) in parallel.** Finish the repairs for the [original 17 flagged looks](https://github.com/Dsoto1/splitters/blob/c1430c2da8180a8e5b7d6ad84eda832808dd3def/HANDOFF.md#L1292) and repeat the corrected scan across all held weapons. Keep Arms Only unchanged and protect FPS.
 - **[Lane B capacity](MASTER.md#lane-b-capacity).** The owner reports about 60% remaining until Sunday 3 Jan at 2 am. Restore St. Jasper’s [grass detail](MASTER.md#ground-texture-and-grass) on **Medium and High only**. Keep Low unchanged and FPS first. Continue the crowded scene work away from the MapMaker timing runs.
 - **After the current batches land**, prioritize [smarter bots](MASTER.md#bot-entrances) alongside [lighting](MASTER.md#stj-materials-choice). Start with how squads respond to a dangerous entrance. Character traits remain later.
-- **[Legends portraits](MASTER.md#legends-portraits) · Lane A.** Add the three reserved bosses to Legends. Preserve the Chrono Crew unlock. The nine new model names and categories are proposals.
+- **[Boss portraits](MASTER.md#legends-portraits) · Lane A.** Place **The Unhour** in **Otherworldly**. Keep Emperor Kronax and Inquisitor Vesk Tockley in Legends. Preserve Vesk’s Chrono Crew unlock. The nine new model names and categories are proposals.
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
