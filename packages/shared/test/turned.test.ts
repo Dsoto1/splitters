@@ -268,7 +268,11 @@ describe('Turned', () => {
     const near = { x: 24, y: 0, z: 24 };
     who[0]!.move.pos = { x: 28, y: 40, z: 28 };
     who[1]!.move.pos = { x: 240, y: 0, z: 0 };
-    expect([m.behindDoors(who[0]!), m.behindDoors(who[1]!), m.shutInWith(near)]).toEqual([false, false, false]);
+    for (const c of who) {
+      expect(m.behindDoors(c)).toBe(false);
+      m.tick++;
+    }
+    expect(m.shutInWith(near)).toBe(false);
     // Down within the second: what was found out in the air holds, and would have kept every place from the zombies.
     who[0]!.move.pos = { x: 28, y: 0, z: 28 };
     expect(m.shutInWith(near)).toBe(false);
@@ -294,17 +298,21 @@ describe('Turned', () => {
   };
 
   it('looks at a few places a tick and at the rest in the next, and comes to the same answers', () => {
-    const { m } = shutRoom(8);
+    const { m } = shutRoom(3);
     const { rising } = m.turned;
     const spots = rising.spawnSpots() as Any[];
     let searches = 0;
     const find = m.nav.findPath.bind(m.nav);
     m.nav.findPath = (...a: Any[]) => (searches++, find(...a));
+    let others = 0;
+    const inPlay = m.inPlay.bind(m);
+    m.inPlay = (...a: Any[]) => (others++, inPlay(...a));
     let ticks = 0;
     for (let spent = true; spent && ticks < 60; ticks++, m.tick++) {
-      searches = 0;
+      searches = others = 0;
       const said = spots.filter((p) => rising.inPlay(p));
-      expect(searches).toBeLessThanOrEqual(41);
+      expect(searches).toBeLessThanOrEqual(17);
+      expect(others).toBeLessThanOrEqual(17);
       // Never a place in the room, looked at or not.
       expect(said.filter((p) => p.x < 4)).toEqual([]);
       spent = rising.spent();

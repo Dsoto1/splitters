@@ -1783,6 +1783,7 @@ export class Match {
     const match = this;
     // What was found out about each place within the last seconds: what a tick's searches don't reach, the next ones do.
     const known = new Map<Vec3, { tick: number; ok: boolean }>();
+    const spent = () => this.shutSearches.tick === this.tick && this.shutSearches.out;
     return {
       ...this.riseHost(crowd, WAVE_KINDS.zombies),
       get tick() {
@@ -1791,11 +1792,13 @@ export class Match {
       inPlay: (p) => {
         const was = known.get(p);
         if (was && this.tick - was.tick < PLACE_KNOWN_TICKS) return was.ok;
+        // (Nothing more is asked in a tick whose searches are used up: inPlay's own, for a place asked about first, cost as much.)
+        if (spent()) return false;
         const shut = this.inPlay(p, true) ? this.shutInWith(p) : true;
         if (shut !== null) known.set(p, { tick: this.tick, ok: !shut });
         return shut === false;
       },
-      spent: () => this.shutSearches.tick === this.tick && this.shutSearches.out,
+      spent,
       putOn: (c, side) => this.joinTeam(c, side),
     };
   }
@@ -12240,9 +12243,9 @@ const ownCharacter = (c: Combatant): string => c.ownLook ?? c.risen ?? c.look;
 /** Places all over the map asked for a way out of a room (Match.behindDoors). */
 const SHUT_IN_PLACES = 7;
 /** Searches a tick for that and for who could get to a place (Match.shutInWith); the rest in the next tick. */
-const SHUT_IN_SEARCHES = 40;
+const SHUT_IN_SEARCHES = 16;
 /** What was found out about a place holds this long: longer than going through every place of a big map takes. */
-const PLACE_KNOWN_TICKS = TICK_RATE * 2;
+const PLACE_KNOWN_TICKS = TICK_RATE * 4;
 /**
  * The tick's budget for bots' heavy calls (bot review 2026-12-11, fix 8; NavWorld.beginTick): long route searches (ends
  * over 150 m apart, a few ms each) a tick, and physics calls for vehicle fit checks (a long route's check was thousands,
