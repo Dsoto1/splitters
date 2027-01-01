@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mapNow } from '../map/retired.ts';
 import { MAP_ID_RE, isMapId } from './playlist.ts';
 import { GAME_MODES, MODE_LABELS, isGameMode, type GameMode } from './rules.ts';
 
@@ -68,19 +69,24 @@ export type RotationLookup = (id: string) => { name: string; modes: readonly Gam
  * Check entries from anywhere (a config file, a command, a preset): the map
  * must be one of our suite, the mode one it can play (no mode: the map's
  * first). The rest are dropped, each with a line saying why. At most
- * ROTATION_MAX are kept.
+ * ROTATION_MAX are kept. A map whose place another took (map/retired.ts
+ * MOVED_MAPS) plays as that one, left out where the list has that one under
+ * its own name: a list with both maps doesn't play the new one twice over.
  */
 export function validateRotation(raw: unknown, lookup: RotationLookup): { entries: RotationEntry[]; dropped: string[] } {
   const entries: RotationEntry[] = [];
   const dropped: string[] = [];
+  /** The id an entry was written with, where another map took its place. */
+  const from = new Map<RotationEntry, string>();
   if (!Array.isArray(raw)) return { entries, dropped: raw === undefined || raw === null ? [] : ['the rotation must be a list'] };
   for (const item of raw) {
     const o = typeof item === 'string' ? parseRotationItem(item) : (item as Partial<RotationEntry> | null);
-    const map = o?.map;
-    if (!isMapId(map)) {
-      dropped.push(`"${String(typeof item === 'string' ? item : (map ?? item)).slice(0, 60)}" is not a map ID`);
+    const asked = o?.map;
+    if (!isMapId(asked)) {
+      dropped.push(`"${String(typeof item === 'string' ? item : (asked ?? item)).slice(0, 60)}" is not a map ID`);
       continue;
     }
+    const map = mapNow(asked);
     const info = lookup(map);
     if (!info) {
       dropped.push(`${map} is not one of our maps`);
@@ -100,9 +106,14 @@ export function validateRotation(raw: unknown, lookup: RotationLookup): { entrie
       dropped.push(`${info.name}: the rotation holds ${ROTATION_MAX} maps at most`);
       continue;
     }
-    entries.push({ map, mode: want });
+    const entry: RotationEntry = { map, mode: want };
+    entries.push(entry);
+    if (map !== asked) from.set(entry, asked);
   }
-  return { entries, dropped };
+  const own = new Set(entries.filter((e) => !from.has(e)).map((e) => e.map));
+  const twice = (e: RotationEntry) => from.has(e) && own.has(e.map);
+  for (const e of entries.filter(twice)) dropped.push(`${from.get(e)} is ${e.map} now, which is in the rotation already`);
+  return { entries: entries.filter((e) => !twice(e)), dropped };
 }
 
 /** "frost_basin:tdm", "frost_basin:core.tdm" or "frost_basin" (the map's own mode) as an entry; a bad mode stays for validateRotation to report. */

@@ -236,3 +236,16 @@ describe('Host Service end to end (hub, host and players in this process)', () =
     await until(() => hub.store.list().length === 0);
   }, 120_000);
 });
+
+describe('Host Service: a map whose place another took (shared MOVED_MAPS)', () => {
+  it('set to start on Concrete Annex it plays The Annex, listed as one of our maps, and a rotation of both has it once', async () => {
+    const hub = await startHub();
+    const host = await startHost(parseConfig({ hub: hub.url, map: 'concrete_annex', mode: 'core.tdm', botFill: 2, name: 'From before', rotation: 'concrete_annex:tdm pump_tower:tdm sandgate:tdm' }), { log: () => undefined });
+    try {
+      expect(host.status()).toMatchObject({ mapId: 'pump_tower', community: false, rotation: { items: ['pump_tower:tdm', 'sandgate:tdm'] } });
+    } finally {
+      await host.stop();
+      await hub.close();
+    }
+  }, 90_000);
+});

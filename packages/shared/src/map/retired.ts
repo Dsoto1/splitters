@@ -1,4 +1,20 @@
 /**
+ * Maps whose place another of ours took (owner, 2027-01-01: one entry in the map picker, not two), old id to new: one
+ * line each. The old map leaves every list as a retired one does (RETIRED_MAPS has it from here), and what names it
+ * plays the new one: a browser's favourites, recent maps, setups and Play again (client frontend/keptMaps.ts), a
+ * rotation, a playlist, a Host Service's settings. Its file and picture stay: older hosts and running matches still
+ * play it, `?offline=` opens it, and taking its line out brings it back. The new map is a listed one and plays every
+ * mode the old one did, for as many players (movedMaps.test.ts).
+ */
+export const MOVED_MAPS: Readonly<Record<string, string>> = {
+  // Both homages to one place, built anew as one map: The Annex.
+  concrete_annex: 'pump_tower',
+};
+
+/** The map that plays where `id` is named: the one that took its place, else itself. */
+export const mapNow = (id: string): string => (Object.hasOwn(MOVED_MAPS, id) ? MOVED_MAPS[id]! : id);
+
+/**
  * Maps taken out of the game after the owner's map review. Their files stay
  * because tests, demos and e2e flows use them, but no menu, playlist, host
  * map picker, MapMaker template list or online listing offers them.
@@ -27,6 +43,7 @@ export const RETIRED_MAPS: ReadonlySet<string> = new Set([
   'citadel',
   // Owner, 2026-11-24: too close to Vinefall Sanctum.
   'verdant_ziggurat',
+  ...Object.keys(MOVED_MAPS),
 ]);
 
 export const isRetiredMap = (id: string): boolean => RETIRED_MAPS.has(id);

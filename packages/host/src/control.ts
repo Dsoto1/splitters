@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { GAME_MODES, KeyedLimiter, MAX_PLAYER_SLOTS, isMapId, parseRuleValue, ruleSpec } from '@tiletrigger/shared';
+import { GAME_MODES, KeyedLimiter, MAX_PLAYER_SLOTS, isMapId, mapNow, parseRuleValue, ruleSpec } from '@tiletrigger/shared';
 import { BOTSET_MAX_TEXT, ConfigError, parseConfig, type HostConfig } from './config.ts';
 import type { BanList } from './bans.ts';
 import type { Supervisor } from './supervisor.ts';
@@ -88,7 +88,8 @@ export function startConfig(body: unknown, base: HostConfig, suite: ReadonlySet<
   // Empty clears a setting: the map's own mode, a random join code. (An empty admin token keeps the current one.)
   const clear = ['mode', 'joinCode'].filter((k) => o[k] === '');
   for (const k of [...clear, ...(o.adminToken === '' ? ['adminToken'] : [])]) delete o[k];
-  // A suite map by ID only: never a file path from a page.
+  // A suite map by ID only: never a file path from a page. (An older page may name one whose place another took.)
+  if (typeof o.map === 'string') o.map = mapNow(o.map);
   if (o.map !== undefined && !(typeof o.map === 'string' && isMapId(o.map) && suite.has(o.map))) throw new ConfigError('map must be one of the game\'s maps');
   if (o.mode !== undefined && !(typeof o.mode === 'string' && (GAME_MODES as readonly string[]).includes(o.mode))) throw new ConfigError('unknown mode');
   for (const k of ['name', 'hostName', 'adminToken', 'joinCode']) if (o[k] !== undefined && (typeof o[k] !== 'string' || (o[k] as string).length > 64)) throw new ConfigError(`${k} must be text (at most 64 characters)`);
@@ -109,7 +110,7 @@ export function startConfig(body: unknown, base: HostConfig, suite: ReadonlySet<
   if (merged.leaders === true) merged.leaders = 'on';
   const c = parseConfig(merged);
   if (c.botFill > MAX_PLAYER_SLOTS) throw new ConfigError('too many players');
-  return { ...c, hub: base.hub, map: (o.map as string | undefined) ?? (isMapId(base.map) ? base.map : 'frost_basin') };
+  return { ...c, hub: base.hub, map: (o.map as string | undefined) ?? (isMapId(base.map) ? mapNow(base.map) : 'frost_basin') };
 }
 
 /**
