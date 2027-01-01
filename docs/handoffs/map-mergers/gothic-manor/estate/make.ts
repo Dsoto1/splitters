@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MapActions, applyCommand, createRng, loadMap, newMapDocument, newTerrain, setIdRandom, settlePropsCommand, stairOptionsCommand, terrainHeightAt } from '../../../../../packages/shared/src/index.ts';
 const [stepsFile, out] = process.argv.slice(2); setIdRandom(createRng(8401));
-let doc: any = newMapDocument('Ravenmere (private preview)', new Date('2026-12-30T00:00:00Z'));
+let doc: any = newMapDocument('Thornwick Manor (private preview)', new Date('2026-12-30T00:00:00Z'));
 doc = applyCommand(doc, { kind: 'removeTiles', tiles: doc.classicStructure.tiles } as any);
 const m: any = new MapActions(doc); const run = (l: string, c: any) => m.run(l, c);
 run('Theme', { kind: 'setTheme', before: doc.classicStructure.theme, after: 'core.gothic_estate' });

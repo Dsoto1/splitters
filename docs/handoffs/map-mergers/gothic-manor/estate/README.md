@@ -1,70 +1,87 @@
-# Ravenmere: the estate round the Gothic Manor, form only
+# Thornwick Manor: the estate round the Gothic Manor
 
-1 January 2027. A private preview for the lead to look at. Nothing in `maps/`, no code, no new piece, format 83.
+1 January 2027. A private preview. Nothing in `maps/`, no code, format 83. All pictures and times come from a software renderer.
 
 | | |
 |---|---|
-| Map | `ravenmere.json`, "Ravenmere (private preview)", id `map_7hgl8pvz44` |
-| Starts from | step 9 (`../steps.json`, `map_6sugvwe3e9`), on main 3dba521a9a; the gallery's sconce and two corner posts are in |
-| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,184 of 2,184 MapMaker steps, it opens with no error; built twice, the same but for the export stamps |
-| Name | "Ravenmere" is my proposal; no map or page used it |
+| Play file | `thornwick-manor.json`, "Thornwick Manor (private preview)", id `map_7hgl8pvz44`, 2,117 things |
+| Needs | the manor's kit pieces on main and the willow (`../willow.patch`, `../PIECES.md`) |
+| Starts from | step 9 (`../steps.json`), with the gallery's sconce and two corner posts |
+| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,480 of 2,480 MapMaker steps. Built again from the files here: the same but for the release stamp |
+| Modes | Team Deathmatch, Deathmatch, King of the Hill; 8 to 14 players, as before |
 
-## Look at
-- `plan.png`: the plan at scale, with the three ways in.
-- `before-after.jpg`: step 6, step 9 and the estate from the same four spots (High).
-- `front-big.jpg`: the two front views, larger.
-- `walk-high.jpg`, `walk-low.jpg`: the rest of the grounds.
+`plan.png` is the plan at scale. The step 6 map stays as it is, as the fallback.
 
-Step 6's spots lie on open lawn: it had no gate. All pictures and times are from a software renderer.
+## New since the form
+- **Steps, cheek walls, porch** in the house's dark stone, trim only as a thin edge. **Gate** lower and further apart.
+- **Marsh:** the bridge is the quick dry way; wading is the slow covered one. Three willows. A low broken wall closes the dry strip by the hedge.
+- **West side:** red band and white windows gone. **Behind and beside:** a ruined kitchen garden, broken walls, bare trees.
+- **Hedges** by the drive have a second step; three low ones before the gate and fountain give cover.
+- **Lamps** before the house are cooler; the front still glows.
+- **To save draws:** candles on shelves for the two torches in the wine cellar; the drive lies on the level court and the marsh bed is the ground's own earth.
 
-## What is there
-- **Front.** The centre gable stands 5.8 m before the wings, with the three tall windows and a deep porch behind a round stone arch. Oak leaves stand open at either side, a lantern on each pier, and six steps that widen from 9 m to 15.6 m. The turret stands out before the left wing. Wings, dormers and chimneys are step 9's.
-- **Gate.** 37 m south of the top step: two stone piers, two open iron leaves, railings. The front door is seen between them. Before it lies a walled court with two sheds.
-- **Middle.** The drive bends round a low fountain that stands left of the line from gate to door.
-- **Left.** Family graveyard: broken wall, rows of stones, eight leaning ones, a high cross, bare trees. No names on any stone.
-- **Right.** A marsh 0.55 m deep with reeds, crossed by a dry footbridge in two lengths. The water does no harm; it only slows whoever wades.
-- **Round it.** Hedges part the three strips, with one gap each; a park wall closes the whole.
-- The house inside is step 9's, unchanged.
+## Cost: step 9 against the estate, same eye, same direction
+Draws, two rounds each:
 
-## Ways on foot (the game's own route finder, every place reached)
-| From the court | Length |
-|---|---|
-| Up the drive to the hall | 65 m |
-| West wicket, graveyard side, west door | 16 + 66 = 82 m |
-| East wicket, marsh side, garden room | 18 + 60 = 78 m |
+| View | High, step 9 | High, estate | Mean | Medium, step 9 | Medium, estate | Mean |
+|---|---|---|---|---|---|---|
+| Before the gate | 104, 104 | 107, 110 | +4 % | 101, 102 | 101, 101 | 0 % |
+| At the old gate | 120, 120 | 125, 128 | +5 % | 101, 101 | 101, 101 | 0 % |
+| Drive | 121, 121 | 126, 129 | +5 % | 103, 102 | 105, 106 | +3 % |
+| Left flank | 116, 116 | 119, 122 | +4 % | 111, 110 | 111, 112 | +1 % |
+| Right flank | 107, 100 | 110, 113 | +8 % | 106, 107 | 114, 114 | +7 % |
 
-On the right the shortest way runs on dry grass **beside** the marsh, not over the bridge. To the two side doors, the drive and then through the hall is about as short as the side way.
+- **Inside the 10 % in every view, as a mean.** A single round swings by up to 7 draws with the flames and the rain; the worst pairing on the right flank (100 against 113) is over.
+- Shadow casters: High 292–300 → 302–310 (+3 %), Medium 220 → 230 (+5 %).
+- Library, fire corner, study and hall on Medium: 77 to 96 draws (counted one version earlier).
 
-## Cost, step 9 against the estate, same eye and same direction
-Draws (middle of 15 frames, lowest of three readings):
+Time for one frame, ms, two rounds each (step 9's own two rounds are the control):
 
-| View | High | Medium | Low |
-|---|---|---|---|
-| Before the new gate | 104 → 119 (**+14 %**) | 101 → 109 (+8 %) | 74 → 77 (+4 %) |
-| At the old gate | 120 → 128 (+7 %) | 100 → 101 (+1 %) | 74 → 73 (−1 %) |
-| Drive | 121 → 131 (+8 %) | 102 → 107 (+5 %) | 74 → 74 (0 %) |
-| Left flank | 116 → 133 (**+15 %**) | 110 → 115 (+5 %) | 74 → 77 (+4 %) |
-| Right flank | 101 → 117 (**+16 %**) | 105 → 119 (**+13 %**) | 73 → 77 (+5 %) |
-| Shadow casters | 292–300 → 318–326 (+9 %) | 220 → 246 (**+12 %**) | none |
+| View | High, step 9 | High, estate | Medium, step 9 | Medium, estate |
+|---|---|---|---|---|
+| Before the gate | 533, 533 | 550, 533 | 450, 450 | 467, 483 |
+| At the old gate | 667, 633 | 633, 633 | 583, 600 | 567, 567 |
+| Drive | 633, 617 | 600, 583 | 567, 550 | 533, 550 |
+| Left flank | 567, 533 | 567, 550 | 483, 500 | 467, 483 |
+| Right flank | 533, 517 | 617, 600 | 450, 467 | **550, 550** |
 
-**Not yet inside the 10 % everywhere.** In step 9 the three views over the limit look across an empty field. High counts more draws than the added meshes explain (5 to 8 a view); I take the rest to be the pass High draws for the water's depth, and have not proved it.
+**The marsh is slower:** about 16 % on High and 20 % on Medium, well beyond the control. Whether a player notices needs a real graphics card.
 
-Already cut on the way: a mirror on the water (about 30 draws on High; the river tool's water has none), leafy hedge models (now plain blocks in the moss surface, about 95,000 triangles less), the angel, the tall stone, the gate model, the hedge arch, the grave mounds and the lake's own eelgrass. The first draft stood at +14 to +41 % draws on High.
+Two players on one screen, Medium, one run (one version earlier): 188 to 205 draws, step 9 175 to 230.
 
-## Missing pieces
-1. **A willow.** Nothing in the palette hangs like one; olive trees stand in. As a piece of our own kit it would join the merged meshes: about 2 draws and 4 casters less than the olives.
-2. Reeds work (`env.grass.tall`, dry). A kit clump would save one draw; I would not build it for that alone.
+## Starts
+- Teams: seven in the court, seven in the house. None of the 49 pairs see each other; the shortest way between them is 94 m.
+- The court has three ways out: gate, west wicket, east wicket. Court to front door 66 m, west door 82 m, garden room over the bridge 71 m from the wicket. Wading is 70 m, half of it slow.
+- Deathmatch: sixteen starts over house and grounds, all reached; two pairs see each other, 88 m and 54 m apart.
 
-Gravestones, fountain, iron gate, bridge and oak door: all made from what exists. The gate leaves are the iron fence at 1.75 times its size.
+## Bots, Team Deathmatch, 300 s, 14 bots, three matches a side
+
+| | Embers in the court | Sides swapped |
+|---|---|---|
+| Deaths, embers : tide | 71:51, 70:59, 71:44 | 104:45, 95:52, 97:42 |
+| First hit | 8.5 to 8.9 s | 6.6 to 7.8 s |
+| Dead within 5 s of a start | 1, 1, 4 | 12, 6, 11 |
+| Dead within 5 s of leaving the court | 0, 0, 0 | 3, 0, 1 |
+| Time with over 60 % of the court side still in it | 0 % | at most 8 % |
+
+- **The court is no trap.** Of the deaths, 56 % fall on the house side.
+- **Embers lose more on either side.** They did in step 9 too, so part of it is the faction and not the map.
+- With tide in the court the fight sits on the drive (about three deaths in four); the other way round it is in the house.
+- Doors: four or more bots at one door for at most 1 % of the time. In King of the Hill up to 5 % at the front door.
+
+## Also checked
+- **Import:** exported, imported and reopened in MapMaker's own window, same id, 2,117 things, a match starts. The only differences are the release stamp and three empty tint fields.
+- **Flicker:** gate, drive, willow, bridge lamp and library pass, with Reduce flashing on and off.
+- **Routes:** every room and the grounds reached with the bookcase open and shut. With the study floor dropped only its rim is cut off, as in step 9.
 
 ## Faults I see
-- The steps' cheek walls and the porch floor are plain, orange slabs under the lamp.
-- The hedges are plain boxes near by.
-- From before the gate the piers hide the turret and part of the wings.
-- The marsh is near black-green on Low and grey-blue on High.
-- The strips behind and beside the house are bare lawn.
-- The west side keeps step 9's red timber band and its two bright white windows.
-- The leaning stones are smooth slabs beside the finer carved ones.
+- The north side still has plain white arched windows.
+- Red panelling glows in the west and garden doorways.
+- The ruined walls and the bridge are very dark close by.
+- The grass is slightly yellow near the wings; headstones are plain slabs.
+- Right at the eye the willow's leaves are broad plain slips; the water's edge is stepped.
+- The marsh runs out to the east through a gap in the park wall. An invisible wall stops players there.
 
-## Not done
-Starts are only placed so that the map runs: no check of lines of sight, no bots, no frame times with a control, no two-player run, no flicker check, no export from MapMaker's own window. That is the next step, after the lead has looked.
+## Not proven
+- Nothing was played by a person or seen on a real graphics card.
+- How well a far fighter stands out behind a willow and far up the drive: being measured now, with the last sheets of pictures.
