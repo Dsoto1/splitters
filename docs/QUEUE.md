@@ -1171,12 +1171,8 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
-<<<<<<< HEAD
 - **2027-01-01** `check/stj-next-8-20270101` (green b3d80426, run 53099451742 on check/stj-next-8-20270101), landed alone by CI (autoland) for splitters lead.
-- **2027-01-01** `check/lane-b-next-8-20270101` (green 5a4c965e, run 53092426231 on check/lane-b-next-8-20270101), landed alone by CI (autoland) for splitters22 (lane B).
-=======
 - **2027-01-01** `check/lane-b-next-8-20270101` (green 5a4c965e, run 53092426231 on check/lane-b-next-8-20270101), landed alone by CI (autoland) for splitters22 (lane B). In it: TURNED-FREEZE (a match of Turned stood still for up to 0.84 s), GAP-FALLS (bots falling between platforms) and GROUND-GRASS (St. Jasper's lawns).
->>>>>>> origin/wip/notes-b
 - **2027-01-01** `check/stj-next-7-20270101` (green 79b96680, run 53080683982 on check/stj-next-7-20270101), landed alone by CI (autoland) for splitters lead.
 - **2027-01-01** `check/lane-b-next-7-20261231` (green d575b779, run 53074413285 on check/lane-b-next-7-20261231), landed alone by CI (autoland) for splitters22 (lane B). The throw guide (THROW-ARC, "Landing marker"); Holdout's wave cures, Soldiers, Mixed and Turned without a menu; The Annex in Pump Tower's place; pickups a rule forbids are left out.
 - **2027-01-01** `check/stj-next-6-20261231` (green 15d2ba86, run 53059605450 on check/stj-next-6-20261231), landed alone by CI (autoland) for splitters lead.
