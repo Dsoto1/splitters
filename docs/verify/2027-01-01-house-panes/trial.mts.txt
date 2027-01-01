@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+const W='/home/user/wt-doors/packages/shared/src/'; const S:any=await import(W+'index.ts'),M:any=await import(W+'match.ts'); const E:any=await import(W+'content/edgeStyles.generated.ts'); const {readPropMesh}:any=await import('/home/user/wt-doors/packages/server/src/propMeshes.ts');
+await S.initPhysics();await M.initNavigation(); const G=new Set(E.GLASS_EDGE_STYLES);
+const raw=JSON.parse(readFileSync('/home/user/wt-doors/maps/st_johns.json','utf8'));
+export function glazed(d0:any,H=4){const d=structuredClone(d0);for(const def of d.setPieceDefs){if(!def.building)continue;const add:any[]=[];for(const q of def.parts){if(q.kind!=='block'||q.glass)continue;const [x,y,z]=q.position;const along=q.size[0]>=q.size[2];for(const w of q.doorways??[]){if(!G.has(w.style))continue;for(const [u0,u1,y0,y1] of E.EDGE_SHAPES[w.style].openings){const u=w.at+(u0+u1)/2,hy=Math.min(y1,H)-y0;add.push({kind:'block',position:[along?x+u:x,y+y0,along?z:z+u],yaw:q.yaw??0,size:along?[u1-u0,hy,.06]:[.06,hy,u1-u0],material:null,tint:null,behaviour:'solid',trigger:'logic',delaySeconds:.8,respawnSeconds:null,health:120,glass:'breakable'});}}}def.parts=[...def.parts,...add];}return d;}
+if(process.argv[2]==='run'){
+ const load=(d:any)=>S.loadMap(JSON.stringify(d)).map; const maps={now:load(raw),panes:load(glazed(raw))};
+ const t:any={now:[],panes:[]},g:any={now:0,panes:0},steps=1200;
+ for(let r=0;r<3;r++)for(const k of (r%2?['panes','now']:['now','panes']) as ('now'|'panes')[]){
+  const rules={...S.rulesForMode(maps[k],'core.tdm'),scoreLimit:0,timeLimitSeconds:0,teamSizes:[16,16]};
+  const m=new M.Match(maps[k],rules,7+r,{propMeshes:readPropMesh}); const dl=new S.ProfileDealer(7+r); for(let i=0;i<32;i++)m.addBot('bot'+i,dl.deal(m.nextBotTeam()),S.BOT_DIFFICULTIES.normal,true);
+  const sc=m.scenario; if(!r)console.log(k,'glass',sc.glass.length,'entities',maps[k].entities.length,'issues',S.validateMap?S.validateMap(maps[k]).filter((x:any)=>x.severity==='error').length:'?');
+  let gl=0; for(const n of ['stepGlass','shootGlass','glassAlong']){const o=sc[n].bind(sc);sc[n]=(...a:any[])=>{const s=performance.now();const v=o(...a);gl+=performance.now()-s;return v;};}
+  for(let i=0;i<240;i++){m.step();} gl=0; const a=performance.now();let bytes=0; for(let i=0;i<steps;i++){m.step();} const dt=(performance.now()-a)/steps; t[k].push(dt.toFixed(2)); g[k]+=gl/steps/3; const broken=sc.glass.filter((d:any)=>!d.alive).length; console.log(r,k,'ms/tick',dt.toFixed(2),'glass us/tick',(gl/steps*1000).toFixed(1),'broken after 24 s',broken,'alive',m.combatants().filter((c:any)=>c.alive).length,'fullState',JSON.stringify(sc.fullState()).length);
+  m.free?.();m.dispose?.();
+ }
+ console.log(t,g);}
