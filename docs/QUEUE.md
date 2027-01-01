@@ -1169,6 +1169,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2027-01-01** `check/lane-b-next-7-20261231` (green d575b779, run 53074413285 on check/lane-b-next-7-20261231), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-01** `check/stj-next-6-20261231` (green 15d2ba86, run 53059605450 on check/stj-next-6-20261231), landed alone by CI (autoland) for splitters lead.
 - **2026-12-31** `check/lane-b-next-6-20261231` (green 49f83b6e, run 53041492494 on check/lane-b-next-6-20261231), landed alone by CI (autoland) for splitters22 (lane B). Zombies: everyone standing gets health, ammo and grenades back after each beaten wave; a wave no longer hangs on a zombie nobody can see.
 - **2026-12-31** `check/stj-next-5-20261231` (green e69d046b, run 53033346282 on check/stj-next-5-20261231), landed alone by CI (autoland) for splitters lead.

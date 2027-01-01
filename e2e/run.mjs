@@ -35346,7 +35346,7 @@ async function hordeFlow(browser) {
       // The first wave: armed soldiers on the other side.
       const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
       const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
-      const hud = await page.waitForFunction(() => /Zombies · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
+      const hud = await page.waitForFunction(() => /Soldiers · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
       check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
       if (pics) await page.screenshot({ path: `${pics}/horde-wave.png` });
       // Everyone on the side down: overrun, the wave and the kills.
