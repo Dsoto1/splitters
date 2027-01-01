@@ -22,4 +22,6 @@ for (const [i, s0] of steps.entries()) { const s = { ...s0 }; for (const k of ['
   const md = m.doc.metadata, after: any = { name: P.name, supportedModes: P.modes, recommendedPlayers: P.players }; run('Map card', { kind: 'setMetadata', before: Object.fromEntries(Object.keys(after).map((k) => [k, md[k]])), after }); }
 const hold = JSON.parse(readFileSync(process.env.PLAY!, 'utf8')).hold ?? [], held = (e: any) => hold.some((h: any) => h[0] === e.model && Math.hypot(h[1] - e.position[0], h[2] - e.position[2]) < 0.4), settle: any = settlePropsCommand(m.doc, undefined, m.viewDoc());
 run('Settle all props on ground', { ...settle, before: settle.before.filter((e: any) => !held(e)), after: settle.after.filter((e: any) => !held(settle.before.find((b: any) => b.id === e.id))) });
+// FROM=<the file before>: keeps its release line, so the export is its next revision.
+if (process.env.FROM) m.doc = { ...m.doc, metadata: { ...m.doc.metadata, release: JSON.parse(readFileSync(process.env.FROM, 'utf8')).metadata.release } };
 const text = m.exportJson(); writeFileSync(out!, text); const l: any = loadMap(text); console.log(n, 'of', steps.length, 'steps;', l.ok ? 'opens' : JSON.stringify(l.issues.slice(0, 5)), (l.issues ?? []).length, 'notes;', text.length, 'bytes,', m.doc.entities.length, 'things');

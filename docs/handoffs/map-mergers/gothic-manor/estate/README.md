@@ -4,19 +4,29 @@
 
 | | |
 |---|---|
-| Play file | `thornwick-manor.json`, "Thornwick Manor (private preview)", id `map_7hgl8pvz44`, 2,117 things |
+| Play file | `thornwick-manor.json`, "Thornwick Manor (private preview)", id `map_7hgl8pvz44`, release revision 2, 2,126 things |
 | Needs | the manor's kit pieces on main and the willow (`../willow.patch`, `../PIECES.md`) |
 | Starts from | step 9 (`../steps.json`), with the gallery's sconce and two corner posts |
-| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,480 of 2,480 MapMaker steps. Built again from the files here: the same but for the release stamp |
+| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,489 of 2,489 MapMaker steps. Built again from the files here: the same but for the release stamp (`FROM=<the file before>` counts its revision on) |
 | Modes | Team Deathmatch, Deathmatch, King of the Hill; 8 to 14 players, as before |
 
 ## Look at
 - `before-after.jpg`: step 6, step 9 and the new estate from the same five spots (High).
-- `walk-high.jpg`, `walk-low.jpg`: the rest of the grounds.
+- `step-2-low.jpg`: north side, garden door and marsh before and after revision 2 (Low).
+- `walk-high.jpg`, `walk-low.jpg`: the rest of the grounds, as in revision 1.
 - `see.jpg`: soldiers up the drive and behind a willow.
 - `plan.png`: the plan at scale.
 
 The step 6 map stays as it is, as the fallback.
+
+## Revision 2
+- **North side:** seven warm lit windows stand over the open ones. From inside, those windows now look onto black, and nobody shoots through them. From a flat angle on Low a thin pale edge of the old window still shows.
+- **West and garden doorways:** walnut to the top on the wall one sees from outside, frames without the red, the lamp inside at about half. The porch ceiling has no red either.
+- **Corner posts** by the two doors, and the others on the west, north and east sides: the wall's dark stone.
+- **Bridge and ruins** a step lighter, by tint alone.
+- **Marsh:** the river's liquid is water, no longer swamp. On Low its edge is clear from the bridge and from the gate side; the blue there is strong. On High it has more ripple and foam. One wades at 85 % of full speed, no longer 60 %. A river takes no colour of its own. A lake does, but tinted grey-blue it cost 13 more draws on High in one count, stayed murky on Low and drew a hard white rim on High.
+- **Cost, right flank, two rounds** (step 9 / revision 1 / revision 2): High draws 142 and 101 / 110, 110 / 113, 110 (the 142 is a stray: 107 and 100 before); Medium 106, 105 / 113, 113 / 114, 111. Casters as in revision 1. Frame High 533, 517 / 600, 633 / 617, 633 ms; Medium 450, 450 / 550, 550 / 533, 567 ms.
+- **Checked again:** flicker at the willow and on the bridge, Reduce flashing on and off; import and reopening in MapMaker's window, and a match starts (both before the north windows were made 9 % larger); all routes; starts; one bot match (62 and 58 deaths). Everything else on this page was measured on revision 1.
 
 ## New since the form
 - **Steps, cheek walls, porch** in the house's dark stone, trim only as a thin edge. **Gate** lower and further apart.
@@ -96,9 +106,8 @@ How far a dark soldier's colours stand off what is right behind, as in step 9's 
 - Behind a willow the soldier is seen between the shoots; on High one has to look, because the wall behind is dark too. The trunk hides one who stands right behind it.
 
 ## Faults I see
-- The north side still has plain white arched windows.
-- Red panelling glows in the west and garden doorways.
-- The ruined walls and the bridge are very dark close by.
+- On Low the marsh is a strong blue, livelier than the rest of the grounds.
+- The ruined walls and the bridge are still dark close by.
 - The grass is slightly yellow near the wings; headstones are plain slabs.
 - Right at the eye the willow's leaves are broad plain slips; the water's edge is stepped.
 - The marsh runs out to the east through a gap in the park wall. An invisible wall stops players there.
