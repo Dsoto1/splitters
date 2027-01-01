@@ -280,6 +280,16 @@ describe('kit aliases', () => {
     }
   });
 
+  it('name a version that is out: the fixture of the pieces it has is no newer than the newest version in CHANGELOG', () => {
+    // Red on a branch that waits for a version, so that it can't land before it (docs/coordination/2026-12-31-kit-swap-2.md).
+    const named = readdirSync(new URL('./fixtures/', import.meta.url)).flatMap((f) => /^aliased-in-(\d+\.\d+\.\d+)\.json$/.exec(f)?.[1] ?? []);
+    const released = [...readFileSync(new URL('../../../CHANGELOG.md', import.meta.url), 'utf8').matchAll(/^## (\d+\.\d+\.\d+) \(/gm)].map((m) => m[1]!);
+    expect(named).toHaveLength(1);
+    const order = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+    const newest = released.sort(order).at(-1)!;
+    expect(order(named[0]!, newest), `version ${named[0]} isn't out yet: the newest in CHANGELOG is ${newest}`).toBeLessThanOrEqual(0);
+  });
+
   it('point at pieces the last version has: a page of that version can join a map played with them', () => {
     // A family ships one version before an old id points at it, or an older page meets a piece it doesn't know (docs/CONTENT_PIPELINE.md, "Aliases"). The
     // fixture names the aliased families version 0.14.0 has. A new alias: once its family is in a released version, add it there.
