@@ -56,6 +56,6 @@ In the trial all 136 panes stand in their windows, one shot breaks each, and the
 
 One commit in shared code, nothing visible on any map: `deriveBuilding` makes panes for a building made new, unglazed ones are recognised and keep their open windows through an edit, and glass goes last among the openings. Tests: every shipped and coverage map expands to the same parts as before; a new house's windows stop a body and break; an edited old house stays open. Then the "Glaze windows" button, then St. Jasper's houses, if the owner wants them closed.
 
-**For the owner to decide:** whether houses on St. Jasper's should have glass at all, since it closes 108 ways for eyes only, and whether new houses should have it by themselves.
+**For the owner to decide:** whether houses on St. Jasper's should have glass at all, since it shuts their 108 windows to anyone climbing through until the glass is broken, and whether new houses should have it by themselves.
 
 Not tried: a real graphics card, a phone, players online, a fight with many shots, fog and night.
