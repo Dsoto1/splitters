@@ -59,3 +59,18 @@ Brightness, on the whole: Pryce's hallway 13 to 15 % darker, the stone outside 5
 
 The flicker flows weren't run: they play their own maps, and this is on the campus alone. The shade stands still; nothing blinks.
 Not checked: a real graphics card, a phone.
+
+## The small room reflection on High: tried, dropped
+
+One picture of the room round it (128 pixels a side, taken once), mirrored softly by walls and floors as strongly as their own shine says,
+more at a flat angle. A throwaway build, switched off and on in one page; software drawing, three pairs each.
+
+| Room | Frame, off against on | Pixels changed by more than 6 of 255 |
+|---|---|---|
+| Chapel | 740, 727, 741 against 752, 750, 750 ms | 0.3 % |
+| Pryce's hallway | 1,391, 1,413, 1,421 against 1,400, 1,420, 1,444 ms | none to speak of |
+| Service building | 609, 599, 607 against 630, 629, 629 ms | 0.1 % |
+
+1 to 4 % slower, 6 to 10 s once in software to take the picture, and nobody would see it: the campus' boards, plaster and stone hardly shine.
+Shinier surfaces would show it, but more gloss shimmered when it was tried (STJ-LOOKS a). The room's box was found by six rays and was too long in
+the chapel, so a tidy one could mirror a little better placed; no stronger.
