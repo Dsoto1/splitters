@@ -4,14 +4,15 @@
 
 | | |
 |---|---|
-| Play file | `thornwick-manor.json`, "Thornwick Manor (private preview)", id `map_7hgl8pvz44`, release revision 3, 2,250 things |
+| Play file | `thornwick-manor.json`, "Thornwick Manor (private preview)", id `map_7hgl8pvz44`, release revision 4, 2,252 things |
 | Needs | the manor's kit pieces on main and the willow (`../willow.patch`, `../PIECES.md`) |
 | Starts from | step 9 (`../steps.json`), with the gallery's sconce and two corner posts |
-| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,613 of 2,613 MapMaker steps. Built again from the files here: the same but for the release stamp (`FROM=<the file before>` counts its revision on) |
+| Made by | `PLAY=setup.json node --experimental-transform-types make.ts steps.json out.json` in this folder: 2,614 of 2,614 MapMaker steps. Built again from the files here: the same but for the release stamp (`FROM=<the file before>` counts its revision on) |
 | Modes | Team Deathmatch, Deathmatch, King of the Hill; 8 to 14 players, as before |
 
 ## Look at
 - `before-after.jpg`: step 6, step 9 and the new estate from the same five spots (High).
+- `drive-lamp.jpg`: the new lamp post on the drive, revision 3 and 4, High and Low, and the marsh. The other sheets show revision 3, the same but for that lamp.
 - `marsh-low.jpg`: the marsh from the bridge and from the gate side, revision 1 and revision 3 (Low).
 - `walk-high.jpg`, `walk-low.jpg`: the rest of the grounds.
 - `see.jpg`: soldiers up the drive and behind a willow.
@@ -33,6 +34,15 @@ Measured on revision 3, this very file:
 - **Routes** all found, starts as before, one bot match: 59 and 61 deaths, one within 5 s of leaving the court.
 
 The tables below are from revision 1; only the right flank was counted again.
+
+## Revision 4
+One lantern post and its light beside the drive (x 8.9, z -36.5); nothing else changed.
+
+- **Soldier up the drive, 18 m, from the gate:** 14.9 to 24.1 on High, 15.4 to 24.7 on Low (step 9: 24.6 and 21.6). The lamp is right behind that soldier; other spots weren't measured.
+- **Cost, revision 3 / 4, one run each:** Medium draws gate 101 / 98, drive 105 / 101; High 110 / 110 and 129 / 129. Shadow casters the same. Frames within one step of the clock.
+- **Flicker** at the gate, drive, bank, willow and bridge: no flash. **Import**, reopening, a match starting: pass. Routes and starts as before. One bot match: 53 and 53 deaths, none within 5 s of a start.
+
+**Why the marsh view is slower** (Medium, three rounds in turn): step 9 450 ms, revision 3 550 ms, 22 % more. Parts were taken out one at a time; no one part carries it. Every reed and every outdoor lamp together is 56 ms, so thinning them can't bring it within 10 %. The willows, the swamp's surface, the rain and the hedges cost too little to measure.
 
 ## New since the form
 - **Steps, cheek walls, porch** in the house's dark stone, trim only as a thin edge. **Gate** lower and further apart.
@@ -101,7 +111,7 @@ How far a dark soldier's colours stand off what is right behind, as in step 9's 
 
 | | High | Low |
 |---|---|---|
-| Up the drive, 18 m | 14.7 (step 9: 24.6) | 15.5 (21.6) |
+| Up the drive, 18 m | 24.1 in revision 4, 14.7 before (step 9: 24.6) | 24.7, 15.5 before (21.6) |
 | By the steps, 30 m, half behind a low hedge | 27.1 | 27.8 |
 | Behind a willow, 15 m | 11.9 | 16.5 |
 | On the marsh path, 27 m | 10.7 | 10.8 |
