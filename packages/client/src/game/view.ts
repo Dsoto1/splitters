@@ -577,6 +577,8 @@ interface Avatar {
   /** How fast it goes up or down as drawn (m/s), and the ladder it is on (climbOf). */
   vy?: number;
   climb?: ClimbPlace;
+  /** Swimming (swims), as of its last frame. */
+  swims?: boolean;
   vel: { x: number; z: number };
   /** Status-effect shell (burning, poisoned, frozen…), made on first need. */
   aura?: Mesh;
@@ -3944,6 +3946,16 @@ export class GameView {
     return hit.surface ?? surfaceOfFace(hit.box, hit.normal, at, this.surfaces);
   }
 
+  /** Whether a round that ended at `to` was stopped by the water it was in, nothing of the level there (the match's water drag: shared waterSpan). */
+  stoppedByWater(from: Vec3, to: Vec3): boolean {
+    if (!this.liquids.length || !liquidAt(this.liquids, to)) return false;
+    const d = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+    const len = Math.hypot(d.x, d.y, d.z);
+    if (len < 1e-3) return true;
+    const u = { x: d.x / len, y: d.y / len, z: d.z / len };
+    return !this.physics?.raycast({ x: to.x - u.x * 0.1, y: to.y - u.y * 0.1, z: to.z - u.z * 0.1 }, u, 0.25);
+  }
+
   /** The accent of a surface hit somewhere other than the level (a round going into water). */
   surfaceAccent(surface: Surface, at: Vec3): void {
     this.accent(impactStyle(surface).accent, at);
@@ -4278,6 +4290,11 @@ export class GameView {
     const l = p.alive && !p.grounded && p.zip === undefined && !p.chute ? ladderAt(this.ladders, p, !!a.climb) : null;
     const swims = !!l && this.liquids.length > 0 && !!liquidAt(this.liquids, { x: p.x, y: p.y + SWIM_DEPTH, z: p.z });
     a.climb = l && onLadder(l, p, a.vy ?? 0, swims, !!a.climb) ? { pos: l.pos, yaw: l.yaw, width: l.width, height: l.height, feet: { x: p.x, y: p.y, z: p.z }, vy: a.vy ?? 0, ...(p.scoped ? { aiming: true } : {}) } : undefined;
+  }
+
+  /** Whether a body swims, as the match has it (chest under: shared SWIM_DEPTH); kept to waist height once it does, so bobbing at the surface is one stroke, not hops. */
+  private swims(a: Avatar, p: { x: number; y: number; z: number; grounded: boolean }): boolean {
+    return (a.swims = !p.grounded && this.liquids.length > 0 && !!liquidAt(this.liquids, { x: p.x, y: p.y + (a.swims ? SWIM_DEPTH * 0.6 : SWIM_DEPTH), z: p.z }));
   }
 
   /**
@@ -5978,6 +5995,7 @@ export class GameView {
           speed,
           moveAngle: speed > 0.3 ? angleDelta(p.yaw, Math.atan2(a.vel.x, a.vel.z)) : 0,
           airborne: !p.grounded && !seated.has(p.slot),
+          swim: this.swims(a, p),
           alive: p.alive,
           pitch: p.pitch,
           ...(p.aimYaw ? { aimYaw: p.aimYaw } : {}),
@@ -6456,6 +6474,7 @@ export class GameView {
       speed,
       moveAngle: speed > 0.3 ? angleDelta(yaw, Math.atan2(fp.vel.x, fp.vel.z)) : 0,
       airborne: !p.grounded,
+      swim: this.swims(a, p),
       alive: true,
       pitch,
       celebrate: false,
@@ -6499,6 +6518,7 @@ export class GameView {
         speed,
         moveAngle: speed > 0.3 ? angleDelta(p.yaw, Math.atan2(a.vel.x, a.vel.z)) : 0,
         airborne: !p.grounded && !seated,
+        swim: this.swims(a, p),
         alive: true,
         pitch: p.pitch,
         celebrate: false,

@@ -301,6 +301,8 @@ export class SessionAudio {
    * impactSoundId; the session asks the view what it struck). Default: the one generic impact.
    */
   worldImpact: (from: Vec3, to: Vec3) => SoundId | null = () => 'impact.world';
+  /** Whether the water stopped a round that ended at `to` (no wall there to knock on). */
+  stoppedByWater: (from: Vec3, to: Vec3) => boolean = () => false;
 
   /**
    * The footstep for feet at `at`: the recorded steps of the surface under them (game/fxMap.ts footstepSoundId; the
@@ -461,6 +463,13 @@ export class SessionAudio {
   /** Someone or something going into water (the view's splash effects call this). */
   splash(at: Vec3): void {
     this.audio.play('water.splash', { at });
+  }
+
+  /** A round spent in open water: a dull thup under the surface, not the knock and ricochet of a wall. */
+  private spentInWater(from: Tuple3, to: Tuple3): boolean {
+    if (!this.stoppedByWater(tuple(from), tuple(to))) return false;
+    this.audio.play('bullet.thup', { at: tuple(to), gain: 0.6, rate: 0.7, lowpass: 900 });
+    return true;
   }
 
   joined(): void {
@@ -813,6 +822,7 @@ export class SessionAudio {
           }
           if (impacts >= MAX_IMPACTS_PER_SHOT) return;
           impacts++;
+          if (this.spentInWater(ev.from, to)) return;
           const sound = this.worldImpact(tuple(ev.from), tuple(to));
           if (sound) {
             this.audio.play(sound, { at: tuple(to) });
@@ -844,7 +854,7 @@ export class SessionAudio {
           this.audio.play(head || def.damage >= 45 ? 'impact.heavy' : 'impact.body', { at, gain: struck ? 0.6 : 1, ...struck?.from() });
           this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
           this.hurt(ev.hit, at, struck, now);
-        } else {
+        } else if (!this.spentInWater(ev.from, ev.to)) {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
           if (sound) {
             this.audio.play(sound, { at: tuple(ev.to) });

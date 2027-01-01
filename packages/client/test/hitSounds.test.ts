@@ -282,3 +282,19 @@ it('all of it from sounds the game already had, made by our own synthesiser', ()
   const m = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/sounds.json', import.meta.url)), 'utf8')) as { sounds: Record<string, { synth?: string; lazy?: boolean }> };
   for (const id of ['ui.hit', 'ui.hit.head', 'ui.hit.armor', 'glass.crack']) expect(m.sounds[id]?.synth && !m.sounds[id]!.lazy, id).toBeTruthy();
 });
+
+describe('a round and the water (owner, 2027-01-01)', () => {
+  const shot = (more: object): GameEvent => ({ s: 5, w: 'core.rifle', from: [0, 1, 0], hit: null, ...more }) as unknown as GameEvent;
+  it('spent in open water, it thups under the surface; a wall, under water too, knocks as ever', () => {
+    const { sfx, say } = rig();
+    sfx.worldImpact = () => 'impact.stone';
+    sfx.stoppedByWater = (_from, to) => to.y < 0 && to.x < 10;
+    for (const at of [[3, -1, 0], [12, -1, 0]] as const) {
+      const wet = at[0] < 10;
+      for (const ev of [shot({ e: 'impact', to: at }), shot({ e: 'shot', to: [at], hit: [null] })]) {
+        const heard = ids(say(1000, ev)).filter((id) => id === 'bullet.thup' || id === 'impact.stone');
+        expect(heard).toEqual([wet ? 'bullet.thup' : 'impact.stone']);
+      }
+    }
+  });
+});

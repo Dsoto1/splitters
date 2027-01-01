@@ -31,6 +31,8 @@ export interface MotionState {
   /** Direction of travel relative to facing (radians, 0 = forward). */
   moveAngle: number;
   airborne: boolean;
+  /** Off the bottom in water up to the chest: the legs tread, or kick on the move, in place of the jump's pose (SWIM_LEGS). */
+  swim?: boolean;
   alive: boolean;
   /** Aim pitch (radians, positive = up). */
   pitch: number;
@@ -255,6 +257,15 @@ const HOVER_EASE = 3;
  * `clips` keeps the clips' legs.
  */
 export const HOVER_POSES: Readonly<Record<'dangle' | 'thrusters', readonly [number, number, number, number, number]>> = { dangle: [0.1, 0.35, 0.85, 0.06, 0], thrusters: [0, 0.06, 0.42, 0, -0.16] };
+/**
+ * A swimmer's legs (owner, 2027-01-01; before, a jump held for as long as the water was deep): treading water at rest,
+ * knees up and circling; on the move long kicks from the hip, toes back. Upright either way, as the hit shapes are, the
+ * shoulders and the gun on the aim. [thigh ahead of straight down, its swing, shin back from straight down, its swing,
+ * toes down past a flat sole] (rad; each leg half a stroke apart) and strokes a second.
+ */
+const SWIM_LEGS = { tread: [0.6, 0.22, 0.55, 0.3, 0.5], kick: [0.04, 0.46, 0.38, 0.32, 1], treadRate: 0.6, kickRate: 1.3 } as const;
+/** Per second: into and out of the stroke, and from treading to kicking. */
+const SWIM_EASE = 5;
 /** How fast the gun follows a third-person aim point's turn (MotionState.aimYaw), per second. */
 const AIM_YAW_EASE = 18;
 /** Overlays outweigh locomotion on the upper body. */
@@ -1228,7 +1239,8 @@ export class CharacterAnimator {
     const proneClips = s.stance === 2 && !this.rolls && this.ch.clips.has('prone_idle');
     if (s.seated) want = this.armed || !this.ch.clips.has('idle') ? 'aim_idle' : 'idle';
     else if (s.celebrate) want = 'dance';
-    else if (s.airborne) want = 'jump_air';
+    else if (s.airborne && !s.swim) want = 'jump_air';
+    else if (s.airborne) want = this.armed || !this.ch.clips.has('idle') ? 'aim_idle' : 'idle';
     else if (this.rolls) want = this.armed || !this.ch.clips.has('idle') ? 'aim_idle' : 'idle';
     else if (proneClips) want = s.speed < 0.3 ? 'prone_idle' : 'prone_crawl';
     else if (s.sliding || s.dodge === 2) want = 'crouch_idle';
@@ -1266,6 +1278,7 @@ export class CharacterAnimator {
     if (s.seated) this.straddle = s.straddle ?? 0;
     this.sit += Math.sign(sitTarget - this.sit) * Math.min(Math.abs(sitTarget - this.sit), dt * 6);
     if (this.hoverScale) this.hover(dt, s);
+    this.stroke(dt, s);
     this.applyProne();
     if (this.rolls) this.roll(dt, s);
     if (want !== this.current) {
@@ -2406,6 +2419,34 @@ export class CharacterAnimator {
     this.hoverBase += ((this.ch.hover ?? 0) * up - this.hoverBase) * Math.min(1, dt * HOVER_EASE);
     this.hoverY = this.hoverBase + HOVER_BOB * up * Math.sin((this.hoverT / HOVER_BOB_SECONDS) * Math.PI * 2);
   }
+  /** How far a body swims (0..1, eased), how far of that is the kick, and where in its stroke it is (turns). */
+  private swimW = 0;
+  private swimKick = 0;
+  private swimT = 0;
+  private stroke(dt: number, s: MotionState): void {
+    const to = s.swim && s.airborne && !s.seated && !s.climb && !s.celebrate && !this.ch.locomotion ? 1 : 0;
+    this.swimW += Math.sign(to - this.swimW) * Math.min(Math.abs(to - this.swimW), dt * SWIM_EASE);
+    if (!this.swimW) return;
+    this.swimKick += ((s.speed > 0.5 ? 1 : 0) - this.swimKick) * Math.min(1, dt * SWIM_EASE);
+    this.swimT = (this.swimT + dt * (SWIM_LEGS.treadRate + (SWIM_LEGS.kickRate - SWIM_LEGS.treadRate) * this.swimKick)) % 1;
+  }
+  /** A swimmer's legs (SWIM_LEGS), over whatever the clips do with them. */
+  private swimFeet(up: Vector3, forward: Vector3): void {
+    if (!this.swimW) return;
+    const [thighAt, thighSwing, shinAt, shinSwing, toes] = SWIM_LEGS.tread.map((v, i) => v + (SWIM_LEGS.kick[i]! - v) * this.swimKick) as [number, number, number, number, number];
+    const dir = (a: number) => up.scale(-Math.cos(a)).addInPlace(forward.scale(Math.sin(a)));
+    for (const [side, at] of [['l', 0], ['r', Math.PI]] as const) {
+      const [thigh, calf, foot, ball] = ['thigh', 'calf', 'foot', 'ball'].map((n) => this.ch.joints.get(`${n}_${side}`));
+      if (!thigh || !calf || !foot) continue;
+      const t = this.swimT * Math.PI * 2 + at;
+      const ahead = thighAt + thighSwing * Math.sin(t);
+      this.aimJoint(thigh, calf, dir(ahead), this.swimW);
+      // The shin trails the thigh by a quarter stroke: bent as the knee comes forward, straight as it goes back.
+      const back = Math.max(0.05, shinAt + shinSwing * Math.cos(t));
+      this.aimJoint(calf, foot, dir(-back), this.swimW);
+      if (ball) this.aimJoint(foot, ball, dir(Math.PI / 2 - Math.min(1.45, this.soleSlope(foot, ball) + toes)), this.swimW);
+    }
+  }
   /** A hovering body's legs hang (`hoverPose`, HOVER_POSES) as far as it is lifted. */
   private hoverFeet(right: Vector3, up: Vector3, forward: Vector3): void {
     const full = (this.ch.hover ?? 0) * this.hoverScale;
@@ -2948,6 +2989,7 @@ export class CharacterAnimator {
     }
     this.applySit(right, up);
     this.hoverFeet(right, up, forward);
+    this.swimFeet(up, forward);
     this.applyReactions(right, up, rootRot);
     // A shot's kick (CQ01-RECOIL R2): the upper spine and the right shoulder go back with the gun; the gun's own part is
     // put on it as it is placed (placeWeapon). Not from your own eyes (the view's gun kicks there), not on a gun

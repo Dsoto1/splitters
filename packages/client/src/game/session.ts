@@ -1774,6 +1774,7 @@ export class GameSession {
       const struck = this.view.surfaceStruck(from, to);
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
+    this.sfx.stoppedByWater = (from, to) => this.view.stoppedByWater(from, to);
     // Footsteps sound like what's underfoot (the surface's recorded steps: concrete, metal, wood, grass, dirt, gravel, snow).
     // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
     // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
@@ -3993,6 +3994,11 @@ export class GameSession {
               this.view.pushPlayer(ev.hit, { x: (d.x / len) * 1.4 * strength, y: zone === 1 ? 0.8 : 0.4, z: (d.z / len) * 1.4 * strength });
               this.view.flinchPlayer(ev.hit, d, zone, Math.max(strength, def ? stoppingPower(def) * 2.2 : 0));
             }
+            // Where it went into or out of water on its way, its one small splash (a round that was still flying has none at its shot).
+            if (!ev.gone) this.eventFx.add(() => {
+              const wet = this.view.scenario.liquids.fx.shot(from, to);
+              if (wet) this.view.surfaceAccent('water', wet);
+            }, to, true);
             const marks = (ev.pn ?? []).map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             // Yours: the match's word settles the round drawn when you fired (ownRounds.ts); surfaces it never reached are drawn.
             const fresh = own ? own.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: to }, marks, performance.now()) : null;
