@@ -71,5 +71,6 @@ Seen on the way, not changed: between two front stones of a gun's pad one can se
 | Overlapping surfaces on this map | none found by the test |
 | Saved, opened in MapMaker, saved again | the same, byte for byte |
 | Counts | paths 64 of 64, solid blocks 2,930 of 3,000, pieces 1,416 of 1,500 |
+| Drawing, eight places on the walks, in the Harlan Pryce hall and in the dining aisle, twelve ways round each, against main's map | High: 200.5 draws before, 200 now (middle), 308 and 306 (most); Low: 166.5 and 166.5, 265 and 266. Triangles the same to 0.2 % in the middle |
 
-Not done: frame times and draw counts, a film for flicker in motion, and walks by hand in the game.
+Not done: frame times, a film for flicker in motion, and walks by hand in the game.
