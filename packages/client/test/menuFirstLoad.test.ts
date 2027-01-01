@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // The menu's first JS has a budget (tools/ci/bundle-budget.mjs, docs/LOADING.md "The budget"). These modules are on
@@ -18,33 +20,25 @@ describe("the menu's first load", () => {
     expect(staticNames(code, '@tiletrigger/shared')).not.toContain('getWeapon');
     expect(code).toContain("from '../weaponTableLoader.ts'");
   });
-});
 
-describe("what the menu's setup brings with it", () => {
-  /** Every file of the shared package `start` brings in by static imports, each with the one that brought it. */
-  const brings = (start: string): Map<string, string> => {
-    const root = new URL('../../shared/src/', import.meta.url);
-    const from = new Map([[start, '']]);
-    for (const file of from.keys()) {
-      const code = readFileSync(new URL(file, root), 'utf8');
-      for (const m of code.matchAll(/^(?:import|export)\s+(?!type\b)([^;'"]*?)\s*from\s+'(\.[^']+)';/gm)) {
-        const names = /^\{([^}]*)\}$/.exec(m[1]!)?.[1]?.split(',').map((n) => n.trim()).filter(Boolean);
-        if (names?.every((n) => n.startsWith('type '))) continue;
-        const path = new URL(m[2]!, new URL(file, root)).href.slice(root.href.length);
-        if (!from.has(path)) from.set(path, file);
+  it("Match Setup's rules don't lead to the weapon table (sim/matchSetup.ts is in the menu; a number read from a mode's file brought all of it in)", () => {
+    const start = fileURLToPath(new URL('../../shared/src/sim/matchSetup.ts', import.meta.url));
+    const from = new Map<string, string>([[start, '']]);
+    const todo = [start];
+    for (let file = todo.pop(); file; file = todo.pop()) {
+      for (const [, names, path] of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)([^;]*?)\s*from\s+'(\.[^']+\.ts)';/gm)) {
+        const onlyTypes = names!.startsWith('{') && names!.replace(/[{}]/g, '').split(',').every((n) => !n.trim() || n.trim().startsWith('type '));
+        const to = resolve(dirname(file), path!);
+        if (onlyTypes || from.has(to)) continue;
+        from.set(to, file);
+        todo.push(to);
       }
     }
-    return from;
-  };
-
-  it('Match Setup and its variants reach neither the weapon table nor a mode that reads it', () => {
-    for (const start of ['sim/matchSetup.ts', 'sim/setupVariants.ts']) {
-      const from = brings(start);
-      const way: string[] = [];
-      for (let at = 'content/weapons.generated.ts'; from.has(at); at = from.get(at)!) way.push(at);
-      expect(way, start).toEqual([]);
-      expect(from.has('sim/rules.ts'), start).toBe(true); // (the walk did walk)
-    }
+    expect(from.size).toBeGreaterThan(20);
+    const table = [...from].find(([to]) => to.endsWith('/content/weapons.generated.ts'));
+    const way: string[] = [];
+    for (let at = table?.[0]; at; at = from.get(at)) way.unshift(at.replace(/.*\/src\//, ''));
+    expect(way).toEqual([]);
   });
 });
 

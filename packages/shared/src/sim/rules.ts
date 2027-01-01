@@ -52,8 +52,6 @@ export const isTeamMode = (mode: string): boolean => mode === 'core.tdm' || mode
 
 /** Holdout where the fallen turn (MatchRules.fall; sim/modes/turned.ts): the living against those they lose, not waves. */
 export const turnedOn = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => rules.mode === 'core.zombies' && rules.fall === 'turn';
-/** Turned's clock (MatchRules.timeLimitSeconds, as the setting makes it): whoever stands when it runs out has held out. Here and not in modes/turned.ts: the menu's setup reads it, and that file brings the weapon table. */
-export const TURNED_SECONDS = 240;
 
 /** What is played, by name: the mode's, or Turned (Holdout where the fallen turn goes by a mode's id that isn't its name). */
 export const matchName = (rules: Pick<MatchRules, 'mode' | 'fall'>): string => (turnedOn(rules) ? 'Turned' : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));
@@ -65,6 +63,10 @@ export const hasSides = (rules: Pick<MatchRules, 'mode' | 'fall'>): boolean => i
 export const isTwoTeamMode = (mode: string): boolean => mode === 'core.ctf' || mode === 'core.forts' || mode === 'core.bomb' || mode === 'core.hostage' || mode === 'core.breakthrough';
 
 export const isGameMode = (mode: string): mode is GameMode => (GAME_MODES as readonly string[]).includes(mode);
+
+/** Turned's clock (`fall: 'turn'`, MatchRules.timeLimitSeconds): whoever stands when it runs out has held out. Here, not in
+ * sim/modes/turned.ts: Match Setup reads it in the menu, and the mode's file brings the weapon table with it. */
+export const TURNED_SECONDS = 240;
 
 /** Reusable, mode-agnostic match rules (v1 spec §4.3). */
 /** Combat rules (sim/combatRules.ts, GUNPLAY G5): headshots, ammo, reloads, bullets through walls, damage and health scales; absent: the map's, else the standard. */
