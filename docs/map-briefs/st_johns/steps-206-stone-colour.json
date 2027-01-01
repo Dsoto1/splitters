@@ -1,0 +1,407 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1206. All laid stones (tennis court, student hall, small house, red hall) in one grained stone in the colour of the cobbled walks; the doorsteps and the stone at the court's gate a shade lighter"
+  },
+  {
+   "op": "paint",
+   "id": "block_20drz213vr",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 1 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_u5eg11xu32",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 2 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_pcjiurfcjq",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 3 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_08mgw01qx4",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 4 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_s2wwnxtbes",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 5 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_zf1dkn7ou0",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 6 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_556wc9d0hf",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 7 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_7sak23vvm6",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "a laid stone from the street to the court, 8 of 8"
+  },
+  {
+   "op": "paint",
+   "id": "block_xfidummhve",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the stone before the court's gate"
+  },
+  {
+   "op": "paint",
+   "id": "block_lya58r1j84",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "student hall, west door: the doorstep"
+  },
+  {
+   "op": "paint",
+   "id": "block_abkie9s5nq",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 1 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_bke5j6i8hb",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 2 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_73e8p7clbr",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 3 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_pjgab60jtn",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 4 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_4vt54sfth4",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 5 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_taye043tug",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 6 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_2vrumpm2wi",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 7 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_93uxqsi1uf",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 8 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_tuo4cpegui",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 9 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_cy8sarcof8",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 10 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_a6z2enq32n",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 11 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_owbpwww8kc",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 12 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_vi7shmg1wv",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 13 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_bjn8ooao9i",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 14 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_3w106r3zqv",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 15 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_3iysylb3bb",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 16 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_yvrzlflv4q",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 17 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_g3t654kdgl",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 18 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_zvdyecr88j",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "student hall, west door: a laid stone to the street walk, 19 of 19"
+  },
+  {
+   "op": "paint",
+   "id": "block_9ufv9mydce",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the small house below the graves, back door: the doorstep"
+  },
+  {
+   "op": "paint",
+   "id": "block_zqj5pqly8i",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the small house, back door: a laid stone, 1 of 3"
+  },
+  {
+   "op": "paint",
+   "id": "block_gu1fldqtxl",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the small house, back door: a laid stone, 2 of 3"
+  },
+  {
+   "op": "paint",
+   "id": "block_8d67w0g9d6",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the small house, back door: a laid stone, 3 of 3"
+  },
+  {
+   "op": "paint",
+   "id": "block_lu5bf0xmlw",
+   "material": "core.pbr_concrete",
+   "tint": "#c4c0b3",
+   "what": "the red hall, street door: the doorstep"
+  },
+  {
+   "op": "paint",
+   "id": "block_x6bnv6opcl",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 1 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_ltzckyu4wg",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 2 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_eunaffqmyk",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 3 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_947bk4gugj",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 4 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_dd6dhjur4p",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 5 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_afpmdpzl3f",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 6 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_tznixcc2m2",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 7 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_zvv9o4jn0e",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 8 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_43qv9273ku",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 9 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_y7s90xk7n8",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 10 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_rw0hbwx5vu",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 11 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_w20pds6z5q",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 12 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_epb3yzt2we",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 13 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_jgwtc5i1gn",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 14 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_77e073p2kv",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 15 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_tk7nya4wi0",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 16 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_xzatul77l1",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 17 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_vj20270ol5",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 18 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_muouw9xr0f",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 19 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_s9melnltbq",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 20 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_6cse322idp",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 21 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_1fybo32cq4",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 22 of 23"
+  },
+  {
+   "op": "paint",
+   "id": "block_a4126s1qub",
+   "material": "core.pbr_concrete",
+   "tint": "#aaa79c",
+   "what": "the red hall, street door: a laid stone down to the street, 23 of 23"
+  }
+ ]
+}

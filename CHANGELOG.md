@@ -8,6 +8,11 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - St. Jasper's: on Medium and High the joints between stones, tiles and boards are darker and read better.
+- Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
+- St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
+- St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.
+- Our own steam locomotive stands in Rail Stockyard and Undergate Transit and pulls Dustwater's train, in place of the old one; the black boxes on that train are gone.
+- MapMaker: the Bench with a Leaning Back, Short Round Column, Round-headed Headstone, Statue of a Rearing Stag, Bare Forked Tree and Canisters on a Trolley are a little fuller and give better cover.
 - St. Jasper's: bare earth under the big trees and in the worn corners of the walks.
 - MapMaker: dorm bays have a choice with their end walls built in (Room doors), which takes four solid blocks fewer a bay.
 - Match Setup has a new look: your map fills the screen, with one Start match, the mode, five rows for everything you can set, and the maps beside yours to flick through. Find map has the whole list with its search and filters.
@@ -352,6 +357,8 @@ made only on a commit that passed CI on a check branch.
 - On Medium and High, low health greys the picture again: while the day runs, as it does in most matches, the grey was lost. In split screen nobody's health greys the shared picture any more. On Low, a night or a storm no longer changes colour with a jump every few seconds.
 - High graphics: a fighter behind a camp fire, a burning patch or a burning wreck no longer shows through the flames as a dark figure.
 - MapMaker: 22 more pieces of our own: a burial enclosure, a pillar with a cross, two dish aerials, a transmitter, a slot vent, a broad road barrier, a cannon, a pile of logs, a hay cart, a water wheel, two round-lidded chests, a raft, a wide steel stair, floor spikes, a sprung pad, a bear trap and four floor marks. The plank heap, the fire bowl and the hanging banner are fuller.
+- Hosted matches: when the host's browser closes or crashes without a goodbye, the match goes on with the next player as host after about 20 to 30 seconds. Before, it always ended.
+- The Annex: players could jump over the red doors beside the pump room and get out of the building, on both sides. The gaps are walled up.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

@@ -1,0 +1,77 @@
+[
+  {
+    "op": "move",
+    "id": "train_loco",
+    "facing": -90,
+    "what": "Dustwater's engine faces the way the train first goes, away from the coach (the lead, 1 January 2027)"
+  },
+  {
+    "op": "move",
+    "id": "train_boiler",
+    "to": [
+      -47.94,
+      0.45,
+      40
+    ],
+    "fields": {
+      "Width (X)": 1.2,
+      "Thickness": 2.35,
+      "Depth (Z)": 5.32
+    },
+    "what": "inside the boiler and the frame under it, from the smokebox into the cab; the boiler's shade where a box's corners show on a round boiler"
+  },
+  {
+    "op": "paint",
+    "id": "train_boiler",
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#8a8d94"
+  },
+  {
+    "op": "move",
+    "id": "train_cab",
+    "to": [
+      -49.81,
+      0.75,
+      40
+    ],
+    "fields": {
+      "Width (X)": 2.82,
+      "Thickness": 3.1,
+      "Depth (Z)": 2.62
+    },
+    "what": "inside the cab's walls and under its roof, back over the bunker; the cab's paint where its openings show it"
+  },
+  {
+    "op": "paint",
+    "id": "train_cab",
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#ff5349"
+  },
+  {
+    "op": "move",
+    "id": "train_coach_body",
+    "to": [
+      -55.3,
+      0.9,
+      40
+    ],
+    "fields": {
+      "Width (X)": 2.3,
+      "Thickness": 2.75,
+      "Depth (Z)": 5.7
+    },
+    "what": "inside the coach's walls, up to its roof; the coach's paint where it shows on the end platforms"
+  },
+  {
+    "op": "paint",
+    "id": "train_coach_body",
+    "surface": "solids",
+    "scope": "surface",
+    "material": "core.pbr_steel",
+    "tint": "#cc625a"
+  }
+]
