@@ -2,11 +2,26 @@
 
 1 January 2027. The campus map from main e12330ed0, 1280 x 720, one view, seven rounds each, medians. **Software drawing: it overstates painting, so read the percentages as an upper guess for a real graphics card.** Raw figures and scripts: `2027-01-01-lamps-through-walls/`.
 
-**Is a cure worth building? Yes as a trial, but the saving proven to cost nothing in the picture is small: 4 to 6 % on Medium in the three views where the test holds, and no clear saving on High (+5, −6 and −10 % with about 8 % of noise).** The larger savings, up to 26 %, come from also dropping lamps that visibly light what you see, so they are a change of look and not a cure.
+**Is a cure worth building? No.** Leaving out exactly the lamps that change no pixel saves 2 to 6 % of a frame on Medium in every view where that could be tested, 2 to 5 % in the four outdoor views, while two runs of the same thing differ by up to 2 %. On High there was no clear saving. Everything larger (up to 26 %) comes from lamps that visibly light what you see.
 
-## Correction
-The bare table sent first said that about nine lamps in ten change nothing, in every view. That is shown only for the office passage, the mess hall and the dorms, and roughly for the gym. At the entrance, green, chapel and north road the picture drifted by itself during the run. The limit a lamp had to pass rose with the drift, so high that no lamp could fail, and every lamp without a free line was counted as "no effect". The pictures show that some of them do light something.
+## What held and what didn't
+- **Held:** the office passage, the mess hall and the dorms of the first run (4 to 6 %), and the four outdoor views measured again below with everything standing still.
+- **Didn't:** the first table's "about nine lamps in ten change nothing" outdoors. Its picture drifted, so its test could not fail. Of the lamps it called "no effect", 35 to 46 in each of those views do change pixels. Its "no effect" column counts for nothing in the rows marked **no**.
+- **"No free line to the lamp" is not a safe rule** for leaving one out: it changes 7,000 to 33,000 of 921,600 pixels outdoors.
 
+## The four outdoor views again, everything stopped (Medium)
+The page's clock frozen (`e2e/frameClock.mjs`) and the engine's own time step set to nothing, which drives the wind; one page load a view. Three untouched pictures (before, after the lamps, at the end) were **equal pixel for pixel** in every view. Each lamp whose reach touches the view was switched off alone; the others were tried in groups, split down to single lamps. The set left out was then checked as a whole: equal pixel for pixel too.
+
+| View | Lamps that can go without one pixel changing | Frame | Without them | Same thing twice (A/A) | If all without a free line went | The test can fail: strongest lamp changes |
+|---|---|---|---|---|---|---|
+| Entrance | 189 of 243 | 852 ms | −5.3 % | +1.7 % | 18,367 pixels, by up to 71 of 255 | 22,316 pixels |
+| Green | 170 of 243 | 922 ms | −1.9 % | +0.4 % | 7,165 pixels, by up to 73 of 255 | 5,664 pixels |
+| Chapel | 145 of 243 | 768 ms | −2.2 % | −1.6 % | 13,039 pixels, by up to 77 of 255 | 20,993 pixels |
+| North road | 180 of 243 | 871 ms | −4.8 % | −1.3 % | 33,026 pixels, by up to 62 of 255 | 28,496 pixels |
+
+Medians of nine rounds; single rounds scatter by 10 % and more, so read these as "a few per cent". Raw figures: `still-<view>.json`, script `still.mjs`. Nothing was measured while walking, where the set would have to be worked out again and again; that cost is not in these numbers. Not proven: a real graphics card, split screen, Low.
+
+# The first run
 ## Medium
 | View | Frame, ms | Nothing changed | "No effect" lamps off | All without a free line off | All lamps off | Lamps off | Still pixels changed: nothing switched / limit per lamp | Test holds |
 |---|---|---|---|---|---|---|---|---|
@@ -46,8 +61,3 @@ Compared for all eight views, each with the lamps without a free line on and off
 - **Green, gym:** nothing found beyond what moves by itself.
 
 Somebody may well have come to like the office passage and the lit windows as they are.
-
-## If it is built
-- Drop only lamps that a test on a picture standing still shows to change nothing. "No free line" alone is not safe: it darkens rooms and lit windows.
-- Measure the entrance, green, chapel and north road again first, with clouds, sun and plants stopped. Until then their 13 to 15 % on Medium is not a saving one can promise.
-- Not proven: a real graphics card, split screen, Low, a player walking (the set changes as one moves, and a lamp must not pop).
