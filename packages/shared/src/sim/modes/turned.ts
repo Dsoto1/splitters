@@ -40,6 +40,7 @@ export const TURNED_LOOKS: readonly string[] = ZOMBIE_LOOKS.filter((l) => l !== 
 export interface TurnedHost extends RiseHost {
   /** `c` is on this side from now on. */
   putOn(c: Combatant, side: string): void;
+  spent(): boolean;
 }
 
 /**
@@ -99,8 +100,9 @@ export class TurnedMode implements ModeLogic {
     for (const id of [...this.up.keys()]) if (!this.rising.zombieAt(id)) this.up.delete(id);
     if (tick % TICK_RATE === 0) for (const id of takeLost(this.rising, this.up, this.prey())) this.up.delete(id);
     if (tick < this.nextRise || this.up.size >= this.wanted(all.length, all.length - living.length)) return;
-    this.nextRise = tick + Math.round(TURNED_RISE_SECONDS * TICK_RATE);
     const at = risePlace(this.rising, this.prey());
+    if (!at && this.rising.spent()) return;
+    this.nextRise = tick + Math.round(TURNED_RISE_SECONDS * TICK_RATE);
     const id = at && this.rising.spawnZombie(at, 1);
     if (id !== null) this.up.set(id, { near: Infinity, since: tick });
   }
@@ -116,11 +118,23 @@ export class TurnedMode implements ModeLogic {
     if (!this.has(victim)) this.rising.putOn(victim, TURNED);
   }
 
+  /** The place found for a turned player in this tick (spawnWaits), for spawnSpots. */
+  private found: { slot: number; tick: number; at: Vec3 | null } | null = null;
+
+  /** Their place is still being looked for. */
+  spawnWaits(c: Combatant): boolean {
+    if (!this.has(c)) return false;
+    const at = risePlace(this.rising, this.prey());
+    this.found = { slot: c.slot, tick: this.host.tick, at };
+    return !at && this.rising.spent();
+  }
+
   /** Out of sight of the living, as a zombie rises. */
   spawnSpots(c: Combatant): readonly SpawnSpot[] | null {
     if (!this.has(c)) return null;
     const prey = this.prey();
-    const at = risePlace(this.rising, prey);
+    const f = this.found;
+    const at = f?.slot === c.slot && f.tick === this.host.tick ? f.at : risePlace(this.rising, prey);
     if (!at) return null;
     let to: Vec3 | null = null;
     let near = Infinity;

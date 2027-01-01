@@ -137,6 +137,25 @@
         {"index": 1, "name": "pale", "seed": 82032, "look": {"concrete": "#aaa79d", "fresh": "#c6c3b8", "grime": 0.35}},
         {"index": 2, "name": "yellow_top", "seed": 82033, "look": {"concrete": "#9b9890", "fresh": "#bdbab0", "grime": 0.4, "paint": "#c49a2a"}}
       ]
+    },
+    {
+      "id": "kit.barrier.road_block",
+      "displayName": "Broad Road Barrier",
+      "category": "Neon Megacity",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a wide cast barrier with a stepped foot and a reflecting band along each face. The size, both collision boxes and the bullet class (concrete) of the old Road Barrier of the neon city (`prop.nc_road_barrier`)."
+      },
+      "size": [1.147, 1.1, 1.904],
+      "surface": "concrete",
+      "detail": "concrete",
+      "generator": {"kind": "roadblock", "side": [[0.571, 0], [0.571, 0.3], [0.54, 0.37], [0.398, 0.5], [0.385, 0.56], [0.35, 1.055], [0.325, 1.08]], "keep": [0, 1, 3, 6], "band": [0.7, 0.82], "boxes": [[-0.573, 0, -0.952, 0.573, 0.5, 0.952], [-0.399, 0.5, -0.952, 0.399, 1.1, 0.952]]},
+      "lods": [{"distance": 0},{"distance": 20},{"distance": 60}],
+      "variants": [
+        {"index": 0, "name": "grey", "seed": 82761, "look": {"stone": "#8f9094", "band": "#c47a2a", "dark": "#26282b", "steel": "#6a6d70"}},
+        {"index": 1, "name": "dark", "seed": 82762, "look": {"stone": "#565a62", "band": "#3f9aa3", "dark": "#17191c", "steel": "#7a7d80"}},
+        {"index": 2, "name": "worn", "seed": 82763, "look": {"stone": "#a39a89", "band": "#a8a59b", "dark": "#35322c", "steel": "#6b5240"}}
+      ]
     }
   ]
 }

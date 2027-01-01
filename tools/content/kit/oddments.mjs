@@ -41,7 +41,7 @@ export function paint(seed, c, { rust = 0, rusty = [0.13, 0.045, 0.02], reach = 
 }
 
 /** A body cut from a flat outline: `pts` [[u, y], …] round it, from `a` to `b` along the axis `ax` (0: x, u is z; 2: z, u is x). Convex. */
-function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
+export function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
   const P = (u, y, w) => (ax === 0 ? [w, y, u] : [u, y, w]);
   const mu = pts.reduce((s, p) => s + p[0], 0) / pts.length;
   const my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
@@ -56,7 +56,7 @@ function cut(m, pts, ax, a, b, colour, { ends = true, skip = [] } = {}) {
 }
 
 /** A slab on a plan with its corners cut off: half widths x and z, the cut `c`, from y0 to y1; `lean`: how much wider it is at the top. */
-function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = colour } = {}) {
+export function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = colour } = {}) {
   const plan = (k) => [[x + k, z - c], [x - c, z + k], [c - x, z + k], [-x - k, z - c], [-x - k, c - z], [c - x, -z - k], [x - c, -z - k], [x + k, c - z]];
   const ring = (k, y) => plan(k).map(([u, w]) => [u, y, w]).reverse();
   const [A, B] = [ring(0, y0), ring(lean, y1)];
@@ -68,7 +68,7 @@ function block(m, x, z, c, y0, y1, colour, { lean = 0, top = true, topColour = c
 }
 
 /** A round body standing up at (cx, cz): rows [[r, y], …]. */
-function drum(m, rows, seg, cx, cz, colour, { cap = true, phase = 0 } = {}) {
+export function drum(m, rows, seg, cx, cz, colour, { cap = true, phase = 0 } = {}) {
   const rings = rows.map(([r, y]) => ringAt(r, y, seg, phase).map((p) => [p[0] + cx, p[1], p[2] + cz]));
   skin(m, rings, colour, { wrap: true, hard: rows.map((_, i) => i) });
   if (cap) sheet(m, rings[rings.length - 1], [0, 1, 0], (p) => colour(p, [0, 1, 0], rows.length));

@@ -86,23 +86,28 @@ export function fireBowlMesh(seed, size, g, look, level) {
   const metal = (p, n = [0, 1, 0]) => scale3(mix3(iron, hex('#5a3a26'), 0.35 * clamp01(0.3 + n1(p[0] * 3, p[1] * 5, p[2] * 3))), (0.8 + 0.25 * clamp01(n[1])) * groundShade(p[1], 0.3, 0.7));
   const seg = [24, 9, 8][level];
   const near = level === 0;
-  const rim = 0.6;
+  const rim = 0.67;
   // The bowl, its rim turned out, its inside black.
   const rows = near ? [[R * 0.3, 0.13], [R * 0.62, 0.215], [R * 0.82, 0.38], [R * 0.9, rim - 0.08], [R * 0.945, rim - 0.055], [R * 0.945, rim - 0.01], [R * 0.91, rim + 0.012], [R * 0.875, rim - 0.01], [R * 0.78, 0.42]] : level === 1 ? [[R * 0.3, 0.14], [R * 0.84, 0.4], [R * 0.95, rim], [R * 0.84, rim - 0.02]] : [[R * 0.3, 0.14], [R * 0.95, rim]];
   const inner = near ? 6 : 1;
   spun(m, [0, 0, 0], [0, 1, 0], rows, seg, (p, n, b) => (b > inner ? scale3(iron, 0.4) : metal(p, n)), { hard: near ? [3, 7] : level === 1 ? [2] : [] });
   // Coals, heaped.
   const cr = [0.82, 0.86, 0.93][level] * R;
-  const cy = [0.48, rim - 0.025, rim - 0.01][level];
+  const cy = [0.55, rim - 0.025, rim - 0.01][level];
   const [coal, ember] = [hex(look.coal), hex(look.ember)];
   const k = [18, 8, 8][level];
   const ring = (q, y) => Array.from({ length: k }, (_, i) => { const a = (i / k) * TAU; const f = 1 + 0.05 * n1(Math.cos(a) * 3, q * 5, Math.sin(a) * 3); return [Math.cos(a) * q * f, y, Math.sin(a) * q * f]; });
   if (level === 0) { const P = [ring(cr, cy), ring(cr * 0.6, cy + 0.12), ring(cr * 0.25, cy + 0.2)]; skin(m, P, (p) => scale3(coal, 0.8 + 0.7 * clamp01(0.5 + n1(p[0] * 6, 1, p[2] * 6))), { wrap: true, seam: () => true, hard: [0, 1, 2] }); fan(m, P[2], [0, 1, 0], coal, [0, cy + 0.22, 0]); }
   else fan(m, ring(cr, cy), [0, 1, 0], (p, n, mid) => (mid ? scale3(coal, 1.6) : coal), [0, cy + 0.16, 0]);
-  if (level === 0) bare(m, () => { for (let i = 0; i < 22; i++) { const a = r.range(0, TAU); const q = Math.sqrt(r.range(0.02, 0.6)) * cr; const s = r.range(0.03, 0.07); const y = cy + 0.215 * (1 - q / cr) + 0.022; const o = [Math.cos(a) * q, y, Math.sin(a) * q]; lit(m, [[o[0] - s, y, o[2] - s * 0.5], [o[0] + s * 0.6, y + 0.006, o[2] - s], [o[0] + s, y, o[2] + s * 0.6], [o[0] - s * 0.4, y - 0.004, o[2] + s]], norm([Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25]), ember, 0.6); } });
-  // Charred logs leant together.
-  const logs = [5, 2, 0][level];
-  for (let i = 0; i < logs; i++) { const a = (i / logs) * TAU + 0.5; tube(m, [[Math.cos(a) * 0.62, cy + 0.06, Math.sin(a) * 0.62], [-Math.cos(a) * 0.05, cy + 0.42 + (i % 2) * 0.08, -Math.sin(a) * 0.05]], [0.075, 0.055], level === 0 ? 7 : 4, (p) => mix3(hex(look.wood), hex('#17130f'), clamp01((p[1] - cy) / 0.32)), { caps: level === 0 }); }
+  if (level === 0) bare(m, () => { for (let i = 0; i < 12; i++) { const a = r.range(0, TAU); const q = Math.sqrt(r.range(0.25, 0.7)) * cr; const s = r.range(0.03, 0.07); const y = cy + 0.215 * (1 - q / cr) + 0.022; const o = [Math.cos(a) * q, y, Math.sin(a) * q]; lit(m, [[o[0] - s, y, o[2] - s * 0.5], [o[0] + s * 0.6, y + 0.006, o[2] - s], [o[0] + s, y, o[2] + s * 0.6], [o[0] - s * 0.4, y - 0.004, o[2] + s]], norm([Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25]), ember, 0.6); } });
+  // Charred logs laid crosswise, a crib a metre wide.
+  const layers = [3, 2, 1][level];
+  for (let i = 0; i < layers; i++) for (const k of level === 2 ? [-1, 1] : [-1, 0, 1]) {
+    const q = 0.055 + [0.075, 0.1, 0.16][level] + cy + i * [0.138, 0.2, 0][level] + 0.06;
+    const [o, e] = [k * 0.34 + r.jitter(0.025), 0.46 + r.jitter(0.035)];
+    const [p0, p1] = i % 2 ? [[-e, q, o], [e, q, o + r.jitter(0.05)]] : [[o, q, -e], [o + r.jitter(0.05), q, e]];
+    tube(m, [p0, p1], [0.078, 0.07][level] ?? 0.1, [6, 4, 3][level], (p) => mix3(mix3(hex(look.wood), coal, 0.45 + 0.4 * clamp01(n1(p[0] * 9, p[1] * 9, p[2] * 9))), ember, near ? 0.25 * clamp01(0.3 + n1(p[0] * 15, p[1] * 15, p[2] * 15)) : 0.1), { caps: near });
+  }
   if (near) {
     // How it is made: [radius, height] up its side, a hair outside it.
     const side = [[0.45, 0.17], [0.62, 0.215], [0.82, 0.38], [0.9, rim - 0.08]];
@@ -124,17 +129,21 @@ export function fireBowlMesh(seed, size, g, look, level) {
     const [c, s] = [Math.cos(a), Math.sin(a)];
     const at = (q, t, y) => [c * q - s * t, y, s * q + c * t];
     if (near) {
-      const rows = [[0.835, 0.955, 0.235, rim - 0.12], [0.85, 0.97, 0.262, rim + 0.05], [0.872, 0.988, 0.246, rim + 0.27], [0.892, 1, 0.19, rim + 0.42], [0.912, 0.992, 0.09, rim + 0.5]];
+      const rows = [[0.835, 0.955, 0.25, rim - 0.12], [0.85, 0.97, 0.275, rim + 0.05], [0.872, 0.988, 0.275, rim + 0.27], [0.892, 1, 0.262, rim + 0.43], [0.912, 0.992, 0.2, rim + 0.515]];
       const e = 0.03;
       const F = rows.map(([q0, q1, t, y]) => [at(q0 * R + e, -t, y), at(q1 * R - e, -t, y), at(q1 * R, e - t, y), at(q1 * R, t - e, y), at(q1 * R - e, t, y), at(q0 * R + e, t, y), at(q0 * R, t - e, y), at(q0 * R, e - t, y)]);
       skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: (k) => k === 0 || k === 4, hard: [4] });
       sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
       sheet(m, F[0], [0, -1, 0], (p) => scale3(metal(p), 0.5));
+      // A rib behind it, down to the coals.
+      const rib = [[0.9, rim + 0.47], [0.79, rim + 0.41], [0.76, rim + 0.12], [0.69, rim - 0.06], [0.88, rim - 0.06]];
+      for (const k of [-1, 1]) sheet(m, rib.map(([q, y]) => at(q * R, k * 0.05, y)), [-s * k, 0, c * k], (p) => metal(p));
+      for (let q = 0; q < 3; q++) { const [A, B] = [rib[q], rib[q + 1]]; quadN(m, at(A[0] * R, -0.05, A[1]), at(A[0] * R, 0.05, A[1]), at(B[0] * R, 0.05, B[1]), at(B[0] * R, -0.05, B[1]), [-c, q ? 0 : 1, -s], (p) => scale3(metal(p), 1.15)); }
       const f = [c, -0.06, s];
       if (g.hold === 'cast') { const o = at(0.987 * R, 0, rim + 0.27); tube(m, Array.from({ length: 8 }, (_, k) => { const b = (k / 8) * TAU; return [o[0] - s * Math.cos(b) * 0.115, o[1] - 0.05 + Math.sin(b) * 0.115, o[2] + c * Math.cos(b) * 0.115]; }), 0.02, 3, (p) => scale3(metal(p), 1.25), { closed: true }); }
       else for (const [t, y] of [[-0.13, 0.02], [0.13, 0.02]]) spun(m, at(0.965 * R, t, rim + y), f, [[0.036, -0.012], [0, 0.02]], 6, (p) => scale3(metal(p), 1.3));
     } else {
-      const F = [[0.84, 0.95, 0.27, rim - 0.12], [0.9, 1, 0.18, rim + 0.5]].map(([q0, q1, t, y]) => [at(q0 * R, -t, y), at(q1 * R, -t, y), at(q1 * R, t, y), at(q0 * R, t, y)]);
+      const F = [[0.78, 0.95, 0.27, rim - 0.12], [0.84, 1, 0.23, rim + 0.51]].map(([q0, q1, t, y]) => [at(q0 * R, -t, y), at(q1 * R, -t, y), at(q1 * R, t, y), at(q0 * R, t, y)]);
       skin(m, F, (p, n) => metal(p, n), { wrap: true, seam: () => true, hard: F.map((_, k) => k) });
       sheet(m, F[F.length - 1], [0, 1, 0], (p) => metal(p, [0, 1, 0]));
     }
@@ -143,8 +152,11 @@ export function fireBowlMesh(seed, size, g, look, level) {
     if (near) { tube(m, [leg(0.625, 0.02), leg(0.615, 0.09), leg(0.66, 0.17), leg(0.6, 0.27)], [0.045, 0.04, 0.062, 0.085], 6, (p) => metal(p)); spun(m, leg(0.62, 0), [0, 1, 0], [[0.088, 0], [0.05, 0.04]], 7, (p) => metal(p)); }
     else tube(m, [leg(0.62, 0), leg(0.5, 0.24)], [0.05, 0.075], 3, (p) => metal(p));
   }
+  // The low stone it stands over.
+  const rock = hex('#77736a');
+  spun(m, [0, 0, 0], [0, 1, 0], near ? [[0.57, 0], [0.585, 0.02], [0.585, 0.085], [0.56, 0.11], [0.5, 0.155]] : [[0.58, 0], [0.56, 0.15]], [14, 8, 6][level], (p) => scale3(rock, (0.82 + 0.3 * clamp01(0.5 + n1(p[0] * 7, p[1] * 9, p[2] * 7))) * groundShade(p[1], 0.1, 0.75)), { hard: near ? [1, 2, 3] : [] });
   const fire = [hex(look.flame), hex(look.heart)];
-  flame(m, [0, cy + 0.12, 0], h - cy - 0.12, 0.62, [3, 2, 2][level], level, r, fire);
+  flame(m, [0, cy + 0.2, 0], h - cy - 0.2, 0.62, [3, 2, 2][level], level, r, fire);
   if (level < 2) for (const [x, z, k] of level === 0 ? [[0.5, 0.2, 0.72], [-0.34, 0.42, 0.62], [-0.4, -0.36, 0.76], [0.28, -0.5, 0.56]] : [[0.42, -0.1, 0.7], [-0.42, 0.12, 0.72]]) flame(m, [x, cy + 0.06, z], (h - cy) * k, 0.4, [2, 1][level], level, r, fire);
   return done(m, size, level, g);
 }
@@ -539,7 +551,7 @@ export function hungBannerMesh(seed, size, g, look, level) {
   const [y1, y0] = [h - (level < 2 ? 0.17 : 0.1), 0.02]; // (No loops from afar: the cloth goes up to its bar.)
   const half = Z - 0.16;
   // How far the cloth stands off its plane: folds that grow downwards.
-  const wave = (z, y) => (level ? 0 : 0.034 * Math.sin((z / half) * 4.4 + 0.6) * clamp01((y1 - y) / 1.1) + 0.01 * n1(z * 2, y * 1.5, 1));
+  const wave = (z, y) => (level ? 0 : 0.022 * Math.sin((z / half) * 4.4 + 0.6) * clamp01((y1 - y) / 1.1) + 0.01 * n1(z * 2, y * 1.5, 1));
   const foot = (z) => y0 + 0.42 * Math.abs(z / half);
   // Its two sides lie on each other: a round finds no way out of a sheet without a thickness and stops, as it did in the old banner (kit/vessel.mjs, `skin`).
   // A paler band is sewn round its foot and up its sides: its lines are lines of the cloth.
@@ -554,9 +566,11 @@ export function hungBannerMesh(seed, size, g, look, level) {
   // The bar, its knobs, the loops the cloth hangs from.
   tube(m, [[0, h - 0.07, -Z + 0.05], [0, h - 0.07, Z - 0.05]], 0.032, [9, 5, 4][level], (p) => scale3(wood, 0.9 + 0.2 * n1(p[0] * 30, p[1] * 30, p[2] * 4)), { caps: level > 0 });
   if (level === 0) for (const s of [-1, 1]) spun(m, [0, h - 0.07, s * (Z - 0.075)], [0, 0, s], [[0.034, 0], [0.056, 0.02], [0.06, 0.045], [0.03, 0.068], [0, 0.075]], 9, () => metal);
-  const loops = level === 2 ? [] : [-0.78, -0.26, 0.26, 0.78];
+  const loops = level === 2 ? [] : [-0.8, -0.53, 0.53, 0.8];
   for (const k of loops) box(m, [-0.04, y1 - 0.02, k * half - 0.075], [0.04, h - 0.03, k * half + 0.075], (p) => scale3(cloth, p[1] > h - 0.1 ? 1.05 : 0.85), level ? ['ny', 'py', 'nz', 'pz'] : []);
-  box(m, [-0.09, h - 0.02, -0.03], [0.09, h, 0.03], metal, level ? ['ny'] : []);
+  // The plate it hangs from, on a wooden block as broad as the old banner's head: what stops a round stays as it was.
+  box(m, [-0.0895, h - 0.2, -0.25], [0.0895, h - 0.03, 0.25], (p) => scale3(wood, 0.95), []);
+  box(m, [-0.0895, h - 0.03, -0.25], [0.0895, h, 0.25], metal, ['ny']);
   return done(m, size, level, g);
 }
 

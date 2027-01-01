@@ -1,0 +1,18 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1194. Harlan Pryce, upper lounge: the plant stood in the leather chair's back"
+  },
+  {
+   "op": "move",
+   "id": "prop_hf5w3gwy8x",
+   "to": [
+    -101.27,
+    8,
+    -73.85
+   ],
+   "what": "the leather chair, 12 cm from the plant"
+  }
+ ]
+}
