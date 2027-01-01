@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_z4akq5jdzqsfhlda",
-      "revision": 276,
-      "contentHash": "sha256:931e6d9569d7ef8d595e7517fa24ae10f14b3a7fc38d4f7929ec341eeb168bb3",
+      "versionId": "v_nkbphugmq62uhtbv",
+      "revision": 277,
+      "contentHash": "sha256:316926b44946b3b8ebb917e35bb89a6976d845004e8765d4f7fe46131ad401e3",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T17:48:29.316Z"
+      "releasedAt": "2027-01-01T18:00:11.644Z"
     },
     "category": "modern"
   },
@@ -39016,8 +39016,8 @@
         4.7
       ],
       "yaw": 0,
-      "material": "core.pbr_limestone_buff",
-      "tint": "#f4f0ea",
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#fffaed",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -39038,8 +39038,8 @@
         0.6
       ],
       "yaw": 0,
-      "material": "core.pbr_limestone_buff",
-      "tint": "#f4f0ea",
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#fffaed",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -39060,8 +39060,8 @@
         0.6
       ],
       "yaw": 0,
-      "material": "core.pbr_limestone_buff",
-      "tint": "#f4f0ea",
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#fffaed",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -39082,8 +39082,8 @@
         0.6
       ],
       "yaw": 0,
-      "material": "core.pbr_limestone_buff",
-      "tint": "#f4f0ea",
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#fffaed",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -47916,8 +47916,7 @@
           "roomDoors": "slim",
           "furniture": "set_door",
           "washstands": "paired",
-          "corner": "washroom",
-          "stone": "buff"
+          "corner": "washroom"
         }
       }
     },
@@ -47934,8 +47933,7 @@
         "options": {
           "roomDoors": "slim_whole",
           "furniture": "set_door",
-          "washstands": "paired",
-          "stone": "buff"
+          "washstands": "paired"
         }
       }
     },
@@ -47959,7 +47957,6 @@
           "furniture": "set_door",
           "washstands": "paired",
           "wayIn": "round",
-          "stone": "buff",
           "doorsOpen": "hand"
         }
       }
@@ -47978,7 +47975,6 @@
           "roomDoors": "slim_whole",
           "furniture": "set_door",
           "washstands": "paired",
-          "stone": "buff",
           "shut": "wall"
         }
       }
@@ -47996,7 +47992,6 @@
         "options": {
           "roomDoors": "slim_whole",
           "furniture": "set_door",
-          "stone": "buff",
           "shut": "wall",
           "washstands": "paired"
         }
@@ -48021,8 +48016,7 @@
         "options": {
           "roomDoors": "slim_whole",
           "furniture": "set_door",
-          "washstands": "paired",
-          "stone": "buff"
+          "washstands": "paired"
         }
       }
     },
@@ -48052,8 +48046,7 @@
           "roomDoors": "slim",
           "furniture": "set_door",
           "washstands": "paired",
-          "corner": "washroom",
-          "stone": "buff"
+          "corner": "washroom"
         }
       }
     },
@@ -48070,8 +48063,7 @@
         "options": {
           "roomDoors": "slim_whole",
           "furniture": "set_door",
-          "washstands": "paired",
-          "stone": "buff"
+          "washstands": "paired"
         }
       }
     },
@@ -49771,8 +49763,7 @@
       "overrides": {
         "options": {
           "rails": "metal",
-          "front": "framed",
-          "stone": "buff"
+          "front": "framed"
         }
       }
     },

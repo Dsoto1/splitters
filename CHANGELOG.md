@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's: Aldergrove Hall is in grey and tan rubble stone all round again.
 - St. Jasper's: a landscaped parking lot behind the gym with a drive from the loop road, marked bays, a raised crossing, and a step-free walk round to the arch.
 - St. Jasper's: one brick stairwell at Tolland Pool joins the outside door, the pool deck and the seats; the open tiled stair is gone.
 - MapMaker: the Pool Locker Wing has a choice for its stair bay, From outside or Shared with the pool.
