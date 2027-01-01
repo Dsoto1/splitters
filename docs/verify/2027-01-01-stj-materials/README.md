@@ -17,16 +17,19 @@ Brick hardly changes; plain paint and plaster not at all.
 
 ## Shimmer
 
-Pixels that change by more than 10 of 255 from one picture to the next (software drawing, one run each; two runs of today's version differ by up to about 3 %).
+Pixels that change by more than 10 of 255 from one picture to the next, joints on against off, switched in one page (software drawing). Off twice gives
+the same number to the pixel, so every difference here is the joints'.
 
 | Place | High, walking | High, turning | Medium, walking | Medium, turning |
 |---|---|---|---|---|
-| Pryce's stone | 6,824 to 6,604 | 4,846 to 4,972 | 9,481 to 9,155 | 7,410 to 7,444 |
-| Limestone tower | 2,718 to 2,727 | 6,842 to 7,226 | 3,719 to 3,692 | 8,646 to 8,853 |
-| Tiled floor | 28,091 to 28,171 | 771 to 723 | 26,771 to 26,488 | 840 to 809 |
-| Chapel boards | 50,241 to 50,461 | 1,086 to 1,049 | 49,495 to 48,368 | 1,434 to 1,363 |
+| Limestone tower, four places | -1.1 to +0.3 % | -0.2 to +0.9 % | -1.2 to -0.2 % | -0.9 to -0.3 % |
+| Pryce's stone, three places | -3.4 to +1.3 % | +0.4, +1.1, +2.5 % | -3.8 to -2.0 % | -1.0 to 0 % |
+| Tiled floor | -0.4 % | -1.5 % | -0.4 % | -0.9 % |
+| Chapel boards | -0.3 % | -1.6 % | -0.2 % | -1.5 % |
 
-Faint changes (over 3 of 255) do rise, since the joints are there to be seen: Pryce 8 % walking and 12 % turning on High.
+The first form of the joints (9a4fae2e9c, the picture above) changed 2 to 5 % more on the tower and 3 to 9 % more on Pryce's stone while turning on High. So
+the dark of the two stones' joints is twice as wide now and a little deeper (`wide` in surfaceLook.ts); side by side they can hardly be told apart. Wood, tiles
+and brick are as they were.
 
 ## Cost
 
@@ -36,4 +39,17 @@ Faint changes (over 3 of 255) do rise, since the joints are there to be seen: Pr
   Medium: wall 827 and 859 against 838 and 840, green 978 and 1,020 against 990 and 1,013, entrance 810 and 853 against 813 and 823.
   High: 972 and 977 against 965 and 990, 1,074 and 1,080 against 1,061 and 1,089, 912 and 913 against 924 and 931. The same draws and shadow casters.
 
-Not checked: a real graphics card, a phone, pictures on Medium.
+  Walking at Pryce's entrance with the final joints, off, on and off again in turn within one page, four runs of 40 frames each, mean of the middle frames in ms:
+
+| | Off | On | Off again |
+|---|---|---|---|
+| Medium, one player | 1,029 | 972 | 990 |
+| Medium, two players | 1,677 | 1,763 | 1,598 |
+| High, one player | 1,101 | 1,101 | 1,054 |
+| High, two players | 1,485 | 1,489 | 1,508 |
+
+  The machine was uneasy that hour: off against off differs by up to 5 %. Medium with two players reads slower here; it is being measured again.
+
+![Medium, without the joints on the left, with them on the right](medium.jpg)
+
+Not checked: a real graphics card, a phone.
