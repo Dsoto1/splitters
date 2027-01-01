@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Bots use a bridge or floor again in the next round after it was broken in the last one.
 - Controller: the hints on the screen name your controller's buttons in more places (map, wheel, parachute, Fort Wars, the tutorial), in PlayStation's or Nintendo's own words on theirs, and change at once when you switch device.
 - Roulette on a controller: D-pad left and right along the three cards, A takes one, X rerolls.
 - MapMaker: a Recommended Play Test of a map with large teams holds to the players your phone or tablet runs, with smaller teams.
