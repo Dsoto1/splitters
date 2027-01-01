@@ -1388,6 +1388,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.supply.chest",
+      "displayName": "Wooden Chest",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a plank chest with a round lid, two iron straps and a lock plate. The size, the health and the bullet class (concrete) of the old Chest (`prop.chest`)."
+      },
+      "size": [0.709, 0.7, 0.74],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "breakable": {"health": 80, "debris": "#8a5a32"},
+      "generator": {"kind": "roundchest", "lid": 0.42, "end": 0.026, "feet": 0.05, "bind": [[0.19, 0.25, 0.008]], "nails": true, "lock": [0.05, 0.31, 0.41], "lockOut": 0.012},
+      "lods": [{"distance": 0},{"distance": 14},{"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "oak", "seed": 82801, "look": {"wood": "#7d5735", "dark": "#40291a", "iron": "#3b3c3f", "worn": "#5a4a3e", "lock": "#8d7a4a"}},
+        {"index": 1, "name": "red", "seed": 82802, "look": {"wood": "#713c2b", "dark": "#3a1d15", "iron": "#35363a", "worn": "#57493f", "lock": "#8d7a4a"}},
+        {"index": 2, "name": "grey", "seed": 82803, "look": {"wood": "#7f776a", "dark": "#48423a", "iron": "#45403c", "worn": "#6b4d38", "lock": "#5d5a52"}}
+      ]
+    },
+    {
+      "id": "kit.supply.bound_chest",
+      "displayName": "Iron-bound Chest",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (1 January 2027): a heavy chest held at both ends by broad iron hoops it stands on, a thick lock before it. The size, the health and the bullet class (concrete) of the old Treasure Chest (`prop.dungeon_chest`)."
+      },
+      "size": [0.889, 0.8, 0.889],
+      "surface": "planks_as_concrete",
+      "detail": "wood",
+      "breakable": {"health": 80, "debris": "#8a5a32"},
+      "generator": {"kind": "roundchest", "lid": 0.46, "end": 0.026, "feet": 0.06, "foot": "iron", "bind": [[0.25, 0.416, 0.03]], "nails": true, "lock": [0.075, 0.33, 0.48], "lockOut": 0.022},
+      "lods": [{"distance": 0},{"distance": 14},{"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "oak", "seed": 82811, "look": {"wood": "#74502f", "dark": "#3b2717", "iron": "#45484d", "worn": "#66615a", "lock": "#9a7f45"}},
+        {"index": 1, "name": "black", "seed": 82812, "look": {"wood": "#4a3a2e", "dark": "#241a13", "iron": "#2d2f33", "worn": "#57524b", "lock": "#8d7a4a"}},
+        {"index": 2, "name": "rusted", "seed": 82813, "look": {"wood": "#7a7062", "dark": "#443d34", "iron": "#54423a", "worn": "#7a4b31", "lock": "#6a5f4c"}}
+      ]
     }
   ]
 }
