@@ -4,7 +4,7 @@ import type { MapDocument } from '@tiletrigger/shared';
 /**
  * STJ-LOOKS (owner, 2026-12-31): trials of St. Jasper's look, all off, each alone or together: `?looks=materials,shade`.
  * - `materials`: dark joints from the pictures its walls and floors have (surfaceLook.ts). Not on Low.
- * - `shade`: corners and wall feet darker, worked out at the load (bakedShade.ts).
+ * - `shade`: corners and wall feet darker, worked out at the load (bakedShade.ts). On Medium: High darkens corners itself, and Low got slower.
  */
 export type Look = 'materials' | 'shade';
 

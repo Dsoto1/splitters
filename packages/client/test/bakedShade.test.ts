@@ -82,19 +82,19 @@ describe('the baked shade', () => {
     uvs: parts.flatMap(([y0, y1, z0, z1]) => [y0, z0, y1, z0, y1, z1, y0, z1]),
     indices: parts.flatMap((_, i) => [0, 2, 1, 0, 3, 2].map((v) => v + i * 4)),
   });
-  it('shows no step where a wall goes on in another face', () => {
+  it.each([1.8, 0.7])('shows no step where a wall goes on in another face, %s m tall', (tall) => {
     const roof = box([0, 5, -10], [6, 6, 20]);
     const solids = new Solids([box([5, 0, -10], [6, 5, 20]), roof, box([0, -1, -10], [6, 0, 20])]);
     const step = (): number => {
-      const both = shade(wallOf([[0, 5, 0, 6], [3.2, 5, 6, 12]]), solids);
+      const both = shade(wallOf([[0, 5, 0, 6], [5 - tall, 5, 6, 12]]), solids);
       const cut = (from: number, to: number): Shaded => ({ ...both, indices: Array.from(both.indices).filter((_, i, all) => {
         const t = i - (i % 3);
         const z = [0, 1, 2].map((k) => both.positions[all[t + k]! * 3 + 2]!);
         return Math.min(...z) >= from && Math.max(...z) <= to;
       }) });
-      const [tall, short] = [cut(0, 6), cut(6, 12)];
+      const [long, short] = [cut(0, 6), cut(6, 12)];
       let most = 0;
-      for (let y = 3.25; y < 5; y += 0.05) most = Math.max(most, Math.abs(drawn(tall, y, 6) - drawn(short, y, 6)));
+      for (let y = 5 - tall + 0.05; y < 5; y += 0.05) most = Math.max(most, Math.abs(drawn(long, y, 6) - drawn(short, y, 6)));
       return most;
     };
     const now = step();
@@ -102,8 +102,8 @@ describe('the baked shade', () => {
     CUT.seam = 9;
     const before = step();
     CUT.seam = was;
-    expect(before).toBeGreaterThan(0.12);
-    expect(now).toBeLessThan(0.1);
+    expect(before).toBeGreaterThan(0.1);
+    expect(now).toBeLessThan(0.095);
   });
   it('cuts less in the open air than under a roof', () => {
     const walls = [floor, wall];

@@ -18,7 +18,7 @@ const SKIN = 0.02;
  * seen whole, and a false band shows there; so does a step where a wall goes on in another face (`seam`). In the open air (`sky`) the shade is
  * lost in the stone and the sun.
  */
-export const CUT = { off: 0.27, floor: 0.07, seam: 0.15, sky: 0.5 };
+export const CUT = { off: 0.3, floor: 0.08, seam: 0.15, sky: 0.5 };
 /** A box thinner than this two ways (m) is left out. */
 const THIN = 0.5;
 
@@ -164,7 +164,8 @@ export interface Shaded {
 /** Where a side this long may be cut, as shares of it: close by its ends, where faces meet others, and every three metres between. */
 function places(length: number): number[] {
   const at = [0, 1];
-  for (const d of [NEAR, REACH]) if (length > d * 2.5) at.push(d / length, 1 - d / length);
+  // (The nearer one on short sides too: over an arch a wall is pieces of half a metre beside whole ones, and must bend where they do.)
+  for (const d of [NEAR, REACH]) if (length > d * (d === NEAR ? 1.3 : 2.5)) at.push(d / length, 1 - d / length);
   const between = length - 2 * REACH;
   const n = Math.floor(between / 3);
   for (let k = 1; k <= n; k++) at.push((REACH + (between * k) / (n + 1)) / length);
