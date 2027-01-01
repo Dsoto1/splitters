@@ -10,7 +10,7 @@
 | Coverage Test | `prop_ziczi5hifs` | `prop.locomotive_red` | `kit.train.locomotive` (red) | as it was, turned half round |
 
 Made with MapMaker's own **Replace all**, which `tools/maps/apply-steps.ts` now runs as the step `replace` (lists: `docs/map-briefs/engines/`). Ids, places,
-names and "solid" are kept, and so are the blocks hidden in Dustwater's train. Our engine was in v0.13.0. The half turn: the old engines looked to −z, ours looks to +z.
+names and "solid" are kept, and so are the steel blocks in Dustwater's train. Our engine was in v0.13.0. The half turn: the old engines' chimney is at +z, ours at −z.
 
 The engine's cab reaches 24 cm further forward, which closes the gap between it and the steam dome. Turned as it stands on the maps:
 
@@ -21,7 +21,7 @@ The engine's cab reaches 24 cm further forward, which closes the gap between it 
 
 (First two columns: before and after the change to the cab. The others: the old engine, then ours, the mean over 16 sides, m².) The material is metal where it was concrete, so sound,
 sparks and marks are metal's. Rounds go through about as little of our engine as of the old one, a precision rifle's through a third less.
-On Dustwater and the Coverage Test the engine isn't solid, as before: rounds on Dustwater meet the train's hidden blocks, which are unchanged.
+On Dustwater and the Coverage Test the engine isn't solid, as before: rounds on Dustwater meet the train's own blocks, which are unchanged.
 
 ### Bots before and after
 
@@ -38,7 +38,20 @@ The navigation audit finds the same on all four: no trap, no error.
 
 Dustwater's train over a whole run, out and back (120 m each way, 16 s a leg at most): the engine keeps its 1.5 m from the boiler block at every tick, never turns, and moves as far in a tick as the old one.
 
-PICTURES
+![The four places, old and ours, High and Low](2027-01-01-engines-and-held/places.jpg)
+
+(From 1.65 m. The hand or glove at the lower edge belongs to the picture's own camera, not to the map.)
+
+### Open: which way Dustwater's engine faces
+
+The train's steel blocks (`train_boiler`, `train_cab`) are drawn, and they stand out of the engine as black boxes, before and after. The reason: the old engine stood the wrong way round on
+its blocks, its boiler against the coach, and the half turn keeps that. Without the half turn our engine faces the way the train first goes, its cab in the cab's block and its boiler in the
+boiler's (right, below): better, but the blocks still show a little, being wider than our cab (2.9 m for 2.84) and boiler (2 m for 1.7). Play is the same either way. The step is ready and **not
+applied**: `docs/map-briefs/engines/steps-dustwater-forward.json`. The Coverage Test's copy of the train is the same case.
+
+![Dustwater: as it is on this branch, and facing forward](2027-01-01-engines-and-held/dustwater-forward.jpg)
+
+Undergate Transit's engine stands in the dark, where black is hard to make out; the same engine in green (`#1`) is nearer to what stood there.
 
 ## The ten held kinds
 
