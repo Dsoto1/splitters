@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_b7x2awm3aavbfxy7",
-      "revision": 271,
-      "contentHash": "sha256:a379e8654d371b88bbd1a398c07768a6323de3418f56cc0ee526c8fe522d0792",
+      "versionId": "v_ic574bckdqpj3uzb",
+      "revision": 272,
+      "contentHash": "sha256:ae84fca9df14185f320c4374949126ec588f701d2ca44c585d6dbeaff01804bf",
       "schemaVersion": 83,
-      "releasedAt": "2027-01-01T12:06:56.701Z"
+      "releasedAt": "2027-01-01T12:07:13.415Z"
     },
     "category": "modern"
   },
@@ -42602,6 +42602,238 @@
       "yaw": -0.175,
       "material": "core.paint_matte",
       "tint": "#b48f62",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_43di70aju8",
+      "position": [
+        0,
+        0,
+        36.75
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        0.74,
+        0.42
+      ],
+      "yaw": 0,
+      "material": "core.pbr_limestone",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_4fkvilez4i",
+      "position": [
+        0,
+        0.74,
+        36.77
+      ],
+      "kind": "block",
+      "size": [
+        1.36,
+        0.1,
+        0.52
+      ],
+      "yaw": 0,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_hj9jxnv14t",
+      "position": [
+        0,
+        0.82,
+        36.77
+      ],
+      "kind": "prop",
+      "model": "kit.home.candles",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l6eacwgg06",
+      "position": [
+        0,
+        1.35,
+        36.54
+      ],
+      "kind": "prop",
+      "model": "kit.sign.crest_wall",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_tj6wc9u7wm",
+      "position": [
+        0,
+        0,
+        37.26
+      ],
+      "kind": "block",
+      "size": [
+        0.95,
+        0.16,
+        0.34
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_fpdigv60ye",
+      "position": [
+        0,
+        0.16,
+        37.26
+      ],
+      "kind": "block",
+      "size": [
+        0.85,
+        0.1,
+        0.28
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#7a2a2e",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_msrhpcwwph",
+      "position": [
+        -1.9,
+        0,
+        75.25
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        0.74,
+        0.42
+      ],
+      "yaw": 3.142,
+      "material": "core.pbr_limestone",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_mugtnouola",
+      "position": [
+        -1.9,
+        0.74,
+        75.23
+      ],
+      "kind": "block",
+      "size": [
+        1.36,
+        0.1,
+        0.52
+      ],
+      "yaw": 3.142,
+      "material": "core.collegiate_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_h2qqm3h1w0",
+      "position": [
+        -1.9,
+        0.82,
+        75.23
+      ],
+      "kind": "prop",
+      "model": "kit.home.candles",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jkpu33s7xt",
+      "position": [
+        -1.9,
+        1.35,
+        75.46
+      ],
+      "kind": "prop",
+      "model": "kit.sign.crest_wall",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_40awc34fjt",
+      "position": [
+        -1.9,
+        0,
+        74.74
+      ],
+      "kind": "block",
+      "size": [
+        0.95,
+        0.16,
+        0.34
+      ],
+      "yaw": 3.142,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_dkxjgoqh85",
+      "position": [
+        -1.9,
+        0.16,
+        74.74
+      ],
+      "kind": "block",
+      "size": [
+        0.85,
+        0.1,
+        0.28
+      ],
+      "yaw": 3.142,
+      "material": "core.canvas",
+      "tint": "#7a2a2e",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,

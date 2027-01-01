@@ -1,0 +1,242 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1209. The chapel's two side rooms: a small altar with candles, a shield over it and a kneeler, all within 1 m of the outer wall"
+  },
+  {
+   "op": "place",
+   "what": "south side room: a small altar, its foot",
+   "pick": "scenario:block:solid",
+   "x": 0,
+   "z": 36.75,
+   "pos": [
+    0,
+    0,
+    36.75
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.1,
+    "Thickness": 0.74,
+    "Depth": 0.42
+   },
+   "selects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its slab",
+   "pick": "scenario:block:solid",
+   "x": 0,
+   "z": 36.77,
+   "pos": [
+    0,
+    0.74,
+    36.77
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 1.36,
+    "Thickness": 0.08,
+    "Depth": 0.52
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "candles on it",
+   "pick": "prop:kit.home.candles",
+   "x": 0,
+   "z": 36.77,
+   "pos": [
+    0,
+    0.82,
+    36.77
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "a shield over it",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": 0,
+   "z": 36.54,
+   "pos": [
+    0,
+    1.35,
+    36.54
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "a kneeler",
+   "pick": "scenario:block:solid",
+   "x": 0,
+   "z": 37.26,
+   "pos": [
+    0,
+    0,
+    37.26
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.95,
+    "Thickness": 0.16,
+    "Depth": 0.34
+   },
+   "selects": {
+    "Material": "core.dark_wood"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cushion",
+   "pick": "scenario:block:solid",
+   "x": 0,
+   "z": 37.26,
+   "pos": [
+    0,
+    0.16,
+    37.26
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.85,
+    "Thickness": 0.05,
+    "Depth": 0.28
+   },
+   "selects": {
+    "Material": "core.canvas"
+   }
+  },
+  {
+   "op": "place",
+   "what": "north side room: a small altar, its foot",
+   "pick": "scenario:block:solid",
+   "x": -1.9,
+   "z": 75.25,
+   "pos": [
+    -1.9,
+    0,
+    75.25
+   ],
+   "facing": 180,
+   "fields": {
+    "Width": 1.1,
+    "Thickness": 0.74,
+    "Depth": 0.42
+   },
+   "selects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its slab",
+   "pick": "scenario:block:solid",
+   "x": -1.9,
+   "z": 75.23,
+   "pos": [
+    -1.9,
+    0.74,
+    75.23
+   ],
+   "facing": 180,
+   "fields": {
+    "Width": 1.36,
+    "Thickness": 0.08,
+    "Depth": 0.52
+   },
+   "selects": {
+    "Material": "core.collegiate_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "candles on it",
+   "pick": "prop:kit.home.candles",
+   "x": -1.9,
+   "z": 75.23,
+   "pos": [
+    -1.9,
+    0.82,
+    75.23
+   ],
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "a shield over it",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": -1.9,
+   "z": 75.46,
+   "pos": [
+    -1.9,
+    1.35,
+    75.46
+   ],
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "a kneeler",
+   "pick": "scenario:block:solid",
+   "x": -1.9,
+   "z": 74.74,
+   "pos": [
+    -1.9,
+    0,
+    74.74
+   ],
+   "facing": 180,
+   "fields": {
+    "Width": 0.95,
+    "Thickness": 0.16,
+    "Depth": 0.34
+   },
+   "selects": {
+    "Material": "core.dark_wood"
+   }
+  },
+  {
+   "op": "place",
+   "what": "its cushion",
+   "pick": "scenario:block:solid",
+   "x": -1.9,
+   "z": 74.74,
+   "pos": [
+    -1.9,
+    0.16,
+    74.74
+   ],
+   "facing": 180,
+   "fields": {
+    "Width": 0.85,
+    "Thickness": 0.05,
+    "Depth": 0.28
+   },
+   "selects": {
+    "Material": "core.canvas"
+   }
+  },
+  {
+   "op": "paint",
+   "id": "block_fpdigv60ye",
+   "material": "core.canvas",
+   "tint": "#7a2a2e",
+   "what": "its cushion: its colour"
+  },
+  {
+   "op": "paint",
+   "id": "block_dkxjgoqh85",
+   "material": "core.canvas",
+   "tint": "#7a2a2e",
+   "what": "its cushion: its colour"
+  }
+ ]
+}
