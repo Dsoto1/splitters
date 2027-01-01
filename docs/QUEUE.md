@@ -695,7 +695,6 @@ Everything else keeps its place below these.
 ## Features
 
 - **PLAYABLE-AREA · L · B, core-feel · draw the playable area in MapMaker** (owner approved 01-01): an outline and closed-off areas with a height, checked while drawing; The Annex's copy first; speed first. Plan: docs/design/2027-01-01-playable-area.md.
-- **SHIELD-DEPLOYED · S · B, Architecture · the deployed Riot Shield looks stretched** (owner's playtest 01-01).
 - **GRASS-PAST-EDGE · S · B, Architecture · St. Jasper's grass thins out past the playable edge, and its tufts' size** (owner 01-01): claimed, HANDOFF.
 - **WATER-FIGHT · M · B weapons with core-feel, next free · shooting and being hit in water** (owner's playtest 01-01): the host's damage against the marker, the traced round against where it stops, steady swimming at the surface; both shotgun triggers against a swimmer measured first. Whether pellets lose force in water is the owner's choice.
 
