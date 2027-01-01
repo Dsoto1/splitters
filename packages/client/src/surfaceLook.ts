@@ -15,14 +15,18 @@ export interface SurfaceLook {
   steep?: number;
   /** For a drawn pattern, which has no normal map: its light and dark taken as heights, this many texels deep, to find the seams. */
   carve?: number;
+  /** The dark of its joints twice as wide (STONE_SPREAD). */
+  wide?: boolean;
 }
 
 /** The brightness a blue of 255 stands for (1: as the picture is). */
 export const HOLLOW_TOP = 1.5;
 /** The dark of a joint is spread over this share of the picture (some 8 cm): a hard edge crawls as one walks. */
 const SPREAD = 1 / 32;
+/** The same for the two stones, which fill a view: narrower, up to 9 % more pixels changed as one turned in front of them on High. */
+const STONE_SPREAD = 1 / 16;
 
-const LIMESTONE: SurfaceLook = { hollow: 0.54, steep: 6 };
+const LIMESTONE: SurfaceLook = { hollow: 0.65, steep: 6, wide: true };
 const TRIM: SurfaceLook = { hollow: 0.4, carve: 2 };
 const TIMBER: SurfaceLook = { hollow: 0.7, carve: 4 };
 
@@ -30,7 +34,7 @@ const TIMBER: SurfaceLook = { hollow: 0.7, carve: 4 };
 export const SURFACE_LOOKS: Readonly<Record<string, SurfaceLook>> = {
   'core.pbr_limestone': LIMESTONE,
   'core.pbr_limestone_buff': LIMESTONE,
-  'core.pbr_collegiate_rubble': { hollow: 0.48, steep: 1.6 },
+  'core.pbr_collegiate_rubble': { hollow: 0.6, steep: 1.6, wide: true },
   // The pale mortar is what brick is known by: hardly a hollow.
   'core.pbr_brick_red': { hollow: 0.15, steep: 2 },
   'core.collegiate_trim': TRIM,
@@ -113,7 +117,7 @@ export function hollowLayer(look: SurfaceLook | null, size: number, color: Uint8
     for (let i = 2; i < out.length; i += 4) out[i] = EVEN;
     return out;
   }
-  const dark = soften(steep, size, size * SPREAD);
+  const dark = soften(steep, size, size * (look.wide ? STONE_SPREAD : SPREAD));
   // As bright on the whole as the picture: the faces gain what the joints lose.
   let sum = 0;
   for (const d of dark) sum += 1 - look.hollow * d;

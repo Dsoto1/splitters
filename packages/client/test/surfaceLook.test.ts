@@ -76,6 +76,15 @@ describe('the joints', () => {
     expect(Math.max(...r.map((v, x) => Math.abs(v - r[(x + 1) % N]!)))).toBeLessThan((Math.max(...r) - Math.min(...r)) * 0.6);
     for (let i = 0; i < normal.length; i++) if (i % 4 < 2) expect(layer[i]).toBe(normal[i]);
   });
+  it('are wider and no sharper on the two stones, which fill a view', () => {
+    const normal = leaning((x) => (x > 28 && x < 34 ? 0.8 : 0));
+    const of = (wide: boolean) => row(hollowLayer({ hollow: 0.5, wide }, N, null, normal));
+    const dark = (r: number[]) => r.filter((v) => v < 0.97).length;
+    const step = (r: number[]) => Math.max(...r.map((v, x) => Math.abs(v - r[(x + 1) % N]!)));
+    expect(dark(of(true))).toBeGreaterThan(dark(of(false)));
+    expect(step(of(true))).toBeLessThan(step(of(false)) * 0.7);
+    expect(Object.entries(SURFACE_LOOKS).filter(([, l]) => l.wide).map(([id]) => id).sort()).toEqual(['core.pbr_collegiate_rubble', 'core.pbr_limestone', 'core.pbr_limestone_buff']);
+  });
   it('find the joints of a nearly flat map, and carry one over the edge of the picture', () => {
     const faint = leaning((x) => (x < 3 ? 0.05 : 0));
     const depth = (l: Uint8Array) => Math.max(...row(l)) - Math.min(...row(l));
