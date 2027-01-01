@@ -35438,6 +35438,88 @@ async function hordeFlow(browser) {
 }
 
 /**
+ * Match Setup on the map's picture (docs/design/MENU_REDESIGN.md, since 1 January 2027): many maps gone through fast, then Start match
+ * pressed twice: one match, on the last of them; Host online and Spectate said on the page; the keyboard from Start match to a row, into
+ * its tab and back; nothing moves with reduced motion; every map's name whole at the sizes the game is made for.
+ */
+async function setupCampusPart(browser) {
+  const errors = [];
+  const open = async (o) => {
+    const page = await (await browser.newContext(o)).newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10 })));
+    await page.goto(`${CLIENT}/?test=1`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#change-mode', { timeout: T(30000) });
+    return page;
+  };
+  for (const [name, viewport, touch] of [['1280 × 720', { width: 1280, height: 720 }, false], ['phone 844 × 390', { width: 844, height: 390 }, true], ['phone 390 × 844', { width: 390, height: 844 }, true], ['phone 320 × 640', { width: 320, height: 640 }, true]]) {
+    const page = await open({ viewport, hasTouch: touch, isMobile: touch });
+    const names = await page.evaluate(() => {
+      const h = document.getElementById('setup-map-name');
+      const cut = [];
+      const all = window.__front.maps.map((m) => m.metadata.name);
+      for (const n of all) {
+        h.textContent = n;
+        h.style.setProperty('--len', String(n.length));
+        const r = h.getBoundingClientRect();
+        if (h.scrollWidth > h.clientWidth + 1 || r.right > innerWidth || parseFloat(getComputedStyle(h).fontSize) < 15) cut.push(n);
+      }
+      return { all: all.length, cut, side: document.documentElement.scrollWidth > innerWidth };
+    });
+    check(names.all > 20 && !names.cut.length && !names.side, `${name}: every map's name is whole on its picture (${JSON.stringify(names)})`);
+    await page.context().close();
+  }
+  const page = await open({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  // The keyboard: Tab from Start match to the mode and the rows, Enter into a row's tab, Escape back onto the row.
+  await page.evaluate(() => document.getElementById('arcade-start').focus());
+  const tabbed = [];
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Tab');
+    tabbed.push(await page.evaluate(() => document.activeElement?.id));
+  }
+  await page.keyboard.press('Enter');
+  const inside = await page.evaluate(() => ({ open: document.getElementById('match-setup').checkVisibility(), on: document.activeElement?.id }));
+  await page.keyboard.press('Escape');
+  const outside = await page.evaluate(() => ({ open: document.getElementById('match-setup').checkVisibility(), on: document.activeElement?.id, screen: window.__front.screen }));
+  check(tabbed.join() === 'change-mode,setup-mode-prev,setup-mode-next,setup-row-size,setup-row-match' && inside.open && inside.on === 'setup-tab-match' && !outside.open && outside.on === 'setup-row-match' && outside.screen === 'play', `the keyboard goes from Start match over the mode to the rows, into a tab and back onto its row (${JSON.stringify({ tabbed, inside, outside })})`);
+  // Reduced motion: another map is a swap, the line of maps goes at once.
+  const still = await page.evaluate(() => {
+    const line = document.getElementById('setup-near');
+    document.getElementById('setup-near-next').click();
+    const went = line.scrollLeft;
+    return { went, moves: document.querySelector('.screen.play').getAnimations({ subtree: true }).length };
+  });
+  check(still.went > 100 && still.moves === 0, `with reduced motion the line of maps goes at once and nothing on the page is animated (${JSON.stringify(still)})`);
+  // Where it runs and watching it, said on the page.
+  const says = () => page.evaluate(() => ({ place: document.getElementById('setup-place').textContent, sum: document.querySelector('#arcade-start .d-sum').textContent }));
+  await page.click('#arcade-host');
+  const online = await says();
+  await page.click('#arcade-offline');
+  await page.click('#arcade-spectate');
+  const watching = await says();
+  await page.click('#arcade-spectate');
+  const back = await says();
+  check(/^Online/.test(online.place) && /^Playing locally/.test(back.place) && /^You watch \d+ bots/.test(watching.sum) && /^You \+ 3 bots/.test(back.sum), `Host online and Spectate change what the page says it starts (${JSON.stringify({ online, watching, back })})`);
+  // Fast through many maps, then Start match pressed twice.
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+  const last = await page.evaluate(() => {
+    const start = document.getElementById('arcade-start');
+    start.click();
+    start.click();
+    return window.__front.setup.map;
+  });
+  const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local, null, { timeout: T(120000) }).then(() => true, () => false);
+  const plays = await page.evaluate(() => ({ map: window.__cs?.map?.metadata?.id ?? window.__cs?.match?.map?.metadata?.id ?? null, canvases: document.querySelectorAll('canvas#view').length, menu: document.getElementById('menu').hidden }));
+  check(started && last !== 'sandgate' && plays.map === last && plays.menu, `twelve maps gone through at once, then Start match twice: one match, on the last of them (${last}; ${JSON.stringify(plays)})`);
+  check(errors.length === 0, `Match Setup on the picture: no page errors (${errors.join('; ')})`);
+  await page.context().close();
+}
+
+/**
  * Custom match's setup screens are let go (M01b, docs/audits/gpt/PHASE3.md §4 on wip/gpt-engine-audit): each visit's
  * screen and setup panel carry a marker; after ten Custom match → Back visits and two match returns (one warming, one
  * measured), at Home and after delayed collection none is left in the heap (the zero threshold), the front end holds no
@@ -35447,6 +35529,7 @@ async function hordeFlow(browser) {
  * A screen still held fails with its retaining paths in the log (tools/perf/heap-retainers.mjs on a snapshot).
  */
 async function setupscreensFlow(browser) {
+  await setupCampusPart(browser);
   const context = await browser.newContext({ viewport: { width: 1400, height: 820 } });
   const page = await context.newPage();
   livePages.add(page);
