@@ -1,0 +1,1831 @@
+diff --git a/maps/pump_tower.json b/maps/pump_tower.json
+index 62d58cd449..5b8d0029c6 100644
+--- a/maps/pump_tower.json
++++ b/maps/pump_tower.json
+@@ -27,16 +27,16 @@
+       "yaw": 3.0191,
+       "pitch": -0.0401
+     },
++    "tier": "core",
++    "category": "modern",
+     "release": {
+       "mapId": "m_5gsbxvlfl5i2txmj",
+-      "versionId": "v_p3sgtjiqczrof3lm",
+-      "revision": 4,
+-      "contentHash": "sha256:d65df6a19bb7f81b295b2aea5b969c7f2b13dfa5eabbba8874d11194229d76be",
++      "versionId": "v_t5bkozkhlvrnx5w7",
++      "revision": 5,
++      "contentHash": "sha256:d9b77fb82df7a3fa81a5c7152b9671072890eea873a6a2ce519f9da8ce93edd3",
+       "schemaVersion": 83,
+-      "releasedAt": "2027-01-01T04:41:50.623Z"
+-    },
+-    "tier": "core",
+-    "category": "modern"
++      "releasedAt": "2027-01-01T15:49:57.253Z"
++    }
+   },
+   "classicStructure": {
+     "cellSize": 8,
+@@ -3352,13 +3352,13 @@
+       "position": [
+         -3.2,
+         4,
+-        -10.6
++        -10.65
+       ],
+       "kind": "block",
+       "size": [
+         0.9,
+         1.15,
+-        2.6
++        2.7
+       ],
+       "yaw": 0,
+       "material": "core.pbr_plaster_on_stone",
+@@ -3374,13 +3374,13 @@
+       "position": [
+         -3.2,
+         5.15,
+-        -10.6
++        -10.64
+       ],
+       "kind": "block",
+       "size": [
+         0.94,
+         0.1,
+-        2.64
++        2.72
+       ],
+       "yaw": 0,
+       "material": "core.pbr_steel",
+@@ -3396,13 +3396,13 @@
+       "position": [
+         3.2,
+         4,
+-        -10.6
++        -10.65
+       ],
+       "kind": "block",
+       "size": [
+         0.9,
+         1.15,
+-        2.6
++        2.7
+       ],
+       "yaw": 0,
+       "material": "core.pbr_plaster_on_stone",
+@@ -3418,13 +3418,13 @@
+       "position": [
+         3.2,
+         5.15,
+-        -10.6
++        -10.64
+       ],
+       "kind": "block",
+       "size": [
+         0.94,
+         0.1,
+-        2.64
++        2.72
+       ],
+       "yaw": 0,
+       "material": "core.pbr_steel",
+@@ -8673,13 +8673,13 @@
+       "position": [
+         -19.9,
+         16,
+-        6.3
++        6.351
+       ],
+       "kind": "block",
+       "size": [
+         0.3,
+         1.85,
+-        10.2
++        10.302
+       ],
+       "yaw": 0,
+       "material": "core.pbr_plaster_on_stone",
+@@ -8695,13 +8695,13 @@
+       "position": [
+         -19.9,
+         17.85,
+-        6.3
++        6.341
+       ],
+       "kind": "block",
+       "size": [
+         0.34,
+         0.1,
+-        10.24
++        10.322
+       ],
+       "yaw": 0,
+       "material": "core.pbr_steel",
+@@ -8717,13 +8717,13 @@
+       "position": [
+         -19.9,
+         12,
+-        10
++        10.124
+       ],
+       "kind": "block",
+       "size": [
+         0.3,
+         1.85,
+-        2.8
++        3.048
+       ],
+       "yaw": 0,
+       "material": "core.pbr_plaster_on_stone",
+@@ -8739,13 +8739,13 @@
+       "position": [
+         -19.9,
+         13.85,
+-        10
++        10.114
+       ],
+       "kind": "block",
+       "size": [
+         0.34,
+         0.1,
+-        2.84
++        3.068
+       ],
+       "yaw": 0,
+       "material": "core.pbr_steel",
+@@ -10854,13 +10854,13 @@
+     {
+       "id": "block_a00dw",
+       "position": [
+-        -26.435,
++        -26.43,
+         5.4,
+         -16.85
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         2.2,
+         2.3
+       ],
+@@ -10898,13 +10898,13 @@
+     {
+       "id": "block_a00dy",
+       "position": [
+-        -26.435,
++        -26.43,
+         5.4,
+         -4.85
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         2.2,
+         15.7
+       ],
+@@ -10942,13 +10942,13 @@
+     {
+       "id": "block_a00e0",
+       "position": [
+-        -26.435,
++        -26.43,
+         5.4,
+         11.5
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         2.2,
+         9
+       ],
+@@ -10964,13 +10964,13 @@
+     {
+       "id": "block_a00e1",
+       "position": [
+-        -26.435,
++        -26.43,
+         7,
+         -14.2
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         0.6,
+         3
+       ],
+@@ -10986,13 +10986,13 @@
+     {
+       "id": "block_a00e2",
+       "position": [
+-        -26.435,
++        -26.43,
+         7,
+         5
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         0.6,
+         4
+       ],
+@@ -12290,13 +12290,13 @@
+       "id": "block_a00fp",
+       "position": [
+         -29.8,
+-        4,
++        4.25,
+         -7
+       ],
+       "kind": "block",
+       "size": [
+         2.4,
+-        3.5,
++        3.25,
+         2.4
+       ],
+       "yaw": 0,
+@@ -12312,14 +12312,14 @@
+       "id": "block_a00fq",
+       "position": [
+         -29.8,
+-        4.02,
+-        -8.42
++        3.977,
++        -8.325
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12335,14 +12335,14 @@
+       "id": "block_a00fr",
+       "position": [
+         -29.8,
+-        4.02,
+-        -5.58
++        3.977,
++        -5.675
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12358,13 +12358,13 @@
+       "id": "block_a00fs",
+       "position": [
+         -31.03,
+-        4,
++        4.25,
+         -8.05
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -12380,13 +12380,13 @@
+       "id": "block_a00ft",
+       "position": [
+         -31.03,
+-        4,
++        4.25,
+         -5.95
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -12402,13 +12402,13 @@
+       "id": "block_a00fu",
+       "position": [
+         -29.8,
+-        4,
++        4.25,
+         4.6
+       ],
+       "kind": "block",
+       "size": [
+         2.4,
+-        3.5,
++        3.25,
+         2.4
+       ],
+       "yaw": 0,
+@@ -12424,14 +12424,14 @@
+       "id": "block_a00fv",
+       "position": [
+         -29.8,
+-        4.02,
+-        3.18
++        3.977,
++        3.275
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12447,14 +12447,14 @@
+       "id": "block_a00fw",
+       "position": [
+         -29.8,
+-        4.02,
+-        6.02
++        3.977,
++        5.925
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12470,13 +12470,13 @@
+       "id": "block_a00fx",
+       "position": [
+         -31.03,
+-        4,
++        4.25,
+         3.55
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -12492,13 +12492,13 @@
+       "id": "block_a00fy",
+       "position": [
+         -31.03,
+-        4,
++        4.25,
+         5.65
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -12647,13 +12647,13 @@
+       "position": [
+         -40.687,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         0.25,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12669,13 +12669,13 @@
+       "position": [
+         -40.062,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         0.5,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12691,13 +12691,13 @@
+       "position": [
+         -39.437,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         0.75,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12713,13 +12713,13 @@
+       "position": [
+         -38.812,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12735,13 +12735,13 @@
+       "position": [
+         -38.187,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1.25,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12757,13 +12757,13 @@
+       "position": [
+         -37.562,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1.5,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12779,13 +12779,13 @@
+       "position": [
+         -36.937,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1.75,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12801,13 +12801,13 @@
+       "position": [
+         -36.312,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12823,13 +12823,13 @@
+       "position": [
+         -35.687,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2.25,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12845,13 +12845,13 @@
+       "position": [
+         -35.062,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2.5,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12867,13 +12867,13 @@
+       "position": [
+         -34.437,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2.75,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12889,13 +12889,13 @@
+       "position": [
+         -33.812,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12911,13 +12911,13 @@
+       "position": [
+         -33.187,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3.25,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12933,13 +12933,13 @@
+       "position": [
+         -32.562,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3.5,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12955,13 +12955,13 @@
+       "position": [
+         -31.937,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3.75,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -12977,13 +12977,13 @@
+       "position": [
+         -31.312,
+         4,
+-        14.35
++        14.405
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         4,
+-        3.1
++        3.21
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -13109,13 +13109,13 @@
+     {
+       "id": "block_a00gq",
+       "position": [
+-        -37,
++        -36,
+         4,
+         12.44
+       ],
+       "kind": "block",
+       "size": [
+-        8,
++        10,
+         0.9,
+         0.12
+       ],
+@@ -19852,13 +19852,13 @@
+       "position": [
+         19.9,
+         16,
+-        6.3
++        6.351
+       ],
+       "kind": "block",
+       "size": [
+         0.3,
+         1.85,
+-        10.2
++        10.302
+       ],
+       "yaw": 0,
+       "material": "core.pbr_plaster_on_stone",
+@@ -19874,13 +19874,13 @@
+       "position": [
+         19.9,
+         17.85,
+-        6.3
++        6.341
+       ],
+       "kind": "block",
+       "size": [
+         0.34,
+         0.1,
+-        10.24
++        10.322
+       ],
+       "yaw": 0,
+       "material": "core.pbr_steel",
+@@ -19896,13 +19896,13 @@
+       "position": [
+         19.9,
+         12,
+-        10
++        10.124
+       ],
+       "kind": "block",
+       "size": [
+         0.3,
+         1.85,
+-        2.8
++        3.048
+       ],
+       "yaw": 0,
+       "material": "core.pbr_plaster_on_stone",
+@@ -19918,13 +19918,13 @@
+       "position": [
+         19.9,
+         13.85,
+-        10
++        10.114
+       ],
+       "kind": "block",
+       "size": [
+         0.34,
+         0.1,
+-        2.84
++        3.068
+       ],
+       "yaw": 0,
+       "material": "core.pbr_steel",
+@@ -22033,13 +22033,13 @@
+     {
+       "id": "block_a00s9",
+       "position": [
+-        26.435,
++        26.43,
+         5.4,
+         -16.85
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         2.2,
+         2.3
+       ],
+@@ -22077,13 +22077,13 @@
+     {
+       "id": "block_a00sb",
+       "position": [
+-        26.435,
++        26.43,
+         5.4,
+         -4.85
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         2.2,
+         15.7
+       ],
+@@ -22121,13 +22121,13 @@
+     {
+       "id": "block_a00sd",
+       "position": [
+-        26.435,
++        26.43,
+         5.4,
+         11.5
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         2.2,
+         9
+       ],
+@@ -22143,13 +22143,13 @@
+     {
+       "id": "block_a00se",
+       "position": [
+-        26.435,
++        26.43,
+         7,
+         -14.2
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         0.6,
+         3
+       ],
+@@ -22165,13 +22165,13 @@
+     {
+       "id": "block_a00sf",
+       "position": [
+-        26.435,
++        26.43,
+         7,
+         5
+       ],
+       "kind": "block",
+       "size": [
+-        0.05,
++        0.06,
+         0.6,
+         4
+       ],
+@@ -23469,13 +23469,13 @@
+       "id": "block_a00u2",
+       "position": [
+         29.8,
+-        4,
++        4.25,
+         5
+       ],
+       "kind": "block",
+       "size": [
+         2.4,
+-        3.5,
++        3.25,
+         2.4
+       ],
+       "yaw": 0,
+@@ -23491,14 +23491,14 @@
+       "id": "block_a00u3",
+       "position": [
+         29.8,
+-        4.02,
+-        6.42
++        3.977,
++        6.325
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23514,14 +23514,14 @@
+       "id": "block_a00u4",
+       "position": [
+         29.8,
+-        4.02,
+-        3.58
++        3.977,
++        3.675
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23537,13 +23537,13 @@
+       "id": "block_a00u5",
+       "position": [
+         31.03,
+-        4,
++        4.25,
+         6.05
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -23559,13 +23559,13 @@
+       "id": "block_a00u6",
+       "position": [
+         31.03,
+-        4,
++        4.25,
+         3.95
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -23581,13 +23581,13 @@
+       "id": "block_a00u7",
+       "position": [
+         29.8,
+-        4,
++        4.25,
+         -6.6
+       ],
+       "kind": "block",
+       "size": [
+         2.4,
+-        3.5,
++        3.25,
+         2.4
+       ],
+       "yaw": 0,
+@@ -23603,14 +23603,14 @@
+       "id": "block_a00u8",
+       "position": [
+         29.8,
+-        4.02,
+-        -5.18
++        3.977,
++        -5.275
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23626,14 +23626,14 @@
+       "id": "block_a00u9",
+       "position": [
+         29.8,
+-        4.02,
+-        -8.02
++        3.977,
++        -7.925
+       ],
+       "kind": "block",
+       "size": [
+-        2.4,
+-        3.46,
+-        0.9
++        2.36,
++        3.48,
++        1.1
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23649,13 +23649,13 @@
+       "id": "block_a00ua",
+       "position": [
+         31.03,
+-        4,
++        4.25,
+         -5.55
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -23671,13 +23671,13 @@
+       "id": "block_a00ub",
+       "position": [
+         31.03,
+-        4,
++        4.25,
+         -7.65
+       ],
+       "kind": "block",
+       "size": [
+         0.06,
+-        1.8,
++        1.55,
+         0.3
+       ],
+       "yaw": 0,
+@@ -23826,13 +23826,13 @@
+       "position": [
+         40.688,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         0.25,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23848,13 +23848,13 @@
+       "position": [
+         40.063,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         0.5,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23870,13 +23870,13 @@
+       "position": [
+         39.438,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         0.75,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23892,13 +23892,13 @@
+       "position": [
+         38.813,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23914,13 +23914,13 @@
+       "position": [
+         38.188,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1.25,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23936,13 +23936,13 @@
+       "position": [
+         37.563,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1.5,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23958,13 +23958,13 @@
+       "position": [
+         36.938,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         1.75,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -23980,13 +23980,13 @@
+       "position": [
+         36.313,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24002,13 +24002,13 @@
+       "position": [
+         35.688,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2.25,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24024,13 +24024,13 @@
+       "position": [
+         35.063,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2.5,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24046,13 +24046,13 @@
+       "position": [
+         34.438,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         2.75,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24068,13 +24068,13 @@
+       "position": [
+         33.813,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24090,13 +24090,13 @@
+       "position": [
+         33.188,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3.25,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24112,13 +24112,13 @@
+       "position": [
+         32.563,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3.5,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24134,13 +24134,13 @@
+       "position": [
+         31.938,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         3.75,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24156,13 +24156,13 @@
+       "position": [
+         31.313,
+         4,
+-        -16.35
++        -16.4
+       ],
+       "kind": "block",
+       "size": [
+         0.625,
+         4,
+-        3.1
++        3.2
+       ],
+       "yaw": 0,
+       "material": "core.pbr_bunker_panels",
+@@ -24288,13 +24288,13 @@
+     {
+       "id": "block_a00v3",
+       "position": [
+-        37,
++        36,
+         4,
+         -14.44
+       ],
+       "kind": "block",
+       "size": [
+-        8,
++        10,
+         0.9,
+         0.12
+       ],
+@@ -31897,13 +31897,13 @@
+       "position": [
+         -2.1,
+         22.3,
+-        -25.875
++        -25.9
+       ],
+       "kind": "block",
+       "size": [
+         15.8,
+         1.5,
+-        0.15
++        0.2
+       ],
+       "yaw": 0,
+       "material": "core.lamp_glow",
+@@ -38851,6 +38851,402 @@
+       ],
+       "kind": "hill",
+       "radius": 5
++    },
++    {
++      "id": "block_b0001",
++      "kind": "block",
++      "position": [
++        -16.2,
++        9.4,
++        -14.2
++      ],
++      "size": [
++        0.4,
++        6.2,
++        3.6
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0002",
++      "kind": "block",
++      "position": [
++        16.2,
++        9.4,
++        -14.2
++      ],
++      "size": [
++        0.4,
++        6.2,
++        3.6
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0003",
++      "kind": "block",
++      "position": [
++        -9.8,
++        20,
++        -19.8
++      ],
++      "size": [
++        0.4,
++        3,
++        0.4
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#4a4b4e",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0004",
++      "kind": "block",
++      "position": [
++        -10.8,
++        23,
++        -19.8
++      ],
++      "size": [
++        2.44,
++        0.1,
++        0.44
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0005",
++      "kind": "block",
++      "position": [
++        -9.8,
++        23,
++        -17.99
++      ],
++      "size": [
++        0.44,
++        0.1,
++        3.18
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0006",
++      "kind": "block",
++      "position": [
++        -10.8,
++        20,
++        -19.8
++      ],
++      "size": [
++        2.44,
++        0.12,
++        0.44
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0007",
++      "kind": "block",
++      "position": [
++        -9.8,
++        20,
++        -17.99
++      ],
++      "size": [
++        0.44,
++        0.12,
++        3.18
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0008",
++      "kind": "block",
++      "position": [
++        -11.98,
++        20.12,
++        -19.8
++      ],
++      "size": [
++        0.08,
++        2.88,
++        0.44
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b0009",
++      "kind": "block",
++      "position": [
++        9.8,
++        20,
++        -19.8
++      ],
++      "size": [
++        0.4,
++        3,
++        0.4
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#4a4b4e",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000a",
++      "kind": "block",
++      "position": [
++        10.8,
++        23,
++        -19.8
++      ],
++      "size": [
++        2.44,
++        0.1,
++        0.44
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000b",
++      "kind": "block",
++      "position": [
++        9.8,
++        23,
++        -17.99
++      ],
++      "size": [
++        0.44,
++        0.1,
++        3.18
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000c",
++      "kind": "block",
++      "position": [
++        10.8,
++        20,
++        -19.8
++      ],
++      "size": [
++        2.44,
++        0.12,
++        0.44
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000d",
++      "kind": "block",
++      "position": [
++        9.8,
++        20,
++        -17.99
++      ],
++      "size": [
++        0.44,
++        0.12,
++        3.18
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000e",
++      "kind": "block",
++      "position": [
++        11.98,
++        20.12,
++        -19.8
++      ],
++      "size": [
++        0.08,
++        2.88,
++        0.44
++      ],
++      "yaw": 0,
++      "material": "core.pbr_steel",
++      "tint": "#85878b",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000f",
++      "kind": "block",
++      "position": [
++        -29.83,
++        4,
++        -7
++      ],
++      "size": [
++        2.46,
++        0.25,
++        4.537
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000g",
++      "kind": "block",
++      "position": [
++        -29.83,
++        4,
++        4.6
++      ],
++      "size": [
++        2.46,
++        0.25,
++        4.537
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000h",
++      "kind": "block",
++      "position": [
++        29.83,
++        4,
++        5
++      ],
++      "size": [
++        2.46,
++        0.25,
++        4.537
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
++    },
++    {
++      "id": "block_b000i",
++      "kind": "block",
++      "position": [
++        29.83,
++        4,
++        -6.6
++      ],
++      "size": [
++        2.46,
++        0.25,
++        4.537
++      ],
++      "yaw": 0,
++      "material": "core.pbr_bunker_panels",
++      "tint": "#fff0e4",
++      "behaviour": "solid",
++      "trigger": "step",
++      "delaySeconds": 0.8,
++      "respawnSeconds": 8,
++      "health": 120
+     }
+   ],
+   "factions": [],
+@@ -39388,7 +39784,8 @@
+         "block_a00dd",
+         "block_a00de",
+         "block_a00df",
+-        "light_a00dg"
++        "light_a00dg",
++        "block_b0001"
+       ]
+     },
+     {
+@@ -39624,7 +40021,9 @@
+         "block_a00jr",
+         "block_a00js",
+         "block_a00jt",
+-        "light_a00ju"
++        "light_a00ju",
++        "block_b000f",
++        "block_b000g"
+       ]
+     },
+     {
+@@ -39917,7 +40316,8 @@
+         "block_a00rq",
+         "block_a00rr",
+         "block_a00rs",
+-        "light_a00rt"
++        "light_a00rt",
++        "block_b0002"
+       ]
+     },
+     {
+@@ -40153,7 +40553,9 @@
+         "block_a00y4",
+         "block_a00y5",
+         "block_a00y6",
+-        "light_a00y7"
++        "light_a00y7",
++        "block_b000h",
++        "block_b000i"
+       ]
+     },
+     {
+@@ -40444,7 +40846,19 @@
+         "prop_a015v",
+         "prop_a015w",
+         "prop_a015x",
+-        "prop_a015y"
++        "prop_a015y",
++        "block_b0003",
++        "block_b0004",
++        "block_b0005",
++        "block_b0006",
++        "block_b0007",
++        "block_b0008",
++        "block_b0009",
++        "block_b000a",
++        "block_b000b",
++        "block_b000c",
++        "block_b000d",
++        "block_b000e"
+       ]
+     },
+     {
+diff --git a/packages/shared/test/annexRoof.test.ts b/packages/shared/test/annexRoof.test.ts
+new file mode 100644
+index 0000000000..18b3df40df
+--- /dev/null
++++ b/packages/shared/test/annexRoof.test.ts
+@@ -0,0 +1,54 @@
++import { readFileSync } from 'node:fs';
++import { beforeAll, expect, it } from 'vitest';
++import { DEFAULT_DEATHMATCH_RULES, TICK_RATE, initPhysics, loadMap, type MapDocument, type PhysicsWorld } from '../src/index.ts';
++import { Match, initNavigation } from '../src/match.ts';
++import { BUTTON_JUMP, BUTTON_SPRINT, stepMovement, type MoveState } from '../src/sim/movement.ts';
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++const open = (): MapDocument => {
++  const r = loadMap(readFileSync(new URL('../../../maps/pump_tower.json', import.meta.url), 'utf8'));
++  if (!r.ok) throw new Error('map');
++  return r.map;
++};
++
++/**
++ * The Annex: players on both climbs sprint and jump from the galleries at 8 and 12 m towards the gap over the red doors
++ * (between their tops at 9.4 m and the upper deck at 15.6 m). How many of them stand on the pump room's roof, west and
++ * east: it has no wall at the back, so from there they are out of the map (the owner's play, 2027-01-01).
++ */
++function onTheRoof(map: MapDocument): { west: number; east: number } {
++  const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES }, 1);
++  const physics = (match as unknown as { physics: PhysicsWorld }).physics;
++  const body = physics.createPlayerCollider();
++  const out = { west: 0, east: 0 };
++  for (const side of ['west', 'east'] as const) {
++    const s = side === 'west' ? -1 : 1;
++    for (const y of [8, 12]) for (const x of [17.6, 19, 20.5, 22]) for (const z of [-9.4, -10.8]) for (const to of [[13, -14], [13, -15.4]] as const) {
++      const yaw = Math.atan2(s * (to[0] - x), to[1] - z);
++      let b: MoveState = { pos: { x: s * x, y: y + 0.05, z }, velY: 0, grounded: true };
++      for (let i = 0; i < TICK_RATE * 3; i++) {
++        b = stepMovement(physics, body, b, { seq: i, forward: 1, right: 0, yaw, pitch: 0, buttons: BUTTON_SPRINT | (i % 14 > 3 ? BUTTON_JUMP : 0) }, 1, 1 / TICK_RATE);
++        if (b.grounded && Math.abs(b.pos.x) < 15.5 && b.pos.z < -12.9 && b.pos.y > 9.2) {
++          out[side]++;
++          break;
++        }
++      }
++    }
++  }
++  match.destroy();
++  return out;
++}
++
++it('The Annex: nobody gets over the red doors onto the pump room roof', () => {
++  expect(onTheRoof(open())).toEqual({ west: 0, east: 0 });
++}, 60_000);
++
++it('The Annex: without the walls over the red doors the same players do get out', () => {
++  const map = open();
++  const walls = map.entities.filter((e) => e.kind === 'block' && Math.abs(Math.abs(e.position[0]) - 16.2) < 0.05 && e.position[1] === 9.4 && e.position[2] === -14.2);
++  expect(walls).toHaveLength(2);
++  const out = onTheRoof({ ...map, entities: map.entities.filter((e) => !walls.includes(e)) });
++  expect(out.west).toBeGreaterThan(0);
++  expect(out.east).toBeGreaterThan(0);
++}, 60_000);
+diff --git a/packages/shared/test/fixtures/paintLooks.json b/packages/shared/test/fixtures/paintLooks.json
+index 5c8e61caf4..d2974cf6d9 100644
+--- a/packages/shared/test/fixtures/paintLooks.json
++++ b/packages/shared/test/fixtures/paintLooks.json
+@@ -55,7 +55,7 @@
+ "maps/phase0_arena.json":{"faces":"c4c7d59aab676218","ground":null},
+ "maps/practice_range.json":{"faces":"0ff886c71f12f9cf","ground":"b4941bedc8c9561d"},
+ "maps/primeval_park.json":{"faces":"807a99b83a53242f","ground":"b7a6c9f9ab1d17b4"},
+-"maps/pump_tower.json":{"faces":"5c2f6ace35edf94f","ground":null},
++"maps/pump_tower.json":{"faces":"9003d4716e1c7c1f","ground":null},
+ "maps/qasr_medina.json":{"faces":"eafcfb435e422af7","ground":null},
+ "maps/rail_stockyard.json":{"faces":"cba369587c01dffd","ground":"08cc5a60c5ce9dd8"},
+ "maps/ravenscroft_hall.json":{"faces":"d209a7b2a95e0a74","ground":null},
