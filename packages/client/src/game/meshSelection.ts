@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { isParked } from '../content/parked.ts';
+import type { HiddenMeshes } from './hiddenMeshes.ts';
 import type { OneWall } from './oneWall.ts';
 
 /**
@@ -14,7 +15,8 @@ import type { OneWall } from './oneWall.ts';
  * skip the rest; what they do with each candidate is unchanged. With `skipParked` (`?perfoff=parkedsel` turns it off), the
  * parked instance sources too (content/parked.ts): a static model's merged meshes and levels, only ever drawn through
  * their instances, which activate them themselves. `walls` (oneWall.ts; `?perfoff=bodywalls`): each camera leaves out the bodies
- * that one wall of the level hides from it, too.
+ * that one wall of the level hides from it, too. `hidden` (hiddenMeshes.ts; `?perfoff=behindwalls`): and everything else that
+ * stands wholly behind the level's walls, but what a fighter wears or holds.
  */
 
 /** Babylon 9 keeps a node's own and its parents' enabled state here (Node.isEnabled reads the same two). */
@@ -22,7 +24,7 @@ interface NodeFlags {
   _nodeDataStorage?: { _isEnabled: boolean; _isParentEnabled: boolean };
 }
 
-export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull, walls: () => OneWall | null = () => null): () => void {
+export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull, walls: () => OneWall | null = () => null, hidden: () => HiddenMeshes | null = () => null): () => void {
   const list: AbstractMesh[] = [];
   const view = { data: list, length: 0 };
   // Per camera (bodies): the frame's candidates less the skinned meshes of bodies out of that camera's view, or behind a wall.
@@ -32,8 +34,8 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
   let picking = false;
   let frame = -1;
   const original = scene.getActiveMeshCandidates;
-  const before = bodies ? scene.onBeforeActiveMeshesEvaluationObservable.add(() => (picking = true)) : null;
-  const after = bodies ? scene.onAfterActiveMeshesEvaluationObservable.add(() => (picking = false)) : null;
+  const before = scene.onBeforeActiveMeshesEvaluationObservable.add(() => (picking = true));
+  const after = scene.onAfterActiveMeshesEvaluationObservable.add(() => (picking = false));
   scene.getActiveMeshCandidates = () => {
     const f = scene.getFrameId();
     if (f !== frame) {
@@ -60,20 +62,31 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
         }
       }
     }
-    if (!bodies || !picking || !bodies.bodies.size) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     const planes = scene.frustumPlanes;
-    bodies.left = 0;
-    const level = walls();
+    if (!picking || !planes?.length) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     const camera = scene.activeCamera;
-    const hiding = level?.ready && camera && level.look(camera, scene.getTransformMatrix().m) ? level : undefined;
-    if (!planes?.length || !bodies.test(planes, hiding)) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    const transform = scene.getTransformMatrix().m;
+    let out = 0;
+    if (bodies) {
+      bodies.left = 0;
+      if (bodies.bodies.size) {
+        const level = walls();
+        out = bodies.test(planes, level?.ready && camera && level.look(camera, transform) ? level : undefined);
+      }
+    }
+    const rest = hidden();
+    const hiding = rest && camera && rest.look(camera, transform) ? rest : null;
+    if (!out && !hiding) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     let k = 0;
     for (let i = 0; i < view.length; i++) {
       if (owners[i]?.out) {
-        bodies.left++;
+        bodies!.left++;
         continue;
       }
-      kept[k++] = list[i]!;
+      const m = list[i]!;
+      // (What a fighter wears or holds goes with them.)
+      if (hiding?.leaves(m) && !(m.parent && bodies?.owner(m))) continue;
+      kept[k++] = m;
     }
     kept.length = k;
     keptView.length = k;
@@ -81,8 +94,8 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
   };
   return () => {
     scene.getActiveMeshCandidates = original;
-    if (before) scene.onBeforeActiveMeshesEvaluationObservable.remove(before);
-    if (after) scene.onAfterActiveMeshesEvaluationObservable.remove(after);
+    scene.onBeforeActiveMeshesEvaluationObservable.remove(before);
+    scene.onAfterActiveMeshesEvaluationObservable.remove(after);
   };
 }
 

@@ -26,7 +26,7 @@ const SQUARE = 24;
 /** Pictures for which somebody no wall hides goes on being drawn before a wall is looked for again. */
 export const SHOWN_REST = 6;
 /** The steps (m) by which a place on a piece finds its row and column. */
-const STEP = 0.25;
+export const STEP = 0.25;
 
 /** The level's faces of one plane, in one square of the map. */
 export interface FlatPiece {
@@ -222,7 +222,7 @@ function makePiece({ n, d, a, b, faces }: Plane, least: number): FlatPiece | nul
 }
 
 /** The pieces of one square of the map, and the sphere that holds them. */
-interface Square {
+export interface Square {
   pieces: FlatPiece[];
   x: number;
   y: number;
@@ -231,7 +231,7 @@ interface Square {
 }
 
 /** The pieces by the square of the map they lie in. */
-function squaresOf(pieces: readonly FlatPiece[]): Square[] {
+export function squaresOf(pieces: readonly FlatPiece[]): Square[] {
   const at = new Map<string, FlatPiece[]>();
   for (const p of pieces) {
     const k = `${Math.floor(p.x / SQUARE)},${Math.floor(p.z / SQUARE)}`;
@@ -267,7 +267,8 @@ interface Found {
 /** The level's walls: gathered a little at a time after a load, then asked whether one of them hides a body from a camera. */
 export class OneWall {
   private work: Generator<void, FlatPiece[]> | null;
-  private squares: Square[] = [];
+  /** The walls as gathered (behindWalls.ts draws them too). */
+  squares: readonly Square[] = [];
   /** What a camera last found for each body: the wall that hides it, or for how many more pictures none is looked for. */
   private readonly last = new WeakMap<object, WeakMap<object, Found>>();
   private found: WeakMap<object, Found> | null = null;

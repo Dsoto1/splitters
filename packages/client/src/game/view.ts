@@ -277,6 +277,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
+import { HiddenMeshes } from './hiddenMeshes.ts';
 import { OneWall } from './oneWall.ts';
 import { sameFields } from './sameFields.ts';
 import { layFallen, layThing } from './fallenBodies.ts';
@@ -1536,6 +1537,8 @@ export class GameView {
   private bodyCull: BodyCull | undefined;
   /** The level's walls, any of which may hide a body from a camera (oneWall.ts; `?perfoff=bodywalls`). */
   private walls: OneWall | null = null;
+  /** What else the walls hide from each camera (hiddenMeshes.ts; `?perfoff=behindwalls`). */
+  private hidden: HiddenMeshes | null = null;
   /** The most remote players and NPCs seen at once this match (the body pool's size: bodyPool.ts). */
   private mostPoses = 0;
   /** updateAvatars calls so far: the animation LOD's frame count (animLod.ts). */
@@ -1672,7 +1675,7 @@ export class GameView {
     if (perfOn('meshsel')) {
       // (And each camera leaves out the bodies outside its own view: BodyCull.)
       if (perfOn('bodycull')) this.bodyCull = new BodyCull();
-      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull, () => this.walls);
+      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull, () => this.walls, () => this.hidden);
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
@@ -2422,6 +2425,7 @@ export class GameView {
     const walls = cachedWallSections(doc, boxes);
     styler.build(doc, boxes, 'map', breakableApart(walls));
     this.walls = this.bodyCull && perfOn('bodywalls') ? new OneWall(styler.wallFaces()) : null;
+    this.hidden = this.walls && perfOn('behindwalls') ? new HiddenMeshes(this.walls) : null;
     this.breakWalls?.dispose();
     this.breakWalls = null;
     if (walls.length) {
