@@ -1,0 +1,90 @@
+diff --git a/packages/shared/src/map/settle.ts b/packages/shared/src/map/settle.ts
+index dbcbfffd0..0fdf5a432 100644
+--- a/packages/shared/src/map/settle.ts
++++ b/packages/shared/src/map/settle.ts
+@@ -8,7 +8,7 @@ import { pathLiftNear, withPathsLaid } from './paths.ts';
+ import { PLAYER, WALK_SLOPE } from '../sim/constants.ts';
+ import type { LightEntity, LightFixture, MapDocument, MapEntity, PropEntity } from './schema.ts';
+ import { terrainHeightAt, type TerrainData } from './terrain.ts';
+-import { groundCutAt, mapGroundBores, rememberTerrainCuts, shapeGroundAtBores, terrainCuts } from './groundBore.ts';
++import { groundCutAt, mapGroundBores, rememberTerrainCuts, shapeGroundAtBores, terrainCuts, type StructureGroundCuts } from './groundBore.ts';
+ 
+ /** What an environment tree stands on when settled on a slope: its trunk, not its crown's spread. */
+ const TRUNK_FOOTPRINT = [0.6, 0, 0.6] as const;
+@@ -586,6 +586,21 @@ function floorsOverGround(boxes: readonly WorldBox[], buried: ReadonlySet<string
+   return boxes.filter((b) => b.kind === 'floor' && !b.yaw && !b.pitch && !b.roll && !buried.has(b.sourceId)).sort((a, b) => b.max[1] - a.max[1]);
+ }
+ 
++/**
++ * Where a floor pulls no ground: in the rooms a building digs out (structureGround.ts: a cellar's, and those of a storey
++ * that a hill reaches into), for what stands wholly in the height taken out there. That is a cellar's walls and its
++ * floor: the earth round them is gone already, and their walls drew the lawn round the house down with them, into a ditch
++ * 40 cm deep (more than 3 m where a row of the ground's points runs through the wall), so nobody could step in at the door.
++ */
++function roomsDug(map: MapDocument): (b: WorldBox) => ((x: number, z: number) => boolean) | null {
++  const cuts = (map as StructureGroundCuts).basementCuts ?? [];
++  return (b) => {
++    const rooms = cuts.filter((c) => b.min[1] > c.min[1] - 0.01 && b.max[1] < c.max[1] + 0.01 && b.min[0] < c.max[0] && b.max[0] > c.min[0] && b.min[2] < c.max[2] && b.max[2] > c.min[2]);
++    return rooms.length ? (x, z) => rooms.some((c) => x > c.min[0] - 0.01 && x < c.max[0] + 0.01 && z > c.min[2] - 0.01 && z < c.max[2] + 0.01) : null;
++  };
++}
++
++
+ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] = buildMapGeometry(map), catalog: TileCatalog = coreCatalog): TerrainData | null {
+   if (!map.terrain) return map.terrain;
+   // Buried tunnels (groundBore.ts): the ground comes down at their mouths, and their own floors pull no ground under
+@@ -597,6 +612,7 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[]
+   // (No deeper than a map's ground goes: under the lowest basements it stops there, and their rooms are cut out of it.)
+   const cm = (y: number) => Math.max(LOWEST_GROUND, Math.floor((y - t.baseY) * 100));
+   const floors = floorsOverGround(boxes, bores.tiles);
++  const dug = roomsDug(map);
+   // (A buried piece's own low parts are no steps to bring the ground up to.)
+   const foot = stepFootVertices(t, bores.tiles.size ? boxes.filter((b) => !bores.tiles.has(b.sourceId)) : boxes);
+   // What the walks need under a floor's top: at the floor's edge, and anywhere on the ground's squares round a point under it.
+@@ -610,11 +626,13 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[]
+     const c1 = Math.min(t.cols - 1, Math.floor((b.max[0] + 0.01 - t.origin[0]) / s));
+     const r0 = Math.max(0, Math.ceil((b.min[2] - 0.01 - t.origin[1]) / s));
+     const r1 = Math.min(t.rows - 1, Math.floor((b.max[2] + 0.01 - t.origin[1]) / s));
++    const inRoom = dug(b);
+     for (let r = r0; r <= r1; r++) {
+       const z = t.origin[1] + r * s;
+       const zEdge = z <= b.min[2] + 0.01 || z >= b.max[2] - 0.01;
+       for (let c = c0; c <= c1; c++) {
+         const x = t.origin[0] + c * s;
++        if (inRoom?.(x, z)) continue;
+         const edge = zEdge || x <= b.min[0] + 0.01 || x >= b.max[0] - 0.01;
+         const i = r * t.cols + c;
+         const h = (heights ?? t.heights)[i]!;
+@@ -638,7 +656,7 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[]
+   // round it, so elsewhere it is the one it has.)
+   let near: Uint8Array | null = null;
+   for (let turn = 0; turn < 4; turn++) {
+-    const met = meetFloors(out, floors, walk, around, near) ?? out;
++    const met = meetFloors(out, floors, dug, walk, around, near) ?? out;
+     const next = stepFeet(met, foot, floors) ?? met;
+     if (next === out) break;
+     near = pointsNear(out, next, 2);
+@@ -769,7 +787,7 @@ const EDGE_FALL = WALK_SLOPE - 0.05;
+  * under a slab moves (UNDER_SLAB): never into a room, a pit or the air under a bridge. Null when nothing changed.
+  * `only`: the points asked for (1), all when null.
+  */
+-function meetFloors(t: TerrainData, all: readonly WorldBox[], walk: (x: number, z: number) => number, around: (x: number, z: number) => number, only: Uint8Array | null): TerrainData | null {
++function meetFloors(t: TerrainData, all: readonly WorldBox[], dug: ReturnType<typeof roomsDug>, walk: (x: number, z: number) => number, around: (x: number, z: number) => number, only: Uint8Array | null): TerrainData | null {
+   const { cols, rows, baseY, spacing: s } = t;
+   const [x0, z0] = t.origin;
+   const span = (b: WorldBox) => [
+@@ -809,12 +827,13 @@ function meetFloors(t: TerrainData, all: readonly WorldBox[], walk: (x: number,
+   for (const b of floors) {
+     const top = b.max[1] - UNDER_TOP;
+     const [c0, c1, r0, r1] = span(b);
++    const inRoom = dug(b);
+     for (let r = r0; r <= r1; r++) {
+       for (let c = c0; c <= c1; c++) {
+         const i = r * cols + c;
+         if ((only && !only[i]) || !byOpen(c, r)) continue;
+         const y = baseY + t.heights[i]! / 100;
+-        if (y > b.max[1] + FLOOR_REACH) continue;
++        if (y > b.max[1] + FLOOR_REACH || inRoom?.(x0 + c * s, z0 + r * s)) continue;
+         lowest[i] = Math.min(lowest[i]!, b.max[1]);
+         if (y < b.min[1] - UNDER_SLAB) continue;
+         const west = (x0 + c * s - b.min[0]) / s;
