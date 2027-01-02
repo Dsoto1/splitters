@@ -26,6 +26,8 @@ export interface PropHoleTarget {
   centre: Vec3;
   radius: number;
   surface: SurfaceTypeId | null;
+  /** The row of its bullet marks (bulletMarks.ts markRow); null: the plain hole. */
+  mark: number | null;
   /** Round (a drum, a barrel): its sides are found on the upright cylinder in its box, so holes sit on the curve. */
   round: boolean;
 }
@@ -35,9 +37,10 @@ export const isRoundProp = (model: string): boolean => /drum|barrel|keg|cask/i.t
 
 /**
  * The hole targets for a map's breakable props: `boxes` its breakable props' collision boxes (shared `propBoxes(doc,
- * true)`), `nodeOf` a prop's drawn root by placement ID (its lifts already applied), `surfaceOf` a placement's surface.
+ * true)`), `nodeOf` a prop's drawn root by placement ID (its lifts already applied), `surfaceOf` a placement's surface,
+ * `markOf` the row of its bullet marks.
  */
-export function propHoleTargets(boxes: readonly WorldBox[], nodeOf: (id: string) => TransformNode | undefined, surfaceOf: (id: string) => SurfaceTypeId | null, roundOf: (id: string) => boolean = () => false): PropHoleTarget[] {
+export function propHoleTargets(boxes: readonly WorldBox[], nodeOf: (id: string) => TransformNode | undefined, surfaceOf: (id: string) => SurfaceTypeId | null, roundOf: (id: string) => boolean = () => false, markOf: (id: string) => number | null = () => null): PropHoleTarget[] {
   const byId = new Map<string, WorldBox[]>();
   for (const b of boxes) {
     const list = byId.get(b.sourceId);
@@ -63,7 +66,7 @@ export function propHoleTargets(boxes: readonly WorldBox[], nodeOf: (id: string)
     });
     const c = { x: (lo[0]! + hi[0]!) / 2, y: (lo[1]! + hi[1]!) / 2, z: (lo[2]! + hi[2]!) / 2 };
     const centre = Vector3.TransformCoordinatesFromFloatsToRef(c.x, c.y, c.z, inv, new Vector3());
-    out.push({ node, boxes: parts, centre: { x: centre.x, y: centre.y, z: centre.z }, radius: Math.hypot(hi[0]! - c.x, hi[1]! - c.y, hi[2]! - c.z), surface: surfaceOf(id), round: roundOf(id) });
+    out.push({ node, boxes: parts, centre: { x: centre.x, y: centre.y, z: centre.z }, radius: Math.hypot(hi[0]! - c.x, hi[1]! - c.y, hi[2]! - c.z), surface: surfaceOf(id), mark: markOf(id), round: roundOf(id) });
   }
   return out;
 }
@@ -75,7 +78,7 @@ const centreNow = new Vector3();
  * The breakable prop a round from `from` stopped on at `to`, as drawn now: its root, the point and face normal in the
  * root's frame and in the world, and its surface. Null: none (a broken prop's root is off, so it is skipped).
  */
-export function strikeProp(targets: readonly PropHoleTarget[], from: Vec3, to: Vec3): { node: TransformNode; local: LocalHit; point: Vec3; normal: Vec3; surface: SurfaceTypeId | null } | null {
+export function strikeProp(targets: readonly PropHoleTarget[], from: Vec3, to: Vec3): { node: TransformNode; local: LocalHit; point: Vec3; normal: Vec3; surface: SurfaceTypeId | null; mark: number | null } | null {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dz = to.z - from.z;
@@ -110,7 +113,7 @@ export function strikeProp(targets: readonly PropHoleTarget[], from: Vec3, to: V
   const world = best.t.node.getWorldMatrix();
   const wp = Vector3.TransformCoordinates(point, world);
   const wn = Vector3.TransformNormal(normal, world).normalize();
-  return { node: best.t.node, local: { dist: best.hit.dist, point, normal }, point: { x: wp.x, y: wp.y, z: wp.z }, normal: { x: wn.x, y: wn.y, z: wn.z }, surface: best.t.surface };
+  return { node: best.t.node, local: { dist: best.hit.dist, point, normal }, point: { x: wp.x, y: wp.y, z: wp.z }, normal: { x: wn.x, y: wn.y, z: wn.z }, surface: best.t.surface, mark: best.t.mark };
 }
 
 /**

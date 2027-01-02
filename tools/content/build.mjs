@@ -682,6 +682,10 @@ console.log(`checked ${artCount} pictures of painted characters`);
 const backdropManifest = JSON.parse(readFileSync(join(ROOT, 'content/map-backdrops.json'), 'utf8'));
 const backdropCount = checkLocked('content/map-backdrops.lock.json', 'maps/backdrops', () => backdropManifest.pack, backdropManifest.budgets, (f) => [f.crop ? `the piece ${f.crop.join(', ')} of the painting scaled to ${f.width} × ${f.height}` : 'the whole painting at its own size', `encoded to WebP, quality ${f.quality}`], "node tools/content/map-backdrops.mjs <the paintings' folder>");
 console.log(`checked ${backdropCount} map paintings`);
+// The marks rounds leave (tools/content/impact-marks.mjs): the bullet cells of GPT's sheet and the plain hole on one picture. The sheet itself never ships.
+const marksManifest = JSON.parse(readFileSync(join(ROOT, 'content/impact-marks.json'), 'utf8'));
+const marksCount = checkLocked('content/impact-marks.lock.json', 'marks', () => marksManifest.pack, marksManifest.budgets, (f) => ['the 40 bullet marks of the sheet set beside the plain hole the game drew before', "the clear texels' colour taken from the painted ones nearest", ...(f.file.endsWith('.low.webp') ? ['half the size, for Low graphics'] : []), 'encoded to lossless WebP'], "node tools/content/impact-marks.mjs <the sheet's folder>");
+console.log(`checked ${marksCount} pictures of impact marks`);
 // The procedural environment (tools/content/environment.mjs): generated in code from seeds, owned; its files locked.
 const envManifest = JSON.parse(readFileSync(join(ROOT, 'content/environment.json'), 'utf8'));
 const envCount = checkLocked('content/environment.lock.json', 'env', () => envManifest.pack, { maxBytes: envManifest.budgets.maxBytes }, (f) => (f.file.endsWith('.glb') ? ['generated in code from its seed (tools/content/environment.mjs): levels of detail and a two-card stand-in for the distance'] : ['drawn in code from seeded noise (tools/content/env/textures.mjs)']), 'node tools/content/environment.mjs');
@@ -823,7 +827,7 @@ else {
 // The data tables (weapons, vehicles, NPC roles, pickups, weapon sets, materials, surface types, tiles, set pieces, the old packs'
 // props) and the measured hit shapes (hitboxes): their content checks, and the generated files and codes lock up to date.
 // prop-openings: no prop's collision fills an opening it doesn't say why it fills (docs/CONTENT_PIPELINE.md, "Prop collision").
-for (const gen of ['legacy-packs', 'weapons', 'vehicles', 'npcs', 'pickups', 'weapon-sets', 'roulette', 'match-play', 'materials', 'surface-types', 'tiles', 'setpieces', 'hitboxes', 'environment', 'kitprops', 'prop-contacts', 'sight-fit', 'optics', 'attachments', 'gun-pieces', 'prop-openings', 'map-cards', 'character-art']) {
+for (const gen of ['legacy-packs', 'weapons', 'vehicles', 'npcs', 'pickups', 'weapon-sets', 'roulette', 'match-play', 'materials', 'surface-types', 'tiles', 'setpieces', 'hitboxes', 'environment', 'kitprops', 'prop-contacts', 'sight-fit', 'optics', 'attachments', 'gun-pieces', 'prop-openings', 'map-cards', 'character-art', 'impact-marks']) {
   if (!check || filesOnly) break;
   try {
     execFileSync(process.execPath, [join(ROOT, `tools/content/${gen}.mjs`), '--check'], { cwd: ROOT, stdio: 'inherit' });

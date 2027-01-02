@@ -203,7 +203,8 @@ import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
-import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
+import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, marksOfFace, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
+import { blockMark, markGrain, markRow } from './bulletMarks.ts';
 import { buildPathMeshes, mergePathMeshes, pathLightLimit } from '../pathMeshes.ts';
 import { pathLifts } from '../pathLift.ts';
 
@@ -1779,7 +1780,7 @@ export class GameView {
       fling: (at, color, look, n, speed, speck, rnd) => this.blood.fling(at, color, look, n, speed, speck, rnd),
       gas: (key, o) => this.fires.drift(key, { kind: 'ring', at: o.at, radius: o.radius, seconds: o.seconds, count: o.count, size: o.size, life: [o.seconds, o.seconds], alpha: o.alpha, color: o.color, speed: o.speed }),
     });
-    this.impacts = new ImpactVisuals(this.scene, () => this.physics);
+    this.impacts = new ImpactVisuals(this.scene, () => this.physics, loadGraphicsQuality() === 'low');
     this.rewinds = new RewindFx(this.scene);
     this.empFx = new EmpFx(this.scene);
     if (perfOn('swarmlook')) this.swarmFx = new SwarmFx(this.scene);
@@ -2578,6 +2579,7 @@ export class GameView {
         },
         (id) => (model.get(id) ? propSurface(model.get(id)!) : null),
         (id) => isRoundProp(model.get(id) ?? ''),
+        (id) => markRow(this.surfaces?.known.get(id)),
       );
     }
     // Day cycle: the lights with no roof or floor over them are outdoor lamps, lit from dusk to dawn.
@@ -3831,7 +3833,7 @@ export class GameView {
       const style = impactStyle(materialSurface(block.material ?? ''));
       const size = Math.min(1.6, 0.7 + o.strength * 0.4);
       this.impacts.wallImpact(block.point, block.normal, size, { ...style, hole: false, calm });
-      const hole = style.hole !== false ? this.impacts.holeOn(block.body, block.local.point, block.local.normal, size, style.surface) : null;
+      const hole = style.hole !== false ? this.impacts.holeOn(block.body, block.local.point, block.local.normal, size, style.surface, blockMark(block.material, dir)) : null;
       if (!calm || style.sparks === 0) this.accent(style.accent, block.point, block.normal);
       return hole;
     }
@@ -3841,7 +3843,7 @@ export class GameView {
       const style = impactStyle(prop.surface ?? 'concrete');
       const size = Math.min(1.6, 0.7 + o.strength * 0.4);
       this.impacts.wallImpact(prop.point, prop.normal, size, { ...style, hole: false, calm });
-      const hole = style.hole !== false ? this.impacts.holeOnProp(prop.node, prop.local.point, prop.local.normal, size, prop.surface) : null;
+      const hole = style.hole !== false ? this.impacts.holeOnProp(prop.node, prop.local.point, prop.local.normal, size, prop.surface, prop.mark === null ? null : { row: prop.mark, dir }) : null;
       if (!calm || style.sparks === 0) this.accent(style.accent, prop.point, prop.normal);
       return hole;
     }
@@ -3850,7 +3852,9 @@ export class GameView {
       // The surface type it hit (content/surface-types.json, the same one the server's ballistic class comes from;
       // drawn as content/vfx.json map.impacts says): metal sparks, bark and wood splinters, foliage leaves.
       const style = impactStyle(wall.surface ?? surfaceOfFace(wall.box, wall.normal, wall.point, this.surfaces));
-      const hole = this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm });
+      const row = marksOfFace(wall, this.surfaces);
+      const mark = row === null ? null : { row, dir, ...(wall.box ? { along: markGrain(wall.box, wall.normal) } : {}) };
+      const hole = this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm }, mark);
       if (!calm || style.sparks === 0) this.accent(style.accent, wall.point, wall.normal);
       return hole;
     }

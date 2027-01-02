@@ -7,6 +7,7 @@ import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -16,7 +17,22 @@ import { governedBits } from './frameGovernor.ts';
 import { MeshPool } from './meshPool.ts';
 import { hidesShading } from './shadingVeil.ts';
 import { mapLight, smokeTexture } from './smokeTexture.ts';
-import { HoleBook, PROP_HOLE_CAP, PROP_HOLED_MAX, holeLook } from './propHoles.ts';
+import { MARK_CELL, MARK_SIZE, MarkSheetPlugin, markPivot, pickMark, type MarkHit } from './bulletMarks.ts';
+import { MARK_TONES, MARKS_PER_ROW, PLAIN_CELL } from './impactMarks.generated.ts';
+import { perfOn } from './perfSwitches.ts';
+import { versioned } from '../assetUrl.ts';
+import { HoleBook, PROP_HOLE_CAP, PROP_HOLED_MAX, holeLook, type HoleLook } from './propHoles.ts';
+
+const BASE = `${import.meta.env.BASE_URL}marks/`;
+
+/** One object's holes on a block or a prop: a disc, a thin instance for each, and each one's tint and cell of the marks' picture (bulletMarks.ts; none with the plain holes). */
+interface OwnHoles {
+  mesh: Mesh;
+  buf: Float32Array;
+  stamps: Uint32Array;
+  colors: Float32Array | null;
+  cells: Float32Array | null;
+}
 
 /** How fast drawn rounds fly (m/s): slow enough to see leave the muzzle and land, fast enough to feel like bullets. */
 export const BULLET_SPEED = 260;
@@ -198,6 +214,11 @@ export class ImpactVisuals {
   private readonly holeColors = new Float32Array(MAX_HOLES * 4).fill(1);
   /** Which hole each level slot holds now (HoleRef.stamp). */
   private readonly holeStamps = new Uint32Array(MAX_HOLES);
+  /** Each level hole's cell of the marks' picture (bulletMarks.ts). */
+  private readonly holeCells = new Float32Array(MAX_HOLES).fill(PLAIN_CELL);
+  /** The marks' material: every surface's marks and the plain hole on one picture; null: the plain hole alone, drawn in code. */
+  private marks: StandardMaterial | null = null;
+  private plain: StandardMaterial | null = null;
   /** How high what is drawn lies over the ground at a place (a walk or road, pathLift.ts; the level sets it): a hole in the ground lies on that. */
   drawnOver: ((at: Vec3) => number) | null = null;
   /** Holes taken away again (removeHole; tests). */
@@ -206,16 +227,18 @@ export class ImpactVisuals {
   private readonly sparkFree: Spark[] = [];
   private readonly dustFree: Dust[] = [];
   /** Holes on blocks the scenario drives, by the block's body (holeOn); they go with the block's meshes. */
-  private readonly blockHoles = new WeakMap<Mesh, { mesh: Mesh; buf: Float32Array; stamps: Uint32Array; count: number; next: number }>();
+  private readonly blockHoles = new WeakMap<Mesh, OwnHoles & { count: number; next: number }>();
   /** Holes on breakable props (propHoles.ts): which props have how many (a cap each, a budget of props), and their meshes. */
   private readonly propBook = new HoleBook<TransformNode>(PROP_HOLE_CAP, PROP_HOLED_MAX);
-  private readonly propHoleMeshes = new Map<TransformNode, { mesh: Mesh; buf: Float32Array; stamps: Uint32Array }>();
+  private readonly propHoleMeshes = new Map<TransformNode, OwnHoles>();
   /** The hole decal tinted for a surface (wood, metal, stone), made once each. */
   private readonly holeLookMats = new Map<string, StandardMaterial>();
 
   constructor(
     private readonly scene: Scene,
     private readonly physics: () => EffectsWorld | null,
+    /** Low graphics: the marks' picture at half the size. */
+    private readonly small = false,
   ) {
     // Streaks: unit-length boxes along +z, tinted per instance.
     this.streak = CreateBox('bulletStreak', { width: 0.025, height: 0.025, depth: 1 }, scene);
@@ -297,19 +320,59 @@ export class ImpactVisuals {
 
     // Bullet holes: one mesh, one thin instance per hole.
     this.holes = CreateDisc('bulletHoles', { radius: 0.05, tessellation: 10 }, scene);
-    const holeMat = new StandardMaterial('bulletHoleMat', scene);
-    holeMat.diffuseTexture = holeTexture(scene);
-    holeMat.diffuseTexture.hasAlpha = true;
-    holeMat.useAlphaFromDiffuseTexture = true;
-    holeMat.specularColor = new Color3(0.05, 0.05, 0.05);
-    holeMat.zOffset = -3;
-    holeMat.backFaceCulling = false;
-    this.holes.material = holeMat;
+    if (perfOn('surfacemarks')) this.marks = this.marksMaterial();
+    this.holes.material = this.marks ?? this.plainMaterial();
     this.holes.isPickable = false;
     this.holes.alwaysSelectAsActiveMesh = true;
     this.holes.thinInstanceSetBuffer('matrix', this.holeMatrices, 16, false);
     this.holes.thinInstanceSetBuffer('color', this.holeColors, 4, false);
+    this.holes.thinInstanceSetBuffer(MARK_CELL, this.holeCells, 1, false);
     this.drawHoles(0);
+  }
+
+  /** A hole's material on its picture: see-through as the picture is, hardly any shine, drawn over the face it lies on. */
+  private decal(name: string, picture: Texture): StandardMaterial {
+    const m = new StandardMaterial(name, this.scene);
+    m.diffuseTexture = picture;
+    picture.hasAlpha = true;
+    m.useAlphaFromDiffuseTexture = true;
+    m.specularColor = new Color3(0.05, 0.05, 0.05);
+    m.zOffset = -3;
+    m.backFaceCulling = false;
+    return m;
+  }
+
+  /** The plain hole, drawn in code. */
+  private plainMaterial(): StandardMaterial {
+    return (this.plain ??= this.decal('bulletHoleMat', holeTexture(this.scene)));
+  }
+
+  /** Every surface's marks. A picture that doesn't come: the plain hole, in every cell. */
+  private marksMaterial(): StandardMaterial {
+    const url = versioned(`${BASE}bullets${this.small ? '.low' : ''}.webp`);
+    const failed = () => {
+      if (this.holes.isDisposed() || !this.marks) return;
+      this.useMarks(false);
+    };
+    const picture = new Texture(url, this.scene, false, false, Texture.TRILINEAR_SAMPLINGMODE, null, failed);
+    picture.wrapU = picture.wrapV = Texture.CLAMP_ADDRESSMODE;
+    const m = this.decal('bulletMarkMat', picture);
+    new MarkSheetPlugin(m);
+    return m;
+  }
+
+  /** The marks by surface, or the plain hole on every one; the level's holes go (the picture didn't come; a before and after). */
+  useMarks(on: boolean): void {
+    this.holeCount = 0;
+    this.holeNext = 0;
+    this.holeDirty = null;
+    this.holeStamps.fill(0);
+    this.drawHoles(0);
+    for (const node of [...this.propHoleMeshes.keys()]) this.clearPropHoles(node);
+    const was = this.marks;
+    this.marks = on ? (was ?? this.marksMaterial()) : null;
+    this.holes.material = this.marks ?? this.plainMaterial();
+    if (!on) was?.dispose(false, true);
   }
 
   /** The level's mesh draws `n` holes. With none it is off: at a count of 0 Babylon draws the disc itself, a hole at the map's middle. */
@@ -412,12 +475,13 @@ export class ImpactVisuals {
    * A round hitting a wall or floor: a hole that stays (not in foliage), sparks, chips and dust, as the surface type's
    * `style` says (content/vfx.json map.impacts and content/surface-types.json, game/fxMap.ts: metal throws sparks, wood
    * and bark long splinters, foliage leaves that flutter, stone and brick grit, soil clods, glass and ice shards, each
-   * its own dust; the hole tinted and sized for the surface, propHoles.ts holeLook). `calm` (Reduce flashing) thins the
+   * its own dust; `mark`: the marks of its surface, bulletMarks.ts; without, the plain hole tinted and sized for the
+   * surface, propHoles.ts holeLook). `calm` (Reduce flashing) thins the
    * sparks to a third, smaller and shorter-lived. No allocation per hit: records and meshes come from pools.
    */
-  wallImpact(point: Vec3, normal: Vec3, size = 1, style?: { surface?: SurfaceTypeId; sparks: number; dust: string | null; dustSize: number; chips?: number; chip?: string; hole?: boolean; calm?: boolean }): HoleRef | null {
+  wallImpact(point: Vec3, normal: Vec3, size = 1, style?: { surface?: SurfaceTypeId; sparks: number; dust: string | null; dustSize: number; chips?: number; chip?: string; hole?: boolean; calm?: boolean }, mark?: MarkHit | null): HoleRef | null {
     const n = scratchA.set(normal.x, normal.y, normal.z).normalize();
-    const made = style?.hole !== false ? this.hole(point, n, size, style?.surface) : null;
+    const made = style?.hole !== false ? this.hole(point, n, size, style?.surface, mark) : null;
     this.impactBits(point, n, size, style);
     return made;
   }
@@ -495,18 +559,15 @@ export class ImpactVisuals {
   }
 
   /** A bullet hole that stays for the match (the oldest reused past MAX_HOLES), tinted and sized for its surface. */
-  private hole(point: Vec3, n: Vector3, size: number, surface?: SurfaceTypeId): HoleRef {
+  private hole(point: Vec3, n: Vector3, size: number, surface?: SurfaceTypeId, mark?: MarkHit | null): HoleRef {
     const look = holeLook(surface);
     const slot = this.holeNext;
     // A round ends on the bare ground, also where a walk or road is drawn over it.
     const up = n.y > 0.5 ? (this.drawnOver?.(point) ?? 0) : 0;
-    holeMatrix({ x: point.x, y: point.y + up, z: point.z }, n, size * look.scale).copyToArray(this.holeMatrices, this.holeNext * 16);
+    const at = { x: point.x, y: point.y + up, z: point.z };
+    if (mark && this.marks) markInto(this.holeMatrices, this.holeColors, this.holeCells, slot, at, n, size, mark, UP);
+    else plainInto(this.holeMatrices, this.holeColors, this.holeCells, slot, at, n, size, look);
     const stamp = (this.holeStamps[slot] = ++holeStamp);
-    const o = this.holeNext * 4;
-    this.holeColors[o] = look.tint[0];
-    this.holeColors[o + 1] = look.tint[1];
-    this.holeColors[o + 2] = look.tint[2];
-    this.holeColors[o + 3] = 1;
     this.holeDirty = this.holeDirty ? [Math.min(this.holeDirty[0], this.holeNext), Math.max(this.holeDirty[1], this.holeNext)] : [this.holeNext, this.holeNext];
     this.holeNext = (this.holeNext + 1) % MAX_HOLES;
     this.holeCount = Math.min(MAX_HOLES, this.holeCount + 1);
@@ -541,6 +602,42 @@ export class ImpactVisuals {
     return true;
   }
 
+  /** A disc for the holes on a block or a prop, `cap` of them at most, in its own frame. */
+  private ownHoles(name: string, parent: TransformNode, cap: number, look: HoleLook): OwnHoles {
+    const mesh = CreateDisc(name, { radius: 0.05, tessellation: 10 }, this.scene);
+    mesh.material = this.marks ?? this.holeMaterial(look.key, look.tint);
+    mesh.isPickable = false;
+    // It catches shadows from its first frame: the atmosphere marks new meshes a frame later, and that one frame drew
+    // it sunlit in the shade, with a program of its own, built in the middle of the fight.
+    mesh.receiveShadows = true;
+    mesh.parent = parent;
+    const buf = new Float32Array(cap * 16);
+    mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
+    const colors = this.marks ? new Float32Array(cap * 4).fill(1) : null;
+    const cells = this.marks ? new Float32Array(cap).fill(PLAIN_CELL) : null;
+    if (colors && cells) {
+      mesh.thinInstanceSetBuffer('color', colors, 4, false);
+      mesh.thinInstanceSetBuffer(MARK_CELL, cells, 1, false);
+    }
+    return { mesh, buf, stamps: new Uint32Array(cap), colors, cells };
+  }
+
+  /** One hole of a block's or a prop's: `k` its size against the world's, `mark` as in the world. */
+  private ownHole(h: OwnHoles, slot: number, point: Vec3, normal: Vector3, size: number, k: number, look: HoleLook, mark: MarkHit | null | undefined, parent: TransformNode): void {
+    if (!h.colors || !h.cells) {
+      holeMatrix(point, normal, size * look.scale * k, 0.01 * k).copyToArray(h.buf, slot * 16);
+      return;
+    }
+    if (mark) {
+      // The round's way, the boards' and the level, in the owner's frame.
+      const inv = parent.getWorldMatrix().clone().invert();
+      const own = (v: Vec3) => Vector3.TransformNormal(new Vector3(v.x, v.y, v.z), inv).normalize();
+      markInto(h.buf, h.colors, h.cells, slot, point, normal, size * k, { row: mark.row, dir: own(mark.dir), ...(mark.along ? { along: own(mark.along) } : {}) }, own(UP), 0.01 * k);
+    } else plainInto(h.buf, h.colors, h.cells, slot, point, normal, size * k, look, 0.01 * k);
+    h.mesh.thinInstanceBufferUpdated('color');
+    h.mesh.thinInstanceBufferUpdated(MARK_CELL);
+  }
+
   /** Where a hole is now (its matrix's translation: in its owner's frame for a block's or prop's), for tests. */
   holeAt(ref: HoleRef): Vec3 | null {
     if (!this.holeLive(ref)) return null;
@@ -558,25 +655,16 @@ export class ImpactVisuals {
    * The holes are thin instances of a disc parented to the body, so they ride a mover and break away with the block;
    * up to MAX_BLOCK_HOLES a block (the oldest reused). Cleared when the block comes back (clearHolesOn).
    */
-  holeOn(body: Mesh, point: Vec3, normal: Vec3, size: number, surface?: SurfaceTypeId | null): HoleRef {
+  holeOn(body: Mesh, point: Vec3, normal: Vec3, size: number, surface?: SurfaceTypeId | null, mark?: MarkHit | null): HoleRef {
     let h = this.blockHoles.get(body);
     const look = holeLook(surface);
     if (!h || h.mesh.isDisposed()) {
-      const mesh = CreateDisc(`${body.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
-      mesh.material = this.holeMaterial(look.key, look.tint);
-      mesh.isPickable = false;
-      // From its first frame (the atmosphere's sweep of new meshes comes a frame later: holeOnProp).
-      mesh.receiveShadows = true;
-      mesh.parent = body;
-      const buf = new Float32Array(MAX_BLOCK_HOLES * 16);
-      mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
-      mesh.thinInstanceCount = 0;
-      h = { mesh, buf, stamps: new Uint32Array(MAX_BLOCK_HOLES), count: 0, next: 0 };
+      h = { ...this.ownHoles(`${body.name}_holes`, body, MAX_BLOCK_HOLES, look), count: 0, next: 0 };
       this.blockHoles.set(body, h);
     }
     const n = new Vector3(normal.x, normal.y, normal.z).normalize();
-    holeMatrix(point, n, size * look.scale).copyToArray(h.buf, h.next * 16);
     const slot = h.next;
+    this.ownHole(h, slot, point, n, size, 1, look, mark, body);
     const stamp = (h.stamps[slot] = ++holeStamp);
     h.next = (h.next + 1) % MAX_BLOCK_HOLES;
     h.count = Math.min(MAX_BLOCK_HOLES, h.count + 1);
@@ -610,7 +698,7 @@ export class ImpactVisuals {
    * PROP_HOLE_CAP a prop (the oldest reused) and PROP_HOLED_MAX props holed at once (the one holed longest ago gives
    * its holes up). The decal is tinted and sized by the prop's surface where it is known (holeLook).
    */
-  holeOnProp(node: TransformNode, point: Vec3, normal: Vec3, size: number, surface: SurfaceTypeId | null): HoleRef {
+  holeOnProp(node: TransformNode, point: Vec3, normal: Vec3, size: number, surface: SurfaceTypeId | null, mark?: MarkHit | null): HoleRef {
     const { slot, count, evicted } = this.propBook.add(node);
     if (evicted) this.dropPropHoles(evicted);
     let h = this.propHoleMeshes.get(node);
@@ -620,24 +708,15 @@ export class ImpactVisuals {
     }
     const look = holeLook(surface);
     if (!h) {
-      const mesh = CreateDisc(`${node.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
-      mesh.material = this.holeMaterial(look.key, look.tint);
-      mesh.isPickable = false;
-      // It catches shadows from its first frame: the atmosphere marks new meshes a frame later, and that one frame drew
-      // it sunlit in the shade, with a program of its own, built in the middle of the fight.
-      mesh.receiveShadows = true;
-      mesh.parent = node;
+      h = this.ownHoles(`${node.name}_holes`, node, PROP_HOLE_CAP, look);
       // Holes on a prop cast no shadow and stay out of the merged shadow proxies (a broken prop's would stay).
-      mesh.metadata = { castsNoShadow: true, breakable: true };
-      const buf = new Float32Array(PROP_HOLE_CAP * 16);
-      mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
-      h = { mesh, buf, stamps: new Uint32Array(PROP_HOLE_CAP) };
+      h.mesh.metadata = { castsNoShadow: true, breakable: true };
       this.propHoleMeshes.set(node, h);
     }
     // The root is scaled with the prop: the hole is drawn its own size, a touch off the face, whatever the prop's scale.
     const k = 1 / (Math.abs(node.scaling.x) || 1);
     const n = new Vector3(normal.x, normal.y, normal.z).normalize();
-    holeMatrix(point, n, size * look.scale * k, 0.01 * k).copyToArray(h.buf, slot * 16);
+    this.ownHole(h, slot, point, n, size, k, look, mark, node);
     const stamp = (h.stamps[slot] = ++holeStamp);
     h.mesh.thinInstanceCount = count;
     h.mesh.thinInstanceBufferUpdated('matrix');
@@ -668,7 +747,7 @@ export class ImpactVisuals {
 
   /** The wall decal's material, tinted for a surface look (shared by every prop of that look). */
   private holeMaterial(key: string, tint: readonly [number, number, number]): StandardMaterial {
-    const base = this.holes.material as StandardMaterial;
+    const base = this.plainMaterial();
     if (key === 'plain') return base;
     let m = this.holeLookMats.get(key);
     if (!m) {
@@ -805,12 +884,16 @@ export class ImpactVisuals {
     if (this.holeCount === 0) this.drawHoles(1);
     const prop = CreateDisc('bulletHolesWarm', { radius: 0.05, tessellation: 10 }, this.scene);
     const wood = holeLook('wood');
-    prop.material = this.holeMaterial(wood.key, wood.tint);
+    prop.material = this.marks ?? this.holeMaterial(wood.key, wood.tint);
     prop.isPickable = false;
     prop.receiveShadows = true;
     prop.alwaysSelectAsActiveMesh = true;
     prop.metadata = { castsNoShadow: true };
     prop.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);
+    if (this.marks) {
+      prop.thinInstanceSetBuffer('color', new Float32Array(4), 4, true);
+      prop.thinInstanceSetBuffer(MARK_CELL, new Float32Array(1), 1, true);
+    }
     const puffMat = this.puffMaterial('puff_warm', '#808080', false);
     const puff = this.takePuff(puffMat);
     puff.position.set(0, 0, 0);
@@ -835,6 +918,7 @@ export class ImpactVisuals {
     if (this.holes.isDisposed()) return;
     this.holes.thinInstanceSetBuffer('matrix', this.holeMatrices, 16, false);
     this.holes.thinInstanceSetBuffer('color', this.holeColors, 4, false);
+    this.holes.thinInstanceSetBuffer(MARK_CELL, this.holeCells, 1, false);
     this.drawHoles(this.holeCount);
     this.holeDirty = null;
   }
@@ -855,6 +939,11 @@ export class ImpactVisuals {
     return [this.holeColors[i * 4]!, this.holeColors[i * 4 + 1]!, this.holeColors[i * 4 + 2]!];
   }
 
+  /** The cell of the marks' picture the level hole made `back` holes ago shows (bulletMarks.ts), for tests. */
+  holeCell(back = 0): number {
+    return this.holeCells[(((this.holeNext - 1 - back) % MAX_HOLES) + MAX_HOLES) % MAX_HOLES]!;
+  }
+
   /** The chips alive now: their scale (shape) and how they fall (tests). */
   chipShapes(): { x: number; y: number; z: number; fall: number }[] {
     return this.chips.map((c) => ({ x: c.mesh.scaling.x, y: c.mesh.scaling.y, z: c.mesh.scaling.z, fall: c.fall }));
@@ -865,6 +954,7 @@ export class ImpactVisuals {
       const [first, last] = this.holeDirty;
       this.holes.thinInstancePartialBufferUpdate('matrix', last - first + 1, first);
       this.holes.thinInstancePartialBufferUpdate('color', last - first + 1, first);
+      this.holes.thinInstancePartialBufferUpdate(MARK_CELL, last - first + 1, first);
       this.holeDirty = null;
     }
     // Tracers and puffs moved in place (no new vectors or arrays a frame: big battles step 4).
@@ -970,7 +1060,38 @@ export class ImpactVisuals {
     for (const m of this.holeLookMats.values()) m.dispose();
     this.holeLookMats.clear();
     this.holes.dispose();
+    this.plain?.dispose(false, true);
+    this.marks?.dispose(false, true);
+    this.marks = null;
   }
+}
+
+const UP: Vec3 = { x: 0, y: 1, z: 0 };
+const along = new Vector3();
+
+/** A plain hole into slot `slot` of these buffers: tinted and sized for its surface (propHoles.ts holeLook). */
+function plainInto(buf: Float32Array, colors: Float32Array, cells: Float32Array, slot: number, point: Vec3, n: Vector3, size: number, look: HoleLook, lift = 0.01): void {
+  holeMatrix(point, n, size * look.scale, lift).copyToArray(buf, slot * 16);
+  colors.set(look.tint, slot * 4);
+  colors[slot * 4 + 3] = 1;
+  cells[slot] = PLAIN_CELL;
+}
+
+/** A surface's mark into slot `slot` of these buffers (bulletMarks.ts): its contact on `point`, turned as the round and the boards say; `up`: the world's, in the same frame. */
+function markInto(buf: Float32Array, colors: Float32Array, cells: Float32Array, slot: number, point: Vec3, n: Vector3, size: number, hit: MarkHit, up: Vec3, lift = 0.01): void {
+  const cell = pickMark(hit, n, up, along);
+  const s = size * MARK_SIZE * (0.8 + Math.random() * 0.4);
+  // The disc's own right (x), up (y) and back (z, away from whoever looks at the face).
+  const x = along;
+  const c = markPivot(cell) * s * 0.05;
+  const o = slot * 16;
+  buf.set([x.x * s, x.y * s, x.z * s, 0], o);
+  buf.set([(x.y * n.z - x.z * n.y) * s, (x.z * n.x - x.x * n.z) * s, (x.x * n.y - x.y * n.x) * s, 0], o + 4);
+  buf.set([-n.x * s, -n.y * s, -n.z * s, 0], o + 8);
+  buf.set([point.x + n.x * lift + x.x * c, point.y + n.y * lift + x.y * c, point.z + n.z * lift + x.z * c, 1], o + 12);
+  colors.fill(MARK_TONES[Math.floor(cell / MARKS_PER_ROW)] ?? 1, slot * 4, slot * 4 + 3);
+  colors[slot * 4 + 3] = 1;
+  cells[slot] = cell;
 }
 
 /** A hole's matrix: the disc facing out along `n` (unit), turned at random, a touch off the face. */

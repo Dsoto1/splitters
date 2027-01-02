@@ -73,7 +73,7 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const prop = s.getMeshByName('bulletHolesWarm') as Mesh;
     expect(allZero(level)).toBe(true);
     expect(allZero(prop)).toBe(true);
-    expect((prop.material?.name ?? '').startsWith('bulletHoleMat_')).toBe(true);
+    expect(prop.material).toBe(level.material);
     // As the holes of play are from their first frame (propHoles.test.ts): the same program.
     expect(prop.receiveShadows).toBe(true);
     end();

@@ -1,5 +1,6 @@
-import { SURFACE_TYPES, faceSlot, groundAt, guessSurface, materialSurface, propSurface, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type LiquidBox, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
+import { SURFACE_TYPES, faceSlot, groundAt, guessSurface, materialSurface, materialSurfaceOf, propSurface, propSurfaceOf, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type LiquidBox, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
 import type { RoomLook } from '../audio/roomEcho.ts';
+import { markRow } from './bulletMarks.ts';
 import { FX_MAP } from './fxMap.generated.ts';
 
 /**
@@ -98,10 +99,17 @@ export interface SurfaceMap {
   doc: Pick<MapDocument, 'classicStructure' | 'terrain'>;
   tiles: ReadonlyMap<string, TilePlacement>;
   index: ReadonlyMap<string, Surface>;
+  /** Of the placements, the props whose model says what it is made of: theirs is no guess. */
+  known: ReadonlyMap<string, Surface>;
 }
 
 export function surfaceMap(doc: Pick<MapDocument, 'entities' | 'classicStructure' | 'terrain'>): SurfaceMap {
-  return { doc, tiles: new Map(doc.classicStructure.tiles.map((t) => [t.id, t])), index: surfaceIndex(doc) };
+  const known = new Map<string, Surface>();
+  for (const e of doc.entities) {
+    const own = e.kind === 'prop' ? propSurfaceOf(e.model) : undefined;
+    if (own) known.set(e.id, own);
+  }
+  return { doc, tiles: new Map(doc.classicStructure.tiles.map((t) => [t.id, t])), index: surfaceIndex(doc), known };
 }
 
 /** The ground (terrain cell) at x, z: its ground material's surface type; dirt off the terrain or with none. */
@@ -117,12 +125,29 @@ export function terrainSurfaceAt(terrain: MapDocument['terrain'], x: number, z: 
  */
 export function surfaceOfFace(box: WorldBox | null | undefined, normal: Vec3, at: Vec3, map: SurfaceMap | null): Surface {
   if (!box) return map ? terrainSurfaceAt(map.doc.terrain, at.x, at.z) : 'dirt';
-  if (box.surface?.material) return materialSurface(box.surface.material);
+  const material = materialOfFace(box, normal, map);
+  return material ? materialSurface(material) : (map?.index.get(box.sourceId) ?? SURFACE_GUESS_FALLBACK);
+}
+
+/** The library material on the face of a level box (a free block's own, a tile's as surfaceOfFace says); null: none, a placement. */
+function materialOfFace(box: WorldBox, normal: Vec3, map: SurfaceMap | null): string | null {
+  if (box.surface?.material) return box.surface.material;
   const tile = map?.tiles.get(box.sourceId);
   if (tile && map && (box.kind === 'floor' || box.kind === 'wall' || box.kind === 'solid' || box.kind === 'trim')) {
-    return materialSurface(resolveSurface(map.doc as MapDocument, tile, faceSlot(box, [normal.x, normal.y, normal.z])).material.id);
+    return resolveSurface(map.doc as MapDocument, tile, faceSlot(box, [normal.x, normal.y, normal.z])).material.id;
   }
-  return map?.index.get(box.sourceId) ?? SURFACE_GUESS_FALLBACK;
+  return null;
+}
+
+/**
+ * The marks a round leaves on the face it met (bulletMarks.ts), by what the face is known to be made of: null, the plain
+ * hole, where that is only a guess from a name.
+ */
+export function marksOfFace(wall: { box?: WorldBox; surface?: Surface; normal: Vec3; point: Vec3 }, map: SurfaceMap | null): number | null {
+  if (wall.surface) return markRow(wall.surface);
+  if (!wall.box) return markRow(surfaceOfFace(null, wall.normal, wall.point, map));
+  const material = materialOfFace(wall.box, wall.normal, map);
+  return material ? markRow(materialSurfaceOf(material), material) : markRow(map?.known.get(wall.box.sourceId));
 }
 
 /** What a map's rooms are made of, for their echo (audio/roomEcho.ts): what a level ray struck, and the water in it. */

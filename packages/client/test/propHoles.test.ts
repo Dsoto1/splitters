@@ -135,7 +135,8 @@ describe('holes on breakable props (owner, 2026-11-24)', () => {
     // The prop's own: a disc under its root, thin instances, the decal tinted for wood.
     const holes = root.getChildMeshes().find((m) => m.name.endsWith('_holes')) as Mesh;
     expect(holes.thinInstanceCount).toBe(PROP_HOLE_CAP);
-    expect(holes.material?.name).toBe('bulletHoleMat_wood');
+    // (The level holes' own material and picture: bulletMarks.ts.)
+    expect(holes.material?.name).toBe('bulletMarkMat');
     // Breaks (GameView.setPropShown clears, then switches the root off): no holes, the decal mesh gone.
     fx.clearPropHoles(root);
     root.setEnabled(false);

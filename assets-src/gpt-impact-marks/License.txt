@@ -1,0 +1,5 @@
+Tile Trigger surface impacts
+Original artwork made by GPT for Tile Trigger and its owner: 40 bullet marks and 24 blast marks for eight surfaces.
+No third-party artwork. The owner approved sharing it in the repository and using it in the game (2 January 2027).
+Licence: owned by the project (content/impact-marks.json, `pack`).
+Handed over on branch wip/gpt-stj-art-handoff, commit f91d630557, docs/handoffs/gpt-stj-art. Only the processed pictures ship.
