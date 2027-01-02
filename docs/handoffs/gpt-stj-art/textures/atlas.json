@@ -1,0 +1,1224 @@
+{
+  "version": 2,
+  "project": "Tile Trigger",
+  "scope": "St. Jasper’s Military Academy / st_johns only",
+  "sourceRevision": "24e0be6c58144341092673aad89685fd224fa0b5",
+  "art": "Astra (GPT) with OpenAI image generation, 2027-01-02. Original fictional art. Owner supplied uniform reference for the optional contemporary set.",
+  "encoding": "Opaque sRGB WebP. One tier at a time. UVs use top-left origin and texel centres. Rectangles are [left,top,width,height] in pixels without extrusion. Map each rectangle to its physical opening, regardless of packing aspect. Index is zero-based kit order.",
+  "sheets": {
+    "rooms": {
+      "optional": false,
+      "standard": {
+        "file": "rooms-standard.webp",
+        "edgePx": 8,
+        "width": 1024,
+        "height": 1024,
+        "bytes": 308256,
+        "sha256": "6a029fcca97f624f42b43e669a17d1bc8399c94b15b1703d11efd2ac11249ae4",
+        "rgba8WithFullMipsBytes": 5592404
+      },
+      "low": {
+        "file": "rooms-low.webp",
+        "edgePx": 4,
+        "width": 512,
+        "height": 512,
+        "bytes": 76066,
+        "sha256": "7a52b1846c5c29e085ef1a57bf2f7d2d500ab1bf9ba4bad4aec95fe0e948172d",
+        "rgba8WithFullMipsBytes": 1398100
+      }
+    },
+    "gallery": {
+      "optional": false,
+      "standard": {
+        "file": "gallery-standard.webp",
+        "edgePx": 8,
+        "width": 1024,
+        "height": 1024,
+        "bytes": 307050,
+        "sha256": "4dc87fe3a75ff4021f18d638434487b6ea9d9618577a85adec230f7eab909bee",
+        "rgba8WithFullMipsBytes": 5592404
+      },
+      "low": {
+        "file": "gallery-low.webp",
+        "edgePx": 4,
+        "width": 512,
+        "height": 512,
+        "bytes": 79486,
+        "sha256": "76e8c6374fbdd38f7045e436b164730ae24860e886c6c776cfef4baff309c393",
+        "rgba8WithFullMipsBytes": 1398100
+      }
+    },
+    "officers": {
+      "optional": true,
+      "standard": {
+        "file": "officers-standard.webp",
+        "edgePx": 8,
+        "width": 512,
+        "height": 512,
+        "bytes": 48786,
+        "sha256": "28e14716ca662a44025b49e2a8b865a463ece6bb9ab9309d129b111247c79289",
+        "rgba8WithFullMipsBytes": 1398100
+      },
+      "low": {
+        "file": "officers-low.webp",
+        "edgePx": 4,
+        "width": 256,
+        "height": 256,
+        "bytes": 16026,
+        "sha256": "c9eadc8d5cc842247282ad5c067515db25f397c7576bb68c25a12600a85b677d",
+        "rgba8WithFullMipsBytes": 349524
+      }
+    }
+  },
+  "pieces": [
+    {
+      "id": "wexcombe",
+      "title": "Wexcombe at Dusk",
+      "page": "rooms",
+      "target": "kit.wall.fireplace#landscape",
+      "openingMetres": [
+        1.32,
+        0.82
+      ],
+      "sourcePngSha256": "7da13923b148e3708026be5999a2aa6f0c7007863ebff191fed3d70b1cbfbc62",
+      "regions": {
+        "standard": {
+          "rect": [
+            8,
+            8,
+            1008,
+            576
+          ],
+          "uv": [
+            0.00830078125,
+            0.00830078125,
+            0.99169921875,
+            0.56982421875
+          ]
+        },
+        "low": {
+          "rect": [
+            4,
+            4,
+            504,
+            288
+          ],
+          "uv": [
+            0.0087890625,
+            0.0087890625,
+            0.9912109375,
+            0.5693359375
+          ]
+        }
+      }
+    },
+    {
+      "id": "arden",
+      "title": "Commandant Arden",
+      "page": "rooms",
+      "target": "kit.school.wall#portrait",
+      "openingMetres": [
+        0.65,
+        0.85
+      ],
+      "sourcePngSha256": "23d4501b392462ddefcd29f239e48dbaa4ab75b53730a9cfbda34a7cc0def129",
+      "regions": {
+        "standard": {
+          "rect": [
+            8,
+            600,
+            320,
+            416
+          ],
+          "uv": [
+            0.00830078125,
+            0.58642578125,
+            0.31982421875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            4,
+            300,
+            160,
+            208
+          ],
+          "uv": [
+            0.0087890625,
+            0.5869140625,
+            0.3193359375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "orders",
+      "title": "By Hand · 14 October 1896",
+      "page": "rooms",
+      "target": "kit.school.desk_chair#orders",
+      "openingMetres": [
+        0.21,
+        0.297
+      ],
+      "sourcePngSha256": "bc4d6b1365233d1ba6be5d5385098a15eea2dafb3e9d637e9dfa837fb869e5b7",
+      "regions": {
+        "standard": {
+          "rect": [
+            344,
+            600,
+            288,
+            416
+          ],
+          "uv": [
+            0.33642578125,
+            0.58642578125,
+            0.61669921875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            172,
+            300,
+            144,
+            208
+          ],
+          "uv": [
+            0.3369140625,
+            0.5869140625,
+            0.6162109375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "binding-1",
+      "title": "I · Astronomy",
+      "page": "rooms",
+      "target": "kit.bookcase.wide#walnut",
+      "openingMetres": [
+        0.042,
+        0.24
+      ],
+      "uprightVolume": 0,
+      "nominalSize": true,
+      "sourcePngSha256": "6638b5e40b99d6b6882e0defd7ccec30cea73571b6eac26228ed2a6441cafa64",
+      "sourceRegion": [
+        4,
+        1,
+        254,
+        1497
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            648,
+            600,
+            80,
+            416
+          ],
+          "uv": [
+            0.63330078125,
+            0.58642578125,
+            0.71044921875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            324,
+            300,
+            40,
+            208
+          ],
+          "uv": [
+            0.6337890625,
+            0.5869140625,
+            0.7099609375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "binding-2",
+      "title": "II · Navigation",
+      "page": "rooms",
+      "target": "kit.bookcase.wide#walnut",
+      "openingMetres": [
+        0.042,
+        0.24
+      ],
+      "uprightVolume": 1,
+      "nominalSize": true,
+      "sourcePngSha256": "6638b5e40b99d6b6882e0defd7ccec30cea73571b6eac26228ed2a6441cafa64",
+      "sourceRegion": [
+        266,
+        1,
+        254,
+        1497
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            744,
+            600,
+            80,
+            416
+          ],
+          "uv": [
+            0.72705078125,
+            0.58642578125,
+            0.80419921875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            372,
+            300,
+            40,
+            208
+          ],
+          "uv": [
+            0.7275390625,
+            0.5869140625,
+            0.8037109375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "binding-3",
+      "title": "III · Fortification",
+      "page": "rooms",
+      "target": "kit.bookcase.wide#walnut",
+      "openingMetres": [
+        0.042,
+        0.24
+      ],
+      "uprightVolume": 2,
+      "nominalSize": true,
+      "sourcePngSha256": "6638b5e40b99d6b6882e0defd7ccec30cea73571b6eac26228ed2a6441cafa64",
+      "sourceRegion": [
+        528,
+        1,
+        254,
+        1497
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            840,
+            600,
+            80,
+            416
+          ],
+          "uv": [
+            0.82080078125,
+            0.58642578125,
+            0.89794921875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            420,
+            300,
+            40,
+            208
+          ],
+          "uv": [
+            0.8212890625,
+            0.5869140625,
+            0.8974609375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "binding-4",
+      "title": "IV · Botany",
+      "page": "rooms",
+      "target": "kit.bookcase.wide#walnut",
+      "openingMetres": [
+        0.042,
+        0.24
+      ],
+      "uprightVolume": 3,
+      "nominalSize": true,
+      "sourcePngSha256": "6638b5e40b99d6b6882e0defd7ccec30cea73571b6eac26228ed2a6441cafa64",
+      "sourceRegion": [
+        790,
+        1,
+        254,
+        1497
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            936,
+            600,
+            80,
+            416
+          ],
+          "uv": [
+            0.91455078125,
+            0.58642578125,
+            0.99169921875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            468,
+            300,
+            40,
+            208
+          ],
+          "uv": [
+            0.9150390625,
+            0.5869140625,
+            0.9912109375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "colonel",
+      "title": "The Scarlet Colonel",
+      "page": "gallery",
+      "target": "kit.school.pictures#officers",
+      "openingMetres": [
+        0.476,
+        0.606
+      ],
+      "index": 0,
+      "sourcePngSha256": "367af7645ba641f03179feb78b64ce018b0945edeca2b96be48b87111c68f46e",
+      "regions": {
+        "standard": {
+          "rect": [
+            8,
+            8,
+            208,
+            288
+          ],
+          "uv": [
+            0.00830078125,
+            0.00830078125,
+            0.21044921875,
+            0.28857421875
+          ]
+        },
+        "low": {
+          "rect": [
+            4,
+            4,
+            104,
+            144
+          ],
+          "uv": [
+            0.0087890625,
+            0.0087890625,
+            0.2099609375,
+            0.2880859375
+          ]
+        }
+      }
+    },
+    {
+      "id": "cap",
+      "title": "The Grey Cap",
+      "page": "gallery",
+      "target": "kit.school.pictures#officers",
+      "openingMetres": [
+        0.576,
+        0.706
+      ],
+      "index": 1,
+      "alternate": "kit.school.wall#portrait_cap",
+      "alternateMetres": [
+        0.65,
+        0.85
+      ],
+      "sourcePngSha256": "5225bb0513893650a7aac07302803133b528617da34d57e5e914cb25f0c32529",
+      "sourceRegion": [
+        462,
+        4,
+        450,
+        564
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            232,
+            8,
+            232,
+            288
+          ],
+          "uv": [
+            0.22705078125,
+            0.00830078125,
+            0.45263671875,
+            0.28857421875
+          ]
+        },
+        "low": {
+          "rect": [
+            116,
+            4,
+            116,
+            144
+          ],
+          "uv": [
+            0.2275390625,
+            0.0087890625,
+            0.4521484375,
+            0.2880859375
+          ]
+        }
+      }
+    },
+    {
+      "id": "admiral",
+      "title": "The Old Admiral",
+      "page": "gallery",
+      "target": "kit.school.pictures#officers",
+      "openingMetres": [
+        0.376,
+        0.506
+      ],
+      "index": 2,
+      "alternate": "kit.sign.honours#officer",
+      "alternateMetres": [
+        0.64,
+        0.89
+      ],
+      "sourcePngSha256": "5225bb0513893650a7aac07302803133b528617da34d57e5e914cb25f0c32529",
+      "sourceRegion": [
+        920,
+        4,
+        450,
+        564
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            480,
+            8,
+            184,
+            288
+          ],
+          "uv": [
+            0.46923828125,
+            0.00830078125,
+            0.64794921875,
+            0.28857421875
+          ]
+        },
+        "low": {
+          "rect": [
+            240,
+            4,
+            92,
+            144
+          ],
+          "uv": [
+            0.4697265625,
+            0.0087890625,
+            0.6474609375,
+            0.2880859375
+          ]
+        }
+      }
+    },
+    {
+      "id": "highlands",
+      "title": "Fell and Tarn",
+      "page": "gallery",
+      "target": "kit.school.pictures#scenes",
+      "openingMetres": [
+        0.476,
+        0.606
+      ],
+      "index": 0,
+      "sourcePngSha256": "5225bb0513893650a7aac07302803133b528617da34d57e5e914cb25f0c32529",
+      "sourceRegion": [
+        4,
+        576,
+        450,
+        564
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            8,
+            312,
+            208,
+            288
+          ],
+          "uv": [
+            0.00830078125,
+            0.30517578125,
+            0.21044921875,
+            0.58544921875
+          ]
+        },
+        "low": {
+          "rect": [
+            4,
+            156,
+            104,
+            144
+          ],
+          "uv": [
+            0.0087890625,
+            0.3056640625,
+            0.2099609375,
+            0.5849609375
+          ]
+        }
+      }
+    },
+    {
+      "id": "brig",
+      "title": "Under Full Sail",
+      "page": "gallery",
+      "target": "kit.school.pictures#scenes",
+      "openingMetres": [
+        0.576,
+        0.706
+      ],
+      "index": 1,
+      "sourcePngSha256": "5225bb0513893650a7aac07302803133b528617da34d57e5e914cb25f0c32529",
+      "sourceRegion": [
+        462,
+        576,
+        450,
+        564
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            232,
+            312,
+            232,
+            288
+          ],
+          "uv": [
+            0.22705078125,
+            0.30517578125,
+            0.45263671875,
+            0.58544921875
+          ]
+        },
+        "low": {
+          "rect": [
+            116,
+            156,
+            116,
+            144
+          ],
+          "uv": [
+            0.2275390625,
+            0.3056640625,
+            0.4521484375,
+            0.5849609375
+          ]
+        }
+      }
+    },
+    {
+      "id": "beacon",
+      "title": "The Evening Watch",
+      "page": "gallery",
+      "target": "kit.school.pictures#scenes",
+      "openingMetres": [
+        0.376,
+        0.506
+      ],
+      "index": 2,
+      "sourcePngSha256": "5225bb0513893650a7aac07302803133b528617da34d57e5e914cb25f0c32529",
+      "sourceRegion": [
+        920,
+        576,
+        450,
+        564
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            480,
+            312,
+            184,
+            288
+          ],
+          "uv": [
+            0.46923828125,
+            0.30517578125,
+            0.64794921875,
+            0.58544921875
+          ]
+        },
+        "low": {
+          "rect": [
+            240,
+            156,
+            92,
+            144
+          ],
+          "uv": [
+            0.4697265625,
+            0.3056640625,
+            0.6474609375,
+            0.5849609375
+          ]
+        }
+      }
+    },
+    {
+      "id": "class-1949",
+      "title": "Class of 1949",
+      "page": "gallery",
+      "target": "kit.school.pictures#classes",
+      "openingMetres": [
+        0.344,
+        0.424
+      ],
+      "index": 0,
+      "year": 1949,
+      "sourcePngSha256": "ef413de9b7e33ce1830a840e80062a41cdd1948365b35a1b03900966d977a894",
+      "regions": {
+        "standard": {
+          "rect": [
+            680,
+            8,
+            160,
+            240
+          ],
+          "uv": [
+            0.66455078125,
+            0.00830078125,
+            0.81982421875,
+            0.24169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            340,
+            4,
+            80,
+            120
+          ],
+          "uv": [
+            0.6650390625,
+            0.0087890625,
+            0.8193359375,
+            0.2412109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "class-1962",
+      "title": "Class of 1962",
+      "page": "gallery",
+      "target": "kit.school.pictures#classes",
+      "openingMetres": [
+        0.444,
+        0.524
+      ],
+      "index": 1,
+      "year": 1962,
+      "sourcePngSha256": "dae23c4fae6db368b37a54c0e70539756732f29c353d8a2012e2f444eefe4f9f",
+      "regions": {
+        "standard": {
+          "rect": [
+            680,
+            264,
+            160,
+            240
+          ],
+          "uv": [
+            0.66455078125,
+            0.25830078125,
+            0.81982421875,
+            0.49169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            340,
+            132,
+            80,
+            120
+          ],
+          "uv": [
+            0.6650390625,
+            0.2587890625,
+            0.8193359375,
+            0.4912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "class-1931",
+      "title": "Class of 1931",
+      "page": "gallery",
+      "target": "kit.school.pictures#classes",
+      "openingMetres": [
+        0.244,
+        0.324
+      ],
+      "index": 2,
+      "year": 1931,
+      "sourcePngSha256": "28f56eed11f27bcb798fdc2efc67ae903a308b530945f550ac3813b5f5cd72b2",
+      "regions": {
+        "standard": {
+          "rect": [
+            680,
+            520,
+            160,
+            240
+          ],
+          "uv": [
+            0.66455078125,
+            0.50830078125,
+            0.81982421875,
+            0.74169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            340,
+            260,
+            80,
+            120
+          ],
+          "uv": [
+            0.6650390625,
+            0.5087890625,
+            0.8193359375,
+            0.7412109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "class-1971",
+      "title": "Class of 1971",
+      "page": "gallery",
+      "target": "kit.school.pictures#classes_later",
+      "openingMetres": [
+        0.344,
+        0.424
+      ],
+      "index": 0,
+      "year": 1971,
+      "sourcePngSha256": "d9ecb080615fed38740def21fe0174356b277a18fe1b6e8ec42e58160279ea48",
+      "regions": {
+        "standard": {
+          "rect": [
+            856,
+            8,
+            160,
+            240
+          ],
+          "uv": [
+            0.83642578125,
+            0.00830078125,
+            0.99169921875,
+            0.24169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            428,
+            4,
+            80,
+            120
+          ],
+          "uv": [
+            0.8369140625,
+            0.0087890625,
+            0.9912109375,
+            0.2412109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "class-1958",
+      "title": "Class of 1958",
+      "page": "gallery",
+      "target": "kit.school.pictures#classes_later",
+      "openingMetres": [
+        0.444,
+        0.524
+      ],
+      "index": 1,
+      "year": 1958,
+      "sourcePngSha256": "3448b2d42c6af0ef822752058c65bd371de8b9bb7a433f3e8b58634f5abee255",
+      "regions": {
+        "standard": {
+          "rect": [
+            856,
+            264,
+            160,
+            240
+          ],
+          "uv": [
+            0.83642578125,
+            0.25830078125,
+            0.99169921875,
+            0.49169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            428,
+            132,
+            80,
+            120
+          ],
+          "uv": [
+            0.8369140625,
+            0.2587890625,
+            0.9912109375,
+            0.4912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "class-1926",
+      "title": "Class of 1926",
+      "page": "gallery",
+      "target": "kit.school.pictures#classes_later",
+      "openingMetres": [
+        0.244,
+        0.324
+      ],
+      "index": 2,
+      "year": 1926,
+      "sourcePngSha256": "9edd2e39cd43ea9c81f032732a91be8934d3d19cb1d9e209fc47e3c8835331f7",
+      "regions": {
+        "standard": {
+          "rect": [
+            856,
+            520,
+            160,
+            240
+          ],
+          "uv": [
+            0.83642578125,
+            0.50830078125,
+            0.99169921875,
+            0.74169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            428,
+            260,
+            80,
+            120
+          ],
+          "uv": [
+            0.8369140625,
+            0.5087890625,
+            0.9912109375,
+            0.7412109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "chart",
+      "title": "Corvane Sound",
+      "page": "gallery",
+      "target": "kit.school.wall#map",
+      "openingMetres": [
+        2.4,
+        1.52
+      ],
+      "sourcePngSha256": "c6c14a9aedd093432e0a814409dd7a3568f52204cba5fbbc9c81895635ebec5e",
+      "regions": {
+        "standard": {
+          "rect": [
+            8,
+            616,
+            656,
+            400
+          ],
+          "uv": [
+            0.00830078125,
+            0.60205078125,
+            0.64794921875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            4,
+            308,
+            328,
+            200
+          ],
+          "uv": [
+            0.0087890625,
+            0.6025390625,
+            0.6474609375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "rugby",
+      "title": "Rugby union · Cup winners, 1953",
+      "page": "gallery",
+      "target": "kit.cabinet.trophy#season",
+      "openingMetres": [
+        0.35,
+        0.166
+      ],
+      "year": 1953,
+      "sport": "Rugby union",
+      "sourcePngSha256": "634c6183157388026123ab26acfff9234559f246d88333f1e24993dd5e9a1e9d",
+      "regions": {
+        "standard": {
+          "rect": [
+            680,
+            776,
+            336,
+            240
+          ],
+          "uv": [
+            0.66455078125,
+            0.75830078125,
+            0.99169921875,
+            0.99169921875
+          ]
+        },
+        "low": {
+          "rect": [
+            340,
+            388,
+            168,
+            120
+          ],
+          "uv": [
+            0.6650390625,
+            0.7587890625,
+            0.9912109375,
+            0.9912109375
+          ]
+        }
+      }
+    },
+    {
+      "id": "dress-1",
+      "title": "Officer study I",
+      "page": "officers",
+      "target": "Optional contemporary officer frame only",
+      "openingMetres": [
+        0.65,
+        0.85
+      ],
+      "optional": true,
+      "nominalSize": true,
+      "sourcePngSha256": "afe9eb87e5a4494e8567d07cf878dd87c10f50ec97fe8f1708f7beed3767fcf2",
+      "sourceRegion": [
+        5,
+        10,
+        551,
+        681
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            8,
+            8,
+            240,
+            240
+          ],
+          "uv": [
+            0.0166015625,
+            0.0166015625,
+            0.4833984375,
+            0.4833984375
+          ]
+        },
+        "low": {
+          "rect": [
+            4,
+            4,
+            120,
+            120
+          ],
+          "uv": [
+            0.017578125,
+            0.017578125,
+            0.482421875,
+            0.482421875
+          ]
+        }
+      }
+    },
+    {
+      "id": "dress-2",
+      "title": "Officer study II",
+      "page": "officers",
+      "target": "Optional contemporary officer frame only",
+      "openingMetres": [
+        0.65,
+        0.85
+      ],
+      "optional": true,
+      "nominalSize": true,
+      "sourcePngSha256": "afe9eb87e5a4494e8567d07cf878dd87c10f50ec97fe8f1708f7beed3767fcf2",
+      "sourceRegion": [
+        566,
+        10,
+        551,
+        681
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            264,
+            8,
+            240,
+            240
+          ],
+          "uv": [
+            0.5166015625,
+            0.0166015625,
+            0.9833984375,
+            0.4833984375
+          ]
+        },
+        "low": {
+          "rect": [
+            132,
+            4,
+            120,
+            120
+          ],
+          "uv": [
+            0.517578125,
+            0.017578125,
+            0.982421875,
+            0.482421875
+          ]
+        }
+      }
+    },
+    {
+      "id": "dress-3",
+      "title": "Officer study III",
+      "page": "officers",
+      "target": "Optional contemporary officer frame only",
+      "openingMetres": [
+        0.65,
+        0.85
+      ],
+      "optional": true,
+      "nominalSize": true,
+      "sourcePngSha256": "afe9eb87e5a4494e8567d07cf878dd87c10f50ec97fe8f1708f7beed3767fcf2",
+      "sourceRegion": [
+        5,
+        711,
+        551,
+        681
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            8,
+            264,
+            240,
+            240
+          ],
+          "uv": [
+            0.0166015625,
+            0.5166015625,
+            0.4833984375,
+            0.9833984375
+          ]
+        },
+        "low": {
+          "rect": [
+            4,
+            132,
+            120,
+            120
+          ],
+          "uv": [
+            0.017578125,
+            0.517578125,
+            0.482421875,
+            0.982421875
+          ]
+        }
+      }
+    },
+    {
+      "id": "dress-4",
+      "title": "Officer study IV",
+      "page": "officers",
+      "target": "Optional contemporary officer frame only",
+      "openingMetres": [
+        0.65,
+        0.85
+      ],
+      "optional": true,
+      "nominalSize": true,
+      "sourcePngSha256": "afe9eb87e5a4494e8567d07cf878dd87c10f50ec97fe8f1708f7beed3767fcf2",
+      "sourceRegion": [
+        566,
+        711,
+        551,
+        681
+      ],
+      "regions": {
+        "standard": {
+          "rect": [
+            264,
+            264,
+            240,
+            240
+          ],
+          "uv": [
+            0.5166015625,
+            0.5166015625,
+            0.9833984375,
+            0.9833984375
+          ]
+        },
+        "low": {
+          "rect": [
+            132,
+            132,
+            120,
+            120
+          ],
+          "uv": [
+            0.517578125,
+            0.517578125,
+            0.982421875,
+            0.982421875
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # St. Jasper’s interior art and surface impacts
 
+**2 Jan 2027 · Updated interior artwork for Lane B**
+
+Use the [25 generated works and integration notes](textures/README.md), [preview](textures/collection.jpg) and [texture coordinates and checksums](textures/atlas.json). The two historical sheets include the 1953 rugby photograph. Modern officers are optional. The vertex-colour studies below remain available as a fallback. The original impact pack is unchanged.
+
+## Original geometry and impact handoff
+
 **Lane B handoff · 2 Jan 2027**
 GPT made both sets for Tile Trigger. The sitter, insignia and documents are fictional. There is no third-party art. The owner approved sharing the assets here. This branch contains reference data only. Lane B owns integration through the normal claim, content, check and landing process. Coordinate shared campus files with A and preserve A’s separate blast and fire work. No map format change.
 
