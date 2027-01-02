@@ -248,10 +248,40 @@ export function ringLid(ring: PlayRing, y0: number, y1: number, sourceId: string
   return boxes;
 }
 
-/** A closed area with hard sides: its walls, its lid, and its floor, all inside it. */
+/** How far a lid or floor keeps behind the line: flush with the walls' faces, its edge is a step a falling body catches. */
+const LID_BACK = 0.2;
+
+/** The ring with every side moved `back` metres inwards, or less far where it is too narrow for that. */
+function movedIn(ring: PlayRing, back: number): PlayRing {
+  const pts = turned(ring);
+  const n = pts.length;
+  const way = (i: number): [number, number] => {
+    const [a, b] = [pts[(i + n) % n]!, pts[(i + 1) % n]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  };
+  for (let d = back; d > back / 8; d /= 2) {
+    const out = pts.map(([x, z], i): [number, number] => {
+      const [[px, pz], [qx, qz]] = [way(i - 1), way(i)];
+      // (Where the two moved sides meet; at a sharp tip, not further off than four times as far.)
+      const k = d / Math.max(0.25, 1 + px * qx + pz * qz);
+      return [x - (pz + qz) * k, z + (px + qx) * k];
+    });
+    const fits = out.every(([x, z], i) => {
+      const [nx, nz] = out[(i + 1) % n]!;
+      const [wx, wz] = way(i);
+      return ringHolds(pts, x, z) && (nx - x) * wx + (nz - z) * wz > 0;
+    });
+    if (fits) return out;
+  }
+  return pts;
+}
+
+/** A closed area with hard sides: its walls, and a little behind their faces its lid and its floor. */
 export function closedAreaBoxes(area: ClosedArea, sourceId: string): WorldBox[] {
   const lid = Math.min(LID, (area.to - area.from) / 2);
-  return [...ringWalls(area.points, 'in', area.from, area.to, sourceId), ...ringLid(area.points, area.to - lid, area.to, sourceId), ...ringLid(area.points, area.from, area.from + lid, sourceId)];
+  const behind = movedIn(area.points, LID_BACK);
+  return [...ringWalls(area.points, 'in', area.from, area.to, sourceId), ...ringLid(behind, area.to - lid, area.to, sourceId), ...ringLid(behind, area.from, area.from + lid, sourceId)];
 }
 
 /** The unseen boxes of an area's own lines: walls for bodies, or with soft edges only for the bots' ways. */

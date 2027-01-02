@@ -151,6 +151,33 @@ describe('a closed area', () => {
       for (const b of boxes) expect(b.min[1] >= 2 && b.max[1] <= 5).toBe(true);
     }
   });
+
+  it('that begins in the air lets a body fall past it, holding on with jump or not', () => {
+    for (const ring of [SQUARE, SQUARE.map(([x, z]) => yawXZ(x, z, 0.4)), ELL, STAR]) {
+      const world = new PhysicsWorld([{ min: [-60, -1, -60], max: [60, 0, 60], kind: 'floor', sourceId: 'f' }, ...closedAreaBoxes({ points: ring, from: 7, to: 12 }, 'x')]);
+      const n = ring.length;
+      let fell = 0;
+      for (let i = 0; i < n * 4; i++) {
+        // Against each side at two places, half a metre off it, turned straight to it.
+        const [a, b] = [ring[i >> 2]!, ring[((i >> 2) + 1) % n]!];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const at = i & 1 ? 0.3 : 0.6;
+        let [ox, oz] = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+        const [mx, mz] = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at];
+        if (ringHolds(ring, mx + ox * 0.01, mz + oz * 0.01)) [ox, oz] = [-ox, -oz];
+        const body = world.createPlayerCollider();
+        let state: MoveState = { pos: { x: mx + ox * 0.5, y: 8.7, z: mz + oz * 0.5 }, velY: 0, grounded: false };
+        for (let t = 0; t < 2 * TICK_RATE; t++) {
+          state = stepMovement(world, body, state, { seq: t, forward: 1, right: 0, yaw: Math.atan2(-ox, -oz), pitch: 0, buttons: BUTTON_SPRINT | (i & 2 && t % 14 > 3 ? BUTTON_JUMP : 0) }, 1, 1 / TICK_RATE);
+          if (state.pos.y > 2) expect(state.grounded, `side ${i >> 2}, tick ${t}, at ${state.pos.y.toFixed(2)} m`).toBe(false);
+        }
+        if (state.pos.y < 2) fell++;
+        world.removePlayerCollider(body);
+      }
+      expect(fell).toBe(n * 4);
+      world.free();
+    }
+  });
 });
 
 describe('"is this place inside?"', () => {
