@@ -505,6 +505,12 @@ plays while a page is behind the screen for the start of a match: the countdown 
 **When you add something that takes a step per drawn frame while a match loads:** wait with `afterFrames`, or give it a turn
 where `render` puts a frame off.
 
+**Edges on any phone or tablet (2027-01-02).** High's ambient occlusion draws the scene through a pre-pass of one sample a
+pixel, so the pipeline's 4 samples smooth nothing. iPhones, iPads and browsers of 4 GB or less had no occlusion already;
+an Android phone of 8 GB counts as a desktop here, and the owner's Galaxy showed every edge as steps at 1070 × 513. Every
+touch device now goes without it (`highEffects`, `touch`); its textures keep a desktop's size. A desktop on High still
+smooths nothing (QUEUE, HIGH-EDGES: the owner's choice).
+
 ## A lost graphics context while a match loads
 
 `loadingAtLoss.ts` (installed by `createEngine`, 1 January 2027). Babylon makes everything again that was there as the context

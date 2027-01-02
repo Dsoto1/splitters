@@ -28,6 +28,16 @@ describe("High's samples on a small device (GPT audit DS02)", () => {
     expect(highEffects(small, { ...gl, pixels: 320 * 180, supported: [4] }).samples).toBe(4);
   });
 
+  it("a phone or tablet with 8 GB (an Android one counts as a desktop for its textures) draws no ambient occlusion, so its samples reach the scene; a desktop keeps it", () => {
+    // The owner's phone, 2 Jan 2027: Chrome asked for desktop sites, 8 GB, High at 1070 x 513. The occlusion's pre-pass holds one sample.
+    const phone = deviceBudget({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36', maxTouchPoints: 5, deviceMemory: 8 });
+    expect(phone).toEqual({ kind: 'desktop', textureCap: null, gpuBudgetMB: null });
+    const at = { ...gl, pixels: 1070 * 513, supported: [4] };
+    expect(highEffects(phone, { ...at, touch: true })).toMatchObject({ ssao: false, samples: 4 });
+    expect(highEffects(phone, { ...at, touch: false })).toMatchObject({ ssao: true, samples: 4 });
+    expect(highEffects(phone, at).ssao).toBe(true);
+  });
+
   it('reads back what GL gives: a count the card rounds up is not supported', () => {
     // A card listing 2 and 4 for colour but giving 4 when asked for 2 (as SwiftShader did in the audit), 4 for depth.
     const made = new Map<unknown, number>();
