@@ -614,6 +614,16 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(thing<BlockThing>(m, id).size[2]).toBe(0.05);
     });
 
+    it('places a jump pad with its launch and push, held to their ranges', () => {
+      const m = new MapActions(blank());
+      const id = m.step({ op: 'place', pick: 'scenario:pad', pos: [12.3, 0.81, 7], facing: 90, fields: { 'Launch up (m/s)': 20, 'Push forward': 28.75 } }).split(' ')[1]!;
+      const pad = m.doc.entities.find((e) => e.id === id);
+      expect(pad).toMatchObject({ kind: 'pad', position: [12.3, 0.81, 7], power: 20, push: 28.75 });
+      expect((pad as { yaw: number }).yaw).toBeCloseTo(Math.PI / 2, 3);
+      m.step({ op: 'set', id, fields: { 'Launch up': 90, 'Push forward': -4 } });
+      expect(m.doc.entities.find((e) => e.id === id)).toMatchObject({ power: 40, push: 0 });
+    });
+
     it('refuses the other cards, a row the thing has not, and a value that is no choice', () => {
       const m = new MapActions(blank());
       expect(() => m.step({ op: 'place', pick: 'scenario:light:sun', x: 0, z: 0 })).toThrow('unknown object light:sun');
