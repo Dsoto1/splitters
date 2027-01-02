@@ -16,7 +16,8 @@ import { attachOptic, standsOnGun, warmOpticBody, warmOpticGlass } from '../src/
 import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
 import { GUN_LENS } from '../src/game/gunLens.ts';
 import { createBoomRing, warmBoomRing } from '../src/game/boomRing.ts';
-import { createPickupVisual, warmDropRing } from '../src/game/pickupVisuals.ts';
+import { lootOutlineRadii } from '../src/game/lootGlow.ts';
+import { createLootOutline, createPickupVisual, warmDropRing, warmLootOutline } from '../src/game/pickupVisuals.ts';
 import type { ModelLibrary } from '../src/content/models.ts';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -333,6 +334,27 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const [ring] = root.getChildMeshes() as InstancedMesh[];
     expect(ring!.sourceMesh).toBe(src);
     expect([s.meshes.length, s.materials.length]).toEqual([made[0]! + 1, made[1]]);
+  });
+
+  it("the dark outline round a pickup's glow: a speck on the stage drawn as play draws it, gone at the end, and its shape stays for play", () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const end = warmLootOutline(s, stage);
+    const [warm] = stage.getChildMeshes() as Mesh[];
+    expect(warm!.isEnabled()).toBe(true);
+    expect(warm!.alwaysSelectAsActiveMesh).toBe(true);
+    // See-through and with its fading edge, as in play (both choose the program).
+    expect(warm!.hasVertexAlpha).toBe(true);
+    expect(warm!.visibility).toBeGreaterThan(0);
+    expect(warm!.visibility).toBeLessThan(1);
+    warm!.computeWorldMatrix(true);
+    expect(Math.max(...warm!.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);
+    const mat = warm!.material;
+    end();
+    expect(stage.getChildMeshes()).toEqual([]);
+    const made = s.materials.length;
+    expect(createLootOutline(s, ...lootOutlineRadii('loot.weapon', 1)!, 'first').material).toBe(mat);
+    expect(s.materials.length).toBe(made);
   });
 
   it("a sniper's glint: a speck at no level on the stage, gone at the end; the first glint in play wears the same material and makes no other", () => {

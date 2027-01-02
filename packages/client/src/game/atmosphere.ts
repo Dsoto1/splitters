@@ -25,6 +25,7 @@ import { perfOn } from './perfSwitches.ts';
 import { giveDepth, registerShading } from './halfShading.ts';
 import { shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
+import { isTouchDevice } from '../touchDevice.ts';
 import { canCast, CasterKinds, keepStillCasterBounds } from './shadowBounds.ts';
 import { SHADOWS_END, SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
@@ -381,6 +382,7 @@ export class Atmosphere {
           drawBuffers: caps.drawBuffersExtension !== false,
           webgl2: ((engine as { webGLVersion?: number }).webGLVersion ?? 1) >= 2,
           webgpu,
+          touch: isTouchDevice(),
           ...(supported ? { supported } : {}),
         });
       const fx = this.pickHigh();

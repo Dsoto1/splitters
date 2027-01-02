@@ -9,6 +9,7 @@ import { TOLL_MS, TOLL_SECONDS, tabSlowingTold } from './tabToll.ts';
 import { snapshotTotals } from './snapshotMerge.ts';
 import { poseReportCount, poseReports } from './poseCheck.ts';
 import { takeDeliveryAge } from './deliveryAge.ts';
+import type { SoundDelay } from '../audio/audio.ts';
 import type { BodyReadiness } from './bodyReadiness.ts';
 import { GPU_GROUPS, type GpuTimes } from './gpuTimes.ts';
 import { SHADERS_NAMED_MAX, type ShaderBuilt } from './shaderNames.ts';
@@ -60,6 +61,8 @@ export interface RecorderContext {
    * macOS among them): the shaders' uniform path differs (SAF-UBO).
    */
   ubo?: boolean;
+  /** How late the browser says sound comes out (audio.ts `delay`; null: no sound started). */
+  sound?: SoundDelay | null;
   /** Whether the performance display (F3) is up now: it costs time in the pictures it counts, in `hud`. */
   overlay?: boolean;
   /** Each seat's unacknowledged inputs now (prediction.ts pendingCount). */
@@ -555,6 +558,8 @@ export class PerfRecorder {
       settings: { renderer: x.renderer, uniformBuffers: x.ubo ?? null, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList(), overlay: x.overlay ?? null, overlayAtEnd: last.overlay ?? null },
       // (`players`: avatars drawn + 1, as before; `roster`: the match's own humans and bots, at the start and the end.)
       match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null, roster: x.roster ?? null, rosterAtEnd: last.roster ?? null, teamSizes: x.teamSizes ?? null, weaponSet: x.weaponSet ?? null },
+      // The sound's own delay in the browser and out to the speaker or headphones, at the start and the end.
+      sound: { start: x.sound ?? null, end: last.sound ?? null },
       // What was drawn to (the canvas's size and the render scale as the engine applied it, at the start and the end:
       // `auto` changes it) and whether the browser could time the GPU.
       view: {
