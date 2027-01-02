@@ -1,0 +1,83 @@
+import { it } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES } from '../src/bots/profile.ts';
+import { ENTRANCE_SWITCHES } from '../src/bots/entrances.ts';
+import { placeOn } from '../src/nav/corridors.ts';
+// Openings of the campus (open.json): who goes through, who is hit and lost there, tries at outer doors, what each loss prices.
+it('entrances', async () => {
+  await Promise.all([initPhysics(), initNavigation()]);
+  const [mapf, openf, mode, seeds, arm, bots, secs, outf] = process.env.ARGS!.split(' ');
+  ENTRANCE_SWITCHES.memory = arm !== 'off'; ENTRANCE_SWITCHES.cover = arm === 'on' || arm === 'flank'; (ENTRANCE_SWITCHES as any).flanker = arm === 'flank';
+  const r: any = loadMap(readFileSync(mapf!, 'utf8')); const doc = r.map ?? r.doc;
+  const O: any[] = JSON.parse(readFileSync(openf!, 'utf8')).out;
+  const low = (o: any) => o.floors.every((f: any) => f !== null && o.at.y - f < 2.2);
+  const outer = (o: any) => o.roof.filter((x: any) => x === null).length === 1;
+  const keep = O.map((o, i) => ({ ...o, i, door: o.sill <= 0 })).filter((o) => low(o) && (o.door || outer(o)));
+  const grid = new Map<string, any[]>(); const G = 8;
+  for (const o of keep) { const k = Math.floor(o.at.x / G) + ',' + Math.floor(o.at.z / G); (grid.get(k) ?? grid.set(k, []).get(k)!).push(o); }
+  const near = (p: any, R: number) => { const res: any[] = []; const x = Math.floor(p.x / G), z = Math.floor(p.z / G); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of grid.get(x + i + ',' + (z + j)) ?? []) { const fl = Math.min(...o.floors); const d = Math.hypot(o.at.x - p.x, o.at.z - p.z); if (d < R && p.y > fl - 1 && p.y < fl + 2.5) res.push([d, o]); } return res.sort((a, b) => a[0] - b[0]); };
+  // + on the normal's side 0, - on side 1; out = the side without a roof.
+  const s = (o: any, p: any) => (p.x - o.at.x) * o.n.x + (p.z - o.at.z) * o.n.z;
+  const lat = (o: any, p: any) => Math.abs((p.x - o.at.x) * o.n.z - (p.z - o.at.z) * o.n.x);
+  const isOut = (o: any, v: number) => (v > 0 ? 0 : 1) === o.roof.indexOf(null);
+  const all: any[] = [];
+  for (const seed of seeds!.split(',').map(Number)) {
+    const m: any = new Match(doc, { ...rulesForMode(doc, mode as any), scoreLimit: 0, timeLimitSeconds: 0 } as any, seed);
+    for (let i = 0; i < +bots!; i++) m.addBot('b' + i, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
+    const T = +secs! * 60; const ms: number[] = []; const cross: any[] = [], loss: any[] = [], hits: any[] = [], tries: any[] = [], flags: any[] = []; let kills = 0; const on = new Map<number, any>(); const hp = new Map<number, number>();
+    const squad = new Map<number, string>(); const pos = new Map<number, any>(); const ep = new Map<number, Map<number, number[]>>(), prev = new Map<number, any>(), trail = new Map<number, any[]>(); const expo: any[] = []; const W3 = new Set([40, 36, 25]);
+    for (let t = 0; t < T; t++) {
+      if (t === 60 && arm === 'nudge') m.combatants()[0].move.pos.x += 0.001;
+      const t0 = performance.now(); const ev = m.step(); ms.push(performance.now() - t0);
+      if (t % 60 === 0) { squad.clear(); for (const side of m.teams) for (const q of m.director?.squads(side.id) ?? []) for (const x of [q.leader, ...q.members]) squad.set(x, side.id + ':' + q.leader); }
+      const dead = new Set<number>(); const kb = new Map<number, any>();
+      for (const e of ev) if (e.e === 'kill') kb.set(e.victim, e);
+      const post = (o: any, slot: number) => { const q = prev.get(slot); if (!q) return null; const tr = trail.get(slot) ?? []; const a = tr[0] ?? q.p; const v = Math.hypot(q.p.x - a.x, q.p.z - a.z) / Math.max(1, tr.length - 1) * 60; const sd = s(o, q.p), sa = s(o, a);
+        const seen = [...ep].filter(([k, mm]) => k !== slot && prev.get(k)?.team !== q.team && mm.has(slot) && t - mm.get(slot)![1]! <= 30).length;
+        const sees = [...(ep.get(slot) ?? [])].filter(([, x]) => t - x[1]! <= 30).length;
+        let co = 0; for (const [k, z] of prev) if (k !== slot && z.team === q.team && Math.hypot(z.p.x - q.p.x, z.p.z - q.p.z) < 6 && Math.abs(z.p.y - q.p.y) < 2.5) co++;
+        return { o: o.i, doing: q.doing, st: q.st, v: +v.toFixed(2), sd: +sd.toFixed(2), lat: +lat(o, q.p).toFixed(2), w: o.w, side: isOut(o, sd) ? 'out' : 'in', nearer: +(Math.abs(sa) - Math.abs(sd)).toFixed(2), seen, sees, co, hp: q.hp }; };
+      for (const e of ev) { if (e.e === 'kill') { kills++; dead.add(e.victim); } if (e.e === 'flag') flags.push([t, e.a, e.team]); }
+      for (const c of m.combatants()) {
+        const p = c.move.pos, was = pos.get(c.slot); const b = c.bot; if (!b) continue;
+        const h = c.health + c.armor, h0 = hp.get(c.slot) ?? h; hp.set(c.slot, h);
+        if (dead.has(c.slot) || (c.alive && h < h0 - 0.5)) {
+          const n = near(p, 5)[0]; const row: any = { t, s: c.slot, team: c.faction, sq: squad.get(c.slot) ?? null, o: n ? n[1].i : -1, d: n ? +n[0].toFixed(1) : null, out: n && outer(n[1]) ? isOut(n[1], s(n[1], p)) : null, ty: on.get(c.slot)?.o ?? null };
+          if (!dead.has(c.slot)) { row.hp = +(h0 - h).toFixed(0); hits.push(row); }
+          else {
+            const e = kb.get(c.slot); const K = prev.get(e.killer), V = prev.get(c.slot);
+            row.k = e.killer; row.wpn = e.weapon; row.kd = K && V ? +Math.hypot(K.p.x - V.p.x, K.p.y - V.p.y, K.p.z - V.p.z).toFixed(1) : null; row.kv = K ? (() => { const q = trail.get(e.killer) ?? []; const a = q[0] ?? K.p; return +(Math.hypot(K.p.x - a.x, K.p.z - a.z) / Math.max(1, q.length - 1) * 60).toFixed(2); })() : null; row.kdoing = K?.doing;
+            const kv = ep.get(e.killer)?.get(c.slot), vk = ep.get(c.slot)?.get(e.killer); row.kSaw = kv && t - kv[1]! <= 180 ? t - kv[0]! : null; row.vSaw = vk && t - vk[1]! <= 180 ? t - vk[0]! : null; row.tgt = V?.tgt; if (n) { row.at = post({ ...n[1] }, c.slot); if (K) row.ks = +s(n[1], K.p).toFixed(1); }
+            row.vd = V?.doing; if (K && V) { const q = trail.get(c.slot)!; const z = q[0]!; const dx = V.p.x - z.x, dz = V.p.z - z.z, ex = K.p.x - V.p.x, ez = K.p.z - V.p.z; const l = Math.hypot(dx, dz) * Math.hypot(ex, ez); row.ang = l > 0.3 ? +(Math.acos(Math.max(-1, Math.min(1, (dx * ex + dz * ez) / l))) * 57.3).toFixed(0) : null; } row.al = [...prev].filter(([k, z]) => k !== c.slot && z.team === V.team && Math.hypot(z.p.x - V.p.x, z.p.z - V.p.z) < 6).length; row.win = near(p, 12).filter((x) => !x[1].door).map((x) => x[1].i); row.doors = near(p, 12).filter((x) => x[1].door && outer(x[1])).map((x) => x[1].i);
+            row.cs = m.teamBrain(c.faction)?.trips.map((tr: any) => tr.trip.corridors.map((k: any) => [+Math.min(placeOn(k, p).off, 99).toFixed(1), n ? +Math.min(placeOn(k, n[1].at).off, 99).toFixed(1) : null])); loss.push(row);
+          }
+        }
+        if (was && c.alive && (was.x !== p.x || was.z !== p.z)) for (const [, o] of near(p, 3)) { const a = s(o, was), z = s(o, p); if (a * z <= 0 && a !== z && Math.abs(a - z) < 2 && lat(o, p) < o.w / 2 + 0.15 && p.y < o.at.y + 1.6) cross.push([t, c.slot, c.faction, o.i, outer(o) ? (isOut(o, z) ? 'out' : 'in') : 'x']); }
+        // A try at an outer door from outside: its route leads through it within 8 m.
+        let y = on.get(c.slot);
+        const leads = (o: any) => { const q = b.path, i0 = b.pathIndex; let a = p; for (let i = i0; i < Math.min(q.length, i0 + 6); i++) { const e = q[i], u = s(o, a), v = s(o, e); if (u * v <= 0 && u !== v) { const f = u / (u - v), c0 = { x: a.x + (e.x - a.x) * f, y: 0, z: a.z + (e.z - a.z) * f }; if (lat(o, c0) < o.w / 2 + 0.3) return true; } a = e; } return false; };
+        if (!y && c.alive && !c.mount && t % 6 === c.slot % 6) { const o = near(p, 8).map((x) => x[1]).find((o) => o.door && outer(o) && isOut(o, s(o, p)) && leads(o)); if (o) { y = { t, s: c.slot, team: c.faction, sq: squad.get(c.slot) ?? null, o: o.i, off: 0, h: 0, still: 0 }; on.set(c.slot, y); } }
+        if (y) {
+          const o = O[y.o]; let end: string | null = null; o.i = y.o;
+          if (dead.has(c.slot) || !c.alive) end = 'lost'; else if (!isOut(o, s(o, p)) && Math.hypot(o.at.x - p.x, o.at.z - p.z) < 6) end = 'in';
+          else if (t - y.t > 20 * 60) end = 'stall';
+          else if (t % 6 === c.slot % 6) { y.off = leads(o) ? 0 : y.off + 1; if (y.off > 30) end = 'left'; }
+          if (h < h0 - 0.5) y.h++; if (was && Math.hypot(was.x - p.x, was.z - p.z) < 0.01) y.still++;
+          if (end) { y.end = end; y.for = t - y.t; tries.push(y); on.delete(c.slot); }
+        }
+        pos.set(c.slot, c.alive ? { ...p } : null);
+      }
+      for (const c of m.combatants()) { const b = c.bot; if (!b) continue; if (!c.alive) { prev.delete(c.slot); trail.delete(c.slot); ep.delete(c.slot); for (const mm of ep.values()) mm.delete(c.slot); continue; }
+        prev.set(c.slot, { p: { ...c.move.pos }, team: c.faction, doing: b.doing, st: b.state, hp: Math.round(c.health + c.armor), tgt: b.target ?? null });
+        const q = trail.get(c.slot) ?? trail.set(c.slot, []).get(c.slot)!; q.push({ ...c.move.pos }); if (q.length > 31) q.shift();
+        const mm = ep.get(c.slot) ?? ep.set(c.slot, new Map()).get(c.slot)!; for (const k of (b.visibleSince as Map<number, number>).keys()) { const x = mm.get(k); if (!x || t - x[1]! > 180) mm.set(k, [t, t]); else x[1] = t; } }
+      // The same moments survived: everyone within 5 m of the three worst doors whom an enemy sees, twice a second.
+      if (t % 30 === 0) for (const [k, z] of prev) { const n = near(z.p, 5)[0]; if (n && W3.has(n[1].i)) { const row = post(n[1], k); if (row && row.seen) expo.push({ t, s: k, ...row }); } }
+    }
+    ms.splice(0, 300); ms.sort((a, b) => a - b);
+    all.push({ expo, seed, arm, mode, kills, flanks: m.teams.map((x: any) => m.teamBrain(x.id)?.flanks ?? null), cross, loss, hits, tries, flags, mean: ms.reduce((a, b) => a + b, 0) / ms.length, p95: ms[Math.floor(ms.length * 0.95)], scores: m.teams.map((x: any) => x.score ?? null) }); m.destroy();
+    writeFileSync(outf!, JSON.stringify(all));
+  }
+}, 7200000);
