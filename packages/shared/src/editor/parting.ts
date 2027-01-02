@@ -8,9 +8,9 @@
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { mirrorWidth, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { mirrorWidth, piecesFor, setPieceDoorId, setPieceThingId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { MAX_MAP_SET_PIECE_DEFS, type BuildingData, type BuildingEdge, type BuildingStorey, type MapDocument, type OwnEdge, type SetPieceDefinition, type SetPiecePart, type SetPiecePlacement } from '../map/schema.ts';
-import { BAY, BUILDING_LIMITS, bayKey, buildingDefinition, canonicalEdgeKey, cornerBays, derivationOf, gridEdgeBays, gridEdgeOf, isBuilding, isOutline, parseBay, parseEdgeKey, shiftAddress, sortRecord, stairBays, thingNumbers } from './building.ts';
+import { BAY, BUILDING_LIMITS, bayKey, buildingDefinition, canonicalEdgeKey, cornerBays, derivationOf, edgeDoorOf, gridEdgeBays, gridEdgeOf, isBuilding, isOutline, parseBay, parseEdgeKey, shiftAddress, sortRecord, stairBays, thingNumbers, type GridEdge } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { THINGS, addressInWhole, sectionFamily, sectionsById, togetherAgain, wholesOf, type Section, type Whole } from './buildingSections.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
@@ -32,6 +32,8 @@ interface View {
   doc: MapDocument;
   /** The wholes each piece of a parted building stands for, by the piece's id there (a linked copy is one more). */
   wholes: ReadonlyMap<string, Whole[]>;
+  /** The names in play of the sections' doors and things, and those they have there. */
+  names: ReadonlyMap<string, string>;
 }
 const views = new WeakMap<MapDocument, { library: SetPieceLibrary['pieces']; view: View }>();
 /** A whole's piece in one, by its first section's: kept while its sections' pieces are the same. */
@@ -43,7 +45,7 @@ function viewOf(doc: MapDocument, library: SetPieceLibrary): View {
   if (kept?.library === library.pieces) return kept.view;
   const pieces = piecesFor(doc, library);
   const all = wholesOf(doc.setPieces ?? [], pieces);
-  const view: View = all.length ? together(doc, all) : { doc: { ...doc, [ONE]: true } as MapDocument, wholes: new Map() };
+  const view: View = all.length ? together(doc, all) : { doc: { ...doc, [ONE]: true } as MapDocument, wholes: new Map(), names: new Map() };
   views.set(doc, { library: library.pieces, view });
   return view;
 }
@@ -83,7 +85,11 @@ function together(doc: MapDocument, all: readonly Whole[]): View {
     const q = placed.get(p.id);
     return q === undefined ? [p] : q ? [q] : [];
   });
-  return { doc: { ...doc, setPieceDefs, setPieces, [ONE]: true } as MapDocument, wholes };
+  const back = new Map<string, string>();
+  for (const w of all) for (const [i, s] of w.sections.entries()) namesOf(w.sections[0]!.p.id, s.p.id, s.def.building!, i, back);
+  const names = new Map([...back].flatMap(([one, real]) => (one === real ? [] : [[real, one] as const])));
+  const told = names.size ? { logic: renamed(doc.logic, names), entities: renamed(doc.entities, names) } : null;
+  return { doc: { ...doc, ...(told ?? {}), setPieceDefs, setPieces, [ONE]: true } as unknown as MapDocument, wholes, names };
 }
 
 /** One copy of a building in sections as one placement: what its sections hold of their own, at the whole's places. */
@@ -143,6 +149,28 @@ export function sectionsWith(doc: Pick<MapDocument, 'setPieces' | 'setPieceDefs'
 /** The id a building goes by among the Build tool's (`asOne`): its first section's, whichever section `id` is. */
 export const buildingId = (doc: MapDocument, id: string, library: SetPieceLibrary = builtInSetPieces()): string => (marked(doc) ? id : sectionsWith(doc, id, library)[0]!);
 
+/** The id a structure goes by among the Build tool's: a parted building's is its first section's piece. */
+export function buildingPiece(doc: MapDocument, piece: string, library: SetPieceLibrary = builtInSetPieces()): string {
+  if (marked(doc)) return piece;
+  const p = doc.setPieces?.find((q) => q.piece === piece);
+  const id = p && buildingId(doc, p.id, library);
+  return (id && asOne(doc, library).setPieces!.find((q) => q.id === id)?.piece) || piece;
+}
+/** A selection with every section of the buildings any of it is in: a parted building is picked, moved and taken away whole. */
+export function withSections<S extends { setPieces?: string[] }>(doc: MapDocument, sel: S, library: SetPieceLibrary = builtInSetPieces()): S {
+  if (!sel.setPieces?.length || marked(doc)) return sel;
+  const at = sectionsById(wholesOf(doc.setPieces ?? [], piecesFor(doc, library)));
+  if (!at.size) return sel;
+  const all = [...new Set(sel.setPieces.flatMap((id) => at.get(id)?.whole.sections.map((s) => s.p.id) ?? [id]))];
+  return all.length === sel.setPieces.length ? sel : { ...sel, setPieces: all };
+}
+/** The one building these placements are (all its sections, in any order), by its id; null: none, or more than one. */
+export function onlyBuilding(doc: MapDocument, ids: readonly string[] | undefined, library: SetPieceLibrary = builtInSetPieces()): string | null {
+  if (!ids?.length) return null;
+  const all = sectionsWith(doc, ids[0]!, library);
+  return ids.length === all.length && all.every((id) => ids.includes(id)) ? all[0]! : null;
+}
+
 /**
  * A part's address, or a storey, of one section in the building it is of: what a click on that section gives, as the
  * whole's commands take it.
@@ -155,10 +183,9 @@ export function inWhole(doc: MapDocument, id: string, library: SetPieceLibrary =
 }
 
 /** The section of a building that makes the wall on a side of a storey (the whole's, as buildingAt gives them): the placement a door there is named by in play. */
-export function sectionAtEdge(doc: MapDocument, id: string, z: number, side: string, library: SetPieceLibrary = builtInSetPieces()): string {
+export function sectionAtEdge(doc: MapDocument, id: string, z: number, e: GridEdge, library: SetPieceLibrary = builtInSetPieces()): string {
   const hit = sectionsById(wholesOf(doc.setPieces ?? [], piecesFor(doc, library))).get(id);
   if (!hit) return id;
-  const e = parseEdgeKey(side);
   const has = (s: Section, x: number, y: number) => s.b.storeys.some((st) => st.z + s.up === z && st.bays.includes(bayKey(x - s.dx, y - s.dy)));
   for (const [x, y] of gridEdgeBays(e)) {
     const s = hit.whole.sections.find((q) => has(q, x, y));
@@ -169,31 +196,63 @@ export function sectionAtEdge(doc: MapDocument, id: string, z: number, side: str
 
 // ---------------------------------------------------------------- an edit back on the map
 
-type Done = { command: EditCommand; placement: string };
+type Done = { command: EditCommand; placement?: string };
 /**
- * An edit worked out on the map as `asOne` gives it, as the map takes it. What it changed is parted again where it has
- * to be; an edit whose building can't be parted changes nothing, and says which limit and where.
+ * An edit worked out on the map as `asOne` gives it, as the map takes it (a command, or an answer with one in it: any other
+ * answer goes through). What it changed is parted again where it has to be; an edit whose building can't be parted changes
+ * nothing, and says which limit and where.
  */
-export function parted<R extends Done>(doc: MapDocument, library: SetPieceLibrary, edit: (one: MapDocument) => R | { error: string }): R | { error: string } {
+export function parted<R extends object | null>(doc: MapDocument, library: SetPieceLibrary, edit: (one: MapDocument) => R): R | (R extends null ? { error: string } : never) | Extract<R, { error: string }> {
   if (marked(doc)) return edit(doc);
   const view = viewOf(doc, library);
   const r = edit(view.doc);
-  if ('error' in r || doc.metadata.id === DESIGN_MAP) return r;
-  const back = onTheMap(doc, view, r, library);
-  return 'error' in back ? back : { ...r, ...back };
+  if (!r || doc.metadata.id === DESIGN_MAP) return r;
+  if ('kind' in r) {
+    const back = onTheMap(doc, view, { command: r as unknown as EditCommand });
+    return ('error' in back ? back : back.command) as R;
+  }
+  if (!('command' in r) || !r.command) return r;
+  const back = onTheMap(doc, view, r as unknown as Done);
+  if ('error' in back) return back as unknown as R;
+  const { names, ...done } = back;
+  const doorId = 'doorId' in r && typeof r.doorId === 'string' ? { doorId: names.get(r.doorId) ?? r.doorId } : {};
+  return { ...r, ...done, ...doorId };
+}
+
+/** The names in play of a section's doors and things, by those they have in the whole (`one`). */
+function namesOf(one: string, id: string, b: BuildingData, i: number, out: Map<string, string>): void {
+  for (const st of b.storeys)
+    for (const v of Object.values(st.edges ?? {})) {
+      const ref = edgeDoorOf(v)?.ref;
+      if (ref) out.set(setPieceDoorId(one, ref), setPieceDoorId(id, ref));
+    }
+  for (const n of b.things ? thingNumbers(b.things) : []) out.set(setPieceThingId(one, i * THINGS + n), setPieceThingId(id, n));
+}
+/** A value with the ids in it that `names` has another for renamed; the same object where there is none. */
+function renamed<T>(v: T, names: ReadonlyMap<string, string>): T {
+  if (!names.size) return v;
+  if (typeof v === 'string') return (names.get(v) ?? v) as T;
+  if (Array.isArray(v)) {
+    const next = v.map((x: unknown) => renamed(x, names));
+    return next.some((x, i) => x !== v[i]) ? (next as T) : v;
+  }
+  if (!v || typeof v !== 'object') return v;
+  const next = Object.entries(v).map(([k, x]) => [k, renamed(x as unknown, names)] as const);
+  return next.some(([k, x]) => x !== (v as Record<string, unknown>)[k]) ? (Object.fromEntries(next) as T) : v;
 }
 
 const flat = (c: EditCommand): EditCommand[] => (c.kind === 'batch' ? c.commands.flatMap(flat) : [c]);
 const SET_PIECE_EDITS: ReadonlySet<EditCommand['kind']> = new Set(['setSetPieceDefs', 'addSetPieces', 'removeSetPieces', 'updateSetPieces']);
 const refusalOf = (def: SetPieceDefinition) => BUILDING_LIMITS.find((l) => l.count(def) > l.most) ?? null;
 
-function onTheMap(doc: MapDocument, view: View, r: Done, library: SetPieceLibrary): Done | { error: string } {
+function onTheMap(doc: MapDocument, view: View, r: Done): (Done & { names: ReadonlyMap<string, string> }) | { error: string } {
   const edits = flat(r.command);
+  const placed = (id: string | undefined) => (id === undefined ? {} : { placement: id });
   const before = new Map((view.doc.setPieceDefs ?? []).map((d) => [d.id, d] as const));
   const given = edits.some((c) => c.kind === 'setSetPieceDefs');
   const after = given || view.wholes.size ? applyCommand(view.doc, r.command) : null;
   const tooBig = after ? (after.setPieceDefs ?? []).filter((d) => d !== before.get(d.id) && isBuilding(d) && refusalOf(d)) : [];
-  if (!after || (!view.wholes.size && !tooBig.length)) return { command: r.command, placement: r.placement };
+  if (!after || (!view.wholes.size && !tooBig.length)) return { ...placed(r.placement), command: r.command, names: new Map() };
   const defs = new Map((after.setPieceDefs ?? []).map((d) => [d.id, d] as const));
   const stood = new Map((view.doc.setPieces ?? []).map((p) => [p.id, p] as const));
   const real = new Map((doc.setPieces ?? []).map((p) => [p.id, p] as const));
@@ -202,12 +261,14 @@ function onTheMap(doc: MapDocument, view: View, r: Done, library: SetPieceLibrar
   const named = new Map((doc.setPieceDefs ?? []).filter((d) => !before.has(d.id) || defs.has(d.id) || view.wholes.has(d.id)).map((d) => [d.id, d] as const));
   let placement = r.placement;
   const done = new Set<string>();
+  const names = new Map<string, string>();
   for (const p of after.setPieces ?? []) {
     const def = defs.get(p.piece);
     const was = view.wholes.get(stood.get(p.id)?.piece ?? '')?.find((w) => w.sections[0]!.p.id === p.id);
     const same = stood.get(p.id) === p && (!def || def === before.get(def.id));
     if (same) {
       now.push(...(was ? was.sections.map((s) => s.p) : [p]));
+      if (was) for (const [i, s] of was.sections.entries()) namesOf(p.id, s.p.id, s.def.building!, i, names);
       continue;
     }
     if (!isBuilding(def) || (!was && !view.wholes.has(def.id) && !tooBig.includes(def))) {
@@ -218,11 +279,11 @@ function onTheMap(doc: MapDocument, view: View, r: Done, library: SetPieceLibrar
     if (done.has(def.id)) continue;
     done.add(def.id);
     const copies = (after.setPieces ?? []).filter((q) => q.piece === def.id);
-    const out = cut(doc, view, def, copies, before, stood, new Set([...named.keys(), ...defs.keys()]), library);
+    const out = cut(doc, view, def, copies, before, stood, new Set([...named.keys(), ...defs.keys()]), names);
     if ('error' in out) return out;
     for (const d of out.defs) named.set(d.id, d);
     now.push(...out.placements);
-    if (copies.some((q) => q.id === placement)) placement = out.main(placement);
+    if (placement !== undefined && copies.some((q) => q.id === placement)) placement = out.main(placement);
   }
   const used = new Set(now.map((p) => p.piece));
   // (A whole's own pieces go once no section of its names them; any other stays or goes as the edit has it.)
@@ -241,9 +302,20 @@ function onTheMap(doc: MapDocument, view: View, r: Done, library: SetPieceLibrar
     ...(gone.length ? [{ kind: 'removeSetPieces' as const, setPieces: gone }] : []),
     ...(changed.length ? [{ kind: 'updateSetPieces' as const, before: changed.map((p) => real.get(p.id)!), after: changed }] : []),
     ...(fresh.length ? [{ kind: 'addSetPieces' as const, setPieces: fresh }] : []),
-    ...edits.filter((c) => !SET_PIECE_EDITS.has(c.kind)),
   ];
-  return { command: { kind: 'batch', commands }, placement };
+  // What else the edit changed, and what names a door or a thing of a building (a rule, an order): by the section it is in now.
+  const back = new Map([...view.names].map(([real1, one]) => [one, real1] as const));
+  const rest = edits.filter((c) => !SET_PIECE_EDITS.has(c.kind)).map((c) => (names.size || back.size ? (Object.fromEntries(Object.entries(c).map(([k, v]) => [k, renamed(v, k === 'before' || c.kind.startsWith('remove') ? back : names)])) as EditCommand) : c));
+  commands.push(...rest);
+  const went = new Map([...names].flatMap(([one, to]) => ((back.get(one) ?? one) !== to ? [[back.get(one) ?? one, to] as const] : [])));
+  if (went.size) {
+    const then = rest.length ? applyCommand(doc, { kind: 'batch', commands: rest }) : doc;
+    const logic = renamed(then.logic, went);
+    if (logic !== then.logic) commands.push({ kind: 'setLogic', before: then.logic, after: logic });
+    const told = then.entities.flatMap((e) => (renamed(e, went) === e ? [] : [e]));
+    if (told.length) commands.push({ kind: 'updateEntities', before: told, after: told.map((e) => renamed(e, went)) });
+  }
+  return { command: { kind: 'batch', commands }, ...placed(placement), names };
 }
 
 // ---------------------------------------------------------------- where a building is cut
@@ -486,7 +558,7 @@ const levelsOf = (c: Cut, p: SetPiecePlacement): string => {
   return lo === hi ? levelName(lo) : `${levelName(lo)} to ${levelName(hi)}`;
 };
 
-function cut(doc: MapDocument, view: View, def: SetPieceDefinition & { building: BuildingData }, copies: readonly SetPiecePlacement[], before: ReadonlyMap<string, SetPieceDefinition>, stood: ReadonlyMap<string, SetPiecePlacement>, taken: Set<string>, library: SetPieceLibrary): { defs: SetPieceDefinition[]; placements: SetPiecePlacement[]; main: (id: string) => string } | { error: string } {
+function cut(doc: MapDocument, view: View, def: SetPieceDefinition & { building: BuildingData }, copies: readonly SetPiecePlacement[], before: ReadonlyMap<string, SetPieceDefinition>, stood: ReadonlyMap<string, SetPiecePlacement>, taken: Set<string>, played: Map<string, string>): { defs: SetPieceDefinition[]; placements: SetPiecePlacement[]; main: (id: string) => string } | { error: string } {
   const b = def.building;
   const refused = refusalOf(def);
   const main = copies.find((p) => stood.has(p.id) && view.wholes.get(stood.get(p.id)!.piece)) ?? copies.find((p) => stood.has(p.id)) ?? copies[0]!;
@@ -504,7 +576,8 @@ function cut(doc: MapDocument, view: View, def: SetPieceDefinition & { building:
   if (!whole && shift) for (const s of was) s.b = { ...s.b, storeys: s.b.storeys.map((st) => ({ ...st, z: st.z + shift })) };
   const all = new Map(b.storeys.map((st) => [st.z, new Set(st.bays)] as const));
   const place = placesOf(def);
-  const tag = whole?.tag ?? newId('').slice(1);
+  // (A copy made unique is a building of its own: never one with the copy it was of, however near they stand.)
+  const tag = whole && view.wholes.has(def.id) ? whole.tag : newId('').slice(1);
   /** Pieces that other placements name too: a section's edit here makes one of its own. */
   const ours = new Set(copies.flatMap((p) => wholeAt(p.id)?.sections.map((s) => s.p.id) ?? [p.id]));
   const shared = new Set((doc.setPieces ?? []).filter((p) => !ours.has(p.id)).map((p) => p.piece));
@@ -559,9 +632,9 @@ function cut(doc: MapDocument, view: View, def: SetPieceDefinition & { building:
     // (An edit that comes to what was there already is still found by its copy.)
     if (edited && mineWas && own.length === mineWas.sections.length && own.every((q, n) => q === mineWas.sections[n]!.p)) own[0] = { ...own[0]! };
     mains.set(p.id, own[0]!.id);
+    own.forEach((q, n) => namesOf(p.id, q.id, out[n]!.def.building!, out[n]!.c.was?.i ?? 0, played));
     return own;
   });
-  void library;
   return { defs: out.map((o) => o.def), placements, main: (id) => mains.get(id) ?? id };
 }
 /** The limits a section is cut sideways for: between storeys it would have as many. */

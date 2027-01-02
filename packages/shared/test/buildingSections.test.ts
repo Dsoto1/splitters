@@ -9,11 +9,16 @@ import {
   buildingsOn,
   builtInSetPieces,
   ceilingCommand,
+  copyDifferences,
   coplanarOverlaps,
   deckCommand,
   derivationOf,
+  deleteCommand,
   digBasementCommand,
+  doorCommand,
   dressBuildingCommand,
+  dressCopyCommand,
+  duplicateCommand,
   EditHistory,
   eraseCommand,
   expandSetPieces,
@@ -21,17 +26,23 @@ import {
   holeCommand,
   inWhole,
   loadMap,
+  makeUniqueCommand,
+  mirrorSetPieceCommand,
+  moveCommand,
   newMapDocument,
   openingCommand,
   pieceAsItStands,
   piecesFor,
   postCommand,
   roomCommand,
+  rotateCommand,
   sectionsWith,
   serializeMap,
   setRoofCommand,
   stairCommand,
   stepsCommand,
+  structureCopies,
+  wallAt,
   wallCommand,
   type EditCommand,
   type MapDocument,
@@ -164,4 +175,116 @@ describe('a building in sections', () => {
       expect(sections(doc)).toBeGreaterThan(1);
       alike(asPlayed(doc), asPlayed(one));
     });
+
+  // A tower with a stair from storey to storey, 9 levels up and 9 down: three sections (0..7 with -8..-1, 8, -9).
+  const climbed = (): MapDocument => {
+    const steps: Step[] = [...tower(0, 0, 4, 0, 9), ...tower(0, 0, 4, -1, -10)];
+    for (let z = -10; z < 9; z++) steps.push((d) => stairCommand(d, z % 2 ? 1 : 3, 1, z, 'straight', 'N'));
+    return made(steps);
+  };
+  /** An edit taken, undone and done again on its map: back to the letter, and only the sections it says are other objects. */
+  const edited = (doc: MapDocument, step: Step, made_: number | null = null): MapDocument => {
+    const r = step(doc);
+    if ('error' in r) throw new Error(r.error);
+    const h = new EditHistory(doc);
+    h.execute('step', r.command);
+    const next = h.doc;
+    h.undo();
+    expect(serializeMap(h.doc)).toBe(serializeMap(doc));
+    h.redo();
+    expect(h.doc).toEqual(next);
+    whole(next);
+    if (made_ !== null) {
+      const was = new Set(doc.setPieceDefs);
+      expect(next.setPieceDefs!.filter((d) => !was.has(d))).toHaveLength(made_);
+    }
+    return next;
+  };
+
+  it('an edit makes its own section again, and no other', () => {
+    const doc = climbed();
+    expect(buildingsOn(doc)).toHaveLength(1);
+    expect(sections(doc)).toBe(3);
+    whole(doc);
+    let next = edited(doc, (d) => openingCommand(d, { bay: [1, 0], side: 'S' }, 9, 'window', false), 1);
+    next = edited(next, (d) => openingCommand(d, { bay: [1, 0], side: 'S' }, 3, 'door', false), 1);
+    next = edited(next, (d) => wallCommand(d, [{ bay: [2, 2], side: 'E' }], -10), 1);
+    expect(sections(next)).toBe(3);
+    // (Across a cut: a storey taken out between two sections, then put back.)
+    edited(next, (d) => eraseCommand(d, { kind: 'bay', bay: [0, 3] }, 8));
+  });
+
+  it('a basement is dug under a basement, past the eighth too', () => {
+    let doc = made(tower(0, 0, 4, 0, 1));
+    for (let z = -1; z >= -16; z--) {
+      const r = digBasementCommand(doc, buildingsOn(doc)[0]!.placement.id);
+      if ('error' in r) throw new Error(`${z}: ${r.error}`);
+      expect(r.level).toBe(z);
+      doc = applyCommand(doc, r.command);
+    }
+    expect(buildingsOn(doc)).toHaveLength(1);
+    whole(doc);
+    expect(digBasementCommand(doc, buildingsOn(doc)[0]!.placement.id)).toEqual({ error: expect.stringContaining('deep') });
+  });
+
+  it('is dressed, painted, moved, turned, copied, mirrored and taken away as one', () => {
+    const doc = climbed();
+    const any = doc.setPieces!.at(-1)!.id;
+    const first = doc.setPieces![0]!.id;
+    expect(sectionsWith(doc, any)).toHaveLength(3);
+    const look = edited(doc, (d) => dressBuildingCommand(d, any, { roles: { stone: { material: 'core.pbr_brick_red', tint: null } } }));
+    for (const d of look.setPieceDefs!) expect(d.building!.roles?.stone).toBeTruthy();
+    edited(doc, (d) => setRoofCommand(d, any, 'none'));
+    // (Paint on one part of an upper section, by the address a click there gives.)
+    const top = doc.setPieces!.find((p) => p.z > 0)!;
+    const at = derivationOf(piecesFor(doc, lib).get(top.piece)!)!.addresses.flat().find((a) => a.includes(':wall:'))!;
+    const painted = edited(doc, (d) => dressBuildingCommand(d, top.id, { paint: [{ at: [inWhole(doc, top.id).at(at)], style: { material: 'core.pbr_brick_red', tint: null } }] }), 1);
+    expect(Object.keys(piecesFor(painted, lib).get(top.piece)!.building!.paint!)).toEqual([at]);
+    const sel = { tiles: [], entities: [], setPieces: [any] };
+    const error = (r: EditCommand | { error: string }): { command: EditCommand } | { error: string } => ('error' in r ? r : { command: r });
+    const moved = edited(doc, (d) => error(moveCommand(d, sel, 3, -2, 0)));
+    expect(buildingsOn(moved)).toHaveLength(1);
+    const turned = edited(doc, (d) => error(rotateCommand(d, sel)));
+    expect(buildingsOn(turned)).toHaveLength(1);
+    const over = edited(doc, (d) => error(mirrorSetPieceCommand(d, any)));
+    expect(buildingsOn(over)).toHaveLength(1);
+    const copied = edited(doc, (d) => duplicateCommand(d, sel));
+    expect(buildingsOn(copied).map((b) => b.def.building.storeys.length)).toEqual([20, 20]);
+    expect(copied.setPieceDefs).toHaveLength(3);
+    // A linked copy: an edit of the building is both copies'; of one alone, that one's; made unique, it is its own.
+    const both = edited(copied, (d) => openingCommand(d, { bay: [1, 0], side: 'S' }, 9, 'door', false, lib, { inPlace: first }));
+    expect(buildingsOn(both).map((b) => JSON.stringify(b.def.building).includes('door'))).toEqual([true, true]);
+    const second = buildingsOn(copied)[1]!.placement.id;
+    const own = edited(copied, (d) => dressCopyCommand(d, second, { roles: { stone: { material: 'core.pbr_brick_red', tint: null } } }), 0);
+    expect(copyDifferences(own, second)).toHaveLength(1);
+    expect(copyDifferences(own, first)).toHaveLength(0);
+    const unique = edited(copied, (d) => makeUniqueCommand(d, second));
+    expect(unique.setPieceDefs).toHaveLength(6);
+    expect(structureCopies(asOne(unique), buildingsOn(unique)[0]!.def.id)).toHaveLength(1);
+    const gone = applyCommand(copied, deleteCommand(copied, { tiles: [], entities: [], setPieces: [second] }));
+    expect(buildingsOn(gone)).toHaveLength(1);
+    expect(sections(applyCommand(doc, deleteCommand(doc, sel)))).toBe(0);
+  });
+
+  it('a door keeps its name in the map\'s logic when a cut puts it in another section', () => {
+    let doc = made([room(0, 0, 4, 4, 0), room(0, 0, 4, 4, 1), room(0, 0, 4, 4, 2)]);
+    const e: MapEdge = { bay: [1, 0], side: 'S' };
+    const r = (() => {
+      doc = made([(d) => openingCommand(d, e, 2, 'door', false)], doc);
+      return doorCommand(doc, e, 2, { locked: true });
+    })();
+    if ('error' in r) throw new Error(r.error);
+    doc = applyCommand(doc, r.command);
+    const id = r.doorId!;
+    const rule = { id: 'rule_a', name: 'Opens', enabled: true, once: false, when: { event: 'game_start' }, if: [], do: [{ type: 'door_toggle', target: id }] };
+    doc = { ...doc, logic: { ...doc.logic, rules: [rule as unknown as (typeof doc.logic.rules)[number]] } };
+    PARTS.most = Math.ceil(derivationOf(piecesFor(doc, lib).get(doc.setPieces![0]!.piece)!)!.parts.length * 0.7);
+    const next = made([(d) => wallCommand(d, [{ bay: [1, 1], side: 'N' }], 0)], doc);
+    expect(sections(next)).toBeGreaterThan(1);
+    const now = wallAt(next, e, 2)!.doorId!;
+    expect(now).not.toBe(id);
+    expect(expandSetPieces(next, lib).map.entities.some((x) => x.id === now && x.kind === 'door')).toBe(true);
+    expect(JSON.stringify(next.logic)).toContain(now);
+    expect(JSON.stringify(next.logic)).not.toContain(`"${id}"`);
+  });
 });

@@ -20,11 +20,12 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { faceSlot } from '../map/surfaces.ts';
 import type { EditCommand } from './commands.ts';
 import { paintCommand, type PaintScope } from './operations.ts';
-import { buildingPartDress } from './building.ts';
+import { buildingPartDress, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { buildingStuck, dressBuildingCommand, PLINTH_ON_BASEMENT, structureCopies, type BuildingDress } from './buildTool.ts';
 import { dressCopyCommand } from './ownCopy.ts';
 import { selectionFinishCommand } from './blockFinish.ts';
+import { buildingId, inWhole, isOne, parted } from './parting.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -255,6 +256,7 @@ function blocksInScope(doc: MapDocument, origin: Block, scope: PaintScope): Bloc
  * Tiles take today's scopes; free blocks the same (same type: the same material); a set piece its piece scope.
  */
 export function structurePaintCommand(doc: MapDocument, target: StructureTarget, style: SurfaceStyle | null, scope: PaintScope, pieceScope: PieceScope, colour = false): EditCommand {
+  if (!isOne(doc)) return parted(doc, builtInSetPieces(), (one) => structurePaintCommand(one, targetInWhole(doc, one, target, builtInSetPieces()), style, scope, pieceScope, colour));
   if (target.kind === 'tile') return paintCommand(doc, target.tile.id, target.slot, style, scope, colour);
   if (target.kind === 'block') {
     if (colour && style) return selectionFinishCommand(doc, blocksInScope(doc, target.block, scope).map((b) => b.id), { tint: style.tint ?? null }) ?? { kind: 'updateEntities', before: [], after: [] };
@@ -295,6 +297,7 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
  * piece shows its style again; paint all copies have on one part stays (the words say so).
  */
 export function copyPaintCommand(doc: MapDocument, target: Extract<StructureTarget, { kind: 'part' }>, style: SurfaceStyle | null, pieceScope: PieceScope, library: SetPieceLibrary = builtInSetPieces(), colour = false): { command: EditCommand } | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => copyPaintCommand(one, targetInWhole(doc, one, target, library), style, pieceScope, library, colour));
   const dress = buildingPartDress(target.def, target.index);
   const theirs = piecesFor(doc, library).get(target.placement.piece)?.building;
   if (!dress || !theirs) return { error: 'Not a part of a building' };
@@ -309,6 +312,19 @@ export function copyPaintCommand(doc: MapDocument, target: Extract<StructureTarg
   }
   const r = dressCopyCommand(doc, target.placement.id, change, library);
   return 'error' in r && !style && covered(dress.addresses) ? { error: 'The paint here is on all the copies: reset it for all of them, or Make unique' } : r;
+}
+
+/** A part pointed at, in the map as `asOne` gives it (`one`): the same part of the building its section is of. */
+function targetInWhole<T extends StructureTarget>(doc: MapDocument, one: MapDocument, target: T, library: SetPieceLibrary): T {
+  if (target.kind !== 'part') return target;
+  const id = target.placement.id;
+  const placement = one.setPieces?.find((p) => p.id === buildingId(doc, id, library));
+  const def = placement && pieceAsItStands(one, piecesFor(one, library), placement);
+  const at = def?.building && def !== target.def && buildingPartDress(target.def, target.index)?.addresses[0];
+  if (!at) return target;
+  const to = inWhole(doc, id, library).at(at);
+  const index = derivationOf(def)?.addresses.findIndex((all) => all.includes(to)) ?? -1;
+  return index < 0 ? target : { ...target, placement, def, index };
 }
 
 /** Whether a command changes nothing (a click on a surface already that colour). */

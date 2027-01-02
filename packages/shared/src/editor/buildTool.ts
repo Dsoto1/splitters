@@ -18,7 +18,7 @@ import { doorwayOf, oneSize } from '../map/doorMakes.ts';
 import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, stairTopBay, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
-import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
+import { DECK_HEIGHTS, MAX_TILE_LEVEL, type SeatKind } from '../map/schema.ts';
 import { DECK, STEPS_MAX_RISE, buildingRefusal, pairsCut, windowsRefusal } from './building.ts';
 import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
@@ -30,7 +30,7 @@ import { BAY, HAND_DOOR, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKe
 import { edgeKind, pieceAsItStands } from './buildingJoins.ts';
 import { heldAlike, holding, holdsOwn, isAddress, ownBuilding, pieceWith, placesChanged, putEdge, withoutHeld, withoutOwnAt, withoutSame, type Places } from './ownChanges.ts';
 import { inTheEarth } from './groundFloor.ts';
-import { DESIGN_MAP, asOne, buildingId, isOne, parted } from './parting.ts';
+import { DESIGN_MAP, asOne, buildingId, isOne, parted, sectionAtEdge } from './parting.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
@@ -2276,8 +2276,8 @@ export function digBasementCommand(doc: MapDocument, placementId: string, librar
   if (!b) return { error: 'Not a building' };
   const zs = b.def.building.storeys.filter((s) => s.bays.length).map((s) => s.z);
   const low = Math.min(...zs);
-  if (low < 0) return { error: 'It has a basement already (PgDn to it)' };
-  if (b.placement.z + low - 1 < -8) return { error: 'No room for a basement this deep' };
+  // (LONG-BUILDING) Under a basement another, down to the map's lowest level.
+  if (b.placement.z + low - 1 < -MAX_TILE_LEVEL) return { error: `No room for a basement this deep: the map goes down to ${levelName(-MAX_TILE_LEVEL)}` };
   const ground = b.def.building.storeys.find((s) => s.z === low)!;
   const building = cloneBuilding(b.def.building);
   const floored = ground.bays.filter((k) => !(ground.noFloor ?? []).includes(k));
@@ -3137,8 +3137,8 @@ export function wallAt(doc: MapDocument, e: MapEdge, level: number, library: Set
     corner: here.corner,
     outline: isOutline(set, g),
     ...(here.door ? { door: here.door } : {}),
-    doorId: (DOORWAY_EDGES.has(here.style as BuildingEdgeStyle) || here.style === 'door_room') && ref ? setPieceDoorId(p.id, ref) : null,
-    copies: structureCopies(doc, hit.b.def.id).length,
+    doorId: (DOORWAY_EDGES.has(here.style as BuildingEdgeStyle) || here.style === 'door_room') && ref ? setPieceDoorId(isOne(doc) ? p.id : sectionAtEdge(doc, p.id, hit.st.z, g, library), ref) : null,
+    copies: structureCopies(asOne(doc, library), hit.b.def.id).length,
   };
 }
 

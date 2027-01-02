@@ -19,6 +19,7 @@ import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { withoutOwnAt } from './ownChanges.ts';
 import { dressCopyCommand } from './ownCopy.ts';
+import { asOne, buildingId, inWhole, isOne, parted } from './parting.ts';
 
 /**
  * Which copies a click changes. A building's style lives with the building, so every linked copy changes whatever the
@@ -43,7 +44,7 @@ export function storeyOfPart(doc: MapDocument, placementId: string, index: numbe
   if (!def?.building) return null;
   const at = buildingPartDress(def, index)?.addresses[0];
   const z = at ? Number(at.slice(0, at.indexOf(':'))) : NaN;
-  return Number.isInteger(z) ? z : null;
+  return Number.isInteger(z) ? inWhole(doc, placementId, library).storey(z) : null;
 }
 
 /** The words for a style id: '' is the map theme's. */
@@ -57,6 +58,7 @@ export function styleName(style: string, doc: Pick<MapDocument, 'classicStructur
 
 /** The style a copy wears as stored: its own (old data), else its building's ('' when it follows the map's theme). Alt-click picks this up. */
 export function styleOf(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces(), storey?: number): string | null {
+  if (!isOne(doc)) return styleOf(asOne(doc, library), buildingId(doc, placementId, library), library, storey);
   const p = (doc.setPieces ?? []).find((x) => x.id === placementId);
   if (!p) return null;
   const b = piecesFor(doc, library).get(p.piece)?.building;
@@ -77,6 +79,7 @@ function storeyStyleOf(doc: MapDocument, placementId: string, storey: number, li
 
 /** The placements a click on `placementId` changes (itself first), and whether it is a building. Empty: not a set piece. */
 export function changeStyleTargets(doc: MapDocument, placementId: string, scope: StyleScope, library: SetPieceLibrary = builtInSetPieces()): { ids: string[]; building: boolean; copies: number } {
+  if (!isOne(doc)) return changeStyleTargets(asOne(doc, library), buildingId(doc, placementId, library), scope, library);
   const all = doc.setPieces ?? [];
   const p = all.find((x) => x.id === placementId);
   if (!p) return { ids: [], building: false, copies: 0 };
@@ -93,6 +96,7 @@ export function changeStyleTargets(doc: MapDocument, placementId: string, scope:
  * map theme's card ('') puts a storey back in the building's style). `only`: one linked copy alone. Null: not a set piece.
  */
 export function changeStyleHover(doc: MapDocument, placementId: string, style: string, scope: StyleScope, library: SetPieceLibrary = builtInSetPieces(), storey?: number, only = false): { text: string; same: boolean } | null {
+  if (!isOne(doc)) return changeStyleHover(asOne(doc, library), buildingId(doc, placementId, library), style, scope, library, storey, only);
   const t = changeStyleTargets(doc, placementId, scope, library);
   if (!t.ids.length) return null;
   const p = (doc.setPieces ?? []).find((x) => x.id === placementId)!;
@@ -130,6 +134,7 @@ export function changeStyleCommand(
   opts: { scope?: StyleScope; storey?: number; look?: SetPieceLookDef; library?: SetPieceLibrary; only?: boolean } = {},
 ): { command: EditCommand; ids: string[] } | { error: string } {
   const library = opts.library ?? builtInSetPieces();
+  if (!isOne(doc)) return parted(doc, library, (one) => changeStyleCommand(one, buildingId(doc, placementId, library), style, opts));
   const t = changeStyleTargets(doc, placementId, opts.scope ?? 'copy', library);
   if (!t.ids.length) return { error: 'Change style works on buildings, saved structures and set pieces: click one' };
   // (Worn already, but the map lost it: the look goes back in.)
@@ -156,6 +161,7 @@ export function changeStyleCommand(
 
 /** Whether any of these copies carries hand paint or Materials (its own, or its building's; `own`: its own only): Clear its paint too is offered then. */
 export function hasPaint(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces(), own = false): boolean {
+  if (!isOne(doc)) return hasPaint(asOne(doc, library), ids.map((id) => buildingId(doc, id, library)), library, own);
   const set = new Set(ids);
   const pieces = piecesFor(doc, library);
   return (doc.setPieces ?? []).some((p) => {
@@ -188,6 +194,7 @@ function withoutFrames(p: SetPiecePlacement): SetPiecePlacement {
  * One undo step; an error when there is none.
  */
 export function clearPaintCommand(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces(), own = false): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => clearPaintCommand(one, [...new Set(ids.map((id) => buildingId(doc, id, library)))], library, own));
   if (!hasPaint(doc, ids, library, own)) return { error: 'it has no paint of its own' };
   const commands: EditCommand[] = [];
   let cur = doc;

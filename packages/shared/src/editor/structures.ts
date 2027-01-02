@@ -19,6 +19,7 @@ import { newId } from './ids.ts';
 import { checkLayout } from './operations.ts';
 import { checkSetPiecePlacement } from './setPieceEdit.ts';
 import { structureIdFor } from './structureDesign.ts';
+import { asOne, buildingId, buildingPiece, isOne, parted } from './parting.ts';
 
 /** How a copy is seated: Snap (average or lowest) or Free. */
 export type StructureSeat = NonNullable<SetPiecePlacement['seat']>;
@@ -101,6 +102,7 @@ export const standsAtAnyHeight = (def: SetPieceDefinition | undefined): boolean 
 
 /** Change a copy's seat (Snap average / lowest, or Free at a height), what is in it going up or down with it: one undo step. */
 export function seatCommand(doc: MapDocument, id: string, seat: StructureSeat, datum?: number, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => seatCommand(one, buildingId(doc, id, library), seat, datum, library));
   const p = placementOf(doc, id);
   if (!p) return { error: `no copy ${id}` };
   const def = piecesFor(doc, library).get(p.piece);
@@ -127,6 +129,7 @@ function withWhatIsIn(doc: MapDocument, cmd: EditCommand, was: readonly SetPiece
 
 /** Change how the ground meets a copy (Fit, Cut, Leave): one undo step. */
 export function groundCommand(doc: MapDocument, id: string, ground: StructureGround, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => groundCommand(one, buildingId(doc, id, library), ground, library));
   const p = placementOf(doc, id);
   if (!p) return { error: `no copy ${id}` };
   return updateOne(doc, p, { ...p, ground }, library);
@@ -137,6 +140,7 @@ export function groundCommand(doc: MapDocument, id: string, ground: StructureGro
  * the copy set to Leave, one undo step, for a map maker who wants to sculpt it by hand afterwards.
  */
 export function bakeGroundCommand(doc: MapDocument, id: string, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => bakeGroundCommand(one, buildingId(doc, id, library), library));
   const p = placementOf(doc, id);
   if (!p) return { error: `no copy ${id}` };
   if (!doc.terrain) return { error: 'the map has no terrain' };
@@ -155,6 +159,10 @@ export function bakeGroundCommand(doc: MapDocument, id: string, library: SetPiec
  * its stored one, re-seated. Null when none moves.
  */
 export function reseatCommand(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): EditCommand | null {
+  if (!isOne(doc)) {
+    const r = parted(doc, library, (one) => reseatCommand(one, library));
+    return r && 'error' in r ? null : r;
+  }
   if (!doc.terrain || !doc.setPieces?.some((p) => p.seat?.mode === 'snap')) return null;
   const pieces = piecesFor(doc, library);
   const before: SetPiecePlacement[] = [];
@@ -172,9 +180,11 @@ export function reseatCommand(doc: MapDocument, library: SetPieceLibrary = built
 /** A command with the Snap copies it moves the ground under (or re-shapes) re-seated, and what is in them gone up or down with them, in the same undo step. */
 export function withStructuresReseated(doc: MapDocument, cmd: EditCommand, library: SetPieceLibrary = builtInSetPieces()): EditCommand {
   if (!doc.setPieces?.some((p) => p.seat?.mode === 'snap')) return cmd;
-  const after = applyCommand(doc, cmd);
-  const r = reseatCommand(after, library);
-  return r?.kind === 'updateSetPieces' ? { kind: 'batch', commands: [cmd, withWhatIsIn(after, r, r.before, r.after, library)] } : cmd;
+  const more = parted(applyCommand(doc, cmd), library, (after) => {
+    const r = reseatCommand(after, library);
+    return r?.kind === 'updateSetPieces' ? withWhatIsIn(after, r, r.before, r.after, library) : null;
+  });
+  return more && !('error' in more) ? { kind: 'batch', commands: [cmd, more] } : cmd;
 }
 
 /**
@@ -183,6 +193,7 @@ export function withStructuresReseated(doc: MapDocument, cmd: EditCommand, libra
  */
 export function pushedIntoWords(before: MapDocument, after: MapDocument, library: SetPieceLibrary = builtInSetPieces()): string | null {
   if (before.setPieces === after.setPieces || before.terrain === after.terrain) return null;
+  [before, after] = [asOne(before, library), asOne(after, library)];
   const was = new Map(before.setPieces?.map((p) => [p.id, p] as const));
   const went = (after.setPieces ?? []).flatMap((p) => (p.seat?.mode === 'snap' && was.has(p.id) && was.get(p.id) !== p ? [p] : []));
   const now = went.length ? checkLayout(after, { setPieces: went }, [], coreCatalog, library) : null;
@@ -244,6 +255,7 @@ export interface MadeUnique {
  * older than your library's, which hasn't got it (`taken`: the ids there).
  */
 export function makeUniqueCommand(doc: MapDocument, id: string, library: SetPieceLibrary = builtInSetPieces(), taken: Iterable<string> = []): MadeUnique | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => makeUniqueCommand(one, buildingId(doc, id, library), library, taken));
   const p = placementOf(doc, id);
   if (!p) return { error: `no copy ${id}` };
   const def = piecesFor(doc, library).get(p.piece);
@@ -260,7 +272,7 @@ export function makeUniqueCommand(doc: MapDocument, id: string, library: SetPiec
     return { def: { ...made, id: name.id, displayName: name.displayName }, copy: { ...copy, piece: name.id } };
   };
   const { made, copy } = folded(doc, p, def, library, as);
-  const refused = buildingRefusal(made);
+  const refused = buildingRefusal(def) ? null : buildingRefusal(made);
   if (refused) return { error: refused };
   return {
     command: {
@@ -334,6 +346,7 @@ export interface CopyRow {
 
 /** A structure's copies on the map, as the inspector lists them ("Copy 1 · Snap avg · 1.70 m · 0°"). */
 export function structureCopyRows(doc: MapDocument, defId: string): CopyRow[] {
+  if (!isOne(doc)) return structureCopyRows(asOne(doc), buildingPiece(doc, defId));
   return (doc.setPieces ?? [])
     .filter((p) => p.piece === defId)
     .map((p, i) => ({ id: p.id, n: i + 1, seat: seatLabel(p.seat), datum: Math.round(structureDatum(p) * 100) / 100, turn: p.rotation * 90, ground: GROUND_LABELS[p.ground ?? 'none'] }));

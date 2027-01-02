@@ -2,6 +2,7 @@ import type { MapDocument } from '../map/schema.ts';
 import { withGroups } from './groups.ts';
 import { withMoverGroups, type Selection } from './operations.ts';
 import { pickableSelection } from './outliner.ts';
+import { withSections } from './parting.ts';
 
 /**
  * MapMaker's one selection (MapMaker UI spec Phase 2; docs/MAPMAKER_UI_AUDIT.md §4). The viewport, the outliner, the
@@ -28,6 +29,8 @@ export function wholeSelection(doc: MapDocument, sel: Selection, opts: { single?
     const again = withMoverGroups(doc, out.entities);
     if (again.length !== out.entities.length) out = withGroups(doc, { ...out, entities: again });
   }
+  // (LONG-BUILDING) A building in sections is one building: Alt picks it whole too.
+  out = withSections(doc, out);
   return opts.blocked ? pickableSelection(out, opts.blocked) : out;
 }
 

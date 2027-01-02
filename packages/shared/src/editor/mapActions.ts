@@ -14,6 +14,7 @@
  * (`{ path: "brick", near: [x, z], r }`, within r m of its line, default 3; "any" for any style); `findAll` a list of
  * those. Ids still work (`id`, `ids`).
  */
+import { sectionsWith } from './parting.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildMapGeometry, blockBoxes, propBoxes } from '../map/geometry.ts';
 import { mapGroundBores } from '../map/groundBore.ts';
@@ -279,7 +280,7 @@ export class MapActions {
 
   private sel(id: string): Selection {
     if (this.doc.classicStructure.tiles.some((t) => t.id === id)) return { tiles: [id], entities: [] };
-    if ((this.doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: [id] };
+    if ((this.doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: sectionsWith(this.doc, id) };
     return { tiles: [], entities: [id] };
   }
 
@@ -289,7 +290,7 @@ export class MapActions {
     const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
     const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
     if (missing.length) throw new Error(`nothing to ${what}: ${missing.join(', ')}`);
-    return { tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) };
+    return { tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: [...new Set(ids.filter((id) => pieces.has(id)).flatMap((id) => sectionsWith(this.doc, id)))] };
   }
 
   /** The Set pieces tab's piece, clicked on cell (x, y) of the level being edited (turned by R, the tool's look). */

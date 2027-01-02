@@ -4,6 +4,7 @@
  * hangs on or lights something that goes along goes up or down with it. Raised or lowered, a thing takes the height it is
  * given.
  */
+import { asOne, buildingId } from './parting.ts';
 import { getProp } from '../content/props.ts';
 import type { TileCatalog } from '../map/catalog.ts';
 import { coreCatalog } from '../map/catalog.ts';
@@ -76,8 +77,19 @@ export function risenPieces(was: readonly SetPiecePlacement[], now: readonly Set
 /** Set pieces at new places: those that snap to the ground at the height they stand at there. */
 export function seatedThere(doc: MapDocument, pieces: readonly SetPiecePlacement[], library: SetPieceLibrary): SetPiecePlacement[] {
   if (!doc.terrain || !pieces.some((p) => p.seat?.mode === 'snap')) return [...pieces];
-  const defs = piecesFor(doc, library);
-  return pieces.map((p) => reseated(doc.terrain, p, defs.get(p.piece)));
+  // (A building in sections goes up or down as one, by the ground under all of it.)
+  const map = { ...doc, setPieces: [...pieces] };
+  const one = asOne(map, library);
+  const defs = piecesFor(one, library);
+  const there = new Map(one.setPieces!.map((p) => [p.id, [p, reseated(doc.terrain, p, defs.get(p.piece))] as const]));
+  return pieces.map((p) => {
+    const [was, now] = there.get(buildingId(map, p.id, library)) ?? [p, p];
+    if (now === was) return p;
+    if (was === p) return now;
+    const { lift: _l, ...rest } = p;
+    void _l;
+    return { ...rest, z: p.z + now.z - was.z, ...(now.lift ? { lift: now.lift } : {}) };
+  });
 }
 
 /**

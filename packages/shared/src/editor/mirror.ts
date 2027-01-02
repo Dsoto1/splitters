@@ -1,3 +1,4 @@
+import { withSections } from './parting.ts';
 import { blockRun, doorwaysReversed } from '../map/blockDoorways.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
@@ -277,7 +278,8 @@ export function swapsTeam(e: MapEntity, swap: (team: string) => string): boolean
   return !!team && swap(team) !== team;
 }
 
-function itemsOf(doc: MapDocument, sel: Selection): MapItems {
+function itemsOf(doc: MapDocument, pick: Selection): MapItems {
+  const sel = withSections(doc, pick);
   const t = new Set(sel.tiles);
   const e = new Set(sel.entities);
   const p = new Set(sel.setPieces ?? []);
