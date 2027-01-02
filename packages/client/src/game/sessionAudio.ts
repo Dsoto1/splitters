@@ -22,7 +22,7 @@ import { SplashMerge } from './splashMerge.ts';
 import { perfOn } from './perfSwitches.ts';
 import { ArmorBreakWatch } from './armorBreak.ts';
 import { HitCues } from './hitCues.ts';
-import { blowKind, hitKind, tookByShield, type HitKind } from './hitKind.ts';
+import { blowKind, hitKind, landKind, landShot, tookByShield, type HitKind } from './hitKind.ts';
 import type { RoomSize } from '../audio/roomEcho.ts';
 
 /** Metres walked per footstep. */
@@ -896,7 +896,7 @@ export class SessionAudio {
         // glancing bounce); either way the weapon's own Impact sound (the Weapon Manager's Impact slot) over it.
         const struck = local(ev.hit);
         const at = struck ? undefined : tuple(ev.to);
-        if (ev.hit !== null && this.shielded(ev.hit)) this.strikeShield(ev.hit, at, struck, poses, false);
+        if (ev.hit !== null && tookByShield(ev.hit, ev.z, this.shielded)) this.strikeShield(ev.hit, at, struck, poses, ev.z === SHIELD_ZONE);
         else if (ev.hit !== null) this.audio.play('impact.body', { at, gain: struck ? 0.5 : 0.8, ...struck?.from() });
         else if (!ev.b) {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
@@ -904,6 +904,9 @@ export class SessionAudio {
         }
         const ownHit = impactSoundOf(ev.w);
         if (ownHit) this.audio.play(ownHit, { at, gain: ev.b ? 0.5 : 1, ...struck?.from() });
+        const shooter = local(ev.s);
+        const kind = shooter && landKind(ev, this.shielded);
+        if (kind) shooter.hits.hit(kind, [ev.hit], landShot(ev));
         break;
       }
       case 'melee': {
