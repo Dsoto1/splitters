@@ -30,3 +30,7 @@ Both ways in one page, in turns of 400 pictures. Putting to sleep, waking and th
 
 The code before the change, in a run of its own: 0.74, 5.9, 9.5 and 14.5. What is left is pausing and waking the clips themselves. The whole picture's time doesn't
 move outside its spread (middle 33.8 and 33.0 ms). Not measured on a Mac.
+
+## Checked
+
+On 741e0d7abb (main f2d90d2b93 merged in): types, 444 unit tests in the 49 files that name these parts, and nine browser flows: characters to characters5, splitpose, warmvariants, horde, offline.
