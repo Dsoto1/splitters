@@ -565,7 +565,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       const hopping = jump && depth < 0.35 && velY > 4;
       let ahead = false;
       if (jump && !fresh && !hopping && depth < 0.35 && input.forward > 0.3) {
-        const reach = radius + 0.3;
+        const reach = radius + 0.6;
         const d = physics.raycastWorld({ x: state.pos.x + sin * reach, y: chest.max.y + SWIM_BANK, z: state.pos.z + cos * reach }, { x: 0, y: -1, z: 0 }, SWIM_BANK + 0.25);
         ahead = d !== null && d > 0;
       }
