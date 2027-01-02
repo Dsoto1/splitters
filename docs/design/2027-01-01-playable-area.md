@@ -12,17 +12,21 @@ Speed comes first: nothing of it may be searched edge by edge for each player in
   and brings them back. So "warning and safe return" exists and only needs to know the new shape.
 - The rectangle is also read by the border, the ground, the plan, the camera for spectators, aeroplanes, Fort Wars, race tracks and the editor's zones.
 
-## The new field (format 85, not started)
+## The field (map format 84)
 
-`playArea`, null on every map there is:
+`playArea`, absent on every map there is:
 
 - `outline`: 3 to 64 points (world X, Z), closed, never crossing itself.
-- `edge`: `hard` (an unseen wall, as today), `soft` (nothing in the way; warned, then brought back), `wall` or `fence` (drawn, with `height`).
-- `closed`: up to 16 closed-off areas inside it, each with a name, its own points, a height from and to (so that a floor under or over it stays open),
-  an edge of its own and whether shots pass it.
+- `edge`: nothing (hard: an unseen wall for bodies) or `soft` (nothing in the way; warned, then brought back after 6 seconds). A drawn `wall` or `fence` is
+  the boundary's own style, and follows the outline.
+- `shots: 'stop'`: a hard edge stops shots and grenades too. Without it they pass.
+- `closed`: up to 16 closed-off areas inside it, each with its own points, a height from and to (at least 2 m, so that a floor under or over it stays open),
+  a name, an edge and shots of its own.
 
-`bounds` stays and is always the outline's enclosing rectangle, kept by the editor and checked by the validator: everything that reads it today goes on unchanged.
-A map without `playArea` builds exactly the boxes it builds today (a test compares every map's).
+`bounds` stays and is always the outline's enclosing rectangle, kept by the editor and checked by the validator: everything that reads it goes on unchanged,
+and its walls still stop everything (12 m further out round a soft outline).
+A map without `playArea` builds exactly the boxes it built before (compared for all 90 maps).
+A hard closed area has a lid: somebody who gets on top of it stands there in mid-air. Draw it as high as the room it closes.
 
 ## In the match
 
@@ -41,7 +45,7 @@ A map without `playArea` builds exactly the boxes it builds today (a test compar
 
 1. Without the format, so nothing waits: `map/playArea.ts` (shape, grid, sides to boxes, checks) with its tests, and a tool that looks for ways out of any map,
    from the campus session's finder for The Annex (a body with the game's own movement sets off from every start, sprinting, jumping and sliding).
-2. The editor's drawing on a copy in memory, behind `?playarea=1`.
+2. The editor's drawing on a copy in memory, behind `?playarea=1`. Open to everyone since the round of 2 January that brought format 84.
 3. The format, the match and the validator. The number only in landing order (below).
 4. A copy of The Annex: closed by a height-limited area at the opening over the red doors, compared with the built repair; lower doors and galleries in both directions, jumps, drops,
    bots, starts, objectives.
@@ -50,9 +54,36 @@ A map without `playArea` builds exactly the boxes it builds today (a test compar
 
 No other map is changed. No map loses its rectangle.
 
+## The Annex's copy (step 4) and what it costs (step 5, the match's part)
+
+Revision 4 of The Annex, the one the owner found the way out of, with the zone over the red doors closed by a drawn area (X -26 to 26, Z -26.5 to -12.6,
+Y 9.2 to 15.4); beside it the same map without it and the built repair, revision 6.
+
+- A player sent at the zone from 155 places round it, running, jumping and sliding (465 tries): 26 got in without the area, none with it, and nobody came to stand on its lid.
+- `tools/maps/ways-out.ts`, 500 seconds: 11,502 places reached, none outside. Left as in the map itself: two ledges that send back and one cut-off corner (20 and 5 squares).
+- The validator has no fault to report, and no start, flag or hill is outside.
+- Team Deathmatch with the same bots, one tick of the match in ms (software, other work beside it; the order of the maps turns by nothing, so read only the size):
+
+| | 6 against 6, mean / p95 | 16 against 16, mean / p95 | kills (6, 16) |
+|---|---|---|---|
+| revision 4 | 1.00 / 1.75 | 2.26 / 3.51 (two runs each) | 52, 111 |
+| with the area, hard | 0.82 / 1.34 | 2.42 / 3.83 | 52, 127 |
+| with the area, soft | 0.78 / 1.32 | 2.14 / 3.25 | 55, 132 |
+| revision 6, built | 0.76 / 1.28 | 2.14 / 3.32 | 48, 118 |
+
+  No cost that can be told from the noise. The match draws nothing for an area (ten unseen boxes more), so the picture's cost is the map's own.
+- Checked again on 2 January, on the joined tree (54e3723723; the copy saved, reopened and saved the same): every route between the starts, the hills and the pickups stands in both
+  directions (3,900 of 3,900, as without the area, none over a tenth longer); nobody got into the zone in 495 tries (28 did without it). A simple walker sent from every start
+  to a hill and back arrived 67 times of 72, with the area and without it, and was held up at the same five places (on stairs).
+- A closed area that begins in the air could be hung from: its floor lay flush with its walls' faces, and a body falling past with forward held took the edge for a step (found by the
+  campus session on The Canyon's copy). Lid and floor keep 0.2 m behind the line since then. An ordinary wall with a thin slab flush behind its face does the same; that is the game's movement and stays.
+- Recommendation: The Annex keeps its built repair. A wall one sees is better than one that isn't there; the area is for what nobody can wall up: roofs, tree lines, ledges.
+
+Open: a phone and two players on real hardware, and the drawing tool tried by the owner.
+
 ## The format number
 
-84 is asked for by lane A's rivers and not approved yet. This takes **85**. If it is ready while 84 is still waiting, GPT and lane A are asked in the notes before any format code whether the two swap.
+84, agreed with lane A (18:13 UTC 01-01). Rivers take the next free one when the owner approves them.
 
 ## Files
 

@@ -8,10 +8,13 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: one building can go on from level -16 to 16, and on sideways, past what used to stop it ("Too tall", "Too long", "Too many parts"). It stays one building to build on, select, paint, move and copy, and Dig basement goes on under a basement.
+- MapMaker: draw the area people may play in (Map card → Rules): an outline of up to 64 points that follows your map instead of a rectangle, and areas closed off inside it, with a floor and a ceiling so that what lies over or under stays open. Each edge stops people, stops shots too, or warns whoever steps out and puts them back after six seconds. Maps saved with one need this version or a newer one.
 - MapMaker: each edit on a large map takes about a fifth less time.
 - The Riot Shield you plant as cover keeps its true shape: no more stretched frame, bolts and light lines, and clear windows in place of milky ones. Its cover is the same size.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
 - Blowing a hole in a wall makes the picture hang for a shorter moment on Medium and High.
+- St. Jasper's: on Medium and High the joints between stones, tiles and boards are darker and read better.
+- The campus lawns look full again on Medium and High: the tufts of grass are nearly their old size, and they thin out past the edge of the map towards the trees instead of ending in a line.
 - Controller: a menu page you open has its main button in focus at once (Start match, Start mission, Host for friends), so one press of A does it.
 - St. Jasper's: laid stones lead to the student hall's west door, a small house's back door and the red hall's street door, and the dirt track behind the student hall ends at the walk.
 - St. Jasper's: the graves by the red hall have their iron fence all the way round with a way in from the walk, the tennis court has benches and stones to its gate, and the sand court a low timber edge and a bench in the shade.

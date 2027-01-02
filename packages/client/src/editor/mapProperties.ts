@@ -25,7 +25,7 @@ import {
   terrainGroundTheme,
   type GroundThemeDefinition,
   DEFAULT_BLOOD,
-  fitBounds,
+  fitBounds, limitsOf,
   getWeaponSet,
   hasBorder,
   hasRemovedMode,
@@ -74,7 +74,6 @@ import {
   type SceneryId,
   type SkyId
 } from '@tiletrigger/shared';
-import { playAreaAsked } from './playAreaTool.ts';
 import { botManager } from '../frontend/botManager.ts';
 import { botTypePicker, choice, ruleSwitch, stepper, type ChoiceOption } from '../frontend/setupControls.ts';
 
@@ -439,7 +438,7 @@ export class MapProperties {
     const b = doc.bounds;
     const set = (label: string, after: MapDocument['bounds']) => this.app.run(label, { kind: 'setBounds', before: this.app.doc.bounds, after });
     const style = chips('Walls', 'ed-bounds-style', BOUNDARY_CHOICES, b?.style ?? '', (v) => {
-      if (!v) return set('Remove boundary', null);
+      if (!v) return doc.playArea ? this.app.run('Remove boundary', { kind: 'setPlayArea', before: limitsOf(this.app.doc), after: { bounds: null } }) : set('Remove boundary', null);
       const fit = b ?? fitBounds(this.app.doc, BOUNDARY_MARGIN);
       if (!fit) return this.app.toast('Build something first: the boundary fits round the map', true);
       set('Set boundary', { min: fit.min, max: fit.max, style: v as BoundaryStyle, height: b?.height ?? BOUNDARY_HEIGHT });
@@ -452,21 +451,21 @@ export class MapProperties {
       });
       fitBtn.id = 'ed-bounds-fit';
       const edge = (label: string, v: number, patch: (v: number) => Partial<NonNullable<MapDocument['bounds']>>) => row(label, numberInput(v, 1, (n) => set('Move boundary', { ...b, ...patch(n) })));
-      el.append(
+      // (A drawn playable area: the rectangle is the one round its outline, and moves with it.)
+      if (!doc.playArea) el.append(
         edge('West (X)', b.min[0], (v) => ({ min: [Math.min(v, b.max[0] - 4), b.min[1]] })),
         edge('East (X)', b.max[0], (v) => ({ max: [Math.max(v, b.min[0] + 4), b.max[1]] })),
         edge('South (Z)', b.min[1], (v) => ({ min: [b.min[0], Math.min(v, b.max[1] - 4)] })),
         edge('North (Z)', b.max[1], (v) => ({ max: [b.max[0], Math.max(v, b.min[1] + 4)] })),
       );
       if (b.style !== 'invisible') el.append(edge('Height (m)', b.height, (v) => ({ height: Math.max(1, Math.min(60, v)) })));
-      el.append(fitBtn, small('Nothing gets past the boundary: players, bots, shots or grenades. The orange outline shows it in MapMaker.'));
+      if (doc.playArea) el.append(small('This map has a drawn playable area: the orange outline.'));
+      else el.append(fitBtn, small('Nothing gets past the boundary: players, bots, shots or grenades. The orange outline shows it in MapMaker.'));
     } else el.append(small('Fence the map in: pick a style and the boundary fits round everything you have built.'));
-    if (playAreaAsked()) {
-      const pane = document.createElement('div');
-      pane.id = 'ed-play-area';
-      el.append(pane);
-      this.app.playArea.renderPane(pane);
-    }
+    const pane = document.createElement('div');
+    pane.id = 'ed-play-area';
+    el.append(pane);
+    this.app.playArea.renderPane(pane);
   }
 
   /** Environment → Sky: the backdrop's one home, kept in step with the map. */

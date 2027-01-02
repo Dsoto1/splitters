@@ -6,6 +6,7 @@ import { CEILINGS, CORNERS, EDGE_STYLES, FACADES, FACADE_STONES, FLOOR_INSERTS, 
 import { MAX_GROUNDS, MAX_TERRAIN_VERTS } from './terrain.ts';
 import { BACKDROP_GROUNDS, SCENERY_IDS, SKY_IDS } from './backdrop.ts';
 import { BORDER_STYLES } from './border.ts';
+import { PLAY_CLOSED_MAX, PLAY_CLOSED_MIN, PLAY_EDGES, PLAY_RING_POINTS, ringProblems } from './playArea.ts';
 import { PRECIPITATION } from './weather.ts';
 import { MAP_CATEGORY_IDS } from './categories.ts';
 import { ScenarioLogic } from './logic.ts';
@@ -1113,6 +1114,38 @@ export const MapBounds = z
   })
   .refine((b) => b.max[0] - b.min[0] >= 4 && b.max[1] - b.min[1] >= 4, 'the boundary must be at least 4 m across');
 
+const PlayRingPoints = z
+  .array(z.tuple([z.number().finite().min(-2000).max(2000), z.number().finite().min(-2000).max(2000)]))
+  .min(PLAY_RING_POINTS.min)
+  .max(PLAY_RING_POINTS.max)
+  .refine((ring) => !ringProblems(ring).length, 'the line round the area crosses itself, folds back, has two points on one spot or holds too little ground');
+
+/**
+ * (v84) The playable area drawn as an outline inside the boundary's rectangle, with areas closed off inside it between
+ * two heights (map/playArea.ts). `bounds` stays: the rectangle round the outline, and how the edge looks. Absent: the
+ * rectangle is the playable area.
+ */
+export const MapPlayArea = z.object({
+  outline: PlayRingPoints,
+  edge: z.enum(PLAY_EDGES).optional(),
+  shots: z.literal('stop').optional(),
+  closed: z
+    .array(
+      z
+        .object({
+          name: z.string().trim().min(1).max(40).optional(),
+          points: PlayRingPoints,
+          from: z.number().finite().min(-500).max(500),
+          to: z.number().finite().min(-500).max(500),
+          edge: z.enum(PLAY_EDGES).optional(),
+          shots: z.literal('stop').optional(),
+        })
+        .refine((c) => c.to - c.from >= PLAY_CLOSED_MIN, `a closed area reaches at least ${PLAY_CLOSED_MIN} m up`),
+    )
+    .max(PLAY_CLOSED_MAX)
+    .optional(),
+});
+
 /** Road surfaces a race track is drawn in. */
 export const TRACK_SURFACES = ['asphalt', 'dirt'] as const;
 /**
@@ -1972,6 +2005,8 @@ export const MapDocument = z.object({
   terrain: Terrain.nullable().default(null),
   /** Walls round the play area, or none. */
   bounds: MapBounds.nullable().default(null),
+  /** The playable area drawn inside them (v84, MapPlayArea), or none: the rectangle. */
+  playArea: MapPlayArea.optional(),
   /** Paths: roads, streets and trails, the race track and AI routes (PATH_USES). Absent: none. */
   paths: z.array(MapPath).max(64).optional(),
   /** What surrounds the play area, or none (the theme's backdrop). */
