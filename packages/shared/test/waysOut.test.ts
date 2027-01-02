@@ -28,12 +28,23 @@ function yard(gap: boolean): MapDocument {
   return doc;
 }
 
-function search(gap: boolean) {
+/** The yard with the gap, closed by a slab that leans outwards between two cheeks: under it the room gets lower and lower, down to nothing. */
+function leaning(): MapDocument {
+  const doc = yard(true);
+  const block = (id: string, position: [number, number, number], size: [number, number, number], roll?: number) =>
+    doc.entities.push({ id, kind: 'block', position, size, yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, ...(roll ? { roll } : {}) } as MapDocument['entities'][number]);
+  block('slab', [-4.3, 1.5, 8], [5, 0.3, 9], 0.785);
+  block('cheek_s', [-5, 0, 3.6], [3.4, 4, 0.5]);
+  block('cheek_n', [-5, 0, 12.4], [3.4, 4, 0.5]);
+  return doc;
+}
+
+function search(gap: boolean, lean = false) {
   const dir = mkdtempSync(join(tmpdir(), 'ways-out-'));
   const map = join(dir, 'map.json');
   const area = join(dir, 'area.json');
-  writeFileSync(map, JSON.stringify(yard(gap)));
-  writeFileSync(area, JSON.stringify({ outline: [[-4.5, -4.5], [20.5, -4.5], [20.5, 20.5], [-4.5, 20.5]] }));
+  writeFileSync(map, JSON.stringify(lean ? leaning() : yard(gap)));
+  writeFileSync(area, JSON.stringify({ outline: [[lean ? -6.4 : -4.5, -4.5], [20.5, -4.5], [20.5, 20.5], [lean ? -6.4 : -4.5, 20.5]] }));
   const r = spawnSync(process.execPath, ['--experimental-transform-types', '--no-warnings', 'tools/maps/ways-out.ts', map, `--area=${area}`, '--workers=1', '--ways=8', '--seconds=40'], { cwd: ROOT, encoding: 'utf8' });
   return { code: r.status, said: r.stdout + r.stderr };
 }
@@ -46,6 +57,10 @@ describe('ways-out', () => {
   }, 90_000);
   it('finds none where the wall goes all round', () => {
     const r = search(false);
+    expect(r.code, r.said).toBe(0);
+  }, 90_000);
+  it('sets off crouched from a place too low to stand in, and does not walk through a slab that leans over it', () => {
+    const r = search(true, true);
     expect(r.code, r.said).toBe(0);
   }, 90_000);
 });
