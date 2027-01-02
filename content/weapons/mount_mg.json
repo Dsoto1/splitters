@@ -13,7 +13,6 @@
   "pickupAmmo": 0,
   "reloadTicks": 0,
   "raiseTicks": 0,
-  "waterEnergy": 1500,
   "botDesirability": 0,
   "botRange": [0, 80],
   "heat": { "perShot": 0.022, "coolPerTick": 0.008 },

@@ -9064,14 +9064,12 @@ export class Match {
     const targets = this.actors()
       .filter((c) => c.alive && c.slot !== m.builtBy && (m.faction === null || relation(this.factions, m.faction, c.faction) === 'enemy'))
       .map((c) => this.shotBody(c));
-    let shot = resolveHitscan(muzzle, dir, def.range, world && world.handle !== m.body.handle ? world.dist : null, targets);
-    const water = waterTakes(this.liquids, def.waterEnergy, muzzle, dir, shot.distance);
-    if (water.stop !== null) shot = { hitSlot: null, distance: water.stop, end: add(muzzle, scale(dir, water.stop)), zone: 0 };
+    const shot = resolveHitscan(muzzle, dir, def.range, world && world.handle !== m.body.handle ? world.dist : null, targets);
     this.scenario.shootGlass(muzzle, dir, shot.distance, m.builtBy ?? null);
     this.shootMines(muzzle, dir, shot.distance);
     this.pendingEvents.push({ e: 'shot', s: -1, w: def.id, from: tuple(muzzle), to: [tuple(shot.end)], hit: [shot.hitSlot] });
     // A built sentry's kills are its builder's.
-    if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage * water.keep, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id, false, shot.zone === SHIELD_ZONE);
+    if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id, false, shot.zone === SHIELD_ZONE);
   }
 
   /** Whether an arc sentry may shoot this combatant (alive, not its builder, an enemy of its team if it has one). */
