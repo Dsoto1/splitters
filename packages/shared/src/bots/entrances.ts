@@ -30,6 +30,8 @@ const HALF_LIFE = TICK_RATE * 20;
 const HIT_SHARE = 0.5;
 /** What is left of it when a teammate gets through. */
 const EASED = 0.6;
+/** This far past the line of an entrance (m) a member is clear of it. */
+const CLEAR = 1.5;
 /** Below this an entrance is forgotten. */
 const FORGOTTEN = 0.05;
 /** From this danger on a fighting bot would rather not go through (one loss in the last half minute, or a few hits). */
@@ -43,6 +45,8 @@ export class EntranceMemory {
   private readonly since: Float64Array;
   /** The entrances it remembers something of (a few). */
   private readonly known: number[] = [];
+  /** By entrance, each member by it: the side it was last clear on, and whether it is over the line from there. */
+  private readonly passing: (Map<number, { from: number; over: boolean }> | undefined)[] = [];
 
   constructor(readonly entrances: readonly Entrance[]) {
     this.value = new Float64Array(entrances.length);
@@ -68,9 +72,28 @@ export class EntranceMemory {
     if (i >= 0) this.set(i, this.danger(i, tick) + (Math.min(damage, 100) / 100) * HIT_SHARE, tick);
   }
 
-  /** A living member went from `a` to `b`: through a dangerous entrance, it eases. */
-  moved(a: Vec3, b: Vec3, tick: number): void {
-    for (const i of this.known) if (crosses(this.entrances[i]!, a, b)) this.set(i, this.danger(i, tick) * EASED, tick);
+  /**
+   * A living member went from `a` to `b`: a dangerous entrance eases once it stands clear on the other side of it than it
+   * came from, having gone through. Stepping over the line and back in a fight there eases nothing.
+   */
+  moved(slot: number, a: Vec3, b: Vec3, tick: number): void {
+    for (const i of this.known) {
+      const e = this.entrances[i]!;
+      const going = (this.passing[i] ??= new Map<number, { from: number; over: boolean }>());
+      let g = going.get(slot);
+      if (!g) going.set(slot, (g = { from: sideOf(e, a), over: false }));
+      if (crosses(e, a, b)) g.over = !g.over;
+      if (Math.abs(across(e, b)) < CLEAR) continue;
+      const now = sideOf(e, b);
+      if (g.over && now !== g.from) this.set(i, this.danger(i, tick) * EASED, tick);
+      g.from = now;
+      g.over = false;
+    }
+  }
+
+  /** A member died, or is somewhere else at once (back at its spawn): what it was going through is over. */
+  gone(slot: number): void {
+    for (const i of this.known) this.passing[i]?.delete(slot);
   }
 
   /** Forgets what has faded (once a second: the planner's update), so that asking looks at the few that count. */
@@ -79,6 +102,7 @@ export class EntranceMemory {
       const i = this.known[k]!;
       if (this.danger(i, tick) >= FORGOTTEN) continue;
       this.value[i] = 0;
+      this.passing[i]?.clear();
       this.known.splice(k, 1);
     }
   }
@@ -126,11 +150,16 @@ export class EntranceMemory {
   }
 }
 
+/** How far in front of the line of an entrance (m; negative: behind it), and which side that is (on the line: in front). */
+const across = (e: Entrance, p: Vec3): number => (p.x - e.pos.x) * e.nx + (p.z - e.pos.z) * e.nz;
+const sideOf = (e: Entrance, p: Vec3): number => (across(e, p) >= 0 ? 1 : -1);
+
 /** Whether the step or stretch of a route from `a` to `b` goes through an entrance. */
 export function crosses(e: Entrance, a: Vec3, b: Vec3): boolean {
-  const sa = (a.x - e.pos.x) * e.nx + (a.z - e.pos.z) * e.nz;
-  const sb = (b.x - e.pos.x) * e.nx + (b.z - e.pos.z) * e.nz;
-  if (sa === sb || sa * sb > 0) return false;
+  // (Ending on the line and going on from it is once through.)
+  if (sideOf(e, a) === sideOf(e, b)) return false;
+  const sa = across(e, a);
+  const sb = across(e, b);
   const f = sa / (sa - sb);
   const y = a.y + (b.y - a.y) * f;
   if (y < e.pos.y - FLOOR_BELOW || y > e.pos.y + FLOOR_ABOVE) return false;

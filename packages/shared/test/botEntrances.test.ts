@@ -42,15 +42,44 @@ describe('the memory of entrances', () => {
     expect(m.danger(0, 20 * S)).toBeCloseTo(0.5, 2);
   });
 
-  it('a teammate getting through eases it; walking past outside does not', () => {
+  // Steps through the door's line (x = 50) by one member; what is left of a danger of 1 after them.
+  const after = (...xs: number[]) => {
     const m = made();
     m.loss(at(48, 0), 0);
+    for (let i = 1; i < xs.length; i++) m.moved(7, at(xs[i - 1]!, 0), at(xs[i]!, 0), 0);
+    return m.danger(0, 0);
+  };
+
+  it('a teammate who got through and stands clear eases it, once; out again the same way once more', () => {
+    expect(after(48, 52)).toBeCloseTo(0.6, 5);
+    expect(after(48, 49.5, 50.5, 52, 53)).toBeCloseTo(0.6, 5);
+    expect(after(48, 52, 48)).toBeCloseTo(0.36, 5);
+  });
+
+  it('a crossing split exactly on the line counts once, either way', () => {
+    expect(after(48, 50, 52)).toBeCloseTo(0.6, 5);
+    expect(after(52, 50, 48)).toBeCloseTo(0.6, 5);
+  });
+
+  it('a fight in the doorway eases nothing: over the line and back, however often', () => {
+    expect(after(48, 50.5)).toBe(1);
+    expect(after(48, 50.5, 48)).toBe(1);
+    expect(after(48, 50.5, 49.5, 50.5, 49.5, 50.5, 49.5, 50.5, 49.5, 50.5, 49.5)).toBe(1);
+    expect(after(48, 50, 49.5, 50, 48)).toBe(1);
+  });
+
+  it('nor does walking past it, going round the building, or coming back at the spawn', () => {
+    const m = made();
     m.loss(at(48, 0), 0);
-    m.moved(at(49.9, -4), at(49.9, 4), 0);
-    m.moved(at(49.9, 3), at(50.1, 3), 0);
-    expect(m.danger(0, 0)).toBe(2);
-    m.moved(at(49.9, 0), at(50.1, 0), 0);
-    expect(m.danger(0, 0)).toBeCloseTo(1.2, 5);
+    m.moved(1, at(48, -4), at(48, 4), 0);
+    m.moved(1, at(48, 4), at(48, 20), 0);
+    m.moved(1, at(48, 20), at(52, 20), 0);
+    m.moved(1, at(52, 20), at(52, 0), 0);
+    expect(m.danger(0, 0)).toBe(1);
+    m.moved(2, at(48, 0), at(50.5, 0), 0);
+    m.gone(2);
+    m.moved(2, at(53, 0), at(54, 0), 0);
+    expect(m.danger(0, 0)).toBe(1);
     expect(m.danger(2, 0)).toBe(0);
   });
 });

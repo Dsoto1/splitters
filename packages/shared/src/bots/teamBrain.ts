@@ -292,9 +292,13 @@ export class TeamBrain {
       const { memory } = this.entrances;
       for (const m of members) {
         const was = this.lastPos.get(m.slot);
-        if (was && horizontalDistance(was, m.pos) < STRIDE) memory.moved(was, m.pos, tick);
-        this.lastPos.set(m.slot, { ...m.pos });
+        if (was && horizontalDistance(was, m.pos) < STRIDE) memory.moved(m.slot, was, m.pos, tick);
+        else memory.gone(m.slot);
       }
+      // (The dead start afresh.)
+      for (const slot of this.lastPos.keys()) if (!jobs.has(slot)) memory.gone(slot);
+      this.lastPos.clear();
+      for (const m of members) this.lastPos.set(m.slot, { ...m.pos });
       memory.fade(tick);
     }
     this.price(tick, members, trips);
