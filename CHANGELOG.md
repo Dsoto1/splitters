@@ -372,6 +372,8 @@ made only on a commit that passed CI on a check branch.
 - The Annex: its corners, stairs and hangar supports are finished properly, and standing on the control room's blue panels no longer sends you back.
 - The Annex: the side of both hangar stairs is closed and finished, where a green board stood loose in front of the steps, and two ammo boxes no longer stand in the galleries' walking line.
 - MapMaker: drawing a playable area, only a click on the first point itself closes the line, so the last corner can stand close to it with the whole map in view; the point grows when a click would close it. Touch keeps the wider reach.
+- Shooting in water: your bullets are drawn only as far as the water lets them go, instead of flying on to the bottom or the far wall.
+- The red edge when you are hurt no longer points at explosions too far away to have touched you, and in split screen it now shows every player where a bolt or arrow came from.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
