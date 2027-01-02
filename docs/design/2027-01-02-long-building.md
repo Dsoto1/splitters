@@ -56,3 +56,26 @@ An edit that fits no section changes nothing, and says which limit and where.
 
 Not parted: a structure in the Structure Designer or your library, and a mirrored building. Their refusals stay as they are; a building in sections says so when it is opened in the designer
 or saved to the library.
+
+## Found while trying it out (2027-01-02)
+
+- **An id is taken by a section too.** Edits run on the map with each building in one piece, where the other sections'
+  ids don't show. Whoever names a new piece asks `defIdsTaken`; an edit that would still take a section's id is refused.
+- **A post under something hanging more than 32 m up** is laid as several blocks, one on the other (`blockLengths`): a
+  block in the format is at most 32 m tall.
+- **The ground as played stops 50 m down**, the lowest the format has (`LOWEST_GROUND`, `map/settle.ts`). It followed the
+  floors of the deepest basements further, and the match refused the map. Their rooms are cut out of the ground all the same.
+
+## What it costs (software drawing, this container, main before and this branch after)
+
+| | main | this branch |
+| --- | --- | --- |
+| St. Jasper's: one edit drawn / moved / Build tool refresh (the 200 ms gate) | 116 / 63 / 64 ms | 115 / 66 / 65 ms |
+| Tower of 16 storeys, a wall pointed at / clicked and drawn / a drag step | 27 to 29 / 123 / 5 ms | 27 to 28 / 125 to 138 / 5 ms |
+| Tower of 33 storeys, the same | 13 to 30 / 66 to 116 / 3 to 5 ms | 59 to 79 / 106 to 137 / 3 to 6 ms |
+| Tower of 33 storeys, a frame, five views | 233 to 380 ms | 235 to 395 ms |
+| Tower of 33 storeys, draws in the editor, five views | 42 to 103 | 56 to 131 |
+
+On main the 33 storeys are four buildings that don't know each other, as nobody could build them in one. So its edits work
+out a quarter of the tower, and it has fewer posts under the overhangs (the editor draws each slanted brace by itself; that is
+the difference in draws). Every shipped map's set pieces come out the same as on main, part for part.
