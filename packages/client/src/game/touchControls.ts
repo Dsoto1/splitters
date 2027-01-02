@@ -389,7 +389,8 @@ export class TouchControls {
         setMove(v.x, v.y);
       },
       up: (e, cancelled) => {
-        if (diver === e.pointerId) {
+        const dived = diver === e.pointerId;
+        if (dived) {
           diver = -1;
           this.input.virtualAction('crouch', false);
         }
@@ -398,7 +399,8 @@ export class TouchControls {
           // Tap or hold, by when the finger really went down and came up (event times): on a slow frame the
           // lift can be handled after the hold timer ran, so a tap that crouched by mistake stands back up.
           const tap = e.timeStamp - centre.at < LONG_PRESS_MS;
-          if (tap && centre.long) {
+          // (A dive ended with the finger: there's no crouch to take back.)
+          if (tap && centre.long && !dived) {
             this.input.virtualAction('crouch', true);
             this.input.virtualAction('crouch', false);
           }

@@ -160,6 +160,16 @@ describe('swimming on a phone', () => {
     expect(calls).toEqual(['jump:down', 'jump:up']);
     tc.dispose();
   });
+
+  it('a tap whose lift a busy page sees late (the dive began by mistake) still hops, and leaves no crouch', async () => {
+    const { pad, calls, input, tc } = await controls();
+    (input as unknown as { swimming: boolean }).swimming = true;
+    pointer(pad, 'pointerdown', 180, 180, 1000);
+    await new Promise((r) => setTimeout(r, 700));
+    pointer(pad, 'pointerup', 180, 180, 1080);
+    expect(calls).toEqual(['crouch:down', 'crouch:up', 'jumpAfterStanding']);
+    tc.dispose();
+  });
 });
 
 describe('a class ability on a phone (Classes): the throw button is its button, as G is', () => {
