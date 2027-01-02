@@ -124,6 +124,7 @@ import {
   type CombatPlay,
   locomotionOf,
   FROZEN_HELD_BUTTONS,
+  SWIM_DEPTH,
   liquidAt,
   stanceOf,
   stepBreath,
@@ -244,6 +245,11 @@ export class LocalPlayer {
   breath: number | null = null;
   /** Whether your eyes are under water, as the host asks it (Match.stepLiquid). */
   under = false;
+  /** Swimming: in over your chest, as the next step asks it (movement.ts). Not `state.swim`: the host's answer doesn't say it. */
+  get swimming(): boolean {
+    const { pos, climb } = this.state;
+    return !this.mounted && !climb && this.liquids.length > 0 && !!liquidAt(this.liquids, { x: pos.x, y: pos.y + SWIM_DEPTH, z: pos.z });
+  }
   /** Carrying a glider (canopies open as gliders, as on the server). */
   glider = false;
   /** Seated in a turret or vehicle: the server moves you, so movement isn't predicted. */
@@ -976,7 +982,7 @@ export class LocalPlayer {
     if (float) input = { ...input, buttons: input.buttons & ~(BUTTON_JUMP | BUTTON_SPRINT) };
     // Overdrive's speed, Moon Boots' gravity and jump (as the server's movement environment).
     const pm = powerMove(this.power);
-    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move * (raised ? SHIELD_RAISE_MOVE : 1), locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}), ...(float ? { float } : {}) }));
+    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move * (raised ? SHIELD_RAISE_MOVE : 1), locomotion: locomotionOf(this.look()), floats: true, ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}), ...(float ? { float } : {}) }));
     // Portals, exactly as the server takes them (Match.step).
     const through = this.portals.length && next.zip === undefined ? applyPortals(this.portals, before, next, this.portalOn, this.scale, bodyHeightOf(next, this.scale)) : null;
     if (through) {

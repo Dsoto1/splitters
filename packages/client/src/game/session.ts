@@ -5609,6 +5609,7 @@ export class GameSession {
     const input = this.input;
     input.canOpenWheel = local.alive && !this.seat && !building && !this.hud.clawed && local.inventory.size > 0;
     input.inVehicle = local.alive && !!this.seat;
+    input.swimming = local.alive && !this.seat && local.swimming;
     if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'weapon') {
       const owned = local.ownedCodes();

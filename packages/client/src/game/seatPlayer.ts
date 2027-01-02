@@ -1157,6 +1157,7 @@ export class SeatPlayer {
     const input = this.seat.input;
     input.canOpenWheel = local.alive && !this.spectator && !this.ride && !this.seat.hud.clawed && local.inventory.size > 0;
     input.inVehicle = local.alive && !!this.ride;
+    input.swimming = local.alive && !this.ride && local.swimming;
     if (input.wheelOpen && input.wheelKind === 'weapon' && !input.canOpenWheel) input.closeWheel(false);
     if (input.wheelOpen && input.wheelKind === 'weapon') {
       const owned = local.ownedCodes();

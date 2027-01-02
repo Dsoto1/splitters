@@ -137,6 +137,12 @@ export interface MoveEnv {
    * the place of gravity, a canopy, a ladder and swimming until it ends (floatVelY); jump and sprint are masked by the caller.
    */
   float?: { t: number; total: number; height: number } | undefined;
+  /**
+   * People in water (the host and prediction alike): nothing held, they lie still near the surface; crouch held dives; jump
+   * hops out once a press. Deeper down it is as without: you sink slowly, and jump held swims up. Absent (bots): a held
+   * jump bobs at the surface, and let go you sink. Swamp, acid and lava are the same for everybody.
+   */
+  floats?: boolean | undefined;
 }
 
 /** Share of a float spent rising (the rest hovers, sinking slowly, before gravity takes over again). */
@@ -223,6 +229,12 @@ export const LADDER_FOOT = 0.75;
 const LADDER_LEVEL = 0.2;
 /** How fast a jump pushes you off the bottom of deep water (m/s); from there you swim up at your own pace. */
 const SWIM_PUSH_OFF = 1;
+/** People's swimming (MoveEnv.floats), m and m/s: how near the surface the chest is to hop out; to float; where it floats; how high over the water a bank may be to hop at it with jump still held; the dive's speed. */
+const SWIM_HOP = 0.35;
+const SWIM_FLOAT = 1;
+const SWIM_LIE = 0.08;
+const SWIM_BANK = 1.5;
+const SWIM_DIVE = 2;
 
 /** The ladders of a map (shared by the server and client prediction). */
 export function mapLadders(entities: readonly { kind: string; position: [number, number, number]; yaw?: number; height?: number; width?: number }[]): Ladder[] {
@@ -505,6 +517,10 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   const buffer = state.jb ?? 0;
   const mantleHeld = !!state.mh && jumpDown;
   let mantled = false;
+  // Jump still held from the water (people): no second hop there, and none where it gets ashore...
+  let swumHeld = false;
+  // ...but up a bank's steep side it hops on while the feet are wet (else they crawl up it).
+  const wadesOut = !!env.floats && feet?.liquid === 'water' && input.forward > 0.3;
   let hopped = false;
   let chute: ChuteKind | undefined = state.chute;
   let drop = !!state.drop;
@@ -546,9 +562,32 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     }
   } else if (chest) {
     // Swimming: you sink slowly, water drags, jump swims up; near the surface it hops you out.
+    const was = velY;
     velY -= PLAYER.gravity * g * 0.15 * dt;
     velY *= Math.pow(0.9, dt * 60);
-    if (jump) velY = state.pos.y + SWIM_DEPTH + 0.35 > chest.max.y ? Math.max(velY, 4.6) : Math.min(velY + 14 * dt, 3.2);
+    if (env.floats && chest.liquid === 'water') {
+      // How deep the chest is. A hop is a press begun in the water (falling in with jump held isn't one); under way, faster
+      // than a swim up, it goes on until the chest is out.
+      const depth = chest.max.y - (state.pos.y + SWIM_DEPTH);
+      const nearTop = depth < SWIM_HOP;
+      let hop = nearTop && jump && ((!!state.swim && !state.mh) || was > 4);
+      if (nearTop && jump && !hop && input.forward > 0.3) {
+        // Still held: again only at a bank, a deck or a step to stand on right ahead.
+        const reach = radius + 0.6;
+        const d = physics.raycastWorld({ x: state.pos.x + sin * reach, y: chest.max.y + SWIM_BANK, z: state.pos.z + cos * reach }, { x: 0, y: -1, z: 0 }, SWIM_BANK + 0.25);
+        hop = d !== null && d > 0;
+      }
+      swumHeld = jumpDown;
+      if (hop) velY = Math.max(velY, 4.6);
+      else if (input.buttons & BUTTON_CROUCH) {
+        if (velY > -SWIM_DIVE) velY = Math.max(velY - 14 * dt, -SWIM_DIVE);
+      } else if (jump && !nearTop) velY = Math.min(velY + 14 * dt, 3.2);
+      else if (depth < SWIM_FLOAT && was < 2) {
+        velY = was + (Math.max(-1, Math.min(1, (depth - SWIM_LIE) * 3)) - was) * Math.min(1, 10 * dt);
+        // Standing on the bed out of its depth: off it (SWIM_PUSH_OFF, below).
+        if (state.grounded && depth > 0.2) velY = Math.max(velY, SWIM_PUSH_OFF);
+      }
+    } else if (jump) velY = state.pos.y + SWIM_DEPTH + 0.35 > chest.max.y ? Math.max(velY, 4.6) : Math.min(velY + 14 * dt, 3.2);
     // Off the bottom: a move starts 1 cm up (physics.ts START_LIFT), so a first push of less than that a tick counts as
     // going down, and the controller snaps the body back to the floor: it never left it.
     if (jump && state.grounded) velY = Math.max(velY, SWIM_PUSH_OFF);
@@ -572,7 +611,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
         vz = quantize(vz + cos * (push - along));
       }
       mantled = true;
-    } else if ((state.grounded || coyote > 0) && ((jump && !mantleHeld) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
+    } else if ((state.grounded || coyote > 0) && ((jump && (!mantleHeld || wadesOut)) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
       // A jump: from the ground, or within the grace after walking off a ledge; pressed now, or a moment before landing.
       velY = PLAYER.jumpSpeed * (env.jump ?? 1);
       hopped = true;
@@ -755,7 +794,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   if (jumpDown) out.jd = true;
   if (jb) out.jb = jb;
   if (coy) out.coy = coy;
-  if (mantled || mantleHeld) out.mh = true;
+  if (mantled || mantleHeld || swumHeld) out.mh = true;
   if (lean) out.lean = lean;
   return out;
 }
@@ -765,7 +804,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
  * client prediction keeps its own, as it stood after each input, and puts it back on the state a snapshot gives it
  * before replaying the inputs the host hasn't seen (withLocalMove). So they need nothing on the wire.
  */
-export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh'] as const;
+export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh', 'swim'] as const;
 export type LocalMove = Pick<MoveState, (typeof LOCAL_MOVE_FIELDS)[number]>;
 
 /** A state's local fields (LOCAL_MOVE_FIELDS), or undefined when it has none set. */
