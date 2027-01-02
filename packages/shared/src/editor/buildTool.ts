@@ -30,6 +30,7 @@ import { BAY, HAND_DOOR, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKe
 import { edgeKind, pieceAsItStands } from './buildingJoins.ts';
 import { heldAlike, holding, holdsOwn, isAddress, ownBuilding, pieceWith, placesChanged, putEdge, withoutHeld, withoutOwnAt, withoutSame, type Places } from './ownChanges.ts';
 import { inTheEarth } from './groundFloor.ts';
+import { DESIGN_MAP, asOne, buildingId, isOne, parted } from './parting.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
@@ -37,7 +38,7 @@ import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
 /** The id of the Structure Designer's scratch map (editor/structureDesign.ts designerMap): all that is drawn there is one structure. */
-export const DESIGN_MAP = 'structure-designer';
+export { DESIGN_MAP };
 
 /** The parts the Build tool places (the Parts tab). */
 export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'deck', 'steps', 'seats', 'hole', 'ceiling', 'roof', 'post', 'erase'] as const;
@@ -68,7 +69,9 @@ export interface PlacedBuilding {
  * copies share. (v80) The only copy of a structure is its building: what it holds of its own, from when there were
  * more, reads as the building's here, and the next edit writes it there (heldAfter).
  */
-export function buildingsOn(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding[] {
+export function buildingsOn(map: MapDocument, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding[] {
+  // (LONG-BUILDING) One that stands in several sections is one building here, by its first section's id (parting.ts).
+  const doc = asOne(map, library);
   const pieces = piecesFor(doc, library);
   const copies = new Map<string, number>();
   for (const p of doc.setPieces ?? []) copies.set(p.piece, (copies.get(p.piece) ?? 0) + 1);
@@ -79,6 +82,14 @@ export function buildingsOn(doc: MapDocument, library: SetPieceLibrary = builtIn
   }
   return out;
 }
+
+/** The building a placement is of, whichever of its sections that is. */
+export const buildingOf = (doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding | undefined => {
+  const id = buildingId(doc, placementId, library);
+  return buildingsOn(doc, library).find((b) => b.placement.id === id);
+};
+/** A command's options on the map as `asOne` gives it: the building being edited in place, by its id there. */
+const inPlaceOn = <O extends { inPlace?: string }>(doc: MapDocument, opts: O, library: SetPieceLibrary): O => (opts.inPlace ? { ...opts, inPlace: buildingId(doc, opts.inPlace, library) } : opts);
 
 // ---------------------------------------------------------------- frames
 
@@ -158,7 +169,8 @@ function mirroredRefusal(doc: MapDocument, bays: readonly (readonly [number, num
  * (one wall between them at derive time, editor/buildingJoins.ts). Editing it in place (or a room drawn wholly
  * inside it) changes the structure, so every copy.
  */
-export function isStructureCopy(doc: MapDocument, b: PlacedBuilding): boolean {
+export function isStructureCopy(map: MapDocument, b: PlacedBuilding): boolean {
+  const doc = asOne(map);
   // (v68) A drawn building's plinth lifts it by just that much, on whatever level: still the map's own building, not a placed copy.
   const lifted = (b.placement.lift ?? 0) !== (b.def.building.plinth ?? 0);
   if (b.placement.seat || lifted || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
@@ -210,6 +222,7 @@ export const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set i
  * structure has already, but not the copy it was made on (heldAfter).
  */
 export function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[], roofs: readonly DressedRoofs[] = [], touched?: Places): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => writeBuilding(one, b, building, library, held, roofs, touched));
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
@@ -392,6 +405,7 @@ export interface BuildingDress {
  * undo step. For one copy alone: ownCopy.ts dressCopyCommand.
  */
 export function dressBuildingCommand(doc: MapDocument, placementId: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => dressBuildingCommand(one, buildingId(doc, placementId, library), change, library));
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   // Paint and parts left out held by number go by address first (a copy alone: into the building), as with any edit: the
@@ -565,6 +579,7 @@ function countFromHill(doc: MapDocument, b: PlacedBuilding, library: SetPieceLib
  * in isn't claimed, setPieceFootprint: what stands there isn't asked.)
  */
 export function plinthCommand(doc: MapDocument, placementId: string, plinth: number | null, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => plinthCommand(one, buildingId(doc, placementId, library), plinth, library));
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   const was = b.def.building.plinth ?? 0;
@@ -592,7 +607,8 @@ function commandFor(doc: MapDocument, def: SetPieceDefinition, before: readonly 
   const stillUsed = (id: string) => (doc.setPieces ?? []).some((p) => p.piece === id && !moving.has(p.id)) || after.some((p) => p.piece === id);
   const left = new Set(before.map((p) => p.piece).filter((id) => id !== def.id && !stillUsed(id)));
   const defsAfter = [...keep.filter((d) => !left.has(d.id)), def];
-  const refused = buildingRefusal(def);
+  // (One too big for a piece of the map's is parted into sections: parting.ts. In the designer it is one piece, and refused.)
+  const refused = isOne(doc) && doc.metadata.id !== DESIGN_MAP ? null : buildingRefusal(def);
   if (refused) return { error: refused };
   const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter };
   const check = checkLayout(tryDoc, { setPieces: after }, before.map((p) => p.id), coreCatalog, library);
@@ -812,6 +828,7 @@ export function buildingToJoin(doc: MapDocument, bays: readonly (readonly [numbe
  * new building. Refused where it would cut into a tile or another set piece.
  */
 export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor' = 'room', library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => roomCommand(one, rect, level, kind, library, inPlaceOn(doc, opts, library)));
   const bays = rectBays(rect);
   if (bays.length > 256) return { error: 'Too big: a room is at most 256 bays (16 × 16)' };
   const minX = Math.min(rect.x0, rect.x1);
@@ -927,7 +944,7 @@ function placeOrJoin(doc: MapDocument, building: BuildingData, minX: number, min
     const up: BuildingData = { ...piece, storeys: piece.storeys.map((s) => ({ ...s, z: s.z + level })) };
     const def = buildingDefinition(id, 'Building', up);
     const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: 0, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
-    const r = commandFor(doc, def, [], [placement], library);
+    const r = buildingRefusal(def) ? { error: '' } : commandFor(doc, def, [], [placement], library);
     if (!('error' in r)) return { command: r.command, placement: placement.id, ...(over ? { ownLevel: true as const } : {}) };
   }
   const def = buildingDefinition(id, 'Building', building);
@@ -1271,6 +1288,7 @@ export const madeAnew = (def: PlacedBuilding['def'], building: BuildingData = de
  * map before this step, which the numbers of paint its copies hold count in (default: as on `doc`).
  */
 export function mergeCommand(doc: MapDocument, target: PlacedBuilding, joining: readonly PlacedBuilding[], library: SetPieceLibrary = builtInSetPieces(), overlapped: ReadonlySet<string> = new Set(), clearCeiling = false, stood: Pick<MapDocument, 'setPieces'> = doc): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => mergeCommand(one, target, joining, library, overlapped, clearCeiling, stood === doc ? one : stood));
   // (Onto another's plinth it goes with its ground floor: one on a hill is counted from there first.)
   if (!target.def.building.plinth && joining.some((s) => s.def.building.plinth)) {
     const onHill = countFromHill(doc, target, library);
@@ -1473,7 +1491,7 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
   const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
-  const refused = buildingRefusal(def) ?? windowsRefusal(def, [b.def, ...gone.map((g) => g.def)]);
+  const refused = (isOne(doc) && doc.metadata.id !== DESIGN_MAP ? null : buildingRefusal(def)) ?? windowsRefusal(def, [b.def, ...gone.map((g) => g.def)]);
   if (refused) return { error: refused };
   const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter, setPieces: [...staying, b.placement] };
   const check = checkLayout(tryDoc, { setPieces: after }, before.map((p) => p.id), coreCatalog, library);
@@ -1491,6 +1509,10 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
  * the first of them keeps its placement and the others (this one too) merge into it. Null when it touches none.
  */
 export function joinTouchingCommand(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): Result | null {
+  if (!isOne(doc)) {
+    const r = parted(doc, library, (one) => joinTouchingCommand(one, buildingId(doc, placementId, library), library) ?? { error: '' });
+    return 'error' in r && !r.error ? null : r;
+  }
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b || b.placement.mirror || isStructureCopy(doc, b)) return null;
   const found = new Map<string, PlacedBuilding>();
@@ -1599,6 +1621,7 @@ function wideOpeningOut(st: BuildingStorey, bays: ReadonlySet<string>, g: GridEd
  * along a building and partly on open ground is both, one undo step.
  */
 export function wallCommand(doc: MapDocument, edges: readonly MapEdge[], level: number, style: 'wall' | 'none' = 'wall', library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => wallCommand(one, edges, level, style, library, inPlaceOn(doc, opts, library)));
   let b: PlacedBuilding | null = null;
   let building: BuildingData | null = null;
   let changed = 0;
@@ -1673,6 +1696,7 @@ export function wallGhostBoxes<B extends { min: readonly number[]; max: readonly
  * opening's wall doesn't go on, where the style doesn't fit, or where a wall across would cut its windows in two.
  */
 export function openingCommand(doc: MapDocument, e: MapEdge, level: number, style: BuildingEdgeStyle, corner = false, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => openingCommand(one, e, level, style, corner, library, inPlaceOn(doc, opts, library)));
   const hit = edgeDrawn(doc, e, level, library);
   if (!hit) return freeOpening(doc, e, level, style, corner, library, opts.inPlace);
   // The anchor is the map edge's east/north end; in the frame (turned) that end can be the other one.
@@ -1758,6 +1782,7 @@ export function openingBuildsWall(doc: MapDocument, e: MapEdge, level: number, l
  * joins it. Where the storey above is there already, the stairwell and the arrival bay join it.
  */
 export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; options?: StairOptions; storeys?: number } = {}): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean; storeys?: number }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => stairCommand(one, bx, by, level, kind, dir, library, inPlaceOn(doc, opts, library)));
   const hit = buildingAt(doc, bx, by, level, library);
   const options = stairOptionsFor(kind, opts.options);
   // (A ladder dragged up: one run through this many storeys, its top the floor it arrives on.)
@@ -1882,6 +1907,7 @@ export const ROOF_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'u', '
  * erased on its own. `kind`: that stair; absent, the first of ROOF_STAIRS that fits there.
  */
 export function roofAccessCommand(doc: MapDocument, bx: number, by: number, level: number, dir?: Side, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; kind?: BuildingStair['kind']; options?: StairOptions } = {}): Result<{ command: EditCommand; placement: string; dir: Side; stair: BuildingStair['kind']; blocked?: boolean }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => roofAccessCommand(one, bx, by, level, dir, library, inPlaceOn(doc, opts, library)));
   const hit = buildingAt(doc, bx, by, level, library);
   if (!hit) return mirroredRefusal(doc, [[bx, by]], level, library) ?? { error: 'Click inside a building, on its top floor' };
   const roof = hit.b.def.building.roof;
@@ -1978,6 +2004,7 @@ export function porchStepsAt(doc: MapDocument, e: MapEdge, library: SetPieceLibr
  * floor's height is not the ground's, so it can't be a part of it.
  */
 export function porchStepsCommand(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; height: number }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => porchStepsCommand(one, e, level, library));
   const inside = buildingAt(doc, e.bay[0], e.bay[1], level, library);
   if (!inside) return mirroredRefusal(doc, [e.bay], level, library) ?? { error: 'Click a door in a building’s outer wall' };
   const [fx, fy] = inside.bay;
@@ -2030,6 +2057,7 @@ export function porchStepsCommand(doc: MapDocument, e: MapEdge, level: number, l
 
 /** The porch steps at a door taken out (Shift+click with Porch steps). */
 export function porchStepsOutCommand(doc: MapDocument, e: MapEdge, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => porchStepsOutCommand(one, e, library));
   const b = porchStepsAt(doc, e, library);
   return b ? removeBuilding(doc, b) : { error: 'No porch steps at this door' };
 }
@@ -2163,6 +2191,7 @@ export function stairOptionsFor(kind: BuildingStair['kind'], o: StairOptions | u
  * stairs and stairwells, and arrive on a floor (as placing it); the old stairwell is floored again.
  */
 export function stairOptionsCommand(doc: MapDocument, bx: number, by: number, level: number, patch: { [K in keyof StairOptions]?: StairOptions[K] | null }, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => stairOptionsCommand(one, bx, by, level, patch, library));
   const hit = buildingAt(doc, bx, by, level, library);
   if (!hit) return { error: 'No stair here' };
   const k = bayKey(hit.bay[0], hit.bay[1]);
@@ -2205,6 +2234,7 @@ export function stairOptionsCommand(doc: MapDocument, bx: number, by: number, le
 
 /** Change a stair's kind (MapMaker 2b: only to kinds with the same socket and exit, buildingShapes.ts sameExitKinds). */
 export function stairKindCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'], library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => stairKindCommand(one, bx, by, level, kind, library));
   const hit = buildingAt(doc, bx, by, level, library);
   if (!hit) return { error: 'No stair here' };
   const k = bayKey(hit.bay[0], hit.bay[1]);
@@ -2221,6 +2251,7 @@ export function stairKindCommand(doc: MapDocument, bx: number, by: number, level
 
 /** (MapMaker 2b, v65) Turn one of a building's adapting rules on or off (its card's switches, "Why this shape?"). */
 export function setRuleCommand(doc: MapDocument, placementId: string, rule: AdaptRule, on: boolean, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => setRuleCommand(one, buildingId(doc, placementId, library), rule, on, library));
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   const { off: old, ...rest } = cloneBuilding(b.def.building);
@@ -2240,6 +2271,7 @@ export function setRuleCommand(doc: MapDocument, placementId: string, rule: Adap
  * basements always sink). One undo step.
  */
 export function digBasementCommand(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; level: number; stair: boolean }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => digBasementCommand(one, buildingId(doc, placementId, library), library));
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   const zs = b.def.building.storeys.filter((s) => s.bays.length).map((s) => s.z);
@@ -2315,6 +2347,7 @@ export function supportsHere(doc: MapDocument, bx: number, by: number, level: nu
  * as they were).
  */
 export function supportsHereCommand(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, on: boolean, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; changed: number }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => supportsHereCommand(one, bays, level, on, library));
   let b: PlacedBuilding | null = null;
   let z = 0;
   const keys: string[] = [];
@@ -2347,6 +2380,7 @@ export function supportsHereCommand(doc: MapDocument, bays: readonly (readonly [
 export type EraseTarget = { kind: 'bay'; bay: readonly [number, number] } | { kind: 'edge'; edge: MapEdge } | { kind: 'stair'; bay: readonly [number, number] } | { kind: 'deck'; bay: readonly [number, number] } | { kind: 'hole'; bay: readonly [number, number] } | { kind: 'floor'; bay: readonly [number, number] } | { kind: 'ceiling'; bay: readonly [number, number] } | { kind: 'post'; corner: readonly [number, number] } | { kind: 'support'; corner: readonly [number, number] };
 
 export function eraseCommand(doc: MapDocument, target: EraseTarget, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => eraseCommand(one, target, level, library));
   // (v63) A post: a joint's turned off, one put by hand taken out.
   if (target.kind === 'post') return postCommand(doc, target.corner[0], target.corner[1], level, 'none', library);
   // (v70) A support post: supports off for the hanging bays it carries.
@@ -2447,6 +2481,7 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
  * step, whatever it spans.
  */
 export function ceilingCommand(doc: MapDocument, rect: BayRect, level: number, part: 'ceiling' | 'roof' = 'ceiling', library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => ceilingCommand(one, rect, level, part, library, inPlaceOn(doc, opts, library)));
   const bays = rectBays(rect);
   if (bays.length > 256) return { error: 'Too big: at most 256 bays (16 × 16) at a time' };
   // The bays in each building on this level, and those on open ground.
@@ -2562,6 +2597,7 @@ function decksIn(b: PlacedBuilding, mapBays: readonly (readonly [number, number]
  * One undo step, whatever it spans.
  */
 export function deckCommand(doc: MapDocument, rect: BayRect, level: number, height: number = BUILD_DECK_DEFAULT, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => deckCommand(one, rect, level, height, library, inPlaceOn(doc, opts, library)));
   if (!BUILD_DECK_HEIGHTS.includes(height)) return { error: `A deck stands ${BUILD_DECK_HEIGHTS[0]} to ${BUILD_DECK_HEIGHTS[BUILD_DECK_HEIGHTS.length - 1]} m up, in steps of 0.5 m` };
   const bays = rectBays(rect);
   if (bays.length > 64) return { error: 'Too big: at most 64 bays of deck at a time' };
@@ -2574,6 +2610,7 @@ export function deckCommand(doc: MapDocument, rect: BayRect, level: number, heig
  * At most 2 m a flight (eight risers fill the bay); a higher climb is two flights with a deck between them.
  */
 export function stepsCommand(doc: MapDocument, bx: number, by: number, level: number, dir: Side, to: number = BUILD_DECK_DEFAULT, from = 0, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string; seats?: SeatKind } = {}): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => stepsCommand(one, bx, by, level, dir, to, from, library, inPlaceOn(doc, opts, library)));
   if (!(to > from) || to > STOREY || from < 0 || (to * 2) % 1 || (from * 2) % 1) return { error: 'Steps climb from a lower height to a higher one, in steps of 0.5 m, to 4 m at most' };
   if (to - from > STEPS_MAX_RISE) return { error: `A flight climbs ${STEPS_MAX_RISE} m at most: put a deck halfway and a second flight from it` };
   return decksCommand(doc, [[bx, by]], level, (bay, b) => ({ bay, height: to, steps: { from, dir: b ? sideToFrame(b.placement, dir) : dir, ...(opts.seats ? { seats: opts.seats } : {}) } }), opts.seats ? 'These seats stand here already' : 'These steps stand here already', library, opts);
@@ -2657,6 +2694,7 @@ export function holeAt(doc: MapDocument, bx: number, by: number, level: number, 
  * a stairwell; Shift+click on the bay makes its floor whole again.
  */
 export function holeCommand(doc: MapDocument, hx: number, hy: number, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => holeCommand(one, hx, hy, level, library));
   const at = floorQuarterAt(hx, hy);
   const hit = buildingAt(doc, at.bay[0], at.bay[1], level, library);
   if (!hit) return mirroredRefusal(doc, [at.bay], level, library) ?? { error: 'No floor here: a hole is cut in a building’s floor (a Floor or a Room first)' };
@@ -2708,6 +2746,7 @@ export function postAt(doc: MapDocument, X: number, Y: number, level: number, li
  * open all round. `none` takes a post out: a joint's automatic post is turned off there, a post put by hand goes.
  */
 export function postCommand(doc: MapDocument, X: number, Y: number, level: number, look: PostLook | 'none', library: SetPieceLibrary = builtInSetPieces(), opts: { bay?: readonly [number, number]; inPlace?: string } = {}): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => postCommand(one, X, Y, level, look, library, inPlaceOn(doc, opts, library)));
   const hit = postAt(doc, X, Y, level, library);
   if (!hit) {
     const quads = cornerBays(X, Y).map(parseBay);
@@ -2735,6 +2774,7 @@ export function postCommand(doc: MapDocument, X: number, Y: number, level: numbe
 
 /** A building's posts (v63): their look where walls meet (`undefined`: from the building's style; `none`: no posts). */
 export function setPostsCommand(doc: MapDocument, placementId: string, posts: PostLook | 'none' | undefined, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => setPostsCommand(one, buildingId(doc, placementId, library), posts, library));
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   const { posts: _old, ...rest } = cloneBuilding(b.def.building);
@@ -2749,6 +2789,7 @@ export const postLookOf = (b: Pick<BuildingData, 'posts' | 'style'>): PostLook |
 
 /** Change a building's roof (phase 1: Flat with a parapet, or None). */
 export function setRoofCommand(doc: MapDocument, placementId: string, roof: BuildingData['roof'], library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => setRoofCommand(one, buildingId(doc, placementId, library), roof, library));
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   return writeBuilding(doc, b, { ...cloneBuilding(b.def.building), roof }, library);
@@ -2756,6 +2797,7 @@ export function setRoofCommand(doc: MapDocument, placementId: string, roof: Buil
 
 /** Rename a building (its definition's name: what My set pieces and the outliner call it). */
 export function renameBuildingCommand(doc: MapDocument, placementId: string, name: string, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => renameBuildingCommand(one, buildingId(doc, placementId, library), name, library));
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   const n = name.trim().slice(0, 60);
@@ -2922,6 +2964,7 @@ export function convertibleTile(t: TilePlacement, catalog: TileCatalog = coreCat
  * none). The tile's own collision is what the building's parts expand to (packages/shared/test/buildTool.test.ts).
  */
 export function convertTileCommand(doc: MapDocument, tileId: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => convertTileCommand(one, tileId, catalog, library));
   const t = doc.classicStructure.tiles.find((x) => x.id === tileId);
   if (!t) return { error: `no tile ${tileId}` };
   const why = convertibleTile(t, catalog);
@@ -3107,6 +3150,7 @@ export function wallAt(doc: MapDocument, e: MapEdge, level: number, library: Set
  * doorway stays one: `door` hangs a door of its size in it, null takes it out again.
  */
 export function doorCommand(doc: MapDocument, e: MapEdge, level: number, door: Omit<BuildingDoor, 'ref'> | null, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; doorId: string | null }> {
+  if (!isOne(doc)) return parted(doc, library, (one) => doorCommand(one, e, level, door, library, inPlaceOn(doc, opts, library)));
   void opts;
   const wall = wallAt(doc, e, level, library);
   if (!wall) return { error: 'No building’s wall here' };

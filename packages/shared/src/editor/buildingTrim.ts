@@ -238,7 +238,7 @@ interface Wall {
  * `shared`: outline edges another building stands beyond, by storey (no outside trim there: it would stand in that
  * building's room).
  */
-export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' | 'rules' | 'addresses' | 'posts'>, trimOf: (z: number) => BuildingTrimStyle | undefined, shared?: ReadonlyMap<number, ReadonlySet<string>>): TrimPiece[] {
+export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' | 'rules' | 'addresses' | 'posts'>, trimOf: (z: number) => BuildingTrimStyle | undefined, shared?: ReadonlyMap<number, ReadonlySet<string>>, low?: number): TrimPiece[] {
   const out: TrimPiece[] = [];
   const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
   // The wall blocks of each storey, by the storey their address names.
@@ -286,6 +286,8 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
     around(u0, u1, holes.filter((h) => h.y1 > ya + 0.01 && h.y0 < yb), Infinity);
 
   const zs = [...b.storeys].filter((s) => s.bays.length).map((s) => s.z).sort((p, q) => p - q);
+  // (LONG-BUILDING) `low`: the building's lowest storey, where `b` is only what is round one of its sections.
+  const lowest = low ?? zs[0];
   for (const z of zs) {
     const spec = trimOf(z);
     if (!spec || !Object.keys(spec).length) continue;
@@ -393,16 +395,16 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
     };
 
     // A string course at this floor (above the ground): over the floor slab's edge, the floor's top to its underside.
-    if (spec.course && z > zs[0]!) band('course', spec.course, TRIM.course.proud, y0 - BUILD_SLAB, y0, () => true);
+    if (spec.course && z > lowest!) band('course', spec.course, TRIM.course.proud, y0 - BUILD_SLAB, y0, () => true);
     // The plinth: round the ground storey's foot, from below the floor (and a raised floor's base) up, round doorways.
     // (Round the doorways: a raised floor's steps keep 1.5 m clear of the doorway's middle.)
     const footCut = (o: (typeof outline)[number]) => around(o.a - 1, o.b + 1, o.holes, 0.05, b.plinth ? Math.max(0, 1.5 - (o.holes[0] ? (o.holes[0].u1 - o.holes[0].u0) / 2 : 0)) : 0);
-    if (spec.plinth && z === zs[0]) {
+    if (spec.plinth && z === lowest) {
       const foot = y0 - BUILD_SLAB - (b.plinth ?? 0);
       band('plinth', spec.plinth, TRIM.plinth.proud, foot, y0 + TRIM.plinth.height, () => true, footCut);
     }
     // (ART03-G1) Damp and salt: round the ground storey's foot, by the ground (under a raised floor's base), at doorways cut as the plinth.
-    if ((spec.damp || spec.salt) && z === zs[0]) {
+    if ((spec.damp || spec.salt) && z === lowest) {
       const ground = y0 - (b.plinth ?? 0);
       const D = TRIM.damp;
       if (spec.damp) {

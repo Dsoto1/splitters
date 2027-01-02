@@ -20,11 +20,12 @@
  * swapped (it stays axis-aligned). Props are placed mirrored in position and facing, not in shape.
  */
 import { edgesLeftToNeighbours } from '../editor/buildingJoins.ts';
-import { isAddress, pieceWith } from '../editor/ownChanges.ts';
+import { isAddress } from '../editor/ownChanges.ts';
+import { pieceStanding, sectionTag, sectionsById, wholesOf } from '../editor/buildingSections.ts';
 import { SIDES, coreCatalog, type FacadeStone, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { FACADE_STONE_SKINS, blockBox, boxCorners, cellKey, edgeKey, rotateSide, rotateXZ, type PlayedStones, type PlayedTrim, type WorldBox } from './geometry.ts';
 import { doorwaysReversed } from './blockDoorways.ts';
-import { deriveStored, thingParts } from '../editor/building.ts';
+import { BAY, STOREY, bayKey, deriveStored, parseBay, sectionOf, thingParts } from '../editor/building.ts';
 import { boardEnds } from '../editor/buildingShapes.ts';
 import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle, type TrimPiece } from '../editor/buildingTrim.ts';
 import { facesTurned, wallTrim } from '../editor/wallTrim.ts';
@@ -504,13 +505,15 @@ export function partInPlay(part: { when?: Record<string, string | readonly strin
  */
 function placementLooks(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>) {
   const pack = placementPack(p, theme, library, def);
+  // (LONG-BUILDING: a section's storeys count from its own datum, the style's from the building's ground.)
+  const up = sectionTag(def)?.up ?? 0;
   // (v69) A storey's style gives its parts' roles over the structure's style; a copy in a look of its own wears that.
   // (Step 3.3) A storey above the ground with no style of its own wears its style's `upper` rule, then the style.
   const storeyPack = (z: number | undefined): SetPieceRolePack | null => {
     if (z === undefined) return null;
     const id = p.pack ? undefined : def.building?.storeys.find((s) => s.z === z)?.style;
     if (id) return library.packs.get(id) ?? null;
-    const upper = z > 0 ? pack?.building?.upper : undefined;
+    const upper = z + up > 0 ? pack?.building?.upper : undefined;
     return upper ? { ...pack!, roles: upper } : null;
   };
   // Metal no look gives is the theme's metal, else iron (ROLE_THEME_SLOT), never the theme's solids (which can be brick).
@@ -776,6 +779,22 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
     return own ? library.packs.get(own)?.building?.trim : pack?.building?.trim;
   };
   if (!b.storeys.some((s) => s.bays.length && trimOf(s.z))) return [];
+  const section = sectionOf(def);
+  if (section) {
+    // (LONG-BUILDING) A section's: of the trim of the building round it, what dresses its own parts.
+    const { whole, d, index, up, dx, dy, low } = section;
+    const at = new Map(index.map((w, i) => [w, i] as const));
+    const beside = shared && new Map([...shared].map(([z, keys]) => [z + up, new Set([...keys].map((k) => { const [x, y] = parseBay(k.slice(1)); return `${k[0]}${bayKey(x + dx, y + dy)}`; }))] as const));
+    const hidden = new Set(p.overrides?.hide ?? []);
+    return buildingTrim(whole, d, (z) => trimOf(z - up), beside, low).slice(0, MAX_TRIM_PIECES).flatMap((t) => {
+      const i = at.get(t.part);
+      if (i === undefined || hidden.has(i)) return [];
+      const [x, y, z] = t.block.position;
+      const m = t.block.material;
+      const block = { ...t.block, position: [round6(x - dx * BAY), round6(y - up * STOREY), round6(z - dy * BAY)] as [number, number, number], ...(m && typeof m === 'object' && m.storey !== undefined ? { material: { ...m, storey: m.storey - up } } : {}) };
+      return trimBox(p, def, { ...t, block, ...(t.texFoot !== undefined ? { texFoot: t.texFoot - up * STOREY } : {}) }, setPiecePartId(p.id, i), material) ?? [];
+    });
+  }
   const { d } = deriveStored(def.parts, b, left);
   // (A copy's parts as stored match what derivation makes now, but for a map older than the rules: then the trim takes
   // the piece's first part's id.)
@@ -966,11 +985,12 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   // Buildings side by side: one wall on each edge they share (editor/buildingJoins.ts), derived as they expand.
   const shared = new Map<string, Map<number, Set<string>>>();
   const left = edgesLeftToNeighbours(placements, pieces, shared);
+  const sections = sectionsById(wholesOf(placements, pieces));
   const trim: WorldBox[] = [];
   const stones: Record<string, FacadeStone> = {};
   for (const p of placements) {
     const piece = pieces.get(p.piece);
-    const def = piece && pieceWith(piece, p, left.get(p.id));
+    const def = piece && pieceStanding(piece, p, sections, left);
     if (!def) {
       issues.push({ severity: 'error', code: 'setpiece.unknown', message: `set piece ${p.id} names an unknown piece "${p.piece}"`, targetId: p.id });
       continue;
