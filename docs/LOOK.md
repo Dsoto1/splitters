@@ -937,10 +937,10 @@ docs/pictures/binbun-fx-b-4-areas-after.jpg, docs/pictures/binbun-fx-b-4-areas-m
 
 GPT's artwork (the owner, 2 January 2027): eight rows of marks, each with three straight hits, two grazes and three blast
 marks (a burst, a rocket, a fire). `content/impact-marks.json` says which surface type takes which row; glazed tiles are
-told by their library material, since to a round they are stone.
+told by their library material, since to a round they are stone. Dressed stone borrows concrete's marks until it has its own.
 
 - **Known surfaces only.** A level face takes marks by its library material, a prop by the surface its model names. A surface
-  guessed from a name, and every type with no row (stone, grass, bark, snow ...), keeps the plain hole with its tint.
+  guessed from a name, and every type with no row (grass, rock, bark, snow ...), keeps the plain hole with its tint.
   Surfaces that keep no hole take no mark; panes that crack keep their cracks.
 - **Which mark.** A round within 25 degrees of the face leaves a graze whose tail points the way it went on. Oak's marks lie along the
   boards as the material draws them (`upright` in the manifest: up a wall, along z on a floor); a graze only where the

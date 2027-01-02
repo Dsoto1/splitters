@@ -54,7 +54,8 @@ describe('which marks a surface takes', () => {
     expect(markRow('brick')).toBe(BRICK);
     expect(markRow('thin_wood', 'core.oak_planks')).toBe(WOOD);
     expect(markRow('stone', 'core.white_tiles')).toBe(MARK_MATERIALS['core.white_tiles']);
-    expect(markRow('stone', 'core.marble')).toBeNull();
+    // (Dressed stone borrows concrete's.)
+    expect(markRow('stone', 'core.marble')).toBe(MARK_SURFACES.concrete);
     for (const s of ['bark', 'rock', 'grass', 'snow', 'ice', 'fabric', 'armor', null, undefined] as const) expect(markRow(s)).toBeNull();
   });
 

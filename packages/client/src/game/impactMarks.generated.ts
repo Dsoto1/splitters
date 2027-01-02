@@ -28,6 +28,7 @@ export const MARK_SURFACES: Readonly<Record<string, number>> = {
   'metal_as_thin_wood': 2,
   'metal_as_glass': 2,
   'concrete': 3,
+  'stone': 3,
   'brick': 4,
   'glass': 6,
   'dirt': 7,
