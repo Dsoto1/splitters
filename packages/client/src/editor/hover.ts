@@ -297,8 +297,9 @@ export class Hover {
   /** The drawn boxes of a set piece Alt-click looks at: not barriers, not on a level cut away above the one edited. */
   private pieceBoxes(placement: string): (b: WorldBox) => boolean {
     const levelOf = boxLevels(this.app.viewDoc);
+    const of = new Set(this.app.sectionsOf(placement));
     const shown = (b: WorldBox) => this.app.showAll || levelOf(b) <= this.app.level;
-    return (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === placement && shown(b);
+    return (b) => b.kind !== 'barrier' && of.has(this.app.expansion.partOf.get(b.sourceId ?? '') ?? '') && shown(b);
   }
 
   /**
@@ -729,7 +730,7 @@ export class Hover {
       const id = target?.kind === 'setpiece' ? target.id : null;
       const line = id ? this.app.styles.hoverLine(id) : null;
       this.hoveredPiece = id;
-      this.app.view.setPickHighlight(this.app.doc, id ? { kind: 'setpiece', id } : null, 'pick', this.app.history.revision, id ? (this.app.expansion.footprints.get(id) ?? []) : []);
+      this.app.view.setPickHighlight(this.app.doc, id ? { kind: 'setpiece', id } : null, 'pick', this.app.history.revision, id ? this.app.cellsOf(id) : []);
       $('ed-target').textContent = line ? `${line.text}${line.same ? '' : ' · click to change · Alt-click picks its style up'}` : 'Change style: point at a building or set piece';
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
@@ -751,7 +752,7 @@ export class Hover {
       // (Off the view, over a panel or out of the window, nothing is under the pointer: no outline stays lit where it left.)
       const target = this.app.input.drag || this.app.looking || this.app.input.marquee || !this.app.pointerAt ? null : this.pick();
       this.hoveredPiece = target?.kind === 'setpiece' ? target.id : null;
-      const cells = target?.kind === 'setpiece' ? (this.app.expansion.footprints.get(target.id) ?? []) : [];
+      const cells = target?.kind === 'setpiece' ? this.app.cellsOf(target.id) : [];
       this.app.view.setPickHighlight(this.app.doc, target, this.app.tool.kind === 'erase' ? 'erase' : 'pick', this.app.history.revision, cells);
       // (A building with Select: how to pick one of its parts, Alt-click.)
       const building = target?.kind === 'setpiece' && this.app.tool.kind === 'select' && !!this.app.pieceDef(this.app.placementOf(target.id)?.piece ?? '')?.building;

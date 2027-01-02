@@ -14,6 +14,7 @@ import { styleName } from './changeStyle.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName } from './operations.ts';
 import { holding, holdsOwn, isAddress, ownEdgesLost, pieceWith, type OwnEdges } from './ownChanges.ts';
+import { asOne, buildingId, buildingPiece, isOne, parted } from './parting.ts';
 
 /** A set piece's role, in words. */
 export const ROLE_LABELS: Record<SetPieceRole, string> = { stone: 'Stone', trim: 'Trim', floor: 'Floor', paving: 'Paving', roof: 'Roof', wood: 'Wood', metal: 'Metal', facade: 'Facade', door: 'Doors', glass: 'Glass', frames: 'Frames' };
@@ -45,6 +46,7 @@ export function roleValueName(role: SetPieceRole, v: SetPieceRoleValues[SetPiece
 
 /** What this linked copy holds of its own, in the order the card lists it. Empty: the copy is as the others (or there are no others). */
 export function copyDifferences(doc: MapDocument, id: string, library: SetPieceLibrary = builtInSetPieces()): CopyDifference[] {
+  if (!isOne(doc)) return copyDifferences(asOne(doc, library), buildingId(doc, id, library), library);
   const pieces = piecesFor(doc, library);
   const p = doc.setPieces?.find((q) => q.id === id);
   const def = p && pieces.get(p.piece);
@@ -125,6 +127,7 @@ export function differenceSummary(all: readonly CopyDifference[]): string {
  * one wall. One undo step.
  */
 export function resetCopyCommand(doc: MapDocument, id: string, which: readonly Pick<CopyDifference, 'gone'>[] | 'all' = 'all', library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => resetCopyCommand(one, buildingId(doc, id, library), which, library));
   const p = doc.setPieces?.find((q) => q.id === id);
   if (!p) return { error: 'No such copy' };
   const all = which === 'all' ? [{ gone: { edges: p.overrides?.edges ?? {}, paint: true as const, hide: true as const, roles: SET_PIECE_ROLES, style: true as const } }] : which;
@@ -181,6 +184,15 @@ function besideOwn(doc: MapDocument, p: SetPiecePlacement, z: number, key: strin
 
 /** The linked copies of a structure that hold a style or Materials of their own, which a change of the structure's own doesn't show on; and the command that takes them off ("Clear overrides too"). */
 export function ownLooks(doc: MapDocument, defId: string): { ids: string[]; clear: EditCommand | null } {
+  if (!isOne(doc)) {
+    let ids: string[] = [];
+    const clear = parted(doc, builtInSetPieces(), (one) => {
+      const r = ownLooks(one, buildingPiece(doc, defId));
+      ids = r.ids;
+      return r.clear;
+    });
+    return { ids, clear: clear && 'error' in clear ? null : clear };
+  }
   const before = structureCopies(doc, defId).filter((p) => p.pack || p.overrides?.roles);
   const after = before.map((p) => {
     const { pack: _p, overrides, ...bare } = p;
@@ -193,7 +205,8 @@ export function ownLooks(doc: MapDocument, defId: string): { ids: string[]; clea
 }
 
 /** The linked copies of a map that have something of their own: for the mark beside their names. */
-export const copiesThatDiffer = (doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): ReadonlySet<string> => {
+export const copiesThatDiffer = (map: MapDocument, library: SetPieceLibrary = builtInSetPieces()): ReadonlySet<string> => {
+  const doc = asOne(map, library);
   const own = (doc.setPieces ?? []).filter((p) => p.pack || p.overrides?.roles || p.overrides?.paint || p.overrides?.hide || holdsOwn(p));
   if (!own.length) return new Set();
   const pieces = piecesFor(doc, library);

@@ -171,6 +171,7 @@ export class OutlinerPanel {
 
   /** What a row's eye, padlock and click are for: the thing, or everything in the group. */
   private idsOf(e: OutlineEntry): readonly string[] {
+    if (e.kind === 'setpiece') return this.app.sectionsOf(e.id);
     if (e.kind !== 'group') return [e.id];
     let ids = this.groupIds.get(e.id);
     if (!ids) {
@@ -190,7 +191,7 @@ export class OutlinerPanel {
     const t0 = performance.now();
     this.entriesFor = this.app.doc;
     // Structures' copies grouped under the structure's name (docs/STRUCTURE_DESIGNER.md section 6).
-    const groups = structureGroups(this.app.doc, this.app.placeLib);
+    const groups = structureGroups(this.app.oneDoc, this.app.placeLib);
     // In the Structure Designer: the structure's own things, not the scratch map's spawn (docs/STRUCTURE_DESIGNER.md section 15),
     // and the structure by the name given it there, as in the inspector (the scratch map's copy keeps the one it came with).
     const designing = this.app.designer?.on ?? false;
@@ -198,7 +199,7 @@ export class OutlinerPanel {
       const def = this.app.pieceDef(piece);
       return designing && def?.building ? this.app.designer.givenName : (def?.displayName ?? piece);
     };
-    const all = outlineEntries(this.app.doc, nameOf, (id) => groups.get(id));
+    const all = outlineEntries(this.app.oneDoc, nameOf, (id) => groups.get(id));
     this.entries = designing ? designerOutline(all) : all;
     this.groupIds.clear();
     this.differ = designing ? new Set() : copiesThatDiffer(this.app.doc, this.app.placeLib);

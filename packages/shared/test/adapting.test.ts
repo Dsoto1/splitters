@@ -671,7 +671,8 @@ describe('Dig basement', () => {
     const base = b.storeys.find((s) => s.z === -1)!;
     expect(base.bays).toHaveLength(16);
     expect(buildingChecks(b)).toEqual([]);
-    expect(digBasementCommand(dug, p)).toMatchObject({ error: expect.stringContaining('basement already') });
+    // (LONG-BUILDING) Dug again, it goes one level deeper, under the basement.
+    expect(digBasementCommand(dug, p)).toMatchObject({ level: -2 });
     // Its outline walls take a door, never a window.
     expect(openingCommand(dug, { bay: [2, 3], side: 'W' }, -1, 'window')).toMatchObject({ error: expect.stringContaining('no windows') });
     expect('error' in openingCommand(dug, { bay: [2, 3], side: 'W' }, -1, 'door')).toBe(false);

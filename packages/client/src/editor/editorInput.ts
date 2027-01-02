@@ -128,7 +128,7 @@ export class EditorInput {
       if (!ids.every((id) => now.includes(id))) this.app.setSelection(hit.kind === 'tile' ? { tiles: [hit.id], entities: [] } : hit.kind === 'setpiece' ? { tiles: [], entities: [], setPieces: [hit.id] } : { tiles: [], entities: ids });
     }
     const has = this.app.selCount() > 0;
-    const pieces = this.app.selPieces();
+    const pieces = this.app.selWhole();
     document.getElementById('ed-ctx')?.remove();
     const menu = document.createElement('div');
     menu.id = 'ed-ctx';
@@ -378,18 +378,25 @@ export class EditorInput {
     };
     const tiles = this.app.doc.classicStructure.tiles.filter((t) => !this.app.outliner.blocked.has(t.id) && ((c) => !!c && inside(c))(middle(placementCells(t) ?? []))).map((t) => t.id);
     const boxed: PartPick[] = [];
+    const asked = new Map<string, boolean>();
     const pieces = [...this.app.expansion.footprints]
       .filter(([id, cells]) => {
         if (this.app.outliner.blocked.has(id)) return false;
         if (m.parts && this.app.pieceDef(this.app.placementOf(id)?.piece ?? '')?.building) {
+          // (A building in sections is asked once, whole.)
+          id = this.app.placementOf(id)!.id;
+          const before = asked.get(id);
+          if (before !== undefined) return before;
+          const says = (yes: boolean) => (asked.set(id, yes), yes);
           const y = this.app.level * levelHeight + 1;
           const r = floorsInBox(this.app.doc, id, this.app.level, (x, z) => inside({ x, y, z }), this.app.placeLib);
           if (r && !r.all) {
             boxed.push(...r.parts.map((p) => ({ ...p, style: null })));
             // (The building is selected, as with Alt-click on one part; Delete takes out only the parts.)
-            return r.parts.length > 0;
+            return says(r.parts.length > 0);
           }
-          if (r) return true;
+          if (r) return says(true);
+          return says(((c) => !!c && inside(c))(middle(this.app.cellsOf(id))));
         }
         return ((c) => !!c && inside(c))(middle(cells));
       })
@@ -579,7 +586,7 @@ export class EditorInput {
         hideCycleList();
         this.cycle = null;
         // Alt-click again on the same spot: the next part under the pointer there (a wall under a ceiling's edge).
-        const placement = hit.id;
+        const placement = this.app.placementOf(hit.id)!.id;
         this.partCycle = stepPartCycle(this.partCycle, this.app.partPick, { x: e.clientX, y: e.clientY, placement }, () => partsUnderPointer(this.app, placement));
         this.app.wallPick = null;
         this.app.setSelection({ tiles: [], entities: [], setPieces: [hit.id] }, true);
@@ -622,7 +629,7 @@ export class EditorInput {
           this.app.setSelection({ tiles: keep(this.app.selection.tiles), entities: keep(this.app.selection.entities), ...(pieces.length ? { setPieces: pieces } : {}) }, true);
           return;
         }
-        const next = { ...this.app.selection, [key]: already ? now.filter((id) => !ids.includes(id)) : [...new Set([...now, ...ids])] };
+        const next = { ...this.app.selection, [key]: already ? now.filter((id) => !ids.includes(id) && !(hit.kind === 'setpiece' && this.app.sectionsOf(hit.id).includes(id))) : [...new Set([...now, ...ids])] };
         this.app.setSelection(next, e.altKey);
         return;
       }

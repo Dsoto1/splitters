@@ -133,6 +133,9 @@ export class StructureDesigner {
     if (this.on) return this.app.toast('The Structure Designer is open already: Back to map first', true);
     if (def && !isBuilding(def)) return this.app.toast(`${def.displayName} isn't a structure (a building made of parts)`, true);
     const app = this.app;
+    // (LONG-BUILDING) A building in sections has no one piece to open: it is drawn on the map.
+    const placed = def && app.doc.setPieces?.find((p) => p.piece === def.id);
+    if (placed && app.sectionsOf(placed.id).length > 1) return app.toast(`${def.displayName} is in sections on this map, more than the Structure Designer's one piece holds: use the Build tool on the map`, true);
     const t0 = performance.now();
     app.plan.exit();
     // The map's Logic panel stays with the map (the experience review 2026-12-07: it stayed open over the designer).

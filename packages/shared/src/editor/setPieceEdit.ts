@@ -16,6 +16,7 @@ import { edgesLeftToNeighbours, pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { leftStanding } from './ownCopy.ts';
 import { checkLayout, unusedDefsCommand, unusedLooksCommand, type PlacementCheck, type Selection } from './operations.ts';
+import { asOne, buildingId, isOne, parted, sectionsWith } from './parting.ts';
 
 /** Whether set pieces fit where they would go (their footprints against tiles, other set pieces and the build limit). */
 export function checkSetPiecePlacement(doc: MapDocument, placements: readonly SetPiecePlacement[], ignoreIds: readonly string[] = [], catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): PlacementCheck {
@@ -35,6 +36,7 @@ export function placeSetPieceCommand(
   rotation: Rotation = 0,
   opts: { mirror?: boolean; pack?: string; overrides?: SetPiecePlacement['overrides']; catalog?: TileCatalog; library?: SetPieceLibrary } = {},
 ): { command: EditCommand; placement: SetPiecePlacement } | { error: string } {
+  if (!isOne(doc)) return parted(doc, opts.library ?? builtInSetPieces(), (one) => placeSetPieceCommand(one, piece, x, y, z, rotation, opts));
   const def = piecesFor(doc, opts.library ?? builtInSetPieces()).get(piece);
   if (def?.family === 'groups') return { error: asThings(def) };
   // (A new copy's doors are opened by hand, unless whoever places it says how: owner, 2026-12-30.)
@@ -48,6 +50,8 @@ export function placeSetPieceCommand(
 
 /** Change one placement (its anchor, turn, mirror, pack or overrides) if it still fits. */
 export function updateSetPieceCommand(doc: MapDocument, before: SetPiecePlacement, after: SetPiecePlacement, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  // (A building in sections, as the editor has it: one placement.)
+  if (!isOne(doc) && asOne(doc, library).setPieces?.includes(before)) return parted(doc, library, (one) => updateSetPieceCommand(one, before, after, catalog, library));
   const check = checkSetPiecePlacement(doc, [after], [before.id], catalog, library);
   if (!check.ok) return { error: check.reason };
   return { kind: 'updateSetPieces', before: [before], after: [after] };
@@ -93,6 +97,7 @@ const placementOf = (doc: MapDocument, id: string): SetPiecePlacement | undefine
 
 /** Move a placement by whole cells and levels. */
 export function moveSetPieceCommand(doc: MapDocument, id: string, dx: number, dy: number, dz: number, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => moveSetPieceCommand(one, buildingId(doc, id, library), dx, dy, dz, catalog, library));
   const p = placementOf(doc, id);
   if (!p) return { error: `no set piece ${id}` };
   return updateSetPieceCommand(doc, p, { ...p, x: p.x + dx, y: p.y + dy, z: p.z + dz }, catalog, library);
@@ -100,6 +105,7 @@ export function moveSetPieceCommand(doc: MapDocument, id: string, dx: number, dy
 
 /** Turn a placement clockwise by quarter turns about its anchor cell (R in MapMaker, as for a tile). */
 export function rotateSetPieceCommand(doc: MapDocument, id: string, quarters = 1, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => rotateSetPieceCommand(one, buildingId(doc, id, library), quarters, catalog, library));
   const p = placementOf(doc, id);
   if (!p) return { error: `no set piece ${id}` };
   return updateSetPieceCommand(doc, p, { ...p, rotation: ((((p.rotation + quarters) % 4) + 4) % 4) as Rotation }, catalog, library);
@@ -107,6 +113,7 @@ export function rotateSetPieceCommand(doc: MapDocument, id: string, quarters = 1
 
 /** Mirror a placement (east and west swapped, in place over the same footprint), or unmirror it (M in MapMaker). */
 export function mirrorSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => mirrorSetPieceCommand(one, buildingId(doc, id, library), catalog, library));
   const p = placementOf(doc, id);
   if (!p) return { error: `no set piece ${id}` };
   return updateSetPieceCommand(doc, p, { ...p, mirror: !p.mirror }, catalog, library);
@@ -114,7 +121,7 @@ export function mirrorSetPieceCommand(doc: MapDocument, id: string, catalog: Til
 
 /** Delete placements (and the map's own definitions and looks nothing uses any more). */
 export function deleteSetPieceCommand(doc: MapDocument, ids: readonly string[]): EditCommand {
-  const set = new Set(ids);
+  const set = new Set(ids.flatMap((id) => sectionsWith(doc, id)));
   const remove: EditCommand = { kind: 'removeSetPieces', setPieces: (doc.setPieces ?? []).filter((p) => set.has(p.id)) };
   const tidy = [unusedDefsCommand(doc, set), unusedLooksCommand(doc, set)].filter((c): c is EditCommand => !!c);
   return tidy.length ? { kind: 'batch', commands: [remove, ...tidy] } : remove;
@@ -128,6 +135,7 @@ export function deleteSetPieceCommand(doc: MapDocument, ids: readonly string[]):
  * that building leaves the side open now (v80), or it would draw its own wall there too. One undo step puts it all back.
  */
 export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection; note?: string } | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => explodeSetPieceCommand(one, buildingId(doc, id, library), catalog, library));
   const p = placementOf(doc, id);
   if (!p) return { error: `no set piece ${id}` };
   const pieces = piecesFor(doc, library);

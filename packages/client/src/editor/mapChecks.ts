@@ -464,7 +464,7 @@ export class MapChecks {
   /** A set piece's port with a wall in it (MapMaker's warning; the outline shows it red): one per port. */
   portIssues(): ValidationIssue[] {
     const out: ValidationIssue[] = [];
-    for (const p of this.app.doc.setPieces ?? []) {
+    for (const p of this.app.oneDoc.setPieces ?? []) {
       const def = this.app.pieceDef(p.piece);
       if (!def) continue;
       for (const s of setPiecePortStates(p, def, this.app.mapBoxes())) {
@@ -483,7 +483,7 @@ export class MapChecks {
   private outlinerNames(): Map<string, string> {
     const doc = this.app.doc;
     if (!this.names || this.namesOf !== doc) {
-      this.names = new Map(outlineEntries(doc, (p) => this.app.pieceDef(p)?.displayName ?? p).map((e) => [e.id, e.name]));
+      this.names = new Map(outlineEntries(this.app.oneDoc, (p) => this.app.pieceDef(p)?.displayName ?? p).map((e) => [e.id, e.name]));
       this.namesOf = doc;
     }
     return this.names;

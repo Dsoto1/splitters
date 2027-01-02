@@ -1,4 +1,4 @@
-import { allCopies, applyCommand, needsAll, shapeWords, structureCopies, type EditCommand, type LevelEdges, type MapDocument, type Selection } from '@tiletrigger/shared';
+import { onlyBuilding, allCopies, applyCommand, needsAll, shapeWords, structureCopies, type EditCommand, type LevelEdges, type MapDocument, type Selection } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { button } from './editorDom.ts';
 import { questionSpot, type ScreenRect } from './viewLabels.ts';
@@ -46,7 +46,7 @@ export class CopyScope {
   copies(id: string | null | undefined): number {
     const p = id && !this.app.designer.on ? this.app.placementOf(id) : undefined;
     if (!p || !this.app.pieceDef(p.piece)?.building) return 0;
-    const n = structureCopies(this.app.doc, p.piece).length;
+    const n = structureCopies(this.app.oneDoc, p.piece).length;
     return n > 1 ? n : 0;
   }
 
@@ -73,7 +73,7 @@ export class CopyScope {
 
   /** The selection changed: the answer goes with the copy it was given for. */
   picked(sel: Selection): void {
-    const only = sel.setPieces?.length === 1 && !sel.tiles.length && !sel.entities.length ? sel.setPieces[0] : undefined;
+    const only = (!sel.tiles.length && !sel.entities.length && onlyBuilding(this.app.doc, sel.setPieces, this.app.placeLib)) || undefined;
     if (this.held && only !== this.held.id) this.held = null;
     if (this.asking && this.asking.id !== only) this.close();
   }
@@ -130,7 +130,7 @@ export class CopyScope {
     el.tabIndex = -1;
     const p = this.app.placementOf(id)!;
     const name = this.app.pieceDef(p.piece)?.displayName ?? p.piece;
-    const of = structureCopies(this.app.doc, p.piece).findIndex((q) => q.id === id) + 1;
+    const of = structureCopies(this.app.oneDoc, p.piece).findIndex((q) => q.id === id) + 1;
     const head = document.createElement('div');
     head.className = 'ed-copies-ask-head';
     head.textContent = `⛓ ${name}, copy ${of} of ${n}. Change:`;

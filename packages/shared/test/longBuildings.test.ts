@@ -39,6 +39,7 @@ import {
   saveStructureCommand,
   serializeMap,
   SetPieceDefinition,
+  shiftBuilding,
   setRoofCommand,
   stairCommand,
   structurePaintCommand,
@@ -344,7 +345,14 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
       reopens(h.doc);
       // (One reaching west is too long from its south-west bay, where Save puts its start: the last test here.)
       if (designer && !what.includes('west')) expect(save(h.doc).refused).toBeNull();
-      expect(next(h.doc)).toEqual({ error: words });
+      if (designer) return void expect(next(h.doc)).toEqual({ error: words });
+      // On the map the building goes on, in sections that each keep to the limit: one building still to the tools.
+      take(h, next, false);
+      expect(h.doc.setPieces!.length).toBeGreaterThan(1);
+      expect(buildingsOn(h.doc)).toHaveLength(1);
+      expect(count(parts(h.doc).b.def)).toBeGreaterThan(most);
+      for (const d of h.doc.setPieceDefs!) expect(buildingRefusal(d)).toBeNull();
+      reopens(h.doc);
     });
   });
 
@@ -352,11 +360,16 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
     let doc = steps([drag(0, 0, 16, 16), walls(0, inside), drag(0, 0, 16, 16, 1)]);
     const wall = (i: number) => walls(1, [inside[i]!]);
     let i = 0;
-    for (let r = wall(i)(doc); !('error' in r); r = wall(i)(doc)) {
-      doc = run(doc, r);
+    for (let next = run(doc, wall(i)(doc)); next.setPieces!.length === 1; next = run(doc, wall(i)(doc))) {
+      doc = next;
       i++;
     }
-    expect(wall(i)(doc)).toEqual({ error: TOO_MANY_PARTS });
+    // (On the map the wall past the limit parts it in two: one building still, each section inside the limit.)
+    const two = run(doc, wall(i)(doc));
+    expect(two.setPieces).toHaveLength(2);
+    expect(buildingsOn(two)).toHaveLength(1);
+    for (const d of two.setPieceDefs!) expect(buildingRefusal(d)).toBeNull();
+    reopens(two);
     // (A wall may bring a post or two with it: the last one taken comes within a few parts of the limit.)
     const { count, most } = limit(TOO_MANY_PARTS);
     expect(count(parts(doc).b.def)).toBeLessThanOrEqual(most);
@@ -425,5 +438,51 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
     expect(right.refused).toBeNull();
     // (A map with a room on it: an empty one doesn't open.)
     reopens(applyCommand(newMapDocument('Town'), right.command));
+  });
+});
+
+// LONG-BUILDING (owner, 2027-01-02): one building from level -16 to +16, and sideways: each of these was refused.
+describe('one building through the map\'s 128 m', () => {
+  const count = (def: SetPieceDefinition, words: RegExp) => BUILDING_LIMITS.find((l) => words.test(l.refused))!.count(def);
+  const tower = (x: number, y: number, n: number, from: number, to: number): Step[] => Array.from({ length: to - from + 1 }, (_, i) => (doc) => roomCommand(doc, { x0: x, y0: y, x1: x + n - 1, y1: y + n - 1 }, from + i));
+  const walled = (x0: number, y0: number, n: number, level: number): Step => (doc) =>
+    wallCommand(doc, Array.from({ length: n * (n - 1) }, (_, i): MapEdge[] => [{ bay: [x0 + (i % (n - 1)), y0 + Math.floor(i / (n - 1))], side: 'E' }, { bay: [x0 + Math.floor(i / (n - 1)), y0 + (i % (n - 1))], side: 'N' }]).flat(), level);
+  /** One building to the tools, in so many sections, each one the map format holds; it saves and opens. */
+  const one = (doc: MapDocument, sections: number): void => {
+    expect(buildingsOn(doc)).toHaveLength(1);
+    expect(doc.setPieces).toHaveLength(sections);
+    for (const d of doc.setPieceDefs!) expect(buildingRefusal(d)).toBeNull();
+    reopens(doc);
+  };
+
+  it('a roofed tower: the storey on level 8 (9 levels up with its roof, 8 held by a section)', () => {
+    const doc = steps(tower(0, 0, 4, 0, 7));
+    one(doc, 1);
+    expect(count(buildingsOn(doc)[0]!.def, /8 levels/)).toBe(8);
+    const more = steps(tower(0, 0, 4, 8, 8), doc);
+    one(more, 2);
+    expect(count(buildingsOn(more)[0]!.def, /8 levels/)).toBe(9);
+  });
+
+  it('the same tower down through the ground: the storey on level -9 (9 levels down, 8 held by a section)', () => {
+    const doc = steps([...tower(0, 0, 4, 0, 6), ...tower(0, 0, 4, -8, -1).reverse()]);
+    one(doc, 1);
+    const more = steps(tower(0, 0, 4, -9, -9), doc);
+    one(more, 2);
+    expect(count(buildingsOn(more)[0]!.def, /8 levels/)).toBe(9);
+  });
+
+  it('two wings on different storeys and a bridge one bay wide: 11 levels together, and more parts than a section holds once furnished', () => {
+    const wings = steps([...tower(0, 0, 4, -3, 4), ...tower(6, 0, 4, 2, 7)]);
+    expect(buildingsOn(wings).map((b) => count(b.def, /8 levels/))).toEqual([8, 8]);
+    const joined = steps([drag(4, 1, 2, 1, 3)], wings);
+    expect(buildingsOn(joined)).toHaveLength(1);
+    expect(count(buildingsOn(joined)[0]!.def, /8 levels/)).toBe(11);
+    // Four storeys each of 6 x 6 bays, walled into rooms of a bay, one wing two storeys up.
+    const full = steps([...tower(0, 0, 6, 0, 3), ...[0, 1, 2, 3].map((z) => walled(0, 0, 6, z)), ...tower(8, 0, 6, 2, 5), ...[2, 3, 4, 5].map((z) => walled(8, 0, 6, z))]);
+    expect(buildingsOn(full).map((b) => count(b.def, /parts/))).toEqual([556, 656]);
+    const bridged = steps([(d) => roomCommand(d, { x0: 6, y0: 1, x1: 7, y1: 1 }, 3)], full);
+    one(bridged, 2);
+    expect(count(buildingsOn(bridged)[0]!.def, /parts/)).toBeGreaterThan(1024);
   });
 });

@@ -134,8 +134,14 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
     m.over(1, 1);
     m.build.pointerDown(false);
     m.over(80, 3);
-    expect(m.build.card()!.bad).toMatch(/^Too (big|long)/);
-    expect(words(m)).not.toMatch(/to build/);
+    if (designer) {
+      expect(m.build.card()!.bad).toMatch(/^Too (big|long)/);
+      expect(words(m)).not.toMatch(/to build/);
+    } else {
+      // (LONG-BUILDING) On the map it goes on, in sections: no more to do than let go.
+      expect(m.build.card()!.bad).toBeNull();
+      expect(words(m)).toMatch(/to build/);
+    }
     m.over(3, 3);
     expect(words(m)).toMatch(/\| Release to build$/);
     m.build.cancel();
@@ -177,10 +183,23 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
     expect(m.history.doc).toEqual(first);
   });
 
-  it('past the 66 bays a building may reach: refused in words, before and after letting go; Esc drops it as any other', () => {
+  it('past the 66 bays a piece may reach: in sections on the map; in the designer refused in words, before and after letting go; Esc drops it as any other', () => {
     const m = maker(designer);
     const was = m.history.doc;
     m.over(1, 1);
+    if (!designer) {
+      // (LONG-BUILDING) On the map it is built, in sections: one building, one step, one undo.
+      m.build.pointerDown(false);
+      m.over(67, 1);
+      expect(m.now.ok).toBe(true);
+      m.build.pointerUp();
+      expect(m.history.undoLabels()).toEqual(['Room']);
+      expect(buildingsOn(m.history.doc)).toHaveLength(1);
+      expect(m.history.doc.setPieces).toHaveLength(2);
+      m.history.undo();
+      expect(m.history.doc).toEqual(was);
+      return;
+    }
     for (const end of ['esc', 'let go']) {
       m.build.pointerDown(false);
       m.over(67, 1);

@@ -169,7 +169,7 @@ export class Inspector {
     const hint = this.app.selCount() === 0 ? this.app.hints.inspector() : null;
     if (hint) return void el.append(hint);
     const { tiles, entities } = this.app.selection;
-    const pieces = this.app.selPieces();
+    const pieces = this.app.selWhole();
     const doc = this.app.doc;
     // Dress a room in hand: the room it picked, and what to furnish it as.
     if (this.app.selCount() === 0 && this.app.tool.kind === 'dressroom') return void el.append(this.app.dress.card());
@@ -216,11 +216,11 @@ export class Inspector {
         el.append(dress);
       }
       // A buried set piece (a Lit Tunnel Run): its Family (format v44) and a portal or a Dead End on each of its open ends, as for buried tiles.
-      const parts = [...this.app.expansion.partOf].filter(([, piece]) => piece === pieces[0]).map(([id]) => id);
+      const parts = [...this.app.expansion.partOf].filter(([, piece]) => this.app.selPieces().includes(piece)).map(([id]) => id);
       const tunnel = parts.length ? tunnelPanel(doc, parts, (label, cmd) => this.app.run(label, cmd), pieces[0], () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
       // (A copy's breakable walls are the map's, copy by copy: not in the Structure Designer, whose Save doesn't take them.)
-      const breakWalls = this.app.designer.on ? null : breakWallPanel(this.app, [], pieces);
+      const breakWalls = this.app.designer.on ? null : breakWallPanel(this.app, [], this.app.selPieces());
       if (breakWalls) el.append(breakWalls);
     } else if (tiles.length === 1 && entities.length === 0 && !pieces.length) {
       this.tileInspector(el, doc.classicStructure.tiles.find((x) => x.id === tiles[0])!);
@@ -239,7 +239,7 @@ export class Inspector {
       if (tileOpts) el.append(tileOpts);
       const tunnel = tiles.length ? tunnelPanel(doc, tiles, (label, cmd) => this.app.run(label, cmd), undefined, () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
-      const breakWalls = breakWallPanel(this.app, tiles, this.app.designer.on ? [] : pieces);
+      const breakWalls = breakWallPanel(this.app, tiles, this.app.designer.on ? [] : this.app.selPieces());
       if (breakWalls) el.append(breakWalls);
       // (DYERS-TOOLS D) One material for the blocks, one tint for blocks and props together.
       const finish = finishRows(this.app, entities);

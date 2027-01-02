@@ -14,7 +14,8 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import type { BuildingData, MapDocument, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
 import { BAY, bayKey, edgeAt, gridEdgeKey, gridEdgeOf, nextAlong, parseBay, type GridEdge } from './building.ts';
-import { ownBuilding, pieceWith } from './ownChanges.ts';
+import { pieceStanding, sectionsById, wholesOf } from './buildingSections.ts';
+import { ownBuilding } from './ownChanges.ts';
 
 const CELL = 2 * BAY;
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
@@ -50,7 +51,7 @@ interface Owner {
  * The outline edges each building leaves to a neighbour on the same level: placement id → storey z (its frame) →
  * grid edge keys (its frame). Mirrored placements are left as they are (their frame is mirrored).
  */
-export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], pieces: ReadonlyMap<string, Pick<SetPieceDefinition, 'building'>>, shared?: Map<string, Map<number, Set<string>>>): Map<string, Map<number, Set<string>>> {
+export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], pieces: ReadonlyMap<string, SetPieceDefinition>, shared?: Map<string, Map<number, Set<string>>>): Map<string, Map<number, Set<string>>> {
   const out = new Map<string, Map<number, Set<string>>>();
   const owners = new Map<string, Owner>();
   const buildings: { index: number; p: SetPiecePlacement; b: BuildingData }[] = [];
@@ -71,6 +72,8 @@ export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], 
     }
   });
   if (buildings.length < 2) return out;
+  // (LONG-BUILDING) Two sections of one building share their walls by themselves (buildingSections.ts).
+  const sections = sectionsById(wholesOf(placements, pieces));
   for (const { index, p, b } of buildings) {
     for (const st of b.storeys) {
       const bays = new Set(st.bays);
@@ -82,7 +85,7 @@ export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], 
           const [mx, my] = bayOnMap(p, x, y);
           const ms = rotateSide(s, p.rotation);
           const n = owners.get(`${mx + SIDE_DIRS[ms][0]},${my + SIDE_DIRS[ms][1]},${p.z + st.z}`);
-          if (!n || n.p.id === p.id) continue;
+          if (!n || n.p.id === p.id || (sections.size && sections.has(p.id) && sections.get(p.id)?.whole === sections.get(n.p.id)?.whole)) continue;
           const e = gridEdgeOf(x, y, s);
           const mine = edgeKind(st, e, bays);
           if (mine === 'none') continue;
@@ -129,5 +132,5 @@ export function pieceAsItStands(map: Pick<MapDocument, 'setPieces'>, pieces: Rea
   if (!hit || [...hit.pieces].some(([id, d]) => pieces.get(id) !== d)) {
     leftOnMap.set(placed, (hit = { pieces: new Map(placed.map((q) => [q.piece, pieces.get(q.piece)])), left: edgesLeftToNeighbours(placed, pieces) }));
   }
-  return pieceWith(def, p, hit.left.get(p.id));
+  return pieceStanding(def, p, sectionsById(wholesOf(placed, pieces)), hit.left);
 }

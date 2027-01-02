@@ -14,6 +14,7 @@ import { applyCommand, type EditCommand } from './commands.ts';
 import { holding } from './ownChanges.ts';
 import { drawnSlots, lookOf, pieceIndex, roleUnder } from './paintLayers.ts';
 import { takesGround } from './paintTargets.ts';
+import { isOne, parted } from './parting.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type Role = (typeof SET_PIECE_MATERIAL_ROLES)[number];
@@ -56,6 +57,7 @@ const wears = (def: SetPieceDefinition, role: Role): boolean =>
  * it does under the brush. Refused (`error`): a ground on what isn't a floor or roof.
  */
 export function swapFinishCommand(doc: MapDocument, library: SetPieceLibrary, from: SurfaceStyle, to: SurfaceStyle): FinishSwap | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => swapFinishCommand(one, library, from, to));
   const style: SurfaceStyle = { material: to.material, tint: to.tint ?? null };
   const oldKey = `${from.material}|${from.tint ?? '-'}`;
   const none: FinishSwap = { command: { kind: 'batch', commands: [] }, changed: 0, left: 0 };

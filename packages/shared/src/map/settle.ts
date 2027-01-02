@@ -573,6 +573,8 @@ export function hungPropLift(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id
  * was.
  */
 export const FLOOR_REACH = 3;
+/** The lowest a map's ground goes (cm over its base: map/schema.ts Terrain `heights`). */
+const LOWEST_GROUND = -5000;
 /** How far under a floor's top the ground stays along its edges (under the rest of it: under the slab). */
 const FLOOR_GAP = 0.05;
 /**
@@ -592,7 +594,8 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
   const t = bores.tiles.size ? shapeGroundAtBores(map.terrain, bores) : map.terrain;
   let heights: number[] | null = null;
   const s = t.spacing;
-  const cm = (y: number) => Math.floor((y - t.baseY) * 100);
+  // (No deeper than a map's ground goes: under the lowest basements it stops there, and their rooms are cut out of it.)
+  const cm = (y: number) => Math.max(LOWEST_GROUND, Math.floor((y - t.baseY) * 100));
   const floors = floorsOverGround(boxes, bores.tiles);
   // (A buried piece's own low parts are no steps to bring the ground up to.)
   const foot = stepFootVertices(t, bores.tiles.size ? boxes.filter((b) => !bores.tiles.has(b.sourceId)) : boxes);
@@ -851,7 +854,7 @@ function meetFloors(t: TerrainData, all: readonly WorldBox[], walk: (x: number, 
   }
   let heights: number[] | null = null;
   const moved: number[] = [];
-  const cm = (y: number) => Math.floor((y - baseY) * 100 + 1e-6);
+  const cm = (y: number) => Math.max(LOWEST_GROUND, Math.floor((y - baseY) * 100 + 1e-6));
   for (const [i, p] of points) {
     if (p.out === -Infinity) continue;
     const h = t.heights[i]!;
@@ -1033,7 +1036,7 @@ function stepFeet(t: TerrainData, foot: ReadonlyMap<number, number>, floors: rea
   let heights: number[] | null = null;
   for (const [i, base] of foot) {
     const h = (heights ?? t.heights)[i]!;
-    const want = Math.floor((base - STEP_GAP - t.baseY) * 100);
+    const want = Math.max(LOWEST_GROUND, Math.floor((base - STEP_GAP - t.baseY) * 100));
     if (h >= want || h < (base - STEP_REACH - t.baseY) * 100) continue;
     const x = t.origin[0] + (i % t.cols) * s;
     const z = t.origin[1] + Math.floor(i / t.cols) * s;

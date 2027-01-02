@@ -1,3 +1,4 @@
+import { withSections } from './parting.ts';
 import { SIDE_DIRS, coreCatalog, type EdgeStyle, type Side, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
 import { buildOccupancy, canAddFloor, cellKey, cellSlab, edgeKey, localCellKey, localSide, rotateXZ, tallEdgeBlock, type CellOccupant, type WorldBox } from '../map/geometry.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
@@ -219,7 +220,9 @@ export function placeTileCommand(doc: MapDocument, tile: string, x: number, y: n
   return { command: { kind: 'addTiles', tiles: [placement] }, placement };
 }
 
-function selected(doc: MapDocument, sel: Selection): { tiles: TilePlacement[]; entities: MapEntity[]; setPieces: SetPiecePlacement[] } {
+function selected(doc: MapDocument, pick: Selection): { tiles: TilePlacement[]; entities: MapEntity[]; setPieces: SetPiecePlacement[] } {
+  // (LONG-BUILDING) All the sections of a building any of them is picked of.
+  const sel = withSections(doc, pick);
   const t = new Set(sel.tiles);
   const e = new Set(sel.entities);
   const p = new Set(sel.setPieces ?? []);

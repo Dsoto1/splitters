@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: one building can go on from level -16 to 16, and on sideways, past what used to stop it ("Too tall", "Too long", "Too many parts"). It stays one building to build on, select, paint, move and copy, and Dig basement goes on under a basement.
 - MapMaker: draw the area people may play in (Map card → Rules): an outline of up to 64 points that follows your map instead of a rectangle, and areas closed off inside it, with a floor and a ceiling so that what lies over or under stays open. Each edge stops people, stops shots too, or warns whoever steps out and puts them back after six seconds. Maps saved with one need this version or a newer one.
 - High: a shorter hitch in the moment you respawn or a spectator changes fighter.
 - MapMaker: each edit on a large map takes about a fifth less time.

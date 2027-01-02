@@ -22,6 +22,7 @@ import { addGroupsCommand, copiedGroups, MAX_MAP_GROUPS } from './groups.ts';
 import { drawnBox, putCopiesDown, seatedThere } from './moveThings.ts';
 import { checkLayout, placementCells, type Selection } from './operations.ts';
 import { doorButton, openerLogicCommand } from './wallCard.ts';
+import { isOne, parted, withSections } from './parting.ts';
 
 /** Where an opening goes again. */
 export const OPENING_REPEATS = ['every', 'second', 'opposite', 'above'] as const;
@@ -174,6 +175,7 @@ const NONE_FREE: Record<OpeningRepeat, string> = {
  * that opens the first one opens it too.
  */
 export function repeatOpeningCommand(doc: MapDocument, e: MapEdge, level: number, how: OpeningRepeat, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string } & RepeatCount> {
+  if (!isOne(doc)) return parted(doc, library, (one) => repeatOpeningCommand(one, e, level, how, library));
   const p = pickedOpening(doc, e, level, library);
   if ('error' in p) return p;
   if (how === 'above' && leadsOut(p)) return { error: 'a way out on a storey above would lead into the air: repeat a window, or a door inside' };
@@ -323,7 +325,8 @@ function stepOf(doc: MapDocument, items: MapItems, library: SetPieceLibrary, sid
 }
 
 /** What a selection picks of the map. */
-function picked(doc: MapDocument, sel: Selection): MapItems {
+function picked(doc: MapDocument, pick: Selection): MapItems {
+  const sel = withSections(doc, pick);
   const [tiles, entities, pieces] = [new Set(sel.tiles), new Set(sel.entities), new Set(sel.setPieces ?? [])];
   return { tiles: doc.classicStructure.tiles.filter((t) => tiles.has(t.id)), entities: doc.entities.filter((e) => entities.has(e.id)), setPieces: (doc.setPieces ?? []).filter((p) => pieces.has(p.id)) };
 }
