@@ -9,7 +9,10 @@ export const PLAIN_CELL = 40;
 /** Where a graze's contact is, of half a cell left of its middle. */
 export const GRAZE_PIVOT = 0.203125;
 /** What each row's picture is multiplied by. */
-export const MARK_TONES: readonly number[] = [1, 1, 1, 1, 1, 1, 1, 1]; // plaster, wood, painted_metal, concrete, brick, glazed_tile, glass, dirt
+export const MARK_TONES: readonly number[] = [1, 1, 1, 1, 1, 1, 0.8, 1]; // plaster, wood, painted_metal, concrete, brick, glazed_tile, glass, dirt
+/** The rows by name, and what a blast leaves on each (public/marks/blast_<row>_<kind>.webp). */
+export const MARK_ROWS: readonly string[] = ['plaster', 'wood', 'painted_metal', 'concrete', 'brick', 'glazed_tile', 'glass', 'dirt'];
+export const BLAST_KINDS = ['burst', 'rocket', 'burn'] as const;
 /** The row of a surface type's marks. */
 export const MARK_SURFACES: Readonly<Record<string, number>> = {
   'plaster': 0,

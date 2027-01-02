@@ -167,7 +167,7 @@ import { FlashLights } from './flashLights.ts';
 import { FLASH_LIGHT, maskRoom } from './flashLightPlan.ts';
 import { GlowLights } from './glowLights.ts';
 import { glowPieces } from './glowLightPlan.ts';
-import { BlastMarks } from './blastMarks.ts';
+import { BlastMarks, type BlastKind } from './blastMarks.ts';
 import { ChemBursts, chemKindOf } from './chemBurst.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
@@ -204,7 +204,7 @@ import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from '.
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, marksOfFace, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
-import { blockMark, markRow } from './bulletMarks.ts';
+import { blastArt, blockMark, markRow } from './bulletMarks.ts';
 import { buildPathMeshes, mergePathMeshes, pathLightLimit } from '../pathMeshes.ts';
 import { pathLifts } from '../pathLift.ts';
 
@@ -1764,7 +1764,7 @@ export class GameView {
         const st = impactStyle(s);
         return { chip: st.chip, dust: st.dust, glass: st.surface === 'glass' };
       },
-      scorch: (at, normal, size, from, when, within) => this.splats.land('scorch', at, normal, size, { from, wall: false, within, optional: when === 'optional', later: when === 'later' && perfOn('scorchlater') }),
+      scorch: (at, normal, size, from, when, within, on) => this.splats.land('scorch', at, normal, size, { from, wall: false, within, art: on && blastArt(marksOfFace({ ...on.face, point: at }, { x: 0, y: -1, z: 0 }, this.surfaces), normal, on.kind), optional: when === 'optional', later: when === 'later' && perfOn('scorchlater') }),
       burn: (key, splat, middle, radius, from, seconds) => this.fires.start(key, { splat, middle, radius, from, left: seconds, timed: true }),
       drift: (key, o) => this.fires.drift(key, o),
       debris: (at, color, size, count, speed) => this.debris(at, color, size, count, speed),
@@ -7775,6 +7775,13 @@ export class GameView {
     return !!t?.projectile?.ignites;
   }
 
+  /** What a weapon's blast leaves (blastMarks.ts): a fire's mark for what burns and for hot bolts, a rocket's, else a burst's. */
+  private blastKind(weapon: string | undefined): BlastKind {
+    if (this.incendiary(weapon)) return 'burn';
+    const visual = weapon ? CORE_WEAPONS[weapon]?.projectile?.visual : undefined;
+    return visual === 'rocket' || visual === 'swarm' ? 'rocket' : visual === 'plasma' || visual === 'vortex' || visual === 'flare' ? 'burn' : 'burst';
+  }
+
   explosion(at: Vec3, radius: number, weapon?: string): void {
     // Goo and acid have their own burst, never a blast (with the streams' splashes switched off they still come here).
     if (chemKindOf(splashSpecOf(weapon, radius, (id) => CORE_WEAPONS[id])?.visual)) {
@@ -7783,7 +7790,7 @@ export class GameView {
     }
     this.zoneVisuals.hint(at);
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
-    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
+    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne, kind: this.blastKind(weapon) });
     this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // A Swarm rocket's adds a few small sparks, near you alone (Reduce flashing: two; Low: none, it keeps to the flames).
     if (this.swarmFx && weapon === SWARM_LAUNCHER && this.atmosphere.quality !== 'low' && Vector3.DistanceSquared(this.nearEye(at), new Vector3(at.x, at.y, at.z)) < 40 * 40) this.impacts.sparkBurst(at, reduceFlashing() ? 2 : 3, 2.4);

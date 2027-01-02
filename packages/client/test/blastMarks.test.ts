@@ -5,7 +5,7 @@ type V3 = { x: number; y: number; z: number };
 
 /** Flat ground at y 0 and, if `wallAt`, a wall across x = wallAt facing -x. */
 function host(wallAt: number | null, oil = false) {
-  const calls = { scorch: [] as { at: V3; normal: V3; size: number; when?: string }[], burn: [] as string[], drift: [] as { key: string; kind: string }[], debris: 0, puffs: 0, grass: [] as number[] };
+  const calls = { scorch: [] as { at: V3; normal: V3; size: number; when?: string; kind?: string }[], burn: [] as string[], drift: [] as { key: string; kind: string }[], debris: 0, puffs: 0, grass: [] as number[] };
   /** Whether the picture's time for marks isn't spent. */
   const room = { now: true };
   const h: BlastHost = {
@@ -18,7 +18,7 @@ function host(wallAt: number | null, oil = false) {
       return null;
     },
     surface: () => ({ chip: '#6b5a44', dust: '#9a8a70', glass: false }),
-    scorch: (at, normal, size, _from, when) => (calls.scorch.push({ at, normal, size, when }), calls.scorch.length),
+    scorch: (at, normal, size, _from, when, _within, on) => (calls.scorch.push({ at, normal, size, when, ...(on ? { kind: on.kind } : {}) }), calls.scorch.length),
     burn: (key) => void calls.burn.push(key),
     drift: (key, o) => void calls.drift.push({ key, kind: o.kind }),
     debris: (_at, _c, _s, count) => void (calls.debris += count),
@@ -36,6 +36,21 @@ describe('blast marks', () => {
     expect(scorchSize(100)).toBe(BLAST.scorch.max);
     expect(scorchSize(3)).toBeCloseTo(6 * BLAST.scorch.perRadius);
     expect(scorchSize(4)).toBeGreaterThan(scorchSize(2));
+  });
+
+  it('says what went off and what it lies on for its own marks, not for a burning patch\'s', () => {
+    const { h, calls } = host(2);
+    const m = new BlastMarks(h);
+    m.blast({ x: 0, y: 0.5, z: 0 }, 3, { incendiary: false, kind: 'rocket' });
+    expect(calls.scorch.length).toBeGreaterThan(1);
+    expect(calls.scorch.every((c) => c.kind === 'rocket')).toBe(true);
+    calls.scorch.length = 0;
+    m.blast({ x: 0, y: 0.5, z: 0 }, 3, { incendiary: true });
+    expect(calls.scorch[0]!.kind).toBe('burn');
+    calls.scorch.length = 0;
+    for (let i = 0; i < 12; i++) m.update();
+    expect(calls.scorch.length).toBeGreaterThan(0);
+    expect(calls.scorch.every((c) => c.kind === undefined)).toBe(true);
   });
 
   it('probes walls all round, level', () => {

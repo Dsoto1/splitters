@@ -2,6 +2,8 @@ import { FX_MAP } from './fxMap.generated.ts';
 import { perfOn } from './perfSwitches.ts';
 import { seeded } from './splatShapes.ts';
 import { storeyOf, type Storey } from './splatStorey.ts';
+import type { SurfaceTypeId, WorldBox } from '@tiletrigger/shared';
+import type { BLAST_KINDS } from './impactMarks.generated.ts';
 
 /**
  * What a blast leaves behind (owner, 2026-12-05, "Blast pass"; docs/LOOK.md, "Blasts"), all cosmetic on this machine
@@ -68,9 +70,20 @@ export function patchCount(incendiary: boolean, byOil: boolean, d: BlastData['pa
   return incendiary ? d.incendiary : byOil ? d.nearOil : 0;
 }
 
+/** What went off: a burst of fragments (a grenade, a charge), a rocket, or a fire (an incendiary, a vehicle, a hot bolt). */
+export type BlastKind = (typeof BLAST_KINDS)[number];
+
+/** A face a ray met: what the physics knows of it beside how far and which way it looks. */
+export interface StruckFace {
+  dist: number;
+  normal: V3;
+  box?: WorldBox;
+  surface?: SurfaceTypeId;
+}
+
 /** What the blast marks need from the view. */
 export interface BlastHost {
-  raycast(from: V3, dir: V3, max: number): { dist: number; normal: V3 } | null;
+  raycast(from: V3, dir: V3, max: number): StruckFace | null;
   /** The struck surface's chip and dust colours under `at` (null: nothing known). */
   surface(at: V3): { chip: string; dust: string | null; glass: boolean } | null;
   /**
@@ -78,7 +91,8 @@ export interface BlastHost {
    * or a few on when this one's splat time is spent (the ground's: it spreads in under the fireball anyway), giving 0.
    */
   /** `within`: how far up and down a wall's scorch may go (splatStorey.ts), asked if it is laid at all. */
-  scorch(at: V3, normal: V3, size: number, from: V3, when?: 'optional' | 'later', within?: () => Storey | null): number;
+  /** `on`: the face it lies on and what went off, for the mark its surface leaves (bulletMarks.ts); without, the plain scorch. */
+  scorch(at: V3, normal: V3, size: number, from: V3, when?: 'optional' | 'later', within?: (() => Storey | null) | null, on?: { face: StruckFace; kind: BlastKind }): number;
   burn(key: string, splat: number, middle: V3, radius: number, from: { x: number; z: number }, seconds: number): void;
   drift(key: string, o: Parameters<import('./patchFire.ts').PatchFires['drift']>[1]): void;
   debris(at: V3, color: string, size: number, count: number, speed: number): void;
@@ -127,7 +141,7 @@ export class BlastMarks {
     this.patches.length = 0;
   }
 
-  blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
+  blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean; kind?: BlastKind }): void {
     const t0 = performance.now();
     this.lay(at, radius, o);
     const ms = performance.now() - t0;
@@ -136,8 +150,9 @@ export class BlastMarks {
     this.stats.maxMs = Math.max(this.stats.maxMs, ms);
   }
 
-  private lay(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
+  private lay(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean; kind?: BlastKind }): void {
     const h = this.host;
+    const kind = o.kind ?? (o.incendiary ? 'burn' : 'burst');
     const key = `blast${++this.n}`;
     const seed = Math.floor(Math.abs(at.x * 91.3 + at.z * 37.9 + at.y * 5.1) * 100) % 100000;
     // What it went off over: the ground (or a road, a prop's top) within a couple of metres below.
@@ -145,7 +160,7 @@ export class BlastMarks {
     const ground = down ? { x: at.x, y: at.y + 0.3 - down.dist, z: at.z } : null;
     let scorch = 0;
     let walls = 0;
-    if (ground && !o.airborne) scorch = h.scorch(ground, down!.normal, scorchSize(radius), at, 'later');
+    if (ground && !o.airborne) scorch = h.scorch(ground, down!.normal, scorchSize(radius), at, 'later', null, { face: down!, kind });
     // Walls and props round it: a smaller scorch on each face within reach (at most `walls`).
     const reach = radius * BLAST.scorch.wallReach;
     const mid = { x: at.x, y: (ground?.y ?? at.y) + 0.6, z: at.z };
@@ -155,7 +170,7 @@ export class BlastMarks {
       const p = { x: mid.x + d.x * hit.dist, y: mid.y, z: mid.z + d.z * hit.dist };
       const near = 1 - hit.dist / Math.max(0.1, reach);
       const size = scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near);
-      if (h.scorch(p, hit.normal, size, at, 'optional', () => storeyOf((f, w, m) => h.raycast(f, w, m), p, hit.normal, size, mid))) walls++;
+      if (h.scorch(p, hit.normal, size, at, 'optional', () => storeyOf((f, w, m) => h.raycast(f, w, m), p, hit.normal, size, mid), { face: hit, kind })) walls++;
     }
     // Small burning patches: an incendiary's, or by oil or a fire.
     const n = ground ? patchCount(o.incendiary, h.oilNear(at, radius + 1.5)) : 0;

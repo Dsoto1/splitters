@@ -5,7 +5,7 @@ import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
 import { materialSurfaceOf, type SurfaceTypeId, type Vec3 } from '@tiletrigger/shared';
-import { GRAZE_PIVOT, MARK_COLUMNS, MARK_LINES, MARK_MATERIALS, MARK_SURFACES, MARKS_PER_ROW, PLAIN_CELL, UPRIGHT_BOARDS } from './impactMarks.generated.ts';
+import { BLAST_KINDS, GRAZE_PIVOT, MARK_COLUMNS, MARK_LINES, MARK_MATERIALS, MARK_SURFACES, MARKS_PER_ROW, PLAIN_CELL, UPRIGHT_BOARDS } from './impactMarks.generated.ts';
 
 /**
  * Bullet marks by what a surface is made of (docs/LOOK.md, "Bullet marks"; GPT's artwork, the owner 2027-01-02): plaster
@@ -69,6 +69,15 @@ export function markGrain(box: { min: readonly number[]; max: readonly number[];
   const size = [0, 1, 2].map((k) => box.max[k]! - box.min[k]!);
   const on = [0, 1, 2].filter((k) => Math.abs(axes[k]!.x * normal.x + axes[k]!.y * normal.y + axes[k]!.z * normal.z) < 0.5).sort((a, b) => size[b]! - size[a]!);
   return on.length === 2 && size[on[0]!]! > size[on[1]!]! * 1.3 ? axes[on[0]!] : undefined;
+}
+
+/** What a blast leaves on a surface's row of marks (splatDecals.ts): its picture, oak's along the boards; null: the plain scorch. */
+export function blastArt(hit: MarkHit | null, normal: Vec3, kind: (typeof BLAST_KINDS)[number]): { cell: number; along?: Vec3 } | null {
+  if (!hit) return null;
+  const cell = hit.row * BLAST_KINDS.length + BLAST_KINDS.indexOf(kind);
+  if (hit.row !== WOOD) return { cell };
+  const level = { x: normal.z, y: 0, z: -normal.x };
+  return { cell, along: hit.along ?? (Math.hypot(level.x, level.z) > 0.1 ? level : { x: 1, y: 0, z: 0 }) };
 }
 
 const flat = new Vector3();

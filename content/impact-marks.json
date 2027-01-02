@@ -17,7 +17,7 @@
     { "id": "concrete", "tone": 1 },
     { "id": "brick", "tone": 1 },
     { "id": "glazed_tile", "tone": 1 },
-    { "id": "glass", "tone": 1 },
+    { "id": "glass", "tone": 0.8 },
     { "id": "dirt", "tone": 1 }
   ],
   "surfaces": {

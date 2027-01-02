@@ -1,4 +1,4 @@
-// The marks rounds leave, by surface (docs/LOOK.md, "Bullet marks"): the bullet cells of GPT's impact sheet and the plain hole
+// The marks rounds and blasts leave, by surface (docs/LOOK.md, "Bullet marks", "Blasts"): the bullet cells of GPT's impact sheet and the plain hole
 // of every other surface on one picture, and the table the game reads (content/impact-marks.json says which surface takes which).
 //
 //   node tools/content/impact-marks.mjs <folder>   make the pictures from the sheet in it (impact-atlas.png)
@@ -7,6 +7,7 @@
 //
 // Writes  packages/client/public/marks/bullets.webp        8 x 6 cells of 128 px: five a surface row (three straight hits, two grazes), then the plain hole
 //         packages/client/public/marks/bullets.low.webp    the same at half the size, for Low
+//         packages/client/public/marks/blast_<row>_<kind>.webp   what a blast leaves there, a picture each (they spread in, so each is sampled past its edge)
 //         content/impact-marks.lock.json                   what was made from what; content:build puts it on the provenance ledger
 //         packages/client/src/game/impactMarks.generated.ts
 //
@@ -30,6 +31,8 @@ export const ROWS = 6;
 export const PER_SURFACE = 5;
 /** GPT's sheet has its bullet marks in the first five of a row's eight cells; a graze's contact is this far left of the middle (of half a cell). */
 const SHEET_COLUMNS = 8;
+/** A row's blast cells, after its bullet marks: a burst of fragments, a rocket, a fire. */
+export const BLASTS = ['burst', 'rocket', 'burn'];
 export const GRAZE_PIVOT = (64 - 51) / 64;
 const sha = (data) => createHash('sha256').update(data).digest('hex');
 
@@ -89,14 +92,16 @@ async function make(manifest, folder) {
     const oy = Math.floor(n / COLUMNS) * cell;
     for (let y = 0; y < cell; y++) out.set(full.subarray(y * cell * 4, (y + 1) * cell * 4), ((oy + y) * width + ox) * 4);
   };
-  for (let n = 0; n < manifest.rows.length * PER_SURFACE; n++) {
+  if (sheet.info.width !== cell * SHEET_COLUMNS) throw new Error(`the sheet is ${sheet.info.width} px wide, not ${cell * SHEET_COLUMNS}`);
+  const take = (row, column) => {
     const px = new Uint8Array(cell * cell * 4);
-    const ox = (n % PER_SURFACE) * cell;
-    const oy = Math.floor(n / PER_SURFACE) * cell;
-    if (sheet.info.width !== cell * SHEET_COLUMNS) throw new Error(`the sheet is ${sheet.info.width} px wide, not ${cell * SHEET_COLUMNS}`);
-    for (let y = 0; y < cell; y++) px.set(sheet.data.subarray(((oy + y) * sheet.info.width + ox) * 4, ((oy + y) * sheet.info.width + ox + cell) * 4), y * cell * 4);
-    put(n, px);
-  }
+    for (let y = 0; y < cell; y++) {
+      const from = ((row * cell + y) * sheet.info.width + column * cell) * 4;
+      px.set(sheet.data.subarray(from, from + cell * 4), y * cell * 4);
+    }
+    return px;
+  };
+  for (let n = 0; n < manifest.rows.length * PER_SURFACE; n++) put(n, take(Math.floor(n / PER_SURFACE), n % PER_SURFACE));
   put(manifest.rows.length * PER_SURFACE, await sharp(plainHole(cell)).ensureAlpha().raw().toBuffer());
   // Half the size: averages weighted by cover (as the picture is seen), the clear texels' colour kept.
   const w2 = width / 2;
@@ -113,7 +118,8 @@ async function make(manifest, folder) {
   }
   mkdirSync(join(PUBLIC, 'marks'), { recursive: true });
   const files = [];
-  for (const [name, px, w, h] of [['bullets.webp', out, width, cell * ROWS], ['bullets.low.webp', half, w2, h2]]) {
+  const blasts = manifest.rows.flatMap((r, row) => BLASTS.map((kind, k) => [`blast_${r.id}_${kind}.webp`, spreadColour(take(row, PER_SURFACE + k), cell), cell, cell]));
+  for (const [name, px, w, h] of [['bullets.webp', out, width, cell * ROWS], ['bullets.low.webp', half, w2, h2], ...blasts]) {
     const webp = await sharp(px, { raw: { width: w, height: h, channels: 4 } }).webp({ lossless: true, exact: true, effort: 6 }).toBuffer();
     const back = await sharp(webp).raw().toBuffer();
     if (Buffer.compare(back, Buffer.from(px)) !== 0) throw new Error(`${name}: the file doesn't hold the picture as made (the clear texels' colour?)`);
@@ -139,7 +145,7 @@ export function markProblems(manifest, lock, surfaceTypes, materials) {
   }
   for (const id of manifest.upright) if (manifest.surfaces[materials.find((m) => m.id === id)?.surface] !== 'wood') out.push(`content/impact-marks.json: upright: "${id}" is no wooden library material`);
   for (const r of manifest.rows) if (!(r.tone > 0 && r.tone <= 1)) out.push(`content/impact-marks.json: ${r.id}: its tone is over 0 and at most 1`);
-  for (const name of ['bullets.webp', 'bullets.low.webp']) {
+  for (const name of ['bullets.webp', 'bullets.low.webp', ...manifest.rows.flatMap((r) => BLASTS.map((kind) => `blast_${r.id}_${kind}.webp`))]) {
     const f = lock.files.find((g) => g.file === `marks/${name}`);
     if (!f || f.sourceSha256 !== manifest.sheet.sha256) out.push(`marks/${name} isn't made from this sheet (run node tools/content/impact-marks.mjs <the sheet's folder>)`);
   }
@@ -161,6 +167,9 @@ export const PLAIN_CELL = ${manifest.rows.length * PER_SURFACE};
 export const GRAZE_PIVOT = ${GRAZE_PIVOT};
 /** What each row's picture is multiplied by. */
 export const MARK_TONES: readonly number[] = [${manifest.rows.map((r) => r.tone).join(', ')}]; // ${manifest.rows.map((r) => r.id).join(', ')}
+/** The rows by name, and what a blast leaves on each (public/marks/blast_<row>_<kind>.webp). */
+export const MARK_ROWS: readonly string[] = [${manifest.rows.map((r) => `'${r.id}'`).join(', ')}];
+export const BLAST_KINDS = [${BLASTS.map((k) => `'${k}'`).join(', ')}] as const;
 /** The row of a surface type's marks. */
 export const MARK_SURFACES: Readonly<Record<string, number>> = {
 ${table(manifest.surfaces)}

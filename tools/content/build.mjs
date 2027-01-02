@@ -684,7 +684,7 @@ const backdropCount = checkLocked('content/map-backdrops.lock.json', 'maps/backd
 console.log(`checked ${backdropCount} map paintings`);
 // The marks rounds leave (tools/content/impact-marks.mjs): the bullet cells of GPT's sheet and the plain hole on one picture. The sheet itself never ships.
 const marksManifest = JSON.parse(readFileSync(join(ROOT, 'content/impact-marks.json'), 'utf8'));
-const marksCount = checkLocked('content/impact-marks.lock.json', 'marks', () => marksManifest.pack, marksManifest.budgets, (f) => ['the 40 bullet marks of the sheet set beside the plain hole the game drew before', "the clear texels' colour taken from the painted ones nearest", ...(f.file.endsWith('.low.webp') ? ['half the size, for Low graphics'] : []), 'encoded to lossless WebP'], "node tools/content/impact-marks.mjs <the sheet's folder>");
+const marksCount = checkLocked('content/impact-marks.lock.json', 'marks', () => marksManifest.pack, marksManifest.budgets, (f) => [f.file.includes('/blast_') ? 'one blast mark cut from the sheet' : 'the 40 bullet marks of the sheet set beside the plain hole the game drew before', "the clear texels' colour taken from the painted ones nearest", ...(f.file.endsWith('.low.webp') ? ['half the size, for Low graphics'] : []), 'encoded to lossless WebP'], "node tools/content/impact-marks.mjs <the sheet's folder>");
 console.log(`checked ${marksCount} pictures of impact marks`);
 // The procedural environment (tools/content/environment.mjs): generated in code from seeds, owned; its files locked.
 const envManifest = JSON.parse(readFileSync(join(ROOT, 'content/environment.json'), 'utf8'));

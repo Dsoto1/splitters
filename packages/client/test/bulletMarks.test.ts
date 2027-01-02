@@ -6,16 +6,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { SURFACE_TYPES, materialSurfaceOf, type WorldBox } from '@tiletrigger/shared';
-import { GRAZE, MARK_SIZE, blockMark, markGrain, markPivot, markRow, pickMark } from '../src/game/bulletMarks.ts';
+import { GRAZE, MARK_SIZE, blastArt, blockMark, markGrain, markPivot, markRow, pickMark } from '../src/game/bulletMarks.ts';
 import { impactStyle, marksOfFace, surfaceMap } from '../src/game/fxMap.ts';
-import { MARK_MATERIALS, MARK_SURFACES, MARK_TONES, MARKS_PER_ROW, PLAIN_CELL } from '../src/game/impactMarks.generated.ts';
+import { BLAST_KINDS, MARK_MATERIALS, MARK_SURFACES, MARK_TONES, MARKS_PER_ROW, PLAIN_CELL } from '../src/game/impactMarks.generated.ts';
 import { ImpactVisuals } from '../src/game/impactVisuals.ts';
 import { holeLook } from '../src/game/propHoles.ts';
+import { turnAlong } from '../src/game/splatDecals.ts';
 
 const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : noop2d()), set: () => true });
 (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= class {
@@ -198,5 +199,34 @@ describe('the marks as drawn', () => {
     expect(scene.textures.length).toBe(before);
     expect(scene.textures.some((t) => /marks\/bullets/.test(t.name))).toBe(false);
     v.dispose();
+  });
+});
+
+describe("a blast's mark", () => {
+  it("is its surface's, by what went off; none on a surface with no marks", () => {
+    const n = BLAST_KINDS.length;
+    expect(blastArt({ row: BRICK, dir: WALL }, UP, 'rocket')).toEqual({ cell: BRICK * n + 1 });
+    expect(blastArt({ row: BRICK, dir: WALL }, UP, 'burn')).toEqual({ cell: BRICK * n + 2 });
+    expect(blastArt(null, UP, 'burst')).toBeNull();
+  });
+
+  it('on oak lies along the boards, on a wall, a turned wall and a floor', () => {
+    // As cutMark lays it: a mark's right, turned by the angle, in the world.
+    const right = (normal: { x: number; y: number; z: number }, a: number) => {
+      const yaw = -Math.atan2(normal.z, normal.x) - Math.PI / 2;
+      const m = Matrix.RotationYawPitchRoll(yaw, Math.atan2(normal.y, Math.hypot(normal.x, normal.z)), a).m;
+      return { x: m[0]!, y: m[1]!, z: m[2]! };
+    };
+    const faces = [WALL, { x: 0.6, y: 0, z: 0.8 }, { x: 0, y: 0, z: 1 }, UP];
+    for (const normal of faces) {
+      for (const along of [undefined, UP, { x: 0, y: 0, z: 1 }]) {
+        const art = blastArt({ row: WOOD, dir: WALL, ...(along ? { along } : {}) }, normal, 'burst')!;
+        const k = art.along!.x * normal.x + art.along!.y * normal.y + art.along!.z * normal.z;
+        if (Math.abs(k) > 0.99) continue;
+        const r = right(normal, turnAlong(normal, art.along!));
+        const flat = { x: art.along!.x - normal.x * k, y: art.along!.y - normal.y * k, z: art.along!.z - normal.z * k };
+        expect((r.x * flat.x + r.y * flat.y + r.z * flat.z) / Math.hypot(flat.x, flat.y, flat.z)).toBeCloseTo(1, 4);
+      }
+    }
   });
 });

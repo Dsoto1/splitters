@@ -26,6 +26,8 @@ import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape
 import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid, COPIES_FROM, CopyCells } from './splatSurfaces.ts';
 import { cutMark, type Cut, storeyed } from './splatClip.ts';
 import type { Storey } from './splatStorey.ts';
+import { BLAST_KINDS, MARK_ROWS } from './impactMarks.generated.ts';
+import { versioned } from '../assetUrl.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -84,7 +86,17 @@ export interface LandOptions {
   later?: boolean;
   /** How far up and down a mark on a wall may go: not through a floor (splatStorey.ts), asked as it is laid; null: as far as it is tall. */
   within?: (() => Storey | null) | null;
+  /** A blast's own mark for the surface it lies on (bulletMarks.ts blastArt), in place of the drawn scorch. */
+  art?: BlastArt | null;
 }
+
+/** A blast's picture: which of them, and which way its right lies (oak's grain; absent: any). */
+export interface BlastArt {
+  cell: number;
+  along?: V3;
+}
+
+const MARKS = `${import.meta.env.BASE_URL}marks/`;
 
 /** Splats put off to a later frame (`later`), at most this many waiting; past it the oldest is built at once. */
 export const SPLATS_WAITING_MAX = 24;
@@ -166,6 +178,14 @@ const FACING = 0.3;
 /** Draws over its receiver: one step past its receiver's own depth offset (a road over the ground, a decal over the road). */
 const BIAS = { factor: -2, units: -8 };
 
+/** How far a mark on a face is turned for its right to lie along `along` (or as near as the face lets it): in cutMark's own axes. */
+export function turnAlong(normal: V3, along: V3): number {
+  const yaw = -Math.atan2(normal.z, normal.x) - Math.PI / 2;
+  const pitch = Math.atan2(normal.y, Math.hypot(normal.x, normal.z));
+  const m = Matrix.RotationYawPitchRoll(yaw, pitch, 0).m;
+  return Math.atan2(along.x * m[4]! + along.y * m[5]! + along.z * m[6]!, along.x * m[0]! + along.y * m[1]! + along.z * m[2]!);
+}
+
 const hexColor = (hex: string): Color3 => Color3.FromHexString(hex);
 
 /** How long a receiver list is kept before it is made again from the scene (ms: what was removed goes, and any change
@@ -197,6 +217,10 @@ export class Splats {
   private readonly shapes = new Map<string, SplatShape>();
   private readonly colourTex = new Map<string, Texture>();
   private readonly normalTex = new Map<string, Texture>();
+  /** What blasts leave by surface (`?perfoff=blastart`: the drawn scorch on all of them), a picture each, and the flat normals they lie with. */
+  private readonly artTex = new Map<number, Texture>();
+  private flat: Texture | null = null;
+  arts = perfOn('blastart');
   /** Materials of splats gone, kept for the next of their kind (a new one costs more than its numbers). */
   private readonly spare = new Map<string, StandardMaterial[]>();
   /** Which optional splats are built (splatPlace.ts SplatBudget: a few a second, whatever the frame rate). */
@@ -276,7 +300,7 @@ export class Splats {
     const wall = o.wall !== false && physics ? wallSplash(main, (f, d, m) => physics.raycast(f, d, m), o.from ?? null) : null;
     const data = SPLATS.looks[look];
     const color = hexColor(o.color ?? data.color ?? '#6a0a0a').scale(data.shade ?? 1);
-    const pieces = [...this.build(main, look, color, data, true, o.within?.() ?? null), ...(wall ? this.build(wall, look, color, data, false) : [])];
+    const pieces = [...this.build(main, look, color, data, true, o.within?.() ?? null, o.art ?? null), ...(wall ? this.build(wall, look, color, data, false) : [])];
     const ms = performance.now() - t0;
     this.budget.spent(ms, !!o.optional);
     if (!pieces.length) return 0;
@@ -443,6 +467,7 @@ export class Splats {
     for (const look of Object.keys(SPLATS.looks) as SplatLook[]) {
       for (const form of ['pool', 'drip'] as const) for (let v = 0; v < SPLATS.variants; v++) this.textures(look, SPLATS.looks[look], form, v);
     }
+    if (this.arts) for (let cell = 0; cell < MARK_ROWS.length * BLAST_KINDS.length; cell++) this.artOf(cell);
     const plane = new Mesh('splatWarm', this.scene);
     for (const look of ['oil', 'blood'] as const) {
       const mat = freshMaterials(() => this.material(look, hexColor(SPLATS.looks[look].color ?? '#6a0a0a'), SPLATS.looks[look], 'pool', 0, BIAS));
@@ -567,7 +592,10 @@ export class Splats {
     this.clear();
     for (const list of this.spare.values()) for (const m of list) m.dispose();
     this.spare.clear();
-    for (const t of [...this.colourTex.values(), ...this.normalTex.values()]) t.dispose();
+    for (const t of [...this.colourTex.values(), ...this.normalTex.values(), ...this.artTex.values()]) t.dispose();
+    this.flat?.dispose();
+    this.flat = null;
+    this.artTex.clear();
     this.colourTex.clear();
     this.normalTex.clear();
   }
@@ -591,7 +619,8 @@ export class Splats {
   }
 
   /** The decal pieces of one placement: one (`?perfoff=markone`: one per depth offset among what it lies on). */
-  private build(pl: Placement, look: SplatLook, color: Color3, data: LookData, main: boolean, within: Storey | null = null): Piece[] {
+  private build(pl: Placement, look: SplatLook, color: Color3, data: LookData, main: boolean, within: Storey | null = null, art: BlastArt | null = null): Piece[] {
+    const picture = art && this.artOf(art.cell);
     const depth = splatDepth(pl.size);
     let t = performance.now();
     const groups = this.gather(pl, depth);
@@ -603,9 +632,9 @@ export class Splats {
     this.stats.gatherMs += performance.now() - t;
     const variant = Math.floor(Math.random() * SPLATS.variants);
     // A pool turns any way; a drip hangs down (its runs go down the wall).
-    const angle = pl.form === 'drip' ? 0 : Math.random() * Math.PI * 2;
+    const angle = picture ? (art!.along ? turnAlong(pl.normal, art!.along) : Math.random() * Math.PI * 2) : pl.form === 'drip' ? 0 : Math.random() * Math.PI * 2;
     const size = pl.size * (pl.form === 'drip' ? 1 : 0.85 + Math.random() * 0.3);
-    const across = new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth);
+    const across = new Vector3(size, pl.form === 'drip' && !picture ? size * 1.25 : size, depth);
     const out: Piece[] = [];
     for (const { g } of groups) {
       this.stats.triangles += g.count;
@@ -629,9 +658,9 @@ export class Splats {
       mesh.freezeWorldMatrix();
       this.stats.decalMs += performance.now() - t;
       t = performance.now();
-      const kind = `${look}|${pl.form}${variant}|${bias.factor}|${bias.units}`;
+      const kind = `${look}|${picture ? `art${art!.cell}` : `${pl.form}${variant}`}|${bias.factor}|${bias.units}`;
       // (Made with Babylon's scene-wide dirty walk skipped: content/freshMaterials.ts; it is on no mesh yet.)
-      const mat = this.spare.get(kind)?.pop() ?? freshMaterials(() => this.material(look, color, data, pl.form, variant, bias));
+      const mat = this.spare.get(kind)?.pop() ?? freshMaterials(() => this.material(look, color, data, pl.form, variant, bias, picture));
       this.once(mat, made.layers === 2);
       mesh.material = mat;
       this.stats.materialMs += performance.now() - t;
@@ -1037,6 +1066,20 @@ export class Splats {
     return t;
   }
 
+  /** A blast's picture, asked for the first time it is named; null while it isn't in (or won't come): the drawn scorch then. */
+  private artOf(cell: number): Texture | null {
+    if (!this.arts) return null;
+    let t = this.artTex.get(cell);
+    if (!t) {
+      const row = Math.floor(cell / BLAST_KINDS.length);
+      t = new Texture(versioned(`${MARKS}blast_${MARK_ROWS[row]}_${BLAST_KINDS[cell % BLAST_KINDS.length]}.webp`), this.scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+      t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE;
+      t.hasAlpha = true;
+      this.artTex.set(cell, t);
+    }
+    return t.isReady() && !t.loadingError ? t : null;
+  }
+
   /** A look's colour texture and a shape's normal map (drawn once). */
   private textures(look: SplatLook, data: LookData, form: SplatForm, variant: number): { colour: Texture; normal: Texture } {
     const shape = this.shape(form, variant);
@@ -1055,8 +1098,9 @@ export class Splats {
     return { colour, normal };
   }
 
-  private material(look: SplatLook, color: Color3, data: LookData, form: SplatForm, variant: number, bias: { factor: number; units: number }): StandardMaterial {
-    const { colour, normal } = this.textures(look, data, form, variant);
+  private material(look: SplatLook, color: Color3, data: LookData, form: SplatForm, variant: number, bias: { factor: number; units: number }, picture: Texture | null = null): StandardMaterial {
+    // (A surface's own picture with the same inputs as a drawn mark's: the program is the one built while the match loads.)
+    const { colour, normal } = picture ? { colour: picture, normal: (this.flat ??= this.texture(new Uint8Array([128, 128, 255, 255]), 1, 'splatNormal_flat')) } : this.textures(look, data, form, variant);
     const mat = new StandardMaterial(`splat_${look}`, this.scene);
     mat.diffuseTexture = colour;
     mat.diffuseTexture.hasAlpha = true;
