@@ -13,11 +13,11 @@ export function withCopyScope<T extends { doc: MapDocument; placeLib?: SetPieceL
     hover: { updateHover: () => undefined },
     inspector: { renderInspector: () => undefined },
     placementOf: (id: string) => app.doc.setPieces?.find((p) => p.id === id),
-    oneDoc: app.doc,
     sectionsOf: (id: string) => [id],
     selWhole: () => (app as { selection?: { setPieces?: string[] } }).selection?.setPieces ?? [],
     pieceDef: (id: string) => piecesFor(app.doc, lib).get(id),
   };
   for (const [k, v] of Object.entries(has)) if (!(k in app)) Object.defineProperty(app, k, { value: v, writable: true, configurable: true });
+  if (!('oneDoc' in app)) Object.defineProperty(app, 'oneDoc', { get: () => app.doc, configurable: true });
   return Object.defineProperty(app, 'copyScope', { value: new CopyScope(app as unknown as EditorApp), configurable: true }) as T & { copyScope: CopyScope };
 }

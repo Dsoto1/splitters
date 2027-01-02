@@ -41,14 +41,17 @@ const views = new WeakMap<MapDocument, WeakMap<SetPieceLibrary['pieces'], View>>
 const madeOne = new WeakMap<SetPieceDefinition, { of: string; defs: readonly SetPieceDefinition[]; def: SetPieceDefinition }>();
 const layOf = (w: Whole): string => w.sections.map((s) => [s.def.id, s.dx, s.dy, s.up].join()).join(' ');
 
+const NO_PIECES: SetPieceLibrary['pieces'] = new Map();
 function viewOf(doc: MapDocument, library: SetPieceLibrary): View {
   const held = views.get(doc) ?? new WeakMap<SetPieceLibrary['pieces'], View>();
-  const kept = held.get(library.pieces);
+  // (With no set piece on it, any library says the same.)
+  const by = doc.setPieces?.length ? library.pieces : NO_PIECES;
+  const kept = held.get(by);
   if (kept) return kept;
   const pieces = piecesFor(doc, library);
   const all = wholesOf(doc.setPieces ?? [], pieces);
   const view: View = all.length ? together(doc, all) : { doc: { ...doc, [ONE]: true } as MapDocument, wholes: new Map(), names: new Map() };
-  held.set(library.pieces, view);
+  held.set(by, view);
   views.set(doc, held);
   return view;
 }
