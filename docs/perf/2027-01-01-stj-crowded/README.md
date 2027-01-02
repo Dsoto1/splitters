@@ -69,3 +69,19 @@ browser's own record of its garbage collections. Times are this machine's, not a
 
 Draws in this fight: half the pictures under 301, one in twenty over 467, 1.4 % at 500 and more. The owner's had more; the
 window's size and where they stood are the likely reasons, neither checked.
+
+## 4. Effects drawn with nothing to show
+
+Asked because most effect draws in section 1 are unseen. 8 more crowded views, 197 draws of the main picture on average, 127 of them unseen; each effect's copies were
+held against the view by where they stand and how large they are. Draws a view:
+
+| | |
+|---|---|
+| Seen | 2.0 |
+| All copies beside the view | 5.0 |
+| All copies shrunk to nothing | 1.6 |
+| In the view, unseen (behind something, or faded out: not told apart) | 8.0 |
+
+The second and third rows can be left out exactly, without walls: 6.6 draws, about 0.17 ms of the owner's picture. None of the
+effects that were seen fell into them. An effect says "always draw me" because its box doesn't follow its copies
+(`godotVfx.ts` `pieceOf`); the box could be worked out as the copies are written. Small, so proposed, not built.
