@@ -1659,6 +1659,10 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
 | Shield, spawn protection, Overdrive | a gold ring |
 | Kill | a larger red X that goes outward as it fades (0.38 s; a little larger and longer for kills in a row) |
 
+- **A bolt, an arrow, a nail** (2027-01-02, BOLT-MARKER; `boltMarker.test.ts`, docs/verify/2027-01-02-bolt-marker/): told as a bullet is, by the
+  `land` event's `z` (somebody was hurt: 0 the body, 4 a raised shield's face), `ar` (armour) and `n` (the shards of one
+  blast are one hit). No head: a projectile hurts the same wherever it lands. A heal and a frost that takes no health give none.
+  Left out by oversight until then: nothing here had said so.
 - **A kill never hides the next hit.** The X is an element of its own (`#killmarker`) under the hit's (`#hitmarker`): a
   hit on somebody else shows at once while it fades. Only the killing shot's own hit is left out, whichever the match
   tells first, the kill or the shot: marks are collected through a message and drawn at its end (`Hud.settleHits`).
@@ -2481,6 +2485,11 @@ Standard **every gun keeps its tuned kill distances exactly**. **Advanced** (0.8
 and so damage about 1.9 times as fast; **Arcade** keeps the distance falloff. Penetration, water and ricochets take
 their own damage share (`scale`) and lower the speed reference with it, so nothing counts twice. Drawn rounds (yours
 and others') fly with the same drag.
+
+**Water and pellets (2027-01-02):** every shotgun carries a `waterEnergy` in content, the same units as a round's `energy`:
+400 a metre, spent at 60 (`waterTakes`, asked by the match and the shooter's page alike). Pellets 340 (0.70 m), the Net
+Scattergun's slugs 450 (0.98 m); both triggers. Water takes nothing from beams, lightning, cold and the railgun, nor (the owner's
+word, 2 January 2027) from the mounted machine gun, sentries and the Gilded Pistol.
 
 | Gun | Muzzle (m/s) | Drag | Full damage at or above | Floor at or below | Floor | Advanced: full → floor | Speed at its reach |
 |---|---|---|---|---|---|---|---|

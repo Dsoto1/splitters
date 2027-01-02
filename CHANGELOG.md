@@ -8,6 +8,9 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Phones and tablets with much memory (many Android ones): on High, edges are smoothed as they are on other phones, instead of every roof, lamp post and window showing steps.
+- A shotgun fired into water throws up one splash where the blast goes in, not one for every pellet.
+- A bolt, an arrow, a nail or a thrown spear that hits without killing now gives you the hit marker and the hit sound a bullet gives: body, armour or shield.
+- Water stops shotgun pellets as it stops other rounds: weaker with every bit of water, and nothing past 0.7 m of it (the Net Scattergun's slugs 1 m).
 - MapMaker: one building can go on from level -16 to 16, and on sideways, past what used to stop it ("Too tall", "Too long", "Too many parts"). It stays one building to build on, select, paint, move and copy, and Dig basement goes on under a basement.
 - MapMaker: draw the area people may play in (Map card → Rules): an outline of up to 64 points that follows your map instead of a rectangle, and areas closed off inside it, with a floor and a ceiling so that what lies over or under stays open. Each edge stops people, stops shots too, or warns whoever steps out and puts them back after six seconds. Maps saved with one need this version or a newer one.
 - High: a shorter hitch in the moment you respawn or a spectator changes fighter.

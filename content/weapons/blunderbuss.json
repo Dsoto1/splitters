@@ -22,6 +22,7 @@
   "falloff": { "start": 5, "end": 16, "min": 0.2, "curve": "steep" },
   "kick": { "pitch": [0.1], "visual": 1.2 },
   "recoil": { "bloom": 0, "maxBloom": 0, "recover": 0 },
+  "waterEnergy": 340,
   "botDesirability": 0.6,
   "botRange": [0, 5],
   "view": {

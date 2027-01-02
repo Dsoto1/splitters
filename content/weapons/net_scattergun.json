@@ -19,6 +19,7 @@
   "raiseTicks": 16,
   "ammo": "shells",
   "falloff": { "start": 14, "end": 40, "min": 0.35, "curve": "smooth" },
+  "waterEnergy": 450,
   "botDesirability": 0.62,
   "botRange": [0, 16],
   "view": {

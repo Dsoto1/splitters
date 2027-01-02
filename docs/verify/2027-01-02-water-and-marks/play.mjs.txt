@@ -1,0 +1,81 @@
+// water play: MAP=iron_tide|sky_islands SEATS=1|2|4 THIRD=1 OUT=prefix ROWS=regex
+import { createRequire } from 'module'; import { readFileSync, appendFileSync } from 'fs';
+const require = createRequire('/home/user/splitters/package.json'); const { chromium } = require('playwright');
+const { installFrameClock } = await import('/home/user/wt-last0/e2e/frameClock.mjs');
+const E = process.env, N = +(E.SEATS || 1), MAP = E.MAP || 'iron_tide', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const D = JSON.parse(readFileSync('bm/wdefs.json', 'utf8'));
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const VW = N > 1 ? 800 : 800, VH = N > 1 ? 800 : 450; const ctx = await b.newContext({ viewport: { width: VW, height: VH } });
+await ctx.addInitScript(([q, n]) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('tiletrigger.twoLayout', 'stacked'); if (n > 1) { const pads = [0, 1, 2, 3].map((index) => ({ id: `pad ${index + 1}`, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) })); navigator.getGamepads = () => pads; } }, [E.Q || 'low', N]);
+await ctx.addInitScript(installFrameClock); const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+const poll = async (fn, ms) => { for (const e = Date.now() + ms; Date.now() < e; await sleep(200)) { const v = await page.evaluate(fn).catch(() => null); if (v) return v; } return null; };
+const sim = (fn, a) => page.evaluate(([s, a]) => window.__sim.eval(s, a), [fn.toString(), a]);
+await page.goto(`http://127.0.0.1:4831/?offline=${MAP}&test=1&bots=${N > 1 ? 1 : 6}&sim=main${N > 1 ? '&seats=' + N : ''}`);
+if (!(await poll(`window.__cs?.local?.alive && window.__cs.phase() === 'playing' && document.getElementById('loading-screen').hidden && (window.__couch?.seats?.length ?? 0) >= ${N - 1}`, 400000))) { console.log('never in play', errs); await page.screenshot({ path: 'wm/never.png' }); process.exit(1); }
+const slots = await page.evaluate(() => [window.__cs.slot, ...(window.__couch?.seats ?? []).map((s) => s.slot)]);
+const spot = MAP === 'iron_tide' ? { x: 90, z: 0 } : { x: 0, z: 0 };
+const info = await sim((m, me, [slots, D, spot]) => {
+  m.rules.scoreLimit = 0; m.rules.timeLimitSeconds = 0; m.hostile = (a, c) => a !== c; m.canHurt = (a, c) => a !== c;
+  for (const c of m.combatants()) if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
+  const L = m.liquids.find((l) => l.liquid === 'water' && spot.x >= l.min.x && spot.x <= l.max.x && spot.z >= l.min.z && spot.z <= l.max.z);
+  globalThis.__hold = new Map(); globalThis.__ev = [];
+  const go = m.step.bind(m); const put = () => { for (const [s, h] of globalThis.__hold) { const c = m.slots[s]; if (c.mount) continue; c.move = { ...c.move, pos: { ...h.pos }, velY: 0, vx: 0, vz: 0, vel: { x: 0, y: 0, z: 0 }, grounded: true }; c.breath = 0; c.shieldUntil = 0; c.invulnerable = false; } };
+  m.step = (...a) => { put(); const before = new Map([...globalThis.__hold].map(([s]) => [s, m.slots[s].health])); const r = go(...a); for (const e of r ?? []) if (['shot', 'impact', 'land'].includes(e.e)) globalThis.__ev.push(JSON.parse(JSON.stringify(e))); for (const [s, h] of before) { const d = h - m.slots[s].health; if (d > 0.01) globalThis.__ev.push({ dmg: +d.toFixed(1), s }); } put(); return r; };
+  const g = (x, z) => m.nav.closestPoint({ x, y: 2, z }, { x: 3, y: 10, z: 3 });
+  globalThis.__D = D;
+  return { top: L.max.y, bed: L.min.y, bank: [g(8, 0), g(0, 8), g(-8, 0), g(0, -8), g(7, 7)], bots: m.combatants().filter((c) => c.bot).map((c) => c.slot), spares: [...m.slots.keys()].length };
+}, [slots, D, spot]);
+console.log(MAP, 'seats', slots, JSON.stringify(info));
+const SH = +(E.SHOOTER || 1) - 1; const foe = N > 1 ? slots[SH ? 0 : 1] : info.bots[0];
+await page.evaluate((third) => {
+  const cs = window.__cs; cs.input.setTouchEngaged(true); if (third) cs.input.onAction.get('thirdPerson')?.();
+  window.__rec = { splash: [], land: [], shot: [], fx: 0, snd: [], mark: [], edge: [] };
+  const R = () => window.__rec, v = cs.view, fx = v.scenario.liquids.fx;
+  const wrap = (o, k, f) => { const was = o[k].bind(o); o[k] = (...a) => { f(...a); return was(...a); }; };
+  wrap(fx, 'splash', (at, s) => R().splash.push([+at.x.toFixed(2), +at.y.toFixed(2), +at.z.toFixed(2), s]));
+  wrap(v, 'landRound', (o) => R().land.push([o.to.x, o.to.y, o.to.z, o.victim].map((x) => (typeof x === 'number' ? +x.toFixed(2) : x))));
+  wrap(v, 'shotVisual', (o) => R().shot.push([o.eye.x, o.eye.y, o.eye.z, o.to.x, o.to.y, o.to.z].map((x) => +x.toFixed(2))));
+  wrap(v, 'surfaceAccent', () => R().fx++);
+  wrap(window.__audio, 'play', (id) => R().snd.push(id));
+  const huds = [cs.hud, ...(window.__couch?.seats ?? []).map((s) => s.seat.hud)];
+  huds.forEach((h, i) => wrap(h, 'hurt', (dir, n) => R().edge.push([i, dir === null ? null : +dir.toFixed(2), +n.toFixed(1)])));
+  huds.forEach((h, i) => { for (const id of ['hitmarker', 'killmarker']) { const el = h.box.querySelector('#' + id); let was = ''; new MutationObserver(() => { const now = el.classList.contains('on') ? [...el.classList].join('.') : ''; if (now && now !== was) R().mark.push(i + ':' + id + ':' + now); was = now; }).observe(el, { attributes: true, attributeFilter: ['class'] }); } });
+  window.__frameClock.freeze();
+}, E.THIRD === '1');
+const step = (n = 1) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 30); }, n);
+const EYE = 1.6, TOP = info.top, rows = [];
+const bank = MAP !== 'iron_tide' ? info.bank.filter(Boolean)[0] : null;
+// feet heights: a depth is how far the swimmer's head (1.75 over the feet) is under the surface; "surface" = head 0.25 out.
+const feet = (d) => TOP - 1.75 - d; const S = (d) => ({ x: spot.x, y: feet(d), z: spot.z });
+const CASES = MAP === 'iron_tide'
+  ? [['in the water, swimmer at the surface', { x: spot.x, y: feet(-0.35), z: spot.z - 4 }, -0.25], ['in the water, swimmer 0.5 under', { x: spot.x, y: feet(-0.35), z: spot.z - 4 }, 0.5], ['in the water, swimmer 1.5 under', { x: spot.x, y: feet(-0.35), z: spot.z - 4 }, 1.5], ['above the water, swimmer 0.5 under', { x: spot.x, y: TOP + 0.6, z: spot.z - 3 }, 0.5], ['above the water, swimmer 1.5 under', { x: spot.x, y: TOP + 0.6, z: spot.z - 3 }, 1.5], ['from below, swimmer at the surface', { x: spot.x, y: feet(3.2), z: spot.z - 2 }, -0.25], ['from below, swimmer 1.5 under', { x: spot.x, y: feet(3.2), z: spot.z - 2 }, 1.5], ['from below, nobody, up and out', { x: spot.x, y: feet(0.6), z: spot.z - 2 }, null], ['dry, somebody 4 m off', { x: spot.x, y: TOP + 1, z: spot.z - 4 }, -2.75], ['above, nobody, into the water', { x: spot.x, y: TOP + 0.6, z: spot.z - 3 }, null]]
+  : [['from the bank, swimmer at the surface', bank, -0.25], ['from the bank, swimmer 0.5 under', bank, 0.5], ['from the bank, nobody, into the pool', bank, null], ['in the pool, swimmer at the surface', { x: spot.x - 2.5, y: feet(-0.35), z: spot.z }, -0.25]];
+const GUNS = (E.GUNS || 'pistol,revolver,shotgun,shotgun+alt,gilded_pistol').split(',');
+const want = new RegExp(E.ROWS || '.'); const W = Object.fromEntries(D.w.map((x) => [x.def.id.slice(5), x]));
+for (const [name, from, depth] of CASES) for (const gun of GUNS) { if (!want.test(name + ' ' + gun)) continue;
+  const [id, alt] = gun.split('+'); const w = W[id]; const me = slots[SH];
+  const at = depth === null ? { x: spot.x, y: name.includes('up and out') ? TOP + 3 : TOP - 0.5, z: spot.z + 1 } : { x: spot.x, y: feet(depth) + (depth < 0 ? 1.45 : 1.15), z: spot.z };
+  const eye = { x: from.x, y: from.y + EYE, z: from.z }; const d = { x: at.x - eye.x, y: at.y - eye.y, z: at.z - eye.z }; const yaw = Math.atan2(d.x, d.z), pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+  await sim((m, _m, [me, foe, from, S, code, far]) => { const c = m.slots[me]; const def = globalThis.__D.w.find((x) => x.code === code).def; globalThis.__hold.set(me, { pos: from }); globalThis.__hold.set(foe, { pos: S ?? far }); c.weapons.set(code, { def, mag: def.magazine, reserve: 99 }); c.current = code; c.raiseTicks = 0; c.cooldown = 0; m.slots[foe].maxHealth = 1000; m.slots[foe].health = 1000; m.slots[foe].armor = 0; }, [me, foe, from, depth === null ? null : S(depth), w.code, { x: spot.x + 30, y: TOP - 1.4, z: spot.z + 30 }]);
+  await page.evaluate(([yaw, pitch, n]) => { const i = n ? window.__couch.seats[n - 1].seat.input : window.__cs.input; i.yaw = yaw; i.pitch = pitch; window['__autoInput' + (n || '')] = { buttons: 0 }; }, [yaw, pitch, SH]);
+  await step(24); await page.evaluate(([yaw, pitch, n]) => { const i = n ? window.__couch.seats[n - 1].seat.input : window.__cs.input; i.yaw = yaw; i.pitch = pitch; for (const k of Object.keys(window.__rec)) window.__rec[k] = k === 'fx' ? 0 : []; }, [yaw, pitch, SH]); await sim(() => void globalThis.__ev.splice(0));
+  await page.evaluate(([alt, n]) => { window['__autoInput' + (n || '')] = { buttons: 0, once: alt ? 32 : 2 }; }, [!!alt, SH]); await step(2);
+  const pic = `${E.OUT || MAP}-${N}${SH ? '-by' + (SH + 1) : ''}${E.THIRD === '1' ? '-3p' : ''}-${name}-${gun}`.replace(/[ ,+]+/g, '_'); await step(1); if (E.PICS !== '0') await page.screenshot({ path: `wm/${pic}.jpg`, type: 'jpeg', quality: 85, timeout: 120000 });
+  await step(12); const r = await page.evaluate(() => window.__rec); const ev = await sim(() => globalThis.__ev.splice(0));
+  const sh = ev.find((e) => e.e === 'shot' && e.s === me); const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); const e0 = sh ? sh.from : [eye.x, eye.y, eye.z];
+  const row = { map: MAP, seats: N, third: E.THIRD === '1', case: name, gun, hits: sh ? sh.hit.filter((h) => h !== null).length : null, pellets: sh?.to.length, flying: sh?.fl?.length ?? 0, dmg: ev.filter((e) => e.dmg && e.s === foe).map((e) => e.dmg), hostEnds: [sh ? Math.min(...sh.to.map((p) => dist(p, e0))) : 0, sh ? Math.max(...sh.to.map((p) => dist(p, e0))) : 0].map((x) => +x.toFixed(2)), pageEnds: r.shot.map((s) => +dist(s.slice(3), s.slice(0, 3)).toFixed(2)), splashes: r.splash.length, accents: r.fx, lands: r.land.length, snd: r.snd.reduce((o, k) => ((o[k] = (o[k] ?? 0) + 1), o), {}), marks: r.mark, edge: r.edge, pic };
+  rows.push(row); appendFileSync(`wm/rows.jsonl`, JSON.stringify(row) + '\n'); console.log(name, '|', gun, '| hits', row.hits + '/' + row.pellets, 'dmg', row.dmg.join('+') || 0, '| host', row.hostEnds.join('..'), 'page', [Math.min(...row.pageEnds), Math.max(...row.pageEnds)].join('..'), 'n', row.pageEnds.length, '| splash', row.splashes, 'acc', row.accents, '|', row.marks.join(' ') || 'no mark', '| edge', JSON.stringify(row.edge), '|', JSON.stringify(row.snd)); }
+
+if (E.MOUNTS) for (const kind of ['mount_mg', 'sentry']) for (const depth of [-0.25, 0.5, 1.5, null]) {
+  const name = depth === null ? 'nobody near' : depth < 0 ? 'swimmer at the surface' : `swimmer ${depth} under`, y = TOP + 0.3, z = spot.z - 4;
+  const ok = await sim((m, _m, [me, foe, kind, x, y, z, S, far]) => { const c = m.slots[me]; for (const o of m.mounts.filter((q) => q.__mine)) { m.physics.setBoxEnabled(o.body, false); o.alive = false; o.__mine = false; o.pos = { ...o.pos, y: -80 }; }
+    if (c.mount) c.mount = null; globalThis.__hold.set(foe, { pos: S ?? far }); m.slots[foe].maxHealth = 1000; m.slots[foe].health = 1000; c.move = { ...c.move, pos: { x, y, z: z - 1.5 }, grounded: true }; globalThis.__hold.set(me, { pos: { x, y, z: kind === 'sentry' ? z - 6 : z - 1.5 } });
+    if (kind === 'sentry') { globalThis.__hold.set(me, { pos: { x, y, z: z - 6 } }); c.move.pos = { x, y, z: z - 6 }; const r = m.buildSentry(c, { x, y, z }, 0); const q = m.mounts.find((q) => q.builtBy === c.slot); if (q) { q.faction = null; q.__mine = true; } return [r, !!q]; }
+    m.addMount(900 + m.mounts.length, globalThis.__D.mg, { x, y, z }, 0, null, Infinity); const q = m.mounts[m.mounts.length - 1]; q.__mine = true; m.physics.commit(); return [m.enterMount(c), !!c.mount]; }, [slots[0], foe, kind, spot.x, y, z, depth === null ? null : S(depth), { x: spot.x + 30, y: TOP - 1.4, z: spot.z + 40 }]);
+  const at = depth === null ? { y: TOP - 1 } : { y: feet(depth) + (depth < 0 ? 1.45 : 1.15) }; const pitch = Math.atan2(at.y - (y + 1.14), 4);
+  const look = () => page.evaluate((p) => { const i = window.__cs.input; i.yaw = 0; i.pitch = p; window.__autoInput = { buttons: 0 }; }, pitch); await look(); await step(24); await look(); await step(2);
+  await page.evaluate(() => { for (const k of Object.keys(window.__rec)) window.__rec[k] = k === 'fx' ? 0 : []; }); await sim(() => void globalThis.__ev.splice(0));
+  if (kind === 'mount_mg') await page.evaluate(() => { window.__autoInput = { buttons: 2 }; }); await step(8); const pic = `${MAP}-${N}-${kind}-${name}`.replace(/[ ,+]+/g, '_'); await page.screenshot({ path: `wm/${pic}.jpg`, type: 'jpeg', quality: 85, timeout: 120000 }); await page.evaluate(() => { window.__autoInput = { buttons: 0 }; }); await step(10);
+  const r = await page.evaluate(() => window.__rec), ev = await sim(() => globalThis.__ev.splice(0)), sh = ev.filter((e) => e.e === 'shot' && new RegExp(kind === 'sentry' ? 'sentry' : 'mount').test(e.w)), dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), he = sh.map((e) => dist(e.to[0], e.from)), pe = r.shot.map((q) => dist(q.slice(3), q.slice(0, 3)));
+  const row = { map: MAP, seats: N, case: name, gun: kind, ok, shots: sh.length, hits: sh.filter((e) => e.hit[0] !== null).length, flying: sh.filter((e) => e.fl?.length).length, dmg: ev.filter((e) => e.dmg && e.s === foe).map((e) => e.dmg), host: [Math.min(...he), Math.max(...he)].map((x) => +x.toFixed(2)), page: [Math.min(...pe), Math.max(...pe)].map((x) => +x.toFixed(2)), drawn: pe.length, splashes: r.splash.length, accents: r.fx, marks: r.mark.length, edge: r.edge.length, snd: r.snd.reduce((o, k) => ((o[k] = (o[k] ?? 0) + 1), o), {}) }; appendFileSync('wm/rows.jsonl', JSON.stringify(row) + '\n'); console.log(JSON.stringify(row)); }
+console.log('page errors', errs.length, errs.slice(0, 3)); await b.close();

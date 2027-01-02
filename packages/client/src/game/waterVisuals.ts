@@ -1068,6 +1068,10 @@ interface Drop {
 const MAX_RINGS = 48;
 const MAX_DROPS = 160;
 
+/** Splashes one shot makes at the most, however many pellets it has, and how near each other (m) pellets share one. */
+export const MAX_BLAST_SPLASHES = 3;
+const BLAST_SPLASH_REACH = 1.5;
+
 /**
  * Cheap splash particles: rings spreading on the surface and droplets thrown
  * up, each kind one thin-instanced mesh (one draw call), recycled.
@@ -1222,9 +1226,36 @@ export class WaterFx {
     for (const k of [...this.shells.keys()]) if (!live.has(k)) this.shells.delete(k);
   }
 
-  /** A hitscan shot from `from` to `to`: where it crosses a liquid's surface, a little splash. */
   /** A round crossing a liquid's surface: a splash where it went in (returned: null when it crossed none). */
   shot(from: Vec3, to: Vec3): Vec3 | null {
+    return this.shots(from, [to])[0] ?? null;
+  }
+
+  /**
+   * The rounds of one shot (a shotgun's pellets) crossing a liquid's surface: one splash for those that go in close
+   * together, in their middle and a little larger the more they are, MAX_BLAST_SPLASHES at the most (returned: where).
+   */
+  shots(from: Vec3, to: readonly Vec3[]): Vec3[] {
+    const groups: { x: number; y: number; z: number; n: number; liquid: Liquid }[] = [];
+    for (const t of to) {
+      const c = this.crossing(from, t);
+      if (!c) continue;
+      let near: (typeof groups)[number] | null = null;
+      for (const g of groups) if (g.y === c.y && (!near || Math.hypot(g.x - c.x, g.z - c.z) < Math.hypot(near.x - c.x, near.z - c.z))) near = g;
+      if (near && (groups.length >= MAX_BLAST_SPLASHES || Math.hypot(near.x - c.x, near.z - c.z) < BLAST_SPLASH_REACH)) {
+        near.n++;
+        near.x += (c.x - near.x) / near.n;
+        near.z += (c.z - near.z) / near.n;
+      } else if (groups.length < MAX_BLAST_SPLASHES) groups.push({ ...c, n: 1 });
+    }
+    return groups.map(({ n, liquid, ...at }) => {
+      this.splash(at, Math.min(0.45, 0.15 + (n - 1) * 0.03), liquid);
+      return at;
+    });
+  }
+
+  /** Where a round from `from` to `to` crosses a liquid's surface. */
+  private crossing(from: Vec3, to: Vec3): (Vec3 & { liquid: Liquid }) | null {
     if (!this.liquids.length || from.y === to.y) return null;
     for (const l of this.liquids) {
       const top = l.max.y;
@@ -1233,8 +1264,7 @@ export class WaterFx {
       const x = from.x + (to.x - from.x) * t;
       const z = from.z + (to.z - from.z) * t;
       if (x < l.min.x || x > l.max.x || z < l.min.z || z > l.max.z) continue;
-      this.splash({ x, y: top + 0.02, z }, 0.15, l.liquid);
-      return { x, y: top + 0.02, z };
+      return { x, y: top + 0.02, z, liquid: l.liquid };
     }
     return null;
   }

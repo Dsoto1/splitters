@@ -20,6 +20,7 @@
   "raiseTicks": 18,
   "ammo": "shells",
   "kick": { "pitch": [0.045], "yaw": [0.008, -0.006] },
+  "waterEnergy": 340,
   "botDesirability": 0.62,
   "botRange": [0, 9],
   "view": {

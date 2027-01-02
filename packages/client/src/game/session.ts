@@ -3911,6 +3911,11 @@ export class GameSession {
               continue;
             }
             const flying = new Set(ev.fl ?? []);
+            // Where its rounds went into or out of water: a blast's pellets share a splash (WaterFx.shots).
+            const down = ev.to.filter((_, i) => !flying.has(i)).map((t) => ({ x: t[0], y: t[1], z: t[2] }));
+            if (down.length) this.eventFx.add(() => {
+              for (const wet of this.view.scenario.liquids.fx.shots(eye, down)) this.view.surfaceAccent('water', wet);
+            }, down, true);
             ev.to.forEach((t, i) => {
               const to = { x: t[0], y: t[1], z: t[2] };
               if (flying.has(i)) {
@@ -3932,8 +3937,6 @@ export class GameSession {
                 return;
               }
               this.eventFx.add(() => {
-                const wet = this.view.scenario.liquids.fx.shot(eye, to);
-                if (wet) this.view.surfaceAccent('water', wet);
                 // Weapons whose rounds land with an impact of their own (the railgun's: content/vfx.json map.weaponImpacts).
                 if (def) this.view.hitFx(to, def);
               }, to, true);
@@ -4017,8 +4020,9 @@ export class GameSession {
             const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
             if (ev.hit === this.slot) this.hurtFrom = { x: from.x, z: from.z, at: performance.now() };
             const to = { x: ev.to[0], y: ev.to[1], z: ev.to[2] };
-            const land = { look: PROJECTILE_VISUALS[ev.v], from, to, victim: ev.hit, bounce: !!ev.b, shield: drawnZone(ev.hit, 0, this.guarded) === SHIELD_ZONE };
+            const land = { look: PROJECTILE_VISUALS[ev.v], from, to, victim: ev.hit, bounce: !!ev.b, shield: drawnZone(ev.hit, ev.z ?? 0, this.guarded) === SHIELD_ZONE };
             this.eventFx.add(() => this.view.projectileLand(land), to, false);
+            if (ev.s === this.slot && ev.z !== undefined) this.hitFeedback([ev.hit]);
           } else if (ev.e === 'melee') {
             this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;

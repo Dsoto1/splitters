@@ -1,0 +1,76 @@
+import { it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { BUTTON_ALT, BUTTON_FIRE, CORE_WEAPONS, DEFAULT_DEATHMATCH_RULES, getWeapon, initPhysics, weaponCode } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+import { makeMap } from './helpers.ts';
+const OUT = process.env.OUT!;
+const block = (id: string, position: number[], size: number[], x: any = {}) => ({ id, kind: 'block', position, size, yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, ...x }) as any;
+const pool = (from: number, to: number) => ({ id: 'pool' + from, kind: 'water', position: [(from + to) / 2, 0, 0], size: [to - from, 9, 20], liquid: 'water' }) as any;
+/** Shooter at x 0, target at x `at`, both held on the floor; water of `wet` m between. */
+function stage(wet: number, at: number, extra: any[] = []) {
+  const map = makeMap([], [[-30, 0, 0], [-30, 0, 15]]);
+  map.entities.push(block('floor', [0, -1, 0], [120, 1, 60]), ...(wet > 0 ? [pool(1, 1 + wet)] : []), ...extra);
+  const m: any = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100000, scoreLimit: 0, timeLimitSeconds: 0 } as any, 7);
+  const me = m.addHuman('a')!, he = m.addHuman('b')!;
+  for (let i = 0; i < 400; i++) m.step();
+  const hold = () => { me.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true }; he.move = { pos: { x: at, y: 0, z: 0 }, velY: 0, grounded: true }; me.health = 1e5; he.health = 1e5; he.armor = me.armor = 0; };
+  return { m, me, he, hold };
+}
+let seq = 0;
+const give = (me: any, id: string) => { const def: any = getWeapon(id); me.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: 999, alt: 99, heat: 0 }); me.current = weaponCode(def); me.raiseTicks = 0; me.fireCooldown = 0; return def; };
+const press = (m: any, me: any, buttons: number, pitch = -0.1) => m.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI / 2, pitch, buttons, viewTick: m.tick, weapon: 0 }]);
+it('pellets', async () => {
+  await Promise.all([initPhysics(), initNavigation()]);
+  const table: any[] = [];
+  const LIST: [string, boolean][] = [['core.shotgun', false], ['core.shotgun', true], ['core.sawed_off', false], ['core.auto_shotgun', false], ['core.blunderbuss', false], ['core.net_scattergun', false], ['core.runebreaker', false], ['core.volley_carbine', false], ['core.volley_carbine', true], ['core.mount_mg', false], ['core.gilded_pistol', false], ['core.pistol', false], ['core.rifle', false]];
+  for (const [id, alt] of LIST) for (const wet of [0, 0.25, 0.5, 0.75, 1, 2, 3]) {
+    const { m, me, he, hold } = stage(wet, 5); seq = 1000; for (let k = 0; k < 30; k++) { hold(); m.step(); } let dmg = 0, hits = 0, shots = 0;
+    for (let n = 0; n < 12; n++) {
+      hold(); const def = give(me, id); if (id === 'core.mount_mg') { me.lastSeq = ++seq; m.fire(me, def, m.tick); }
+      else press(m, me, alt ? BUTTON_ALT : BUTTON_FIRE);
+      const ev: any[] = m.step(); const all = ev.slice(); for (let k = 0; k < 20 && !0; k++) { press(m, me, 0); all.push(...m.step()); }
+      for (const e of all) { if (e.e === 'shot' && e.s === me.slot) { shots++; hits += e.hit.filter((h: any) => h === he.slot).length; } if (e.e === 'impact' && e.hit === he.slot) hits++; }
+      dmg += 1e5 - he.health; he.stagger = undefined;
+    }
+    table.push({ id, alt, wet, shots, hits, dmg: +(dmg / 12).toFixed(1) }); m.destroy();
+  }
+  for (const wet of [0, 0.25, 0.5, 0.75, 1, 2, 3]) {
+    const { m, me, he, hold } = stage(wet, 5, [{ id: 'sen', kind: 'mount', model: 'sentry', position: [0, 0, 0], yaw: Math.PI / 2, faction: null, respawnSeconds: null }]);
+    let dmg = 0, hits = 0, shots = 0; for (let t = 0; t < 600; t++) { hold(); me.move.pos = { x: -50, y: 0, z: 25 }; const ev = m.step(); dmg += 1e5 - he.health; for (const e of ev) if (e.e === 'shot' && e.w === 'core.sentry_gun') { shots++; if (e.hit[0] === he.slot) hits++; } }
+    table.push({ id: 'core.sentry_gun', alt: false, wet, shots, hits, dmg: +(dmg / Math.max(1, shots)).toFixed(1) }); m.destroy();
+  }
+  // Dry: everything the match says, whole arsenal, both triggers, at a body, a door, a pane and a wall; with no water on the map, and with a pool out of the way.
+  const dry: Record<string, string> = {}; const sizes: Record<string, number> = {};
+  for (const far of [false, true]) for (const id of Object.keys(CORE_WEAPONS)) for (const alt of [false, true]) for (const at of [4, 14]) {
+    const { m, me, he, hold } = stage(0, at, [block('wall', [20, 0, 0], [0.4, 4, 8]), { ...block('box', [at - 1.5, 0, 0.9], [0.5, 2, 0.5]), behaviour: 'breakable' }, ...(far ? [pool(40, 50)] : [])]);
+    seq = 5000; give(me, id); const log: string[] = [];
+    for (let t = 0; t < 150; t++) { const u = { ...he.move }; hold(); me.weapons.get(me.current)?.mag === 0 && give(me, id); press(m, me, t % 75 < 60 ? (alt ? BUTTON_ALT : BUTTON_FIRE) : 0, t < 75 ? -0.05 : 0.02); const ev = m.step(); log.push(JSON.stringify(ev) + he.health + JSON.stringify([he.move.vx, he.move.vz, he.move.velY])); }
+    const k = [id, alt ? 'alt' : 'fire', at, far ? 'pool' : 'none'].join('|'); dry[k] = createHash('sha256').update(log.join('\n')).digest('hex'); sizes[k] = log.join('').length; m.destroy();
+  }
+  // The three that water leaves alone: everything the match says, through water (body, box and wall behind it).
+  const wetSame: Record<string, string> = {};
+  for (const id of ['core.gilded_pistol', 'core.mount_mg', 'sentry']) for (const wet of [0.25, 0.5, 1, 2, 4]) for (const at of [6, 14]) {
+    const { m, me, he, hold } = stage(wet, at, [block('wall', [20, 0, 0], [0.4, 4, 8]), { ...block('box', [at - 0.5, 0, 0.9], [0.5, 2, 0.5]), behaviour: 'breakable' }, ...(id === 'sentry' ? [{ id: 'sen', kind: 'mount', model: 'sentry', position: [0, 0, 0], yaw: Math.PI / 2, faction: null, respawnSeconds: null }] : [])]);
+    seq = 9000; const log: string[] = []; if (id !== 'sentry') give(me, id);
+    for (let t = 0; t < 200; t++) { hold(); if (id === 'sentry') me.move.pos = { x: -50, y: 0, z: 25 }; else if (id === 'core.mount_mg') { me.yaw = Math.PI / 2; me.pitch = -0.08; if (t % 5 === 0) { me.lastSeq = ++seq; m.fire(me, getWeapon(id), m.tick); } } else { if (!me.weapons.get(me.current)?.mag) give(me, id); press(m, me, t % 20 < 2 ? BUTTON_FIRE : 0, -0.05); } const ev = m.step(); log.push(JSON.stringify(ev) + he.health); }
+    wetSame[[id, wet, at].join('|')] = createHash('sha256').update(log.join('\n')).digest('hex'); sizes['wet|' + id + wet + at] = log.join('').length; m.destroy();
+  }
+  // Across the waterline: aimed from the eye at the chest, 12 shots a cell.
+  const line: any[] = []; const TOP = 4.5;
+  const cases: [string, number, number, number][] = [];
+  for (const d of [0.25, 0.5, 1, 1.5]) { cases.push(['up, eye under by ' + d, TOP - d, TOP + 0.3, 3]); cases.push(['down, chest under by ' + d, TOP + 1, TOP - d - 1.1, 3]); }
+  for (const a of [1, 2, 4]) { cases.push(['along, both heads out, ' + a + ' m', TOP + 0.15, TOP + 0.15 - 1.6, a]); cases.push(['along, eyes 0.3 m under, ' + a + ' m', TOP - 0.3, TOP - 0.3 - 1.6, a]); }
+  for (const [id, alt] of [['core.shotgun', false], ['core.shotgun', true], ['core.sawed_off', false], ['core.net_scattergun', false], ['core.pistol', false], ['core.gilded_pistol', false]] as [string, boolean][]) for (const [name, eyeY, feet, at] of cases) {
+    const map = makeMap([], [[-30, 0, 0], [-30, 0, 15]]); map.entities.push(block('floor', [0, -1, 0], [120, 1, 60]), { id: 'p', kind: 'water', position: [0, 0, 0], size: [40, TOP, 20], liquid: 'water' } as any);
+    const m: any = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100000, scoreLimit: 0, timeLimitSeconds: 0 } as any, 7); const me = m.addHuman('a')!, he = m.addHuman('b')!; for (let i = 0; i < 400; i++) m.step(); seq = 1000;
+    let mine = eyeY - 1.6; const stay = () => { me.move = { pos: { x: 0, y: mine, z: 0 }, velY: 0, grounded: true }; he.move = { pos: { x: at, y: feet, z: 0 }, velY: 0, grounded: true }; }; const hold = () => { stay(); me.health = he.health = 1e5; he.armor = me.armor = 0; };
+    hold(); mine += eyeY - m.eyeOf(me).y; const along = name.startsWith('along'); let dmg = 0, far = 0, shots = 0;
+    for (let n = 0; n < 12; n++) { hold(); give(me, id); const eye = m.eyeOf(me), pitch = along ? 0 : Math.atan2(feet + 1.1 - eye.y, at); press(m, me, alt ? BUTTON_ALT : BUTTON_FIRE, pitch); const all: any[] = m.step().slice(); for (let k = 0; k < 20; k++) { stay(); press(m, me, 0, pitch); all.push(...m.step()); } for (const e of all) { if (e.e === 'shot' && e.s === me.slot) { shots++; e.to.forEach((q: any) => (far = Math.max(far, Math.hypot(q[0] - e.from[0], q[1] - e.from[1], q[2] - e.from[2])))); } dmg += 1e5 - he.health; } }
+    line.push({ id, alt, name, eye: +m.eyeOf(me).y.toFixed(2), dmg: +(dmg / 12).toFixed(1), far: +far.toFixed(2), shots }); m.destroy();
+  }
+  // Time of one shot on the host, with and without water on the map (many rounds, alternating).
+  const time: any = {};
+  for (const id of ['core.shotgun', 'core.blunderbuss', 'core.mount_mg']) { const A = stage(0, 5), B = stage(0, 5, [pool(40, 50)]), C = stage(2, 5); const T: number[][] = [[], [], []]; for (let n = 0; n < 1500; n++) [A, B, C].forEach((s, i) => { s.hold(); const def = give(s.me, id); s.me.lastSeq = n; const t = performance.now(); s.m.fire(s.me, def, s.m.tick); T[i]!.push(performance.now() - t); s.m.pendingEvents.length = 0; if (n % 20 === 0) s.m.step(); }); time[id] = T.map((x) => { x.sort((a, b) => a - b); return [x[750]! * 1000, x[1425]! * 1000].map((v) => +v.toFixed(1)); }); [A, B, C].forEach((s) => s.m.destroy()); }
+  writeFileSync(OUT, JSON.stringify({ table, dry, sizes, time, wetSame, line }));
+}, 1200000);

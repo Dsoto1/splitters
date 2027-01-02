@@ -172,6 +172,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       pellets: 16,
       spread: 0.11,
     },
+    waterEnergy: 340,
     botDesirability: 0.65,
     botRange: [0, 9],
     view: {
@@ -798,6 +799,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pickupAmmo: 10,
     reloadTicks: 70,
     raiseTicks: 14,
+    waterEnergy: 340,
     botDesirability: 0.62,
     botRange: [0, 6],
     ammo: 'shells',
@@ -835,6 +837,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pickupAmmo: 16,
     reloadTicks: 100,
     raiseTicks: 22,
+    waterEnergy: 340,
     botDesirability: 0.64,
     botRange: [0, 10],
     ammo: 'shells',
@@ -2400,6 +2403,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 18,
     ammo: 'shells',
     kick: { pitch: [0.045], yaw: [0.008, -0.006] },
+    waterEnergy: 340,
     botDesirability: 0.62,
     botRange: [0, 9],
     view: {
@@ -3646,6 +3650,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     falloff: { start: 5, end: 16, min: 0.2, curve: 'steep' },
     kick: { pitch: [0.1], visual: 1.2 },
     recoil: { bloom: 0, maxBloom: 0, recover: 0 },
+    waterEnergy: 340,
     botDesirability: 0.6,
     botRange: [0, 5],
     view: {
@@ -3682,6 +3687,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 16,
     ammo: 'shells',
     falloff: { start: 14, end: 40, min: 0.35, curve: 'smooth' },
+    waterEnergy: 450,
     botDesirability: 0.62,
     botRange: [0, 16],
     view: {
@@ -3914,6 +3920,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       pellets: 28,
       spread: 0.13,
     },
+    waterEnergy: 340,
     botDesirability: 0.62,
     botRange: [0, 10],
     view: {

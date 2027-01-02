@@ -674,6 +674,8 @@ export class SeatPlayer {
     } else if (ev.e === 'land') {
       // A bolt, an arrow or a nail that hit them: from where, as the first player's.
       if (ev.hit === me) this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
+      // Their bolt, arrow or nail hurt somebody: whom (its marker: hud.hitEvent).
+      if (ev.s === me && ev.z !== undefined) this.host.hitFeedback(hud, [ev.hit]);
     } else if (ev.e === 'explode') {
       // A blast that can have hurt them gives the direction (blastCue.ts). It shakes the camera of anyone near, and their
       // controller (a vehicle going up is felt from further).

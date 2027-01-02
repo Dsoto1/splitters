@@ -1113,6 +1113,20 @@ export function penetrate(energy: number, m: BallisticMaterial, thickness: numbe
 }
 
 /**
+ * Water on the way of a shot that hits at once (WeaponDefinition.waterEnergy), by the sum a flying round's is
+ * (Match.bulletSegment): `stop`, how far along `dir` it is spent in the water, or null: it gets through `len`, with
+ * `keep` of its damage. The match and the shooter's own page ask the same.
+ */
+export function waterTakes(liquids: readonly LiquidBox[], energy: number | undefined, from: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, len: number): { stop: number | null; keep: number } {
+  const wet = energy !== undefined && liquids.length ? waterSpan(liquids, from, dir, len) : null;
+  if (!wet) return NO_WATER;
+  const left = penetrate(energy!, 'water', wet.length);
+  if (left === null) return { stop: wet.enter + Math.max(0, energy! - PENETRATION_MIN_ENERGY) / MATERIAL_BALLISTICS.water.resist, keep: 0 };
+  return { stop: null, keep: left / energy! };
+}
+const NO_WATER = { stop: null, keep: 1 };
+
+/**
  * Whether a hit at `grazing` radians from the surface (0 = skimming along it)
  * ricochets, given a 0..1 roll: rare, bounded, only on hard materials.
  */
