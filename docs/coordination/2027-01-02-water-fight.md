@@ -58,3 +58,62 @@ The muffled stop (`spentInWater`) and the delayed round's splash (session.ts, `i
 3. `land` sets the direction for further players; `impact` tells the kill cam where from.
 
 The host's own sum isn't touched: no damage, range or message changes.
+
+---
+
+# Part 2: mended (12:20 UTC 01-02)
+
+`wip/water-fight` 2ee64fb3b730dbe867bb2954731a69dd9479db3f, one commit on main 7ce500d1a6. No server, infra, map, format or message change; damage, range and movement untouched.
+
+- **Your own round and others' flying rounds end where the match stops them** (pistol, rifle, revolver; from the bank, under water, up and out, after a flight, just short of a wall, through a narrow pool and out again slower): within 5 cm in every test, 0.00 m over the rifle's whole table.
+- **A blast gives a direction only if it reaches you** (its radius and 2.5 m for the body).
+- **Bolts, arrows and nails** give a further split-screen player their direction; **the kill cam** knows where a flying round came from.
+
+Tests: `waterRounds.test.ts` (7, of which 6 failed before; the seventh is the dry wall), `hurtFrom.test.ts` (4, of which 3 fail without the change in `seatPlayer.ts`). The same lines in `session.ts` have no unit test of their own; they were seen in the browser. Neighbours: 1,131 tests in 91 files, types clean.
+
+**Trial merge with `wip/swim-look-20270101` b1e94898f0, not pushed:** no conflict, types clean, 100 tests in the files both touch. The page below was built from that merge.
+
+**Seen on the built page, Iron Tide's open sea, 7.5 m deep, rifle; bots held, both players held in place:**
+
+| | Split screen | Online, host and guest |
+|---|---|---|
+| A miss under water | ends 1.9 m from the muzzle (2.85 m from the eye), no mark on a wall, one muffled stop a round | the same on both pages, for your own and the other's rounds |
+| A hit | host's damage, marker, arrow at the shooter | the same, both ways |
+| From above into the water | one splash a round | one splash a round on both pages |
+| Up out of the water | not played | one splash a round on the host's page |
+| Drowning, a blast 60 m off | no arrow, "AIR 0" | not played |
+
+`2027-01-02-water-fight/split.jpg`: Player 1 above, Player 2 below, both 4.5 m under Iron Tide's sea at (90, 0) unless said. Top left a miss, top right a hit, bottom left from above the surface, bottom right drowning.
+
+Not played: the pistol, the revolver and the shotgun in the browser (headless only), third person, real lag (both pages on one machine), the flicker flows. No new bright moment: the splashes are lane A's reuse of the small one of today. In the online run from above, the guest's page drew its own rounds up to 3.1 m short of the host's: the script holds the body up in the air while the guest's page lets it fall, so the two fire from different heights. Free bodies agree in the tests.
+
+**For lane A, one gap in the delayed splash:** `if (!ev.gone)` leaves out a round that comes out of the water and is lost in the sky. `gone` rounds carry their start and end like the others, so the condition could go.
+
+# Part 3: swimming, compared and proposed. Nothing built.
+
+Open water, jump and forward as the match takes them, so the same for keyboard, pad and touch (lane A's Rise is a held jump). Three body sizes: 0.8, 1, 1.25.
+
+| | Today | With the trial |
+|---|---|---|
+| Nothing held at the surface | eyes under after 0.7, 0.8, 1.0 s; sinks 0.45 m/s to the bed | floats still, eyes 0.21, 0.52, 0.92 m out |
+| Forward only | sinks: eyes 0.8 to 1 m under after 3 s | stays up |
+| **Jump held** | **bobs 0.63 m, twice a second**, all sizes | still |
+| Jump tapped twice a second | bobs 0.68 to 0.72 m | a hop each press |
+| Crouch under water | does nothing | dives 1.9 m/s |
+| Looking up or down, forward | does nothing: level, 3.7 m/s | unchanged |
+| From 7.5 m down, jump held | 3.1 to 3.5 s | 1.8 to 2.0 s |
+| Onto a bank, jump and forward | up to 0.5, 0.75, 1 m over the water, 1.0 to 1.3 s | the same heights, 1.1 to 1.4 s |
+| Onto a bank, forward alone | never | never |
+| Ladder, bank 1.5 m | 1.8 to 2.0 s | 1.8 to 1.9 s |
+
+**What moves though the player doesn't want it:** whoever lets go sinks, and whoever holds jump to stay up hops out of the water twice a second. There is no way to lie still at the surface and shoot, and no way to dive but waiting.
+
+**The smallest change I would make** (`sim/movement.ts`, the swimming branch, about ten lines; `swim-trial.patch` beside this page):
+
+1. Within a metre of the surface you float, eyes out.
+2. Crouch dives.
+3. Jump hops out of the water once a press. Held, it hops again only with something solid right ahead: without that exception nobody who holds jump gets onto a bank any more (tried: never, at any height).
+
+Deeper than a metre you sink slowly as today. Open before building: crouch as a toggle (it would go on diving until pressed again), how bots take it, currents, swamp, acid and lava, and the quicker rise (3.2 against 2.3 m/s), which came with the trial and can go back.
+
+**This changes how the game moves: the owner's decision.**
