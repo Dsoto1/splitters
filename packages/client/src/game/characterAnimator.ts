@@ -15,6 +15,7 @@ import { haftFist, meleeFist } from './meleeFist.ts';
 import { pairHold3p } from './pairView.ts';
 import { EVERY_FRAME, StepClock, blendAt, skinOnceOn, torsoMeasures, type AnimStep } from './animLod.ts';
 import { perfOn } from './perfSwitches.ts';
+import { parkQueue, type ParkQueue } from './parkQueue.ts';
 import { SYS, perfProbe } from './perfProbe.ts';
 import { palettePlausible, rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
@@ -719,6 +720,7 @@ export class CharacterAnimator {
     private readonly scene: Scene,
     readonly ch: CharacterInstance,
   ) {
+    this.queue = parkQueue(scene);
     this.spine = ['spine_01', 'spine_02', 'spine_03'].map((n) => ch.joints.get(n)).filter((n): n is TransformNode => !!n);
     this.hand = ch.joints.get('hand_r');
     const arm = (side: 'l' | 'r'): Arm | null => {
@@ -1897,24 +1899,20 @@ export class CharacterAnimator {
    */
   private readonly parked = new Set<Animatable>();
 
+  /** One walk of the list a picture for every character that went to sleep in it (parkQueue.ts). */
+  private readonly queue: ParkQueue;
+
   private park(): void {
-    let fresh: Set<Animatable> | null = null;
-    for (const g of this.slept) for (const a of g.animatables) if (!this.parked.has(a)) (fresh ??= new Set()).add(a);
+    let fresh: Animatable[] | null = null;
+    for (const g of this.slept) for (const a of g.animatables) if (!this.parked.has(a)) (fresh ??= []).push(a);
     if (!fresh) return;
-    // One sweep of the list for all of them.
-    const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
-    let kept = 0;
-    for (let i = 0; i < running.length; i++) {
-      const a = running[i]!;
-      if (fresh.has(a)) this.parked.add(a);
-      else running[kept++] = a;
-    }
-    running.length = kept;
-    // (One not on the list: ended or stopped. Nothing to bring back.)
+    this.queue.add(this.parked, fresh);
+    if (!perfOn('parkonce')) this.queue.walk();
   }
 
   /** Waking: the parked animations of clips still started go back on the list (a clip stopped meanwhile dropped its own). */
   private unpark(): void {
+    this.queue.settle(this.parked);
     if (!this.parked.size) return;
     const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
     for (const g of this.slept) for (const a of g.animatables) if (this.parked.delete(a)) running.push(a);
@@ -2213,6 +2211,7 @@ export class CharacterAnimator {
       this.halt(g);
       return;
     }
+    this.queue.settle(this.parked);
     if (!g.isPlaying) for (const a of g.animatables) this.parked.delete(a);
     g.pause();
     const its = new Set<Animatable>(g.animatables);
@@ -2230,6 +2229,7 @@ export class CharacterAnimator {
    * to them, and by them to the body, after the body was gone.
    */
   private halt(g: AnimationGroup): void {
+    this.queue.settle(this.parked);
     const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
     const shelved = this.shelf.delete(g);
     for (const a of g.animatables) if (this.parked.delete(a) || shelved) running.push(a);
@@ -2871,6 +2871,7 @@ export class CharacterAnimator {
   /** The animator's state for a pose check report (poseCheck.ts): plain values only. */
   poseState(): Record<string, unknown> {
     const playing: string[] = [];
+    this.queue.settle(this.parked);
     for (const [c, g] of this.ch.clips) if (g.isPlaying) playing.push(`${c}:${g.weight.toFixed(2)}`);
     if (this.aimUpper?.isPlaying) playing.push(`aim_upper:${this.aimUpper.weight.toFixed(2)}`);
     return {
