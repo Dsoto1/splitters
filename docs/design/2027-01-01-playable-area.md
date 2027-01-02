@@ -72,6 +72,11 @@ Y 9.2 to 15.4); beside it the same map without it and the built repair, revision
 | revision 6, built | 0.76 / 1.28 | 2.14 / 3.32 | 48, 118 |
 
   No cost that can be told from the noise. The match draws nothing for an area (ten unseen boxes more), so the picture's cost is the map's own.
+- Checked again on 2 January, on the joined tree (54e3723723; the copy saved, reopened and saved the same): every route between the starts, the hills and the pickups stands in both
+  directions (3,900 of 3,900, as without the area, none over a tenth longer); nobody got into the zone in 495 tries (28 did without it). A simple walker sent from every start
+  to a hill and back arrived 67 times of 72, with the area and without it, and was held up at the same five places (on stairs).
+- A closed area that begins in the air could be hung from: its floor lay flush with its walls' faces, and a body falling past with forward held took the edge for a step (found by the
+  campus session on The Canyon's copy). Lid and floor keep 0.2 m behind the line since then. An ordinary wall with a thin slab flush behind its face does the same; that is the game's movement and stays.
 - Recommendation: The Annex keeps its built repair. A wall one sees is better than one that isn't there; the area is for what nobody can wall up: roofs, tree lines, ledges.
 
 Open: a phone and two players on real hardware, and the drawing tool tried by the owner.
