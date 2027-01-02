@@ -1,6 +1,6 @@
 # GPT audit status
 
-**Owner priorities · 2 Jan 2027 · 00:13 UTC**
+**Owner priorities · 2 Jan 2027 · 00:18 UTC**
 
 - **Lane B · [CI04 / MapMaker](MASTER.md#lane-coordination) landed.** The [MapMaker job](https://github.com/Dsoto1/splitters/actions/runs/53207049307/job/164769800821) passed at 187 ms. [Run 53207049307](https://github.com/Dsoto1/splitters/actions/runs/53207049307) passed and [main](https://github.com/Dsoto1/splitters/commit/3c23b4c1252e283de020833c8f06826f09fa34d5) includes the optimization. Keep the limits and visual quality unchanged.
 - **[Lane A paused](MASTER.md#lane-a-pause) until 2 pm EST on 2 Jan (19:00 UTC).** [A reports 16,173 local checks passed](https://github.com/Dsoto1/splitters/blob/3e472813f3cdac06348b740abe9074b873bd66bd/HANDOFF.md#L1300) on the combined [Full Body](MASTER.md#forearm-look-down) branch. Nothing submitted. Keep Arms Only unchanged. B has the turn.
@@ -11,7 +11,7 @@
 - **[Nine new characters](MASTER.md#nine-character-models) · Lane A claimed, paused.** A published the [final IDs](https://github.com/Dsoto1/splitters/blob/4d0634feebc575f354ac934589084a14a104aeb2/HANDOFF.md#L1299). B can prepare the [12 portraits](MASTER.md#portrait-handoff) independently. Import depends on A’s roster branch.
 - **[All 12 portraits](MASTER.md#portrait-handoff) · Owner approved · Lane B claimed integration.** Source files verified on GitHub. [Vesk](MASTER.md#legends-portraits) stays Unknown in Chrono Crew slot 14 until campaign completion. Kronax goes in Legends and The Unhour in Otherworldly.
 
-**[MapMaker · Seamless building across 128 m](MASTER.md#long-building) · Owner approved · Lane A.** After the [pause](MASTER.md#lane-a-pause), implement automatic sectioning from level −16 to +16. Keep the structure editable as one building. Prioritize editor responsiveness, in-game FPS and reliable saves. Awaiting A’s claim.
+**[MapMaker · Seamless building across 128 m](MASTER.md#long-building) · Owner approved · Lane B.** B’s lead should open a dedicated session now, using the next available [helper slot](MASTER.md#lane-b-capacity). Implement automatic sectioning across levels −16 to +16 with responsive editing, stable FPS and compatible saves. A stays paused. B’s session and claim await confirmation.
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
