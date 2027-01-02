@@ -398,4 +398,28 @@ describe('a building in sections', () => {
     expect(buildingsOn(back).map((b) => [b.def.building.storeys.length, b.def.building.rev])).toEqual([[7, 3], [7, 3]]);
     expect(back.setPieces).toHaveLength(2);
   });
+
+  it('a new building near one in sections takes none of its pieces, its own copy made unique neither', () => {
+    const doc = climbed();
+    const was = buildingsOn(doc)[0]!.def.building;
+    const room = { x0: 12, y0: 0, x1: 13, y1: 1 };
+    const beside = edited(doc, (d) => roomCommand(d, room, 0));
+    expect(buildingsOn(beside).map((b) => b.def.building.storeys.length)).toEqual([20, 1]);
+    expect(buildingsOn(beside)[0]!.def.building).toEqual(was);
+    expect(new Set(beside.setPieceDefs!.map((d) => d.id)).size).toBe(doc.setPieceDefs!.length + 1);
+    const twice = edited(beside, (d) => duplicateCommand(d, { tiles: [], entities: [], setPieces: [beside.setPieces!.at(-1)!.id] }));
+    const own = edited(twice, (d) => makeUniqueCommand(d, twice.setPieces!.at(-1)!.id));
+    expect(buildingsOn(own).map((b) => b.def.building.storeys.length)).toEqual([20, 1, 1]);
+    expect(buildingsOn(own)[0]!.def.building).toEqual(was);
+  });
+
+  it('a room hanging off it high up stands on posts to the ground, in blocks a map can hold', () => {
+    const doc = climbed();
+    const hung = edited(doc, (d) => roomCommand(d, { x0: 4, y0: 0, x1: 7, y1: 3 }, 9));
+    expect(buildingsOn(hung)).toHaveLength(1);
+    const posts = expandSetPieces(hung, lib).map.entities.flatMap((e) => (e.kind === 'block' && e.size[0] === 0.45 && e.size[2] === 0.45 && e.position[0] > 20 ? [e] : []));
+    const over = posts.filter((e) => e.position[0] === Math.max(...posts.map((q) => q.position[0])) && e.position[2] === posts[0]!.position[2]).sort((a, b) => a.position[1] - b.position[1]);
+    expect(Math.max(...posts.map((e) => e.size[1]))).toBeLessThanOrEqual(32);
+    for (const [i, e] of over.slice(1).entries()) expect(e.position[1]).toBeCloseTo(over[i]!.position[1] + over[i]!.size[1], 3);
+  });
 });

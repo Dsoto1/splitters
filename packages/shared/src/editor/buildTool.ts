@@ -30,7 +30,7 @@ import { BAY, HAND_DOOR, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKe
 import { edgeKind, pieceAsItStands } from './buildingJoins.ts';
 import { heldAlike, holding, holdsOwn, isAddress, ownBuilding, pieceWith, placesChanged, putEdge, withoutHeld, withoutOwnAt, withoutSame, type Places } from './ownChanges.ts';
 import { inTheEarth } from './groundFloor.ts';
-import { DESIGN_MAP, asOne, buildingId, isOne, parted, sectionAtEdge } from './parting.ts';
+import { DESIGN_MAP, asOne, buildingId, defIdsTaken, isOne, parted, sectionAtEdge } from './parting.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
@@ -646,7 +646,7 @@ function removeBuilding(doc: MapDocument, b: PlacedBuilding): Result {
 
 function uniqueDefId(doc: MapDocument, from: string): string {
   const base = from.replace(/^(local|setpiece)\./, '').replace(/_\d+$/, '').slice(0, 34) || 'building';
-  const taken = new Set((doc.setPieceDefs ?? []).map((d) => d.id));
+  const taken = defIdsTaken(doc);
   for (let i = 1; ; i++) {
     const id = `local.${base}_${i}`;
     if (!taken.has(id)) return id;

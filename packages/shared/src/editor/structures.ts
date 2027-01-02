@@ -19,7 +19,7 @@ import { newId } from './ids.ts';
 import { checkLayout } from './operations.ts';
 import { checkSetPiecePlacement } from './setPieceEdit.ts';
 import { structureIdFor } from './structureDesign.ts';
-import { asOne, buildingId, buildingPiece, isOne, parted } from './parting.ts';
+import { asOne, buildingId, buildingPiece, defIdsTaken, isOne, parted } from './parting.ts';
 
 /** How a copy is seated: Snap (average or lowest) or Free. */
 export type StructureSeat = NonNullable<SetPiecePlacement['seat']>;
@@ -229,7 +229,7 @@ export function uniqueName(doc: Pick<MapDocument, 'setPieceDefs'>, name: string,
   const base = counted ? counted[1]! : name;
   const stem = structureIdFor(base).slice('local.'.length);
   const names = new Set((doc.setPieceDefs ?? []).map((d) => d.displayName.toLowerCase()));
-  const ids = new Set([...(doc.setPieceDefs ?? []).map((d) => d.id), ...taken]);
+  const ids = new Set([...defIdsTaken(doc), ...taken]);
   for (let n = counted ? Number(counted[2]) + 1 : 2; ; n++) {
     const displayName = `${base.slice(0, NAME_LENGTH - 1 - String(n).length).trimEnd()} ${n}`;
     const id = `local.${stem.slice(0, 39 - String(n).length).replace(/_+$/, '')}_${n}`;

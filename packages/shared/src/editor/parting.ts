@@ -26,7 +26,7 @@ type Pieces = ReadonlyMap<string, SetPieceDefinition>;
 
 /** What marks a map as `asOne` gave it (kept by every edit made on it). */
 const ONE = Symbol('one');
-const marked = (doc: MapDocument): boolean => (doc as { [ONE]?: true })[ONE] === true;
+const marked = (doc: MapDocument): boolean => (doc as { [ONE]?: unknown })[ONE] !== undefined;
 
 interface View {
   doc: MapDocument;
@@ -59,7 +59,7 @@ function viewOf(doc: MapDocument, library: SetPieceLibrary): View {
   if (kept) return kept;
   const pieces = piecesFor(doc, library);
   const all = wholesOf(doc.setPieces ?? [], pieces);
-  const view: View = all.length ? together(doc, all) : { doc: { ...doc, [ONE]: true } as MapDocument, wholes: new Map(), names: new Map() };
+  const view: View = all.length ? together(doc, all) : { doc: { ...doc, [ONE]: new Set<string>() } as MapDocument, wholes: new Map(), names: new Map() };
   held.set(by, view);
   views.set(doc, held);
   return view;
@@ -107,7 +107,7 @@ function together(doc: MapDocument, all: readonly Whole[]): View {
   for (const w of all) for (const [i, s] of w.sections.entries()) namesOf(w.sections[0]!.p.id, s.p.id, s.def.building!, i, back);
   const names = new Map([...back].flatMap(([one, real]) => (one === real ? [] : [[real, one] as const])));
   const told = names.size ? { logic: renamed(doc.logic, names), entities: renamed(doc.entities, names) } : null;
-  return { doc: { ...doc, ...(told ?? {}), setPieceDefs, setPieces, [ONE]: true } as unknown as MapDocument, wholes, names };
+  return { doc: { ...doc, ...(told ?? {}), setPieceDefs, setPieces, [ONE]: new Set(sections.keys()) } as unknown as MapDocument, wholes, names };
 }
 
 /** One copy of a building in sections as one placement: what its sections hold of their own, at the whole's places. */
@@ -158,6 +158,8 @@ function moved<P extends SetPiecePlacement>(p: P, dx: number, dy: number): P {
 export const asOne = (doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): MapDocument => (marked(doc) ? doc : viewOf(doc, library).doc);
 /** Whether a map is `asOne`'s, where no limit of the format refuses a building: `parted` sees to it. */
 export const isOne = marked;
+/** The ids a new piece can't have: every piece's of the map's own, those of the sections `asOne` has put together too. */
+export const defIdsTaken = (doc: Pick<MapDocument, 'setPieceDefs'>): Set<string> => new Set([...((doc as { [ONE]?: ReadonlySet<string> })[ONE] ?? []), ...(doc.setPieceDefs ?? []).map((d) => d.id)]);
 
 /** The sections of the building a placement is of, in the map's order; the placement alone where its building is in one piece. */
 export function sectionsWith(doc: Pick<MapDocument, 'setPieces' | 'setPieceDefs'>, id: string, library: SetPieceLibrary = builtInSetPieces()): string[] {
@@ -272,6 +274,9 @@ function onTheMap(doc: MapDocument, view: View, r: Done): (Done & { names: Reado
   const tooBig = after ? (after.setPieceDefs ?? []).filter((d) => d !== before.get(d.id) && isBuilding(d) && refusalOf(d)) : [];
   if (!after || (!view.wholes.size && !tooBig.length)) return { ...placed(r.placement), command: r.command, names: new Map() };
   const defs = new Map((after.setPieceDefs ?? []).map((d) => [d.id, d] as const));
+  // (Whoever names a new piece asks defIdsTaken. One that has a section's id all the same must never take its place.)
+  const clash = (doc.setPieceDefs ?? []).find((d) => !before.has(d.id) && defs.has(d.id));
+  if (clash) return { error: `The map has another set piece with the id ${clash.id}` };
   const stood = new Map((view.doc.setPieces ?? []).map((p) => [p.id, p] as const));
   const real = new Map((doc.setPieces ?? []).map((p) => [p.id, p] as const));
   // What each placement there stands for here, and the pieces they name.
