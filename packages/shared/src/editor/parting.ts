@@ -362,7 +362,9 @@ function halves(b: BuildingData, c: Cut, across: boolean): [Cut, Cut] | null {
   const way = ways[0];
   if (!way) return across && zs.length > 1 ? halves(b, c, false) : null;
   const side = (want: boolean) => new Map([...c.bays].map(([z, set]) => [z, new Set([...set].filter((k) => parseBay(k)[way.axis] < way.v === want))] as const).filter(([, set]) => set.size));
-  return [{ ...c, bays: side(true) }, { up: c.up, bays: side(false) }];
+  // (The half its anchor is in goes on as the section it was: the other is counted from a corner of its own.)
+  const west = !c.was || [c.was.dx, c.was.dy][way.axis]! < way.v;
+  return [{ ...c, bays: side(west) }, { up: c.up, bays: side(!west) }];
 }
 
 // ---------------------------------------------------------------- a section's own choices
