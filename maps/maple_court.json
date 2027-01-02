@@ -64,11 +64,11 @@
     },
     "release": {
       "mapId": "m_tqonszbqjn5i6g6u",
-      "versionId": "v_epvsggvbxr6ykoka",
+      "versionId": "v_mdbvmd2rjfasgdid",
       "revision": 17,
-      "contentHash": "sha256:f39ed55c93ce3cafea85fa31d80d741bda953049aa31a118283c23354a46713c",
+      "contentHash": "sha256:e2c3d27619e0ce2b9d8c27a54af5786c32a53f5f4c0cb515b1a9ea3175c81919",
       "schemaVersion": 84,
-      "releasedAt": "2027-01-02T15:42:38.607Z"
+      "releasedAt": "2027-01-02T16:08:09.839Z"
     },
     "category": "modern"
   },
@@ -24806,7 +24806,7 @@
       "size": [
         0.05,
         0.175,
-        6.4
+        6.38
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -24874,7 +24874,7 @@
       "size": [
         0.05,
         0.175,
-        6.4
+        6.38
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25074,7 +25074,7 @@
       "size": [
         0.05,
         0.175,
-        6.4
+        6.38
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25142,7 +25142,7 @@
       "size": [
         0.05,
         0.175,
-        6.4
+        6.38
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25342,7 +25342,7 @@
       "size": [
         0.05,
         0.176,
-        6
+        5.98
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25410,7 +25410,7 @@
       "size": [
         0.05,
         0.176,
-        6
+        5.98
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25610,7 +25610,7 @@
       "size": [
         0.05,
         0.176,
-        6
+        5.98
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25678,7 +25678,7 @@
       "size": [
         0.05,
         0.176,
-        6
+        5.98
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25878,7 +25878,7 @@
       "size": [
         0.05,
         0.175,
-        3.6
+        3.58
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
@@ -25946,7 +25946,7 @@
       "size": [
         0.05,
         0.175,
-        3.6
+        3.58
       ],
       "material": "core.paint_matte",
       "tint": "#f7f4ec",
