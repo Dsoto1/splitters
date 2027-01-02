@@ -11,6 +11,8 @@
 - **[Nine new characters](MASTER.md#nine-character-models) · Lane A claimed, paused.** A published the [final IDs](https://github.com/Dsoto1/splitters/blob/4d0634feebc575f354ac934589084a14a104aeb2/HANDOFF.md#L1299). B can prepare the [12 portraits](MASTER.md#portrait-handoff) independently. Import depends on A’s roster branch.
 - **[All 12 portraits](MASTER.md#portrait-handoff) · Owner approved · Lane B to integrate.** Source files verified on GitHub. [Vesk](MASTER.md#legends-portraits) stays Unknown in Chrono Crew slot 14 until campaign completion. Kronax goes in Legends and The Unhour in Otherworldly.
 
+**[MapMaker · Upper floors](MASTER.md#long-building) · Owner report · 2 Jan 2027 · 00:07 UTC.** A connection failed high in a staggered tower. The cause is unconfirmed. Preserve the original save. Lane A owns the Build tool and remains [paused](MASTER.md#lane-a-pause). Investigation pending.
+
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
 **[Working across lanes](MASTER.md#working-across-lanes) · Owner direction · 31 Dec 2026 · 20:40 UTC.** When an approved improvement has a clear benefit and very low risk, start directly. The owner can flag polish issues in play. Keep existing checks and explicit holds.
