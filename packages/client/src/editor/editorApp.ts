@@ -3,6 +3,9 @@ import { testRules } from './playTestSize.ts';
 import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
+  asOne,
+  buildingId,
+  sectionsWith,
   bayNameAt,
   styleName,
   applyCommand,
@@ -728,15 +731,43 @@ export class EditorApp {
 
   /** A set piece's definition: shipped, the map's own, or the player's. */
   pieceDef(id: string): SetPieceDefinition | undefined {
-    return piecesFor(this.doc, this.setPieceLib).get(id) ?? this.pieces.myPieces.get(id);
+    const one = this.oneDoc;
+    return piecesFor(one, this.setPieceLib).get(id) ?? piecesFor(this.doc, this.setPieceLib).get(id) ?? this.pieces.myPieces.get(id);
   }
 
+  /** (LONG-BUILDING) The map with each building in sections in one piece, as the Build tool has it (shared editor/parting.ts asOne). */
+  get oneDoc(): MapDocument {
+    return asOne(this.doc, this.placeLib);
+  }
+
+  /** A placement as MapMaker speaks of it: of a building in sections, the whole building's, whichever section `id` is. */
   placementOf(id: string): SetPiecePlacement | undefined {
-    return this.doc.setPieces?.find((p) => p.id === id);
+    const one = this.oneDoc;
+    const whole = this.doc.setPieces === one.setPieces ? id : buildingId(this.doc, id, this.placeLib);
+    return one.setPieces?.find((p) => p.id === whole);
   }
 
+  /** The placements of the building a placement is of, as the map has them: its sections, or itself. */
+  sectionsOf(id: string): string[] {
+    return sectionsWith(this.doc, id, this.placeLib);
+  }
+
+  /** The map cells of the set piece a placement is of: every section's of a building in sections. */
+  cellsOf(id: string): readonly (readonly [number, number, number])[] {
+    const held = this.expansion.footprints;
+    const ids = this.sectionsOf(id);
+    return ids.length === 1 ? (held.get(id) ?? []) : ids.flatMap((s) => [...(held.get(s) ?? [])]);
+  }
+
+  /** The set pieces selected, as the map has them: every section of a building in sections. */
   selPieces(): string[] {
     return this.selection.setPieces ?? [];
+  }
+
+  /** The set pieces selected, a building in sections once (its first section). */
+  selWhole(): string[] {
+    const ids = this.selPieces();
+    return ids.length < 2 ? [...ids] : [...new Set(ids.map((id) => buildingId(this.doc, id, this.placeLib)))];
   }
 
   /** (MapMaker 2b) Only buildings of parts are selected: they adapt by themselves (supports, ceilings, storeys drawn on). */
@@ -751,7 +782,7 @@ export class EditorApp {
 
   /** Everything selected: tiles, entities and set pieces. */
   selCount(): number {
-    return this.selection.tiles.length + this.selection.entities.length + this.selPieces().length;
+    return this.selection.tiles.length + this.selection.entities.length + this.selWhole().length;
   }
 
   show(): void {
@@ -1093,15 +1124,15 @@ export class EditorApp {
       return;
     }
     if (p.mirror) return this.toast(`Can't edit in place: ${mirroredWords(this.doc, def.displayName)}`, true);
-    this.inPlace = id;
+    this.inPlace = p.id;
     // The other copies and buildings drawn half see-through (section 5); the level strip is the structure's.
-    const mine = `sp_${id}_`;
-    this.view.seeThrough = (b) => !b.sourceId.startsWith(mine);
+    const mine = this.sectionsOf(id).map((s) => `sp_${s}_`);
+    this.view.seeThrough = (b) => !mine.some((s) => b.sourceId.startsWith(s));
     this.view.seeThroughKey = id;
     this.levelsShown = '';
     this.refresh(true);
     this.setSelection({ tiles: [], entities: [], setPieces: [id] });
-    this.setLevel(p.z, true);
+    this.setLevel(Math.max(-16, Math.min(16, p.z)), true);
     this.buildTool();
     this.toast(this.inPlaceHint());
     this.inspector.renderInspector();
@@ -1140,7 +1171,7 @@ export class EditorApp {
     const p = this.inPlace ? this.placementOf(this.inPlace) : undefined;
     const def = p && this.pieceDef(p.piece);
     if (!p || !def) return '';
-    const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
+    const n = (this.oneDoc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
     return `Editing in place: ${def.displayName} · ${n === 1 ? 'the only copy' : `every change goes to all ${n} linked copies`} · Done (Esc)`;
   }
 
@@ -1247,7 +1278,7 @@ export class EditorApp {
       const size = e.kind === 'prop' ? (getProp(e.model)?.size ?? [1, 1, 1]).map((v) => v * e.scale) : 'size' in e && Array.isArray(e.size) ? e.size : [1, 1, 1];
       reach(e.position[0], e.position[2], Math.hypot(size[0]!, size[2]!) / 2);
     }
-    for (const id of this.selPieces()) {
+    for (const id of this.selWhole()) {
       const p = this.placementOf(id);
       const def = p && this.pieceDef(p.piece);
       if (p && def) for (const cell of setPieceFootprint(p, def)) reach(cell[0] * cellSize, cell[1] * cellSize, cellSize * 0.71);
@@ -1268,8 +1299,9 @@ export class EditorApp {
       return;
     }
     const after = applyCommand(this.doc, cmd);
-    const pieces = this.selPieces().flatMap((id) => {
-      const p = (after.setPieces ?? []).find((x) => x.id === id);
+    const whole = asOne(after, this.placeLib);
+    const pieces = this.selWhole().flatMap((id) => {
+      const p = (whole.setPieces ?? []).find((x) => x.id === id);
       const o = p && this.pieces.pieceOutline(p);
       return o ? [o] : [];
     });
@@ -1280,7 +1312,7 @@ export class EditorApp {
 
   /** The selected set pieces' footprints and ports (a port facing a wall flagged). */
   selectedPieceOutlines(): PieceOutline[] {
-    return this.selPieces().flatMap((id) => {
+    return this.selWhole().flatMap((id) => {
       const p = this.placementOf(id);
       const o = p && this.pieces.pieceOutline(p);
       return o ? [o] : [];
@@ -1311,7 +1343,7 @@ export class EditorApp {
     const bump = (l: number) => counts.set(l, (counts.get(l) ?? 0) + 1);
     for (const t of this.doc.classicStructure.tiles) for (const l of new Set((placementCells(t) ?? [[0, 0, t.z]]).map((c) => c[2]))) bump(l);
     for (const e of this.doc.entities) if (!this.hover.onTerrain(e)) bump(this.hover.entityLevel(e));
-    for (const p of this.doc.setPieces ?? []) {
+    for (const p of this.oneDoc.setPieces ?? []) {
       const def = this.pieceDef(p.piece);
       for (const l of new Set(def ? setPieceFootprint(p, def).map((c) => c[2]) : [p.z])) bump(l);
     }
@@ -1389,7 +1421,7 @@ export class EditorApp {
     for (const t of this.doc.classicStructure.tiles) if (this.selection.tiles.includes(t.id)) pts.push({ x: t.x * cellSize, y: t.z * levelHeight, z: t.y * cellSize });
     for (const e of this.doc.entities) if (this.selection.entities.includes(e.id)) pts.push({ x: e.position[0], y: e.position[1], z: e.position[2] });
     // A set piece: the middle of its footprint, on its lowest level.
-    for (const id of this.selPieces()) {
+    for (const id of this.selWhole()) {
       const p = this.placementOf(id);
       const def = p && this.pieceDef(p.piece);
       if (!p || !def) continue;

@@ -32,7 +32,7 @@ it('a click on a wall of a mirrored building shows what it is, and why it can’
   doc = { ...doc, setPieces: doc.setPieces!.map((p) => ({ ...p, mirror: true })) };
   const [house] = doc.setPieces!;
   const expansion = expandSetPieces(doc, lib);
-  const app = { doc, placeLib: lib, expansion, viewDoc: expansion.map, visibleBoxes: buildMapGeometry(expansion.map), showAll: true, level: 0, placementOf: () => house, pieceDef: () => doc.setPieceDefs![0] };
+  const app = { doc, placeLib: lib, expansion, viewDoc: expansion.map, visibleBoxes: buildMapGeometry(expansion.map), showAll: true, level: 0, placementOf: () => house, sectionsOf: (id: string) => [id], pieceDef: () => doc.setPieceDefs![0] };
   /** The card's lines after a click from the street on the wall at `x`, half a metre up. */
   const card = (x: number): string[] | null => {
     const ray = { origin: { x, y: 0.5, z: -20 }, dir: { x: 0, y: 0, z: 1 } };

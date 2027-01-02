@@ -10,7 +10,7 @@ import { rotateXZ } from '../map/geometry.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { mirrorWidth, piecesFor, setPieceDoorId, setPieceThingId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { MAX_MAP_SET_PIECE_DEFS, type BuildingData, type BuildingEdge, type BuildingStorey, type MapDocument, type OwnEdge, type SetPieceDefinition, type SetPiecePart, type SetPiecePlacement } from '../map/schema.ts';
-import { BAY, BUILDING_LIMITS, bayKey, buildingDefinition, canonicalEdgeKey, cornerBays, derivationOf, edgeDoorOf, gridEdgeBays, gridEdgeOf, isBuilding, isOutline, parseBay, parseEdgeKey, shiftAddress, sortRecord, stairBays, thingNumbers, type GridEdge } from './building.ts';
+import { BAY, BUILDING_LIMITS, bayKey, buildingDefinition, canonicalEdgeKey, cornerBays, derivationOf, edgeDoorOf, gridEdgeBays, gridEdgeOf, isBuilding, isOutline, parseBay, parseEdgeKey, shiftAddress, sortRecord, ofSections, stairBays, thingNumbers, type GridEdge } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { THINGS, addressInWhole, sectionFamily, sectionsById, togetherAgain, wholesOf, type Section, type Whole } from './buildingSections.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
@@ -35,18 +35,21 @@ interface View {
   /** The names in play of the sections' doors and things, and those they have there. */
   names: ReadonlyMap<string, string>;
 }
-const views = new WeakMap<MapDocument, { library: SetPieceLibrary['pieces']; view: View }>();
+/** (By library too: MapMaker asks with the map's own and with the player's pieces added.) */
+const views = new WeakMap<MapDocument, WeakMap<SetPieceLibrary['pieces'], View>>();
 /** A whole's piece in one, by its first section's: kept while its sections' pieces are the same. */
 const madeOne = new WeakMap<SetPieceDefinition, { of: string; defs: readonly SetPieceDefinition[]; def: SetPieceDefinition }>();
 const layOf = (w: Whole): string => w.sections.map((s) => [s.def.id, s.dx, s.dy, s.up].join()).join(' ');
 
 function viewOf(doc: MapDocument, library: SetPieceLibrary): View {
-  const kept = views.get(doc);
-  if (kept?.library === library.pieces) return kept.view;
+  const held = views.get(doc) ?? new WeakMap<SetPieceLibrary['pieces'], View>();
+  const kept = held.get(library.pieces);
+  if (kept) return kept;
   const pieces = piecesFor(doc, library);
   const all = wholesOf(doc.setPieces ?? [], pieces);
   const view: View = all.length ? together(doc, all) : { doc: { ...doc, [ONE]: true } as MapDocument, wholes: new Map(), names: new Map() };
-  views.set(doc, { library: library.pieces, view });
+  held.set(library.pieces, view);
+  views.set(doc, held);
   return view;
 }
 
@@ -71,7 +74,7 @@ function together(doc: MapDocument, all: readonly Whole[]): View {
     const own = alone && raw.some((s) => s.b !== s.def.building);
     let def = !own && keep && keep.of === id + layOf(group[0]!) && keep.defs.every((d, i) => d === raw[i]?.def) ? keep.def : null;
     if (!def) {
-      def = { ...first.def, ...buildingDefinition(id, first.def.displayName, togetherAgain({ sections: raw })), packs: first.def.packs, category: first.def.category };
+      def = { ...first.def, ...buildingDefinition(id, first.def.displayName, ofSections(togetherAgain({ sections: raw }))), packs: first.def.packs, category: first.def.category };
       if (!own) madeOne.set(first.def, { of: id + layOf(group[0]!), defs: raw.map((s) => s.def), def });
     }
     defs.set(id, def);

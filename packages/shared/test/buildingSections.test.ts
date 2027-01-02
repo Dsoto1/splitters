@@ -7,7 +7,14 @@ import {
   BUILDING_LIMITS,
   buildingAt,
   buildingsOn,
+  buildMapGeometry,
   builtInSetPieces,
+  emptyInput,
+  initPhysics,
+  mapTerrainMesh,
+  navLinks,
+  PhysicsWorld,
+  stepMovement,
   ceilingCommand,
   copyDifferences,
   coplanarOverlaps,
@@ -48,7 +55,9 @@ import {
   type MapDocument,
   type MapEdge,
   type MapEntity,
+  type MoveState,
 } from '../src/index.ts';
+import { NavWorld, initNavigation } from '../src/match.ts';
 
 const lib = builtInSetPieces();
 type Block = Extract<MapEntity, { kind: 'block' }>;
@@ -286,5 +295,50 @@ describe('a building in sections', () => {
     expect(expandSetPieces(next, lib).map.entities.some((x) => x.id === now && x.kind === 'door')).toBe(true);
     expect(JSON.stringify(next.logic)).toContain(now);
     expect(JSON.stringify(next.logic)).not.toContain(`"${id}"`);
+  });
+
+  // A tower of 33 storeys, -16 to 16, a flight on each: east along one row, west along the next. A player's body walks
+  // from the lowest floor to the highest and back down, and bots find the way.
+  const stairway = (): MapDocument => {
+    const steps: Step[] = [...tower(0, 0, 4, 0, 16), ...tower(0, 0, 4, -1, -16)];
+    for (let z = -16; z < 16; z++) steps.push((d) => (z % 2 ? stairCommand(d, 2, 2, z, 'straight', 'W') : stairCommand(d, 1, 1, z, 'straight', 'E')));
+    return made(steps);
+  };
+  const STOOD = 0.9; // a player's feet above or under the floor they should be on, at most
+  it('one route from level -16 to 16: walked up and down, and found by the bots', { timeout: 120_000 }, async () => {
+    await Promise.all([initPhysics(), initNavigation()]);
+    const doc = stairway();
+    expect(buildingsOn(doc)).toHaveLength(1);
+    expect(sections(doc)).toBe(4);
+    whole(doc);
+    const map = expandSetPieces(doc, lib).map;
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const middle = (x: number, y: number, z: number): [number, number, number] => [x * 4 - 2, z * 4, y * 4 - 2];
+    // (On each storey: the foot's bay, along the flight, and the bay it arrives in.)
+    const way: [number, number, number][] = [];
+    for (let z = -16; z < 16; z++) way.push(...(z % 2 ? [middle(3, 2, z), middle(0, 2, z + 1)] : [middle(0, 1, z), middle(3, 1, z + 1)]));
+    way.push(middle(0, 1, 16));
+    const walk = (route: readonly [number, number, number][]) => {
+      const body = physics.createPlayerCollider();
+      let s: MoveState = { pos: { x: route[0]![0], y: route[0]![1] + 0.05, z: route[0]![2] }, velY: 0, grounded: true };
+      let tick = 0;
+      for (const [x, y, z] of route) {
+        for (let n = 0; Math.hypot(x - s.pos.x, z - s.pos.z) > 0.4; n++) {
+          if (n > 600) throw new Error(`stuck at ${[s.pos.x, s.pos.y, s.pos.z].map((v) => v.toFixed(2)).join(', ')} on the way to ${[x, y, z].join(', ')}`);
+          s = stepMovement(physics, body, s, { ...emptyInput(tick++), forward: 1, yaw: Math.atan2(x - s.pos.x, z - s.pos.z) });
+        }
+        expect(Math.abs(s.pos.y - y), `at ${[x, y, z].join(', ')}`).toBeLessThan(STOOD);
+      }
+      physics.removeCollider(body);
+    };
+    walk(way);
+    walk([...way].reverse());
+    const nav = NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
+    const at = ([x, y, z]: [number, number, number]) => ({ x, y, z });
+    for (const [a, b] of [[way[0]!, way.at(-1)!], [way.at(-1)!, way[0]!]] as const) {
+      const end = nav.findPath(at(a), at(b))?.at(-1);
+      expect(end && Math.hypot(end.x - b[0], end.y - b[1], end.z - b[2])).toBeLessThan(1.5);
+    }
+    nav.destroy();
   });
 });

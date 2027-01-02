@@ -42,6 +42,9 @@ export const COPING = { height: 0.1, proud: 0.05 } as const;
 const POST_RISE = 0.14;
 /** At most this many parts of posts in a building (a look of many pieces falls back to square posts past it). */
 const POST_BUDGET = 320;
+/** (LONG-BUILDING) The buildings of a map's sections in one piece (parting.ts): their posts come with the sections, no piece's budget on them. */
+const inSections = new WeakSet<BuildingData>();
+export const ofSections = (b: BuildingData): BuildingData => (inSections.add(b), b);
 
 /** A wall end's run, as the joint and cap rules read it (a wall run or a parapet run). */
 interface Band {
@@ -1090,7 +1093,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       postList.push({ z: st.z, key: k, look: v, auto: false, joint: false });
       specs.push(postSpec({ key: k, X, Y, arms: [], auto: false, inOpening: false, inside: quads.filter((q) => bays.has(q)) }, v, y0, (q) => bays.has(q) && slabOver(q), has, topY, age > 2));
     }
-    const built = buildPosts(specs, part ? Infinity : Math.min(POST_BUDGET - postPieces.length, MAX_PARTS - parts.length - (b.things?.length ?? 0) - 64));
+    const built = buildPosts(specs, part || inSections.has(b) ? Infinity : Math.min(POST_BUDGET - postPieces.length, MAX_PARTS - parts.length - (b.things?.length ?? 0) - 64));
     // The walls a post meets stop at it (its faces and theirs never on one plane).
     built.forEach((q, i) => {
       for (const a of joints.get(specs[i]!.key)?.arms ?? []) {

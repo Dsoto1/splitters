@@ -1,4 +1,5 @@
 import {
+  asOne,
   applyCommand,
   clipboardCount,
   copySelection,
@@ -55,7 +56,7 @@ export class SelectionEdits {
       this.app.hover.updateHover();
       return;
     }
-    const ids = this.app.selPieces();
+    const ids = this.app.selWhole();
     // A group or any other selection: flipped east ↔ west over its own middle, as one (Shift+M: Mirror… for more).
     if (this.app.selCount() && ids.length !== this.app.selCount()) {
       const r = flipCommand(this.app.doc, this.app.selection, 'eastWest', coreCatalog, this.app.placeLib);
@@ -65,7 +66,7 @@ export class SelectionEdits {
     let doc = this.app.doc;
     const commands: EditCommand[] = [];
     for (const id of ids) {
-      const p = doc.setPieces?.find((x) => x.id === id);
+      const p = asOne(doc, this.app.placeLib).setPieces?.find((x) => x.id === id);
       const def = p && this.app.pieceDef(p.piece);
       if (!p || !def) continue;
       const why = setPieceMirrorRefusal(def);

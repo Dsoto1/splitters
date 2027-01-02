@@ -193,7 +193,7 @@ export * from './map/structureGround.ts';
 export * from './map/doorSills.ts';
 export * from './editor/buildingJoins.ts';
 export * from './editor/buildingSections.ts';
-export { asOne, buildingId, inWhole, sectionAtEdge, sectionsWith } from './editor/parting.ts';
+export { asOne, buildingId, inWhole, onlyBuilding, sectionAtEdge, sectionsWith, withSections } from './editor/parting.ts';
 export * from './editor/buildingTrim.ts';
 export * from './editor/wallTrim.ts';
 export * from './editor/lookTrim.ts';

@@ -14,7 +14,7 @@
  * (`{ path: "brick", near: [x, z], r }`, within r m of its line, default 3; "any" for any style); `findAll` a list of
  * those. Ids still work (`id`, `ids`).
  */
-import { sectionsWith } from './parting.ts';
+import { asOne, buildingId, sectionsWith } from './parting.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildMapGeometry, blockBoxes, propBoxes } from '../map/geometry.ts';
 import { mapGroundBores } from '../map/groundBore.ts';
@@ -217,6 +217,14 @@ export class MapActions {
     return { ...this.library, pieces: piecesFor(this.doc, this.library) };
   }
 
+  /** (LONG-BUILDING) The map with each building in sections in one piece, as the inspector has it, and its pieces. */
+  private get one(): MapDocument {
+    return asOne(this.doc, this.library);
+  }
+  private get onePieces(): SetPieceLibrary['pieces'] {
+    return piecesFor(this.one, this.library);
+  }
+
   // ---------------------------------------------------------------- the editor's view of the map (where a click lands)
 
   /** The map as MapMaker draws and picks it: its set pieces expanded. */
@@ -305,7 +313,7 @@ export class MapActions {
   /** A set piece's option in its inspector (the first choice is the default, left unset). */
   setOption(id: string, name: string, value: string): void {
     const p = this.placement(id);
-    const def = this.placeLib.pieces.get(p.piece);
+    const def = this.onePieces.get(p.piece);
     if (!def) throw new Error(`unknown set piece ${p.piece}`);
     const after = placementWithOption(p, def, name, value);
     if (after === p) return;
@@ -319,8 +327,8 @@ export class MapActions {
    */
   showPart(id: string, part: number, shown: boolean): void {
     const p = this.placement(id);
-    if (structureCopies(this.doc, p.piece).length > 1) {
-      const all = pieceAsItStands(this.doc, this.placeLib.pieces, holding(p, { hide: (p.overrides?.hide ?? []).filter((n) => !isAddress(n)) }));
+    if (structureCopies(this.one, p.piece).length > 1) {
+      const all = pieceAsItStands(this.one, this.onePieces, holding(p, { hide: (p.overrides?.hide ?? []).filter((n) => !isAddress(n)) }));
       const at = all && derivationOf(all)?.addresses[part];
       if (at) return this.run(shown ? 'Show set piece part' : 'Hide set piece part', dressCopyCommand(this.doc, id, { hide: [{ at, hidden: !shown }] }, this.placeLib));
     }
@@ -493,7 +501,8 @@ export class MapActions {
   }
 
   private placement(id: string): SetPiecePlacement {
-    const p = (this.doc.setPieces ?? []).find((x) => x.id === id);
+    const whole = buildingId(this.doc, id, this.library);
+    const p = (this.one.setPieces ?? []).find((x) => x.id === whole);
     if (!p) throw new Error(`no set piece ${id}`);
     return p;
   }
@@ -1454,12 +1463,12 @@ export class MapActions {
 
   /** What a height can be set for: a building, or a piece without a tile (blocks, props and lights all rise together). */
   private seatedOf(id: string): string {
-    return standsAtAnyHeight(this.placeLib.pieces.get(this.placement(id).piece)) ? id : this.buildingOf(id, 'seat');
+    return standsAtAnyHeight(this.onePieces.get(this.placement(id).piece)) ? id : this.buildingOf(id, 'seat');
   }
 
   /** A building's placement: the card's Ground is a building's only, and a piece with tiles has no height of its own (they stay on their level, so a lift would tear it). */
   private buildingOf(id: string, op: string): string {
-    if (!this.placeLib.pieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
+    if (!this.onePieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
     return id;
   }
 
@@ -1489,12 +1498,12 @@ export class MapActions {
     const parts = [...(dress.paint ?? []), ...(dress.hide ?? [])].flatMap((p) => p.at);
     if (parts.length) {
       const p = this.placement(id);
-      const def = this.placeLib.pieces.get(p.piece);
+      const def = this.onePieces.get(p.piece);
       const b = def?.building;
       if (def && b) {
         // Every part it has or has had left out: standing alone, as this copy stands, and what it holds already.
         const { paint, hide, ...bare } = b;
-        const known = new Set([...deriveBuilding(bare).addresses.flat(), ...(derivationOf(pieceAsItStands(this.doc, this.placeLib.pieces, p) ?? def)?.addresses.flat() ?? []), ...Object.keys(paint ?? {}), ...(hide ?? [])]);
+        const known = new Set([...deriveBuilding(bare).addresses.flat(), ...(derivationOf(pieceAsItStands(this.one, this.onePieces, p) ?? def)?.addresses.flat() ?? []), ...Object.keys(paint ?? {}), ...(hide ?? [])]);
         const none = parts.find((at) => !known.has(at));
         if (none !== undefined) throw new Error(`dress: the building has no part "${none}"`);
       }

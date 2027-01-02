@@ -1,4 +1,5 @@
 import {
+  sectionsWith,
   applyCommand,
   bayName,
   copyOnEdge,
@@ -289,7 +290,7 @@ export function boxPartsTitle(app: EditorApp, parts: readonly PartPick[]): strin
 export function boxDeleteCommand(doc: MapDocument, parts: readonly PartPick[], sel: Selection, library: SetPieceLibrary): { command: EditCommand; done: number; refused: number; why: string | null } | { error: string } {
   const r = erasePartsCommand(doc, parts, library, { opening: true });
   // The rest: what the box picked whole (tiles, things, buildings wholly inside), not the buildings the parts are of.
-  const of = new Set(parts.map((p) => p.placement));
+  const of = new Set(parts.flatMap((p) => sectionsWith(doc, p.placement, library)));
   const rest: Selection = { tiles: sel.tiles, entities: sel.entities, ...(sel.setPieces?.some((id) => !of.has(id)) ? { setPieces: sel.setPieces.filter((id) => !of.has(id)) } : {}) };
   const anyRest = rest.tiles.length + rest.entities.length + (rest.setPieces?.length ?? 0) > 0;
   if ('error' in r && !anyRest) return r;

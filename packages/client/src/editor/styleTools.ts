@@ -196,7 +196,7 @@ export class StyleTools {
   /** The Change style panel: the style in hand, the scope, Apply to the selection, the last change and Clear its paint too. */
   private renderPanel(force: boolean): void {
     const panel = this.root!.querySelector<HTMLElement>('#ed-style-panel')!;
-    const sel = this.app.selPieces();
+    const sel = this.app.selWhole();
     const inHand = this.app.tool.kind === 'style';
     const kept = this.last?.piece ? ownLooks(this.app.doc, this.last.piece) : null;
     const painted = !!this.last && hasPaint(this.app.doc, this.last.ids, this.app.setPieceLib, this.last.own);
@@ -265,7 +265,7 @@ export class StyleTools {
     const of = part ? setPiecePartOf(part) : null;
     const z = of?.placement === placementId && of.index !== null ? storeyOfPart(doc, placementId, of.index, this.app.setPieceLib) : null;
     if (z !== null) return z;
-    const p = doc.setPieces?.find((x) => x.id === placementId);
+    const p = this.app.placementOf(placementId);
     const b = p && this.app.pieceDef(p.piece)?.building;
     if (!b) return undefined;
     const want = this.app.level - p.z;

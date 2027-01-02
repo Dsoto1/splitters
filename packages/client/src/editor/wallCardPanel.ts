@@ -130,7 +130,7 @@ export function markWallPick(app: EditorApp, pick: WallPick | null): void {
 export function pickMatches(app: EditorApp, pick: WallPick | null): pick is WallPick {
   if (!pick) return false;
   const { tiles, entities } = app.selection;
-  const pieces = app.selPieces();
+  const pieces = app.selWhole();
   if (pick.kind === 'building') return pieces.length === 1 && pieces[0] === pick.placement && !tiles.length && !entities.length;
   return tiles.length === 1 && tiles[0] === pick.tile && !entities.length && !pieces.length;
 }

@@ -1,4 +1,5 @@
 import {
+  sectionsWith,
   BAY,
   BUILD_DECK_DEFAULT,
   BUILD_PART_LABELS,
@@ -538,8 +539,8 @@ export class BuildTool {
     if (this.addedMemo?.key === a.key) return this.addedMemo;
     const doc = this.app.doc;
     const after = applyCommand(doc, a.result.command);
-    const p = after.setPieces?.find((s) => s.id === (a.result as { placement: string }).placement);
-    if (!p) {
+    const made = (a.result as { placement: string }).placement;
+    if (!after.setPieces?.some((s) => s.id === made)) {
       this.addedMemo = { key: a.key, ghost: [], shut: [] };
       return this.addedMemo;
     }
@@ -548,10 +549,16 @@ export class BuildTool {
       const single: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, entities: [], setPieces: (d.setPieces ?? []).filter((s) => ids.has(s.id)), terrain: null };
       return buildMapGeometry(expandSetPieces(single, this.app.placeLib).map).filter((b) => b.sourceId?.startsWith('sp_') && b.kind !== 'barrier');
     };
-    const now = boxesOf(after, new Set([p.id]));
+    // (Of a building in sections, the ones the click makes again.)
+    const mine = sectionsWith(after, made, this.app.placeLib);
+    const was = new Map((doc.setPieces ?? []).map((s) => [s.id, s] as const));
+    const defs = new Map((doc.setPieceDefs ?? []).map((d) => [d.id, d] as const));
+    const defsAfter = new Map((after.setPieceDefs ?? []).map((d) => [d.id, d] as const));
+    const again = new Set(mine.length < 2 ? mine : after.setPieces.filter((s) => mine.includes(s.id) && (was.get(s.id) !== s || defs.get(s.piece) !== defsAfter.get(s.piece))).map((s) => s.id));
+    const now = boxesOf(after, again);
     // Only what the click changes: a wall the map already draws there isn't drawn again over it (the buildings the
     // command touches, as they stand now; a merge takes in the others).
-    const touched = new Set(commandPlacements(a.result.command));
+    const touched = new Set([...commandPlacements(a.result.command), ...(mine.length < 2 ? [] : again)]);
     const key = (b: WorldBox) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
     const there = new Set(boxesOf(doc, touched).map(key));
     const added = now.filter((b) => !there.has(key(b)));

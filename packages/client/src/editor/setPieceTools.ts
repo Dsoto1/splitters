@@ -389,7 +389,7 @@ export class SetPieceTools {
     // So do the styles of your own it wears, where the map hasn't got them.
     const lookCmd = bringLooksCommand(this.app.doc, inMap ?? def, this.myLooks.values());
     if (lookCmd && 'error' in lookCmd) return this.app.toast(`Can't place ${def.displayName}: ${lookCmd.error}`, true);
-    const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === def.id).length + 1;
+    const n = (this.app.oneDoc.setPieces ?? []).filter((p) => p.piece === def.id).length + 1;
     const commands = [...(defCmd ? [defCmd] : []), ...(lookCmd ? [lookCmd] : []), r.command];
     if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) {
       this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
@@ -695,7 +695,7 @@ export class SetPieceTools {
   updateFromLibrary(id: string): void {
     const lib = this.myPieces.get(id);
     if (!isBuilding(lib)) return;
-    const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
+    const n = (this.app.oneDoc.setPieces ?? []).filter((p) => p.piece === id).length;
     this.app.run(`Update ${lib.displayName} to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib, this.myLooks.values()));
   }
 
@@ -739,7 +739,7 @@ export class SetPieceTools {
   private libraryOffer(id: string): { def: SetPieceDefinition; copies: string } | null {
     const def = this.app.designer.on ? undefined : otherInLibrary(this.app.doc, this.myPieces).get(id);
     if (!def) return null;
-    const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
+    const n = (this.app.oneDoc.setPieces ?? []).filter((p) => p.piece === id).length;
     return { def, copies: n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : '' };
   }
 
@@ -1112,7 +1112,7 @@ export class SetPieceTools {
    * that change, one undo step. Edited in place just now, it goes on being edited: the structure is another one.
    */
   makeUnique(id: string, change?: CopyChange): boolean {
-    const was = this.app.pieceDef(this.app.doc.setPieces?.find((p) => p.id === id)?.piece ?? '')?.displayName;
+    const was = this.app.pieceDef(this.app.placementOf(id)?.piece ?? '')?.displayName;
     const r = makeUniqueCommand(this.app.doc, id, this.app.placeLib, this.myPieces.keys());
     const made = 'error' in r || !change ? r : afterUnique(this.app.doc, r.command, change);
     if (!this.app.run(change ? `Make unique · ${change.label}` : 'Make unique', 'error' in made ? made : made.command) || 'error' in r) return false;
@@ -1178,9 +1178,9 @@ export class SetPieceTools {
     if (!name.value.trim()) name.value = 'My set piece';
     // One building alone saves as a building (its bays, edges and stairs kept, so the Build tool edits each copy), in the
     // look this copy has; anything else as its parts.
-    const only = !sel.tiles.length && !sel.entities.length && sel.setPieces?.length === 1 ? this.app.doc.setPieces?.find((p) => p.id === sel.setPieces![0]) : undefined;
+    const only = !sel.tiles.length && !sel.entities.length && this.app.selWhole().length === 1 ? this.app.placementOf(sel.setPieces![0]!) : undefined;
     const bdef = only && this.app.pieceDef(only.piece);
-    const building = only && bdef && isBuilding(bdef) ? madeAnew(bdef, withCopyLook(this.app.doc, bdef, this.app.placeLib, [only]).building) : undefined;
+    const building = only && bdef && isBuilding(bdef) ? madeAnew(bdef, withCopyLook(this.app.oneDoc, bdef, this.app.placeLib, [only]).building) : undefined;
     if (building && name.value === 'My set piece') name.value = bdef!.displayName;
     // (DYERS-TOOLS B) The blocks replaced by a copy of the piece on the same spot: off until ticked, and it says how many.
     const here = $<HTMLInputElement>('ed-sp-save-here');
@@ -1431,7 +1431,7 @@ export class SetPieceTools {
     head.textContent = 'Storey styles';
     el.append(head);
     // (A style its copies all hold, as "Keep current look" leaves it, is the building's as soon as a storey gets its own: dressBuildingCommand.)
-    if (p.pack && this.app.doc.setPieces!.some((q) => q.piece === p.piece && q.pack !== p.pack)) el.append(small("This copy wears a style of its own, its linked copies another: set its Style above to have its storeys follow these."));
+    if (p.pack && this.app.oneDoc.setPieces!.some((q) => q.piece === p.piece && q.pack !== p.pack)) el.append(small("This copy wears a style of its own, its linked copies another: set its Style above to have its storeys follow these."));
     const style = p.pack ?? def.building.style;
     const building = this.pickLib.packs.get(style ?? '')?.displayName ?? (style ? style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
     for (const st of storeys) {
@@ -1681,7 +1681,7 @@ export class SetPieceTools {
     });
     el.append(row('Posts', posts));
     // (MapMaker 2b) Its stairs' kinds: only those with the same socket and way out (a straight flight and a ramp).
-    const placement = this.app.doc.setPieces?.find((q) => q.id === id);
+    const placement = this.app.placementOf(id);
     if (placement) {
       // (v67; one card per stair since the stair-card tidy) Each stair: its type (kinds with the same socket and way
       // out), what it is made of, where it steps off, and its ticks, under one heading naming the stair.

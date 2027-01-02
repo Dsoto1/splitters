@@ -16,7 +16,7 @@ import { edgesLeftToNeighbours, pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { leftStanding } from './ownCopy.ts';
 import { checkLayout, unusedDefsCommand, unusedLooksCommand, type PlacementCheck, type Selection } from './operations.ts';
-import { buildingId, isOne, parted, sectionsWith } from './parting.ts';
+import { asOne, buildingId, isOne, parted, sectionsWith } from './parting.ts';
 
 /** Whether set pieces fit where they would go (their footprints against tiles, other set pieces and the build limit). */
 export function checkSetPiecePlacement(doc: MapDocument, placements: readonly SetPiecePlacement[], ignoreIds: readonly string[] = [], catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): PlacementCheck {
@@ -49,6 +49,8 @@ export function placeSetPieceCommand(
 
 /** Change one placement (its anchor, turn, mirror, pack or overrides) if it still fits. */
 export function updateSetPieceCommand(doc: MapDocument, before: SetPiecePlacement, after: SetPiecePlacement, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  // (A building in sections, as the editor has it: one placement.)
+  if (!isOne(doc) && asOne(doc, library).setPieces?.includes(before)) return parted(doc, library, (one) => updateSetPieceCommand(one, before, after, catalog, library));
   const check = checkSetPiecePlacement(doc, [after], [before.id], catalog, library);
   if (!check.ok) return { error: check.reason };
   return { kind: 'updateSetPieces', before: [before], after: [after] };
