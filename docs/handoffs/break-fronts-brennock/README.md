@@ -38,6 +38,8 @@ The rooms behind are finished: floor, ceiling, walls and furniture go up to the 
 
 Three or four draws more while whole; triangles the same but for about a hundred.
 
+The chapel's low arched bay stays as it is: [why](CHAPEL_BAY.md).
+
 ## Left for others
 - **Timings** (perf): intact against marked, Low, Medium, High, one and two players.
 - **The first break on High.** Lane A's small shadow fix (`first-break-shadow.patch` in its trial, perf measured 719 to 242 ms) is not on main 3960de3c44. Measured without it, the first break will look slow.
