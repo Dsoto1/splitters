@@ -144,7 +144,7 @@
  * a third of the light a wall does, as the engine gives it to physical materials (environment/envMaterials.ts PLANT_LIGHT).
  * The kept shadows' redraws (docs/perf/2026-12-28-shadow-redraws) add `proxyjoin`: the merged shadow squares by winding and one set
  * for every burst of meshes that came in while the map loaded, so a square was drawn several times over.
- * `cutspread`: after a respawn or a spectator's change of fighter the kept shadows' squares are drawn one a picture, nearest first, instead of all in one
+ * `cutspread`: after a respawn or a spectator's change of fighter the kept shadows' far square is drawn a picture after the others, instead of all in one
  *   (shadowCache.ts spreadCut; docs/perf/2027-01-01-stj-crowded).
  * `shadowadd`: a thing that came to rest (a door, a dropped gun) had each square it lies in drawn anew with everything that
  * stands there; the kept depth takes it in alone now, as it is drawn on top.

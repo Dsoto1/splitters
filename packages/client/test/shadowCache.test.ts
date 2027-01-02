@@ -127,17 +127,16 @@ describe('static shadow cache', () => {
 });
 
 describe('after a cut of the view (a respawn, a spectator\'s change of fighter)', () => {
-  it('the squares are drawn one a picture, nearest first; another view\'s turn puts them off, never the nearest', () => {
+  it('the far square comes a picture later; another view\'s turn puts it off, never the near ones', () => {
     const waiting = [false, false, false];
     const picture = (need: boolean[], cut: boolean, free = true) => [spreadCut(need, waiting, cut, free), need, [...waiting]];
-    expect(picture([true, true, true], true)).toEqual([false, [true, false, false], [false, true, true]]);
-    // (In their new places they say they needn't be drawn; the nearest walks on meanwhile.)
-    expect(picture([true, false, false], false, false)).toEqual([false, [true, false, false], [false, true, true]]);
-    expect(picture([false, false, false], false)).toEqual([true, [false, true, false], [false, false, true]]);
+    expect(picture([true, true, true], true)).toEqual([false, [true, true, false], [false, false, true]]);
+    // (In its new place it says it needn't be drawn; the nearest walks on meanwhile.)
+    expect(picture([true, false, false], false, false)).toEqual([false, [true, false, false], [false, false, true]]);
     expect(picture([false, false, false], false)).toEqual([true, [false, false, true], [false, false, false]]);
     expect(picture([false, true, false], false)).toEqual([false, [false, true, false], [false, false, false]]);
-    // A square the cut leaves right (the far one may reach) doesn't wait.
-    expect(picture([true, true, false], true)).toEqual([false, [true, false, false], [false, true, false]]);
+    // One the cut leaves right (the far one may reach) doesn't wait.
+    expect(picture([true, true, false], true)).toEqual([false, [true, true, false], [false, false, false]]);
   });
 
   /** High's shadow map as far as ShadowCache looks at it: three squares round an eye. `copies`: what was copied, in order. */
@@ -151,7 +150,7 @@ describe('after a cut of the view (a respawn, a spectator\'s change of fighter)'
       csm._computeMatrices = () => {
         for (let i = 0; i < 3; i++) {
           csm._frustumCenter[i]!.copyFrom(eye);
-          csm._cascadeMaxExtents[i]!.setAll([10, 30, 90][i]! * (1 + CASCADE_MARGIN[i]!));
+          csm._cascadeMaxExtents[i]!.setAll([10, 30, 300][i]! * (1 + CASCADE_MARGIN[i]!));
         }
       };
       const map = { onBeforeBindObservable: new Observable<unknown>(), onClearObservable: new Observable<unknown>(), onAfterRenderObservable: new Observable<unknown>() };
@@ -181,13 +180,24 @@ describe('after a cut of the view (a respawn, a spectator\'s change of fighter)'
     const [{ eye, csm }] = all as [(typeof all)[0]];
     expect(next()).toEqual([['keep 0', 'keep 1', 'keep 2']]);
     expect(next()).toEqual([KEPT]);
-    eye.x = 200;
-    expect(next()).toEqual([['keep 0']]);
-    expect(csm._frustumCenter.map((c) => c.x)).toEqual([200, 200, 200]);
-    eye.x = 201;
-    expect(next()).toEqual([['from 0', 'keep 1']]);
+    eye.x = 900;
+    expect(next()).toEqual([['keep 0', 'keep 1']]);
+    expect(csm._frustumCenter.map((c) => c.x)).toEqual([900, 900, 900]);
+    eye.x = 901;
     expect(next()).toEqual([['from 0', 'from 1', 'keep 2']]);
     expect(next()).toEqual([KEPT]);
+  });
+
+  it('a second cut, before the far square was drawn, to where that square would still do: it waits on, and is never filled from the old depth', () => {
+    const { all, next } = views(1);
+    const [{ eye }] = all as [(typeof all)[0]];
+    next();
+    eye.x = 900;
+    next();
+    eye.x = 900 + CUT_METRES + 1;
+    const r = next()[0]!;
+    expect(r).not.toContain('from 2');
+    expect(next()).toEqual([['from 0', 'from 1', 'keep 2']]);
   });
 
   it('walking, however fast, is no cut: a square left behind is drawn at once', () => {
@@ -202,19 +212,19 @@ describe('after a cut of the view (a respawn, a spectator\'s change of fighter)'
     const { all, next } = views(1);
     const [{ eye, cache }] = all as [(typeof all)[0]];
     next();
-    eye.x = 200;
+    eye.x = 900;
     next();
     cache.invalidate();
     expect(next()).toEqual([['keep 0', 'keep 1', 'keep 2']]);
     expect(next()).toEqual([KEPT]);
   });
 
-  it('two views that cut together take turns with their further squares', () => {
+  it('two views that cut together take turns with their far squares', () => {
     const { all, next } = views(2);
     next();
-    for (const v of all) v.eye.x = 200;
-    expect(next()).toEqual([['keep 0'], ['keep 0']]);
+    for (const v of all) v.eye.x = 900;
+    expect(next()).toEqual([['keep 0', 'keep 1'], ['keep 0', 'keep 1']]);
     const late = Array.from({ length: 5 }, () => next().map((c) => c.filter((q) => q.startsWith('keep')).join()));
-    expect(late).toEqual([['keep 1', ''], ['keep 2', ''], ['', 'keep 1'], ['', 'keep 2'], ['', '']]);
+    expect(late).toEqual([['keep 2', ''], ['', 'keep 2'], ['', ''], ['', ''], ['', '']]);
   });
 });

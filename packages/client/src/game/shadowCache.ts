@@ -56,21 +56,28 @@ export const SPREAD_MAX_DEGREES = 3;
 export const CUT_METRES = 25;
 
 /**
- * After a cut of the view the squares are drawn one a picture, nearest first (`?perfoff=cutspread`: all at once). `need`: which must be
+ * After a cut this many squares, the nearest, are drawn in its first picture. The middle one may not wait: without its shadows the sun lit the
+ * far wall of a room for a picture, a flash (docs/perf/2027-01-01-stj-crowded).
+ */
+export const CUT_AT_ONCE = 2;
+
+/**
+ * After a cut of the view its further squares are drawn in the pictures after, one in each (`?perfoff=cutspread`: all at once). `need`: which must be
  * drawn anew; `waiting`: which have waited since a cut, kept here from picture to picture; `free`: whether one that waits may
  * be drawn in this picture (not when another view has just drawn one of its own). Takes those that wait on out of `need`.
  * True: a square that waited is drawn now.
  */
 export function spreadCut(need: boolean[], waiting: boolean[], cut: boolean, free: boolean): boolean {
   if (cut) {
-    for (let i = 1; i < need.length; i++) {
-      waiting[i] = need[i]!;
+    for (let i = CUT_AT_ONCE; i < need.length; i++) {
+      // (One that waits still holds nothing, however well its square stands.)
+      waiting[i] ||= need[i]!;
       need[i] = false;
     }
     return false;
   }
   const next = free ? waiting.indexOf(true) : -1;
-  for (let i = 1; i < need.length; i++) if (waiting[i]) need[i] = i === next;
+  for (let i = 0; i < need.length; i++) if (waiting[i]) need[i] = i === next;
   if (next >= 0) waiting[next] = false;
   return next >= 0;
 }
