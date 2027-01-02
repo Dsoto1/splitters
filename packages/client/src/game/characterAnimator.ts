@@ -2681,8 +2681,12 @@ export class CharacterAnimator {
     this.endSmoothing();
     this.thawPose();
     const d = this.ch.clips.get('death');
-    if (d) d.mask = null;
-    this.ch.clips.get('death')?.stop();
+    if (d) {
+      d.mask = null;
+      // (Asleep, out of view, it is off the scene's list: a plain stop left its joints' animations behind, empty, and waking put them
+      // on the list for the rest of the match, 37 more with every death: halt.)
+      if (d.isStarted) this.halt(d);
+    }
     for (const c of LOOPS) this.weights.set(c, 0);
     this.current = 'aim_idle';
     this.weights.set('aim_idle', 1);
