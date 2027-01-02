@@ -556,6 +556,7 @@ Everything else keeps its place below these.
 
 ## Bugs
 
+- **AREA-LAST-CORNER (small, lane B's lead, 05:02 UTC 01-02):** drawing a playable area in MapMaker, a click within 16 pixels of the first point closes the line; with a whole big map in view that is about 7 m, so the last corner must be set zoomed in.
 - **GLOW-COLOUR (Architecture, 01-02):** "Light Panel" shows as blue and white stripes whatever colour the map gives it: `mapMeshes.ts` adds a glowing paint's picture to its colour, and the colour is lost in full brightness. One line, patch and picture on `wip/stj-architecture` docs/handoffs/grand-marquee/. Eight other maps use it, Neon Galleria most (74 blocks), and would look different: a branch of its own after the Grand Marquee, pictures of those maps to the owner first.
 - **LEDGE-AT-FLUSH-SLAB (small, seen 01-02):** a body that falls past a wall with a thin floor slab flush behind its face catches the slab's edge for a moment when it holds forward, and can hang there with jump (software, blocks; the slab 5 cm back is enough to stop it). Found under a closed playable area, mended there. Ordinary buildings aren't tried. A change to movement needs the owner.
 - M · B (core-feel, found and given 13:31 UTC 01-01) · **HOST-VANISHES: a browser host that dies without a goodbye ends the match, always** · the next host's proof comes after its question is given up, and its copy is then too old; docs/coordination/2027-01-01-host-vanishes.md; claim in HANDOFF
