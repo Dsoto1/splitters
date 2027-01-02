@@ -533,7 +533,7 @@ export class EditorInput {
       }
       if (this.app.tool.kind === 'path') return this.app.paths.pointerDown(this.app.hoverPoint, e.shiftKey);
       if (this.app.tool.kind === 'route') return this.app.routes.pointerDown(this.app.hoverPoint, e.shiftKey);
-      if (this.app.tool.kind === 'playarea') return this.app.playArea.pointerDown(this.app.hoverPoint);
+      if (this.app.tool.kind === 'playarea') return this.app.playArea.pointerDown(this.app.hoverPoint, e.pointerType === 'touch');
       if (this.app.tool.kind === 'measure') {
         if (this.app.measure.hover) this.app.measure.click(this.app.measure.hover);
         return this.app.hover.updateHover();
