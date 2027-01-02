@@ -1,8 +1,10 @@
 # The Canyon: play files (private previews)
 
-**Newest: [the-canyon-5.json](the-canyon-5.json)**, Canyon 4 with its finish mended; [its page](step-5/README.md). [the-canyon-4.json](the-canyon-4.json) has three times play 3's ground; [its page](step-4b/README.md). It replaces no map, and play 3 stays as it is below.
+**Newest: [the-canyon-6.json](the-canyon-6.json)**, Canyon 5 with a drawn playable area that shuts the way up onto the cliffs; [its page](step-7/README.md). It needs map format 84 (main from f2d90d2b93 on).
 
-Not a play file: [a trial copy of Canyon 5 with a drawn playable area](step-6-outline/README.md), which shuts the way up onto the cliffs. It needs map format 84.
+[the-canyon-5.json](the-canyon-5.json) is Canyon 4 with its finish mended; [its page](step-5/README.md). [the-canyon-4.json](the-canyon-4.json) has three times play 3's ground; [its page](step-4b/README.md). It replaces no map, and play 3 stays as it is below.
+
+Not a play file: [the trial copy](step-6-outline/README.md) that play 6 grew from.
 
 # Play file 3
 
