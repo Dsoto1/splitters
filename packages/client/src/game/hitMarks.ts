@@ -1,6 +1,6 @@
 import { FX_PROTECTED, POWERUP_OVERDRIVE_BIT, type GameEvent } from '@tiletrigger/shared';
 import { ArmorBreakWatch } from './armorBreak.ts';
-import { blowKind, hitKind, type HitKind } from './hitKind.ts';
+import { blowKind, hitKind, landKind, landShot, type HitKind } from './hitKind.ts';
 
 /** When one marker speaks for several hits: a head before armour before the body before what a shield took (as hitCues.ts). */
 const RANK: Readonly<Record<HitKind, number>> = { shield: 0, body: 1, armor: 2, head: 3 };
@@ -45,6 +45,8 @@ export class HitMarks {
       if (ev.s === me) this.hit(hitKind(ev.hit, ev.z, !!ev.ar, guarded), ev.hit, ev.q);
     } else if (ev.e === 'impact') {
       if (ev.s === me) this.hit(hitKind([ev.hit], [ev.z ?? 0], !!ev.ar, guarded), [ev.hit], ev.q);
+    } else if (ev.e === 'land') {
+      if (ev.s === me) this.hit(landKind(ev, guarded), [ev.hit], landShot(ev));
     } else if (ev.e === 'melee') {
       if (ev.s === me && ev.hit !== null) this.hit(blowKind(ev.hit, !!ev.bl, guarded), [ev.hit]);
     } else if (ev.e === 'knock') {

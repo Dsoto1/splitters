@@ -512,7 +512,9 @@ export type GameEvent =
    * weapon's Impact sound.
    */
   // (`s` -1 on `land`, `bounce`, `float`, `rewind`, `knock` and a projectile's `explode`: its shooter has left the match or changed team since; it lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
-  | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
+  // (`z`, where somebody was hurt by it: 0 the body, 4 a raised shield's face; absent: a wall, a heal, a frost, your own on you. `ar`: on armour, as a
+  // round's. `n`: the tick it left the gun, the same for every shard of one blast. The shooter's marker and hit sound, 2027-01-02.)
+  | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1; z?: 0 | 4; ar?: 1; n?: number }
   /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
   | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
   /**

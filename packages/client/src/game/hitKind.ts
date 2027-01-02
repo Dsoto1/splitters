@@ -1,4 +1,4 @@
-import { SHIELD_ZONE } from '@tiletrigger/shared';
+import { SHIELD_ZONE, type GameEvent } from '@tiletrigger/shared';
 
 /**
  * What your hit met (GUNPLAY_SPEC §21): the body, a head, armour, or a shield that took all of it. One rule for the
@@ -37,3 +37,12 @@ export const blowKind = (slot: number, blocked: boolean, guarded: (slot: number)
 
 /** Whether a shield took this one pellet: its target's spawn protection, or the face of the shield they hold up. */
 export const tookByShield = (slot: number, zone: number | undefined, guarded: (slot: number) => boolean): boolean => zone === SHIELD_ZONE || guarded(slot);
+
+/**
+ * A bolt, an arrow or a nail that landed (the `land` event): what it met, told to its shooter as a round's is; null when
+ * it hurt nobody (no `z`: a wall, a heal, a frost; an older host says none).
+ */
+export const landKind = (ev: Extract<GameEvent, { e: 'land' }>, guarded: (slot: number) => boolean): HitKind | null => (ev.z === undefined || ev.hit === ev.s ? null : hitKind([ev.hit], [ev.z], !!ev.ar, guarded));
+
+/** Which shot a landed projectile is of, for what is said once a shot: below every input number a round goes by (`q`). */
+export const landShot = (ev: Extract<GameEvent, { e: 'land' }>): number | undefined => (ev.n === undefined ? undefined : -1 - ev.n);

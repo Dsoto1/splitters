@@ -669,6 +669,9 @@ export class SeatPlayer {
         this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
         this.kickMe(CORE_WEAPONS[ev.w], this.hurtFrom);
       }
+    } else if (ev.e === 'land') {
+      // Their bolt, arrow or nail hurt somebody: whom (its marker: hud.hitEvent).
+      if (ev.s === me && ev.z !== undefined) this.host.hitFeedback(hud, [ev.hit]);
     } else if (ev.e === 'explode') {
       // A blast shakes the camera of anyone near, and their controller (a vehicle going up is felt from further).
       this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };

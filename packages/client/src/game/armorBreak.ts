@@ -3,7 +3,7 @@ import type { GameEvent } from '@tiletrigger/shared';
 /**
  * Whether your own round just broke someone's armour (GUNPLAY_SPEC §21: the shooter's armour-break sound and marker;
  * owner, 2026-12-11). The match says whose armour broke (the `hurt` event, `a: 'armor'`: the sparks on them) but not
- * who broke it, and it says which of your rounds landed on armour (`shot` / `impact` with `ar`): the two in one
+ * who broke it, and it says which of your rounds landed on armour (`shot` / `impact` / `land` with `ar`): the two in one
  * message, on the same player, are your break. They come in either order (the break is noted as the hit lands,
  * the shot once all its pellets have), so each is kept for its message's time and paired with the other.
  *
@@ -23,7 +23,7 @@ export class ArmorBreakWatch {
 
   /** One event of a message at `simMs` (the same for every event of it); `me`: your slot. True: your round broke armour. */
   event(ev: GameEvent, me: number, simMs: number): boolean {
-    if (ev.e !== 'hurt' && ev.e !== 'shot' && ev.e !== 'impact') return false;
+    if (ev.e !== 'hurt' && ev.e !== 'shot' && ev.e !== 'impact' && ev.e !== 'land') return false;
     this.just.length = 0;
     if (simMs !== this.at) {
       this.at = simMs;

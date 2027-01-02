@@ -6554,9 +6554,11 @@ export class Match {
       }
       if (hitDist !== null) {
         const at = add(p.pos, scale(dir, Math.max(0, hitDist - 0.05)));
+        // (Before the damage: whether it met armour, for the shooter's marker.)
+        const struck = victim && victim !== by && spec.impactDamage ? { shield: onShield, armor: this.armouredFor(victim, by) } : undefined;
         if (victim && spec.retrievable) {
           // A spear: through them, then it drops at their feet for someone to pick up.
-          this.landEvent(p, at, victim);
+          this.landEvent(p, at, victim, false, struck);
           if (spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
           const down = this.physics.raycastHit({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 4);
           p.pos = { x: at.x, y: down ? at.y + 0.2 - down.dist + 0.1 : victim.move.pos.y + 0.1, z: at.z };
@@ -6664,7 +6666,7 @@ export class Match {
         if (victim && spec.status) this.applyStatus(victim, spec.status, by, p.weapon, this.tick - p.age);
         if (victim && spec.pull && owner && !onShield) this.startReel(victim, owner, p.weapon);
         if (!victim && wall && spec.impactDamage && !this.damageMountBody(wall.handle, spec.impactDamage, owner ?? null, 'blast', p.weapon)) this.scenario.damageBody(wall.handle, spec.impactDamage, owner ? p.owner : null);
-        this.landEvent(p, at, victim);
+        this.landEvent(p, at, victim, false, struck);
         this.explode(p, at);
         continue;
       }
@@ -7063,10 +7065,10 @@ export class Match {
    * A projectile with no blast of its own landed at `at` (on `victim`, or a surface): the clients draw its impact
    * (protocol `land`). Blasts, fields, cover and boxes are drawn as what they become instead.
    */
-  private landEvent(p: Projectile, at: Vec3, victim: Combatant | null, bounce = false): void {
+  private landEvent(p: Projectile, at: Vec3, victim: Combatant | null, bounce = false, struck?: { shield: boolean; armor: boolean }): void {
     const spec = p.spec;
     if (spec.splashRadius > 0 || spec.zone || spec.cover || spec.ammoBox || spec.cluster || spec.airstrike || spec.ignites) return;
-    this.pendingEvents.push({ e: 'land', s: this.shotSlot(p), w: p.weapon, v: PROJECTILE_VISUALS.indexOf(spec.visual), from: tuple(p.pos), to: tuple(at), hit: victim?.slot ?? null, ...(bounce ? { b: 1 as const } : {}) });
+    this.pendingEvents.push({ e: 'land', s: this.shotSlot(p), w: p.weapon, v: PROJECTILE_VISUALS.indexOf(spec.visual), from: tuple(p.pos), to: tuple(at), hit: victim?.slot ?? null, ...(bounce ? { b: 1 as const } : {}), ...(struck ? { z: struck.shield ? SHIELD_ZONE : (0 as const), ...(struck.armor && !struck.shield ? { ar: 1 as const } : {}), n: this.tick - p.age } : {}) });
   }
 
   /** Whether projectile `p`'s splash at `at` goes out as an `explode` event: blasts always, a stream's small splashes thinned. */
