@@ -315,6 +315,7 @@ export class TeamBrain {
       this.attackTo = attack ? { ...attack.pos } : null;
       for (const g of Object.values(this.groups)) resetGroup(g);
       this.ways.clear();
+      this.flanker = -1;
       this.waves.length = 0;
     }
     const attackers = attack ? members.filter((m) => !m.ordered && !m.mounted && m.goal && !m.goal.run && horizontalDistance(m.goal.pos, attack.pos) < SAME_GOAL && Math.abs(m.goal.pos.y - attack.pos.y) < 4) : [];

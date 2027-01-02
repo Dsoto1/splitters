@@ -160,6 +160,26 @@ describe('one flanker', () => {
     expect(brain.flanks).toBe(1);
   });
 
+  it('a new objective gives the place free: the next to set out may flank though the first lives', () => {
+    const brain = made();
+    const push = () => (brain as any).groups.main.sent.add(1);
+    ways(brain, S, [1, 2]);
+    push();
+    for (let i = 0; i < 4; i++) brain.death(at(48, 0), S);
+    ways(brain, 2 * S, [1, 2, 3]);
+    expect(brain.flanks).toBe(1);
+    // The objective is elsewhere for a second (the flag dropped on the way), then back where it was.
+    brain.update(3 * S, [1, 2, 3].map((s) => member(s)) as never, { attack: { pos: at(100, 90), stage: false }, intercept: null, playbook: pb } as never, [trip], [trip]);
+    brain.update(4 * S, [], brief, [trip], [trip]);
+    // (All set out anew; the group through the door, as in a push.)
+    (brain as any).groups.main.corridor = 0;
+    push();
+    const keep = (brain as any).groups.main;
+    keep.sent.add(3);
+    ways(brain, 5 * S, [1, 2, 3]);
+    expect(brain.flanks).toBe(2);
+  });
+
   it('with every way through a dangerous entrance it goes with its group, and so it does with the switch off', () => {
     const run = (every: boolean) => {
       const brain = made();
