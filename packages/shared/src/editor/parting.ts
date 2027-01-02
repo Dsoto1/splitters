@@ -39,8 +39,17 @@ interface View {
 const views = new WeakMap<MapDocument, WeakMap<SetPieceLibrary['pieces'], View>>();
 /** A whole's piece in one, by its first section's: kept while its sections' pieces are the same. */
 const madeOne = new WeakMap<SetPieceDefinition, { of: string; defs: readonly SetPieceDefinition[]; def: SetPieceDefinition }>();
+/** The whole an edit made, by the first section it was cut into: the map after it has the same one, derived once. */
+const asEdited = new WeakMap<SetPieceDefinition, SetPieceDefinition>();
 const layOf = (w: Whole): string => w.sections.map((s) => [s.def.id, s.dx, s.dy, s.up].join()).join(' ');
 
+/** Whether two buildings are the same, whatever the order their parts were written in. */
+function sameBuilding(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const [ka, kb] = [a, b].map((o) => Object.keys(o).filter((k) => (o as Record<string, unknown>)[k] !== undefined));
+  return ka!.length === kb!.length && ka!.every((k) => sameBuilding((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
 const NO_PIECES: SetPieceLibrary['pieces'] = new Map();
 function viewOf(doc: MapDocument, library: SetPieceLibrary): View {
   const held = views.get(doc) ?? new WeakMap<SetPieceLibrary['pieces'], View>();
@@ -77,7 +86,10 @@ function together(doc: MapDocument, all: readonly Whole[]): View {
     const own = alone && raw.some((s) => s.b !== s.def.building);
     let def = !own && keep && keep.of === id + layOf(group[0]!) && keep.defs.every((d, i) => d === raw[i]?.def) ? keep.def : null;
     if (!def) {
-      def = { ...first.def, ...buildingDefinition(id, first.def.displayName, ofSections(togetherAgain({ sections: raw }))), packs: first.def.packs, category: first.def.category };
+      const building = ofSections(togetherAgain({ sections: raw }));
+      const edited = asEdited.get(first.def);
+      const made = edited && sameBuilding(edited.building!, building) ? { ...edited, id, building } : buildingDefinition(id, first.def.displayName, building);
+      def = { ...first.def, ...made, family: 'building', packs: first.def.packs, category: first.def.category };
       if (!own) madeOne.set(first.def, { of: id + layOf(group[0]!), defs: raw.map((s) => s.def), def });
     }
     defs.set(id, def);
@@ -624,6 +636,7 @@ function cut(doc: MapDocument, view: View, def: SetPieceDefinition & { building:
   }
   // (Its first section stays first: the whole's frame, and the id it goes by.)
   out.sort((p, q) => (p.c.was?.i ?? Infinity) - (q.c.was?.i ?? Infinity));
+  if (out.length > 1) asEdited.set(out[0]!.def, def);
   const mains = new Map<string, string>();
   const placements = copies.flatMap((p) => {
     const mineWas = wholeAt(p.id);

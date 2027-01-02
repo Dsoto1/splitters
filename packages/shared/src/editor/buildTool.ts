@@ -19,7 +19,7 @@ import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, stairTopBay, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { DECK_HEIGHTS, MAX_TILE_LEVEL, type SeatKind } from '../map/schema.ts';
-import { DECK, STEPS_MAX_RISE, buildingRefusal, pairsCut, windowsRefusal } from './building.ts';
+import { DECK, STEPS_MAX_RISE, buildingRefusal, ofSectionsAs, pairsCut, windowsRefusal } from './building.ts';
 import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { hangsThere, supportBoxes } from '../map/settle.ts';
@@ -231,7 +231,7 @@ export function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: Bui
   const before = copies.length ? copies : [b.placement];
   const next = heldAfter(doc, piecesFor(doc, library), b, held ?? before, { ...building, storeys }, roofs, touched);
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
-  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next.building), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
+  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, ofSectionsAs(next.building, b.def.building)), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const cut = windowsRefusal(def, [b.def]);
   if (cut) return { error: cut };
   // The edited copy is always a new object, also when nothing on it changed: an edit is found by it (editRegion).

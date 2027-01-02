@@ -45,6 +45,8 @@ const POST_BUDGET = 320;
 /** (LONG-BUILDING) The buildings of a map's sections in one piece (parting.ts): their posts come with the sections, no piece's budget on them. */
 const inSections = new WeakSet<BuildingData>();
 export const ofSections = (b: BuildingData): BuildingData => (inSections.add(b), b);
+/** An edit's building, of sections where the one it was made from is. */
+export const ofSectionsAs = (b: BuildingData, was: BuildingData): BuildingData => (inSections.has(was) ? ofSections(b) : b);
 
 /** A wall end's run, as the joint and cap rules read it (a wall run or a parapet run). */
 interface Band {
