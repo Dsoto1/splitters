@@ -2,6 +2,8 @@
 
 **Newest: [the-canyon-5.json](the-canyon-5.json)**, Canyon 4 with its finish mended; [its page](step-5/README.md). [the-canyon-4.json](the-canyon-4.json) has three times play 3's ground; [its page](step-4b/README.md). It replaces no map, and play 3 stays as it is below.
 
+Not a play file: [a trial copy of Canyon 5 with a drawn playable area](step-6-outline/README.md), which shuts the way up onto the cliffs. It needs map format 84.
+
 # Play file 3
 
 **The file: [the-canyon-3.json](the-canyon-3.json).** It replaces play 2 for playing. It needs the rock pieces (`kit.crag.*`) in the game, so it opens only on a build that has them. Its own name and id; it replaces no map. Plays 2 and 1 are further down.
