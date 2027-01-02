@@ -205,6 +205,8 @@ describe('after a cut of the view (a respawn, a spectator\'s change of fighter)'
     const [{ eye }] = all as [(typeof all)[0]];
     next();
     eye.x = CUT_METRES - 1;
+    expect(next()).toEqual([['keep 0', 'keep 1', 'from 2']]);
+    eye.x = 2 * (CUT_METRES - 1);
     expect(next()).toEqual([['keep 0', 'keep 1', 'keep 2']]);
   });
 
