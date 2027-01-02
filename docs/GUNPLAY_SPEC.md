@@ -2486,10 +2486,10 @@ and so damage about 1.9 times as fast; **Arcade** keeps the distance falloff. Pe
 their own damage share (`scale`) and lower the speed reference with it, so nothing counts twice. Drawn rounds (yours
 and others') fly with the same drag.
 
-**Water and shots that hit at once (2027-01-02):** shot, the mounted machine gun, sentries and the Gilded Pistol carry a
-`waterEnergy` in content, the same units as a round's `energy`: 400 a metre, spent at 60 (`waterTakes`, asked by the match
-and the shooter's page alike). Pellets 340 (0.70 m), the Net Scattergun's slugs and the Gilded Pistol 450 (0.98 m), sentries
-400 (0.85 m), the mounted gun 1500 (3.6 m, the LMG's). Beams, lightning, cold and the railgun have none: water takes nothing.
+**Water and pellets (2027-01-02):** every shotgun carries a `waterEnergy` in content, the same units as a round's `energy`:
+400 a metre, spent at 60 (`waterTakes`, asked by the match and the shooter's page alike). Pellets 340 (0.70 m), the Net
+Scattergun's slugs 450 (0.98 m); both triggers. Water takes nothing from beams, lightning, cold and the railgun, nor (the owner's
+word, 2 January 2027) from the mounted machine gun, sentries and the Gilded Pistol.
 
 | Gun | Muzzle (m/s) | Drag | Full damage at or above | Floor at or below | Floor | Advanced: full → floor | Speed at its reach |
 |---|---|---|---|---|---|---|---|

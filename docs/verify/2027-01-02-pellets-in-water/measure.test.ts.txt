@@ -48,8 +48,29 @@ it('pellets', async () => {
     for (let t = 0; t < 150; t++) { const u = { ...he.move }; hold(); me.weapons.get(me.current)?.mag === 0 && give(me, id); press(m, me, t % 75 < 60 ? (alt ? BUTTON_ALT : BUTTON_FIRE) : 0, t < 75 ? -0.05 : 0.02); const ev = m.step(); log.push(JSON.stringify(ev) + he.health + JSON.stringify([he.move.vx, he.move.vz, he.move.velY])); }
     const k = [id, alt ? 'alt' : 'fire', at, far ? 'pool' : 'none'].join('|'); dry[k] = createHash('sha256').update(log.join('\n')).digest('hex'); sizes[k] = log.join('').length; m.destroy();
   }
+  // The three that water leaves alone: everything the match says, through water (body, box and wall behind it).
+  const wetSame: Record<string, string> = {};
+  for (const id of ['core.gilded_pistol', 'core.mount_mg', 'sentry']) for (const wet of [0.25, 0.5, 1, 2, 4]) for (const at of [6, 14]) {
+    const { m, me, he, hold } = stage(wet, at, [block('wall', [20, 0, 0], [0.4, 4, 8]), { ...block('box', [at - 0.5, 0, 0.9], [0.5, 2, 0.5]), behaviour: 'breakable' }, ...(id === 'sentry' ? [{ id: 'sen', kind: 'mount', model: 'sentry', position: [0, 0, 0], yaw: Math.PI / 2, faction: null, respawnSeconds: null }] : [])]);
+    seq = 9000; const log: string[] = []; if (id !== 'sentry') give(me, id);
+    for (let t = 0; t < 200; t++) { hold(); if (id === 'sentry') me.move.pos = { x: -50, y: 0, z: 25 }; else if (id === 'core.mount_mg') { me.yaw = Math.PI / 2; me.pitch = -0.08; if (t % 5 === 0) { me.lastSeq = ++seq; m.fire(me, getWeapon(id), m.tick); } } else { if (!me.weapons.get(me.current)?.mag) give(me, id); press(m, me, t % 20 < 2 ? BUTTON_FIRE : 0, -0.05); } const ev = m.step(); log.push(JSON.stringify(ev) + he.health); }
+    wetSame[[id, wet, at].join('|')] = createHash('sha256').update(log.join('\n')).digest('hex'); sizes['wet|' + id + wet + at] = log.join('').length; m.destroy();
+  }
+  // Across the waterline: aimed from the eye at the chest, 12 shots a cell.
+  const line: any[] = []; const TOP = 4.5;
+  const cases: [string, number, number, number][] = [];
+  for (const d of [0.25, 0.5, 1, 1.5]) { cases.push(['up, eye under by ' + d, TOP - d, TOP + 0.3, 3]); cases.push(['down, chest under by ' + d, TOP + 1, TOP - d - 1.1, 3]); }
+  for (const a of [1, 2, 4]) { cases.push(['along, both heads out, ' + a + ' m', TOP + 0.15, TOP + 0.15 - 1.6, a]); cases.push(['along, eyes 0.3 m under, ' + a + ' m', TOP - 0.3, TOP - 0.3 - 1.6, a]); }
+  for (const [id, alt] of [['core.shotgun', false], ['core.shotgun', true], ['core.sawed_off', false], ['core.net_scattergun', false], ['core.pistol', false], ['core.gilded_pistol', false]] as [string, boolean][]) for (const [name, eyeY, feet, at] of cases) {
+    const map = makeMap([], [[-30, 0, 0], [-30, 0, 15]]); map.entities.push(block('floor', [0, -1, 0], [120, 1, 60]), { id: 'p', kind: 'water', position: [0, 0, 0], size: [40, TOP, 20], liquid: 'water' } as any);
+    const m: any = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100000, scoreLimit: 0, timeLimitSeconds: 0 } as any, 7); const me = m.addHuman('a')!, he = m.addHuman('b')!; for (let i = 0; i < 400; i++) m.step(); seq = 1000;
+    let mine = eyeY - 1.6; const stay = () => { me.move = { pos: { x: 0, y: mine, z: 0 }, velY: 0, grounded: true }; he.move = { pos: { x: at, y: feet, z: 0 }, velY: 0, grounded: true }; }; const hold = () => { stay(); me.health = he.health = 1e5; he.armor = me.armor = 0; };
+    hold(); mine += eyeY - m.eyeOf(me).y; const along = name.startsWith('along'); let dmg = 0, far = 0, shots = 0;
+    for (let n = 0; n < 12; n++) { hold(); give(me, id); const eye = m.eyeOf(me), pitch = along ? 0 : Math.atan2(feet + 1.1 - eye.y, at); press(m, me, alt ? BUTTON_ALT : BUTTON_FIRE, pitch); const all: any[] = m.step().slice(); for (let k = 0; k < 20; k++) { stay(); press(m, me, 0, pitch); all.push(...m.step()); } for (const e of all) { if (e.e === 'shot' && e.s === me.slot) { shots++; e.to.forEach((q: any) => (far = Math.max(far, Math.hypot(q[0] - e.from[0], q[1] - e.from[1], q[2] - e.from[2])))); } dmg += 1e5 - he.health; } }
+    line.push({ id, alt, name, eye: +m.eyeOf(me).y.toFixed(2), dmg: +(dmg / 12).toFixed(1), far: +far.toFixed(2), shots }); m.destroy();
+  }
   // Time of one shot on the host, with and without water on the map (many rounds, alternating).
   const time: any = {};
   for (const id of ['core.shotgun', 'core.blunderbuss', 'core.mount_mg']) { const A = stage(0, 5), B = stage(0, 5, [pool(40, 50)]), C = stage(2, 5); const T: number[][] = [[], [], []]; for (let n = 0; n < 1500; n++) [A, B, C].forEach((s, i) => { s.hold(); const def = give(s.me, id); s.me.lastSeq = n; const t = performance.now(); s.m.fire(s.me, def, s.m.tick); T[i]!.push(performance.now() - t); s.m.pendingEvents.length = 0; if (n % 20 === 0) s.m.step(); }); time[id] = T.map((x) => { x.sort((a, b) => a - b); return [x[750]! * 1000, x[1425]! * 1000].map((v) => +v.toFixed(1)); }); [A, B, C].forEach((s) => s.m.destroy()); }
-  writeFileSync(OUT, JSON.stringify({ table, dry, sizes, time }));
+  writeFileSync(OUT, JSON.stringify({ table, dry, sizes, time, wetSame, line }));
 }, 1200000);

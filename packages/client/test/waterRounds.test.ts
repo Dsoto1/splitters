@@ -73,7 +73,11 @@ describe('your own round in water ends where the match stops it', () => {
     expect(s.host.x).toBeGreaterThan(19.9);
     expect(apart(s.page, s.host)).toBeLessThan(0.05);
   });
-  for (const [gun, button] of [['core.shotgun', BUTTON_FIRE], ['core.shotgun', BUTTON_ALT], ['core.sawed_off', BUTTON_FIRE], ['core.auto_shotgun', BUTTON_FIRE], ['core.blunderbuss', BUTTON_FIRE], ['core.net_scattergun', BUTTON_FIRE], ['core.runebreaker', BUTTON_FIRE], ['core.volley_carbine', BUTTON_FIRE], ['core.volley_carbine', BUTTON_ALT], ['core.gilded_pistol', BUTTON_FIRE]] as const) {
+  it('the Gilded Pistol goes through all of it, on the page as in the match', () => {
+    for (const s of [shoot('core.gilded_pistol', { x: -0.6, y: 1.62, z: 0 }, -0.6, SEA, undefined, BUTTON_FIRE, true), shoot('core.gilded_pistol', { x: 5, y: -5, z: 0 }, 0, SEA, 20, BUTTON_FIRE, true), shoot('core.gilded_pistol', { x: 5, y: -1, z: 0 }, 0.9, SEA, 20, BUTTON_FIRE, true)]) expect(apart(s.pages[0]!, s.hosts[0]!)).toBeLessThan(0.05);
+    expect(shoot('core.gilded_pistol', { x: 5, y: -5, z: 0 }, 0, SEA, 20, BUTTON_FIRE, true).pages[0]!.x).toBeGreaterThan(19.9);
+  });
+  for (const [gun, button] of [['core.shotgun', BUTTON_FIRE], ['core.shotgun', BUTTON_ALT], ['core.sawed_off', BUTTON_FIRE], ['core.auto_shotgun', BUTTON_FIRE], ['core.blunderbuss', BUTTON_FIRE], ['core.net_scattergun', BUTTON_FIRE], ['core.runebreaker', BUTTON_FIRE], ['core.volley_carbine', BUTTON_FIRE], ['core.volley_carbine', BUTTON_ALT]] as const) {
     it(`every pellet of ${gun}${button === BUTTON_ALT ? ', second trigger' : ''}: from the bank, under water, up out of it, and through a narrow pool`, () => {
       const shots = [shoot(gun, { x: -0.6, y: 1.62, z: 0 }, -0.6, SEA, undefined, button, true), shoot(gun, { x: 5, y: -5, z: 0 }, 0, SEA, undefined, button, true), shoot(gun, { x: 5, y: -1, z: 0 }, 0.9, SEA, undefined, button, true), shoot(gun, { x: 5, y: -5, z: 0 }, 0, { from: 6, to: 6.3 }, 12, button, true)];
       for (const s of shots) {
