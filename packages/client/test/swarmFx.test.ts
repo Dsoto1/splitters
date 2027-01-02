@@ -3,8 +3,11 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
+import { PROJECTILE_VISUALS } from '@tiletrigger/shared';
 import { createArsenalProjectile } from '../src/game/arsenalVisuals.ts';
-import { SWARM_FX, SWARM_TUBES, SwarmFx, tubeBurn } from '../src/game/swarmFx.ts';
+import { SpentShots } from '../src/game/spentShots.ts';
+import { SWARM_FX, SWARM_SIZE, SWARM_TUBES, SwarmFx, tubeBurn } from '../src/game/swarmFx.ts';
+import { GameView } from '../src/game/view.ts';
 
 describe("the Swarm Launcher's flames and trails", () => {
   const engines: NullEngine[] = [];
@@ -50,6 +53,44 @@ describe("the Swarm Launcher's flames and trails", () => {
     fly(s, 200, 200);
     expect(s.scene.meshes.length).toBe(meshes);
     expect(s.fx.counts()).toMatchObject({ rockets: SWARM_FX.flames, trails: SWARM_FX.trails });
+  });
+
+  // (Owner, 2027-01-02: the missiles slightly larger in flight. The model is 32 cm.)
+  it("the launcher's rockets are drawn at 36 cm, built or used again; Bamboo Rockets stay as they are", () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    let launched = true;
+    const view = Object.assign(Object.create(GameView.prototype) as object, {
+      scene, seats: [{}], projectiles: new Map(), spentShots: new SpentShots(), swarmFx: new SwarmFx(scene), projectileRooms: null,
+      zoneVisuals: { hint: () => undefined }, empFx: { times: { on: () => false, drop: () => undefined } },
+      swarmLaunched: () => launched,
+      createProjectile: (id: number, _look: string, own: boolean) => Object.assign(createArsenalProjectile(scene, id, 'swarm', own), { metadata: { launched: own } }),
+    }) as unknown as GameView;
+    const code = PROJECTILE_VISUALS.indexOf('swarm');
+    const size = (id: number) => scene.getTransformNodeByName(`proj_${id}`)!.scaling.asArray();
+    const shoot = (id: number) => {
+      for (let t = 0; t < 3; t++) view.updateProjectiles(new Map([[id, [t, 2, 3, code, -1] as never]]));
+      const at = size(id);
+      view.updateProjectiles(new Map());
+      return at;
+    };
+    expect(SWARM_SIZE * 32).toBeCloseTo(36, 5);
+    expect(shoot(1)).toEqual([SWARM_SIZE, SWARM_SIZE, SWARM_SIZE]);
+    const bodies = scene.transformNodes.length;
+    expect(shoot(2)).toEqual([SWARM_SIZE, SWARM_SIZE, SWARM_SIZE]);
+    expect(scene.transformNodes.length, 'the same body again').toBe(bodies);
+    launched = false;
+    expect(shoot(3)).toEqual([1, 1, 1]);
+    expect(shoot(4)).toEqual([1, 1, 1]);
+  });
+
+  it('the flame starts at the nozzle of the rocket as large as it is drawn', () => {
+    const s = sky();
+    fly(s, 1, 300);
+    const p = s.mesh.getVerticesData('position')!;
+    // (The trail's first point is the nozzle; the rocket stands at 288 ms * 0.02.)
+    expect(288 * 0.02 - p[0]!).toBeCloseTo(0.15 * SWARM_SIZE, 2);
   });
 
   it("a trail follows the way flown, and is gone 0.15 s after its rocket", () => {

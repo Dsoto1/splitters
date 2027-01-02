@@ -7374,6 +7374,8 @@ export class GameView {
         // (Whose a swarm rocket is comes first: the launcher's and the Bamboo Rockets' are two bodies.)
         const launched = visual === 'swarm' && !!this.swarmFx && this.swarmLaunched(pos);
         p = { node: noMarks(this.spentShots.take(visual, id, launched) ?? this.createProjectile(id, visual, launched)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        // (The launcher's own, built or used again, a little larger than their model; its nozzle's flame goes by the same size.)
+        if (launched) p.node.scaling.setAll(this.swarmFx!.size);
         // Its shadow, near you alone, as a gun's (its model comes later, under the node).
         if (perfOn('shotshadows')) castAsShot(p.node, visual);
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.

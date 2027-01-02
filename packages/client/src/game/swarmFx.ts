@@ -46,7 +46,9 @@ const GLOW = [1.8, 3.4] as const;
 const GLOW_LOW = [1.5, 2.6] as const;
 
 const TRAIL_POINTS = 8;
-/** The nozzle, behind the rocket's middle (m). */
+/** The launcher's rockets as drawn, beside their model's own 32 cm: 36 cm (owner, 2027-01-02). A picture only: what they hit and how they fly stays. */
+export const SWARM_SIZE = 36 / 32;
+/** The nozzle, behind the middle of the model in its own size (m). */
 const NOZZLE = 0.15;
 const ROUND = 10;
 
@@ -111,6 +113,8 @@ export class SwarmFx {
   private now = 0;
   private warming = false;
   private trails = true;
+  /** How large the rockets are drawn: their bodies (view.ts) and where their flames and trails begin. */
+  size = SWARM_SIZE;
 
   constructor(private readonly scene: Scene) {
     const mesh = (this.mesh = new Mesh('swarmFx', scene));
@@ -162,9 +166,9 @@ export class SwarmFx {
     if (r.trail && r.aimed && this.trails && (r.points === 0 || now - r.past[3]! >= SWARM_FX.stepMs)) {
       const p = r.past;
       p.copyWithin(4, 0, (TRAIL_POINTS - 1) * 4);
-      p[0] = at.x - r.dir.x * NOZZLE;
-      p[1] = at.y - r.dir.y * NOZZLE;
-      p[2] = at.z - r.dir.z * NOZZLE;
+      p[0] = at.x - r.dir.x * NOZZLE * this.size;
+      p[1] = at.y - r.dir.y * NOZZLE * this.size;
+      p[2] = at.z - r.dir.z * NOZZLE * this.size;
       p[3] = now;
       r.points = Math.min(TRAIL_POINTS, r.points + 1);
     }
@@ -233,7 +237,7 @@ export class SwarmFx {
       if (d < SWARM_FX.trailFar ** 2 && r.points > 1) this.trail(r, eye);
 
       if (r.flying && r.aimed && d < SWARM_FX.flameFar ** 2) {
-        const p = AT.copyFrom(r.dir).scaleInPlace(-NOZZLE).addInPlace(r.at);
+        const p = AT.copyFrom(r.dir).scaleInPlace(-NOZZLE * this.size).addInPlace(r.at);
         this.flame(p, BACK.copyFrom(r.dir).scaleInPlace(-1), eye, 0.3, 0.034, 1);
       }
     }
@@ -335,9 +339,9 @@ export class SwarmFx {
   /** The way it came, thin and grey, from the nozzle back: wider and paler the older. */
   private trail(r: Rocket, eye: Vector3): void {
     let l = -1;
-    let px = r.at.x - r.dir.x * NOZZLE;
-    let py = r.at.y - r.dir.y * NOZZLE;
-    let pz = r.at.z - r.dir.z * NOZZLE;
+    let px = r.at.x - r.dir.x * NOZZLE * this.size;
+    let py = r.at.y - r.dir.y * NOZZLE * this.size;
+    let pz = r.at.z - r.dir.z * NOZZLE * this.size;
     for (let k = r.flying ? -1 : 0; k < r.points; k++) {
       const x = k < 0 ? px : r.past[k * 4]!;
       const y = k < 0 ? py : r.past[k * 4 + 1]!;
