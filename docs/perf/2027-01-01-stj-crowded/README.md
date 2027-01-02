@@ -85,3 +85,56 @@ held against the view by where they stand and how large they are. Draws a view:
 The second and third rows can be left out exactly, without walls: 6.6 draws, about 0.17 ms of the owner's picture. None of the
 effects that were seen fell into them. An effect says "always draw me" because its box doesn't follow its copies
 (`godotVfx.ts` `pieceOf`); the box could be worked out as the copies are written. Small, so proposed, not built.
+
+## 5. A respawn's shadows over two pictures (`?perfoff=cutspread`)
+
+A real respawn recorded: on today's drawing all 22 redrew the three squares in one picture. Now, when the camera is more than 25 m from where it
+was a picture ago, the near and the middle square are drawn in the first picture and the far one in the next (`shadowCache.ts`
+`spreadCut`). The far square stands in its new place meanwhile and starts empty: fighters cast into it, nothing of the old place does.
+Walking, falling and riding change nothing, nor does anything that redraws all squares for another reason.
+
+One square a picture was the first try. It took more off the worst picture (571 to 430 draws in the quad), but without the middle
+square's shadows the sun lit the chapel's far red wall for one picture: a flash. So the middle one doesn't wait.
+
+![First four pictures after the cut, High, 17:00: the quad and the chapel, each today above and with the change below](respawn-high.jpg)
+
+Outdoors the shade on far buildings comes a picture late; 3 % of the picture differs from the fourth, against 1 % today.
+In the chapel 0.06 %. Mean brightness, first picture against fourth: 1.2 % brighter in the quad, 0.3 % darker in the chapel.
+
+| In the picture of the cut | Today | Now |
+|---|---|---|
+| Quad, 17:00, draws | 787 | 622, then 437 |
+| Chapel | 673 | 536, then 417 |
+| Hall | 613 | 470, then 331 |
+| Two players, both at once | 1,100 | 749, then 612 and 637 |
+| 32 v 32, real respawns (22 and 33): draws, middle one | 695 | 495 |
+| Same: page time of the render targets, middle and longest | 11.1 and 18.1 ms | 8.9 and 13.6 ms |
+| Same: whole picture, middle one | 70 ms | 59 ms |
+
+Times are this machine's and without the draw calls themselves; by 0.025 ms a draw the owner's Mac would save some 4 to 5 ms in that
+picture. With two players each view's far square comes in a picture of its own. Medium has one square, drawn in one picture as before
+(337 draws, 338 with the change), so nothing differs there:
+
+![Medium, the quad at noon](respawn-medium.jpg)
+
+Tests: `shadowCache.test.ts`, "after a cut of the view".
+
+## 6. Distant fighters: the ceiling
+
+Four minutes of the same fight, 6,771 pictures, 25 fighters in view on average, 18 of them beyond 25 m. Page time a picture on this machine, where
+fighters take 5.7 ms in all:
+
+| Beyond 25 m | ms |
+|---|---|
+| Aim, grip, hands | 0.22 |
+| Skin worked out | 0.29 |
+| Skin between two poses | 0.20 |
+| State machine, in view | 0.47 |
+| State machine, out of view | 0.33 |
+| Their own clips (half of all clips, estimated) | 0.7 |
+| Drawing their bodies, without the draw calls (21 draws) | 0.65 |
+
+- **Nothing is done twice:** no skin is worked out a second time in a picture with one player (0 of 6,771), and nobody is posed without a turn.
+- Posing, skin and state machine beyond 25 m are 2.2 of the 5.7 ms, by the same share 1.9 of the owner's 4.9 ms in crowded seconds. They are already
+  posed at 20, 15, 10 and 5 times a second and slower in a crowd. Halving every one of those rates would bring just under
+  1 ms, and it would show. **Not built.**
