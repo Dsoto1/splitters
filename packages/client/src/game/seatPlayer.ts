@@ -3,6 +3,7 @@ import { BUILT_MOUNT_BASE, BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { reloadShown } from './reloadShown.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
+import { blastReached } from './blastCue.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
 import { OwnRounds } from './ownRounds.ts';
 import type { CaptionEar, SoundCaptions } from './soundCaptions.ts';
@@ -667,11 +668,17 @@ export class SeatPlayer {
       if (ev.s === me) this.host.hitFeedback(hud, [ev.hit]);
       else if (ev.hit === me) {
         this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
+        if (ev.s >= 0) this.lastHitBy = { slot: ev.s, from: { x: ev.from[0], y: ev.from[1], z: ev.from[2] }, at: performance.now() };
         this.kickMe(CORE_WEAPONS[ev.w], this.hurtFrom);
       }
+    } else if (ev.e === 'land') {
+      // A bolt, an arrow or a nail that hit them: from where, as the first player's.
+      if (ev.hit === me) this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
     } else if (ev.e === 'explode') {
-      // A blast shakes the camera of anyone near, and their controller (a vehicle going up is felt from further).
-      this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
+      // A blast that can have hurt them gives the direction (blastCue.ts). It shakes the camera of anyone near, and their
+      // controller (a vehicle going up is felt from further).
+      const feet = this.seat.local?.state.pos;
+      if (feet && blastReached({ x: ev.p[0], y: ev.p[1], z: ev.p[2] }, ev.r, feet)) this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
       const vehicle = ev.m !== undefined;
       this.jolt({ x: ev.p[0], y: ev.p[1], z: ev.p[2] }, blastReach(ev.r, vehicle), (near) => blastShake(near, vehicle), (near) => near);
     } else if (ev.e === 'crash') {
