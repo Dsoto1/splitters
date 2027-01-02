@@ -24,23 +24,25 @@ a rocket opens a wall, less the usual picture (ms); middle of 12 breaks (4 round
 - The next round's reset (middle of four): 4 to 9 ms against 4 to 19 on main's map; only High with two players stands out, 22 against 8.
 - Longest single pictures vary with garbage collection on both maps, so they are not compared.
 
-## Draws of four fixed views
+## Draws
 
-Lawn, near, from afar, from inside the ground-floor room.
+**Corrected at 08:01 UTC.** The first table here said that up to 20 draws (two players 30) stay after the reset. That was wrong: the runs had the map's bots in them (the page fills the match
+when it is asked for none), and what came and went was fighters, their guns and bullet marks. Counted again on main 2da13e1a83 with nobody else in the match,
+High, one player, each row from its own page load, mean of 40 pictures:
 
-| | whole | all three open | after the reset |
+| | lawn | near | from afar |
 |---|---|---|---|
-| High, main | 179, 177, 215, 235 | 196, 183, 218, 240 | 188, 176, 216, 236 |
-| High, marked | 183, 181, 219, 239 | 213, 201, 222, 245 | 208, 195, 231, 240 |
-| Medium, main | 159, 150, 187, 203 | 177, 161, 189, 209 | 168, 155, 185, 206 |
-| Medium, marked | 162, 154, 191, 205 | 184, 170, 191, 212 | 178, 164, 192, 208 |
-| Low, main | 159, 142, 186, 222 | 172, 149, 193, 225 | 165, 145, 189, 224 |
-| Low, marked | 163, 146, 190, 226 | 176, 153, 197, 228 | 165, 146, 192, 226 |
-| High, two players, main | 308, 279, 351, 390 | 326, 296, 362, 398 | 330, 283, 352, 394 |
-| High, two players, marked | 316, 287, 359, 398 | 380, 326, 389, 416 | 354, 313, 377, 402 |
+| Main, at the start | 166 | 158 | 190 |
+| Main, after the same three rockets | 168 | 166 | 190 |
+| Marked, whole at the start (five loads) | 170 | 162 | 194 |
+| Marked, all three open | 176 | 166 | 194 |
+| Marked, after the reset (two loads) | 171, 171 | 163, 162 | 194, 202 |
+| Marked, no rocket at all, the same time later | 174 | 166 | 194 |
 
-Four more while whole. Once a wall has been broken High draws up to 20 more than main's map, two players up to 54 while open, and **some of it stays after the
-reset** (up to 20; two players up to 30): about half a millisecond on the Mac at 0.025 ms a draw. Not a reason to hold.
+So the walls cost **four draws, whole, open or whole again**: one for each of their four finishes, the broken set taking the place of the standing one. Nothing of them is
+left behind after the reset; the list of what is drawn names no wall piece. The few draws more or less are a pennant's shadow in the wind and a door's level of detail.
+
+The blast's times above had the same bots on both maps and in every run.
 
 ## Looked at
 
