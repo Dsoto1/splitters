@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
-import { Match, TeamBrain, initNavigation, resample, type Corridor, type Trip } from '../src/match.ts';
+import { Match, TeamBrain, DEFAULT_PLAYBOOK, initNavigation, resample, type Corridor, type Trip } from '../src/match.ts';
 import { ENTRANCE_SWITCHES, EntranceMemory, entranceRisk, type Entrance } from '../src/bots/entrances.ts';
 import { findCover } from '../src/bots/cover.ts';
 import { entrancesOf } from '../src/sim/entranceSpots.ts';
@@ -116,6 +116,64 @@ describe('the team planner with it', () => {
       brain.update(S, [], null, [trip], [trip]);
       expect(brain.trips[0]!.deaths).toEqual(on ? [1, 1] : [2, 2]);
     }
+  });
+});
+
+describe('one flanker', () => {
+  // Attackers on a long trip with three ways: through the door (the shortest), through the other opening, and round.
+  const a = corridor([at(0, 0), at(200, 0)]);
+  const b = corridor([at(0, 0), at(20, 6), at(180, 6), at(200, 0)]);
+  const c = corridor([at(0, 0), at(30, -40), at(170, -40), at(200, 0)]);
+  const trip: Trip = { from: at(0, 0), to: at(200, 0), corridors: [a, b, c] };
+  const through = (k: Corridor) => (k === a ? [0] : k === b ? [1] : []);
+  const profile = CORE_BOT_PROFILES[0]!;
+  const goal = { pos: at(200, 0) } as never;
+  const member = (slot: number, x = 0) => ({ slot, pos: at(x, 0), profile, goal, corridor: null, ordered: false, mounted: false, seen: null, arms: null });
+  const pb = { ...DEFAULT_PLAYBOOK, split: 'always' as const, groupsFrom: 2, groupsFromLength: 50, reconFrom: 99, reconFrom1: 99, flank: 0, stretch: 2 };
+  const brief = { attack: { pos: at(200, 0), stage: false }, intercept: null, playbook: pb } as never;
+  const made = () => {
+    const brain = new TeamBrain();
+    brain.entrances = { memory: new EntranceMemory([door, side]), through };
+    return brain;
+  };
+  const ways = (brain: TeamBrain, t: number, slots: number[]) => {
+    const jobs = brain.update(t, slots.map((s) => member(s)) as never, brief, [trip], [trip]);
+    return slots.map((s) => [a, b, c].indexOf(jobs.get(s)!.route!));
+  };
+
+  it('nobody turns round for it; the next to set out takes another way, one alone', () => {
+    const brain = made();
+    expect(ways(brain, S, [1, 2, 3])).toEqual([0, 0, 0]);
+    // (Mid-push: a group not pushing changes its way by the price alone.)
+    (brain as any).groups.main.sent.add(1);
+    for (let i = 0; i < 3; i++) brain.death(at(48, 0), S);
+    // Those on their way keep it.
+    expect(ways(brain, 2 * S, [1, 2, 3])).toEqual([0, 0, 0]);
+    expect(brain.flanks).toBe(0);
+    // Two come anew: one goes round, the other with its group.
+    const w = ways(brain, 3 * S, [1, 2, 3, 4, 5]);
+    expect(w.slice(0, 3)).toEqual([0, 0, 0]);
+    expect(w.slice(3).filter((k) => k !== 0)).toHaveLength(1);
+    expect(brain.flanks).toBe(1);
+    // It keeps its way, and there is no second while it lives.
+    expect(ways(brain, 4 * S, [1, 2, 3, 4, 5, 6])).toEqual([...w, 0]);
+    expect(brain.flanks).toBe(1);
+  });
+
+  it('with every way through a dangerous entrance it goes with its group, and so it does with the switch off', () => {
+    const run = (every: boolean) => {
+      const brain = made();
+      if (every) brain.entrances = { memory: brain.entrances!.memory, through: () => [0] };
+      ways(brain, S, [1, 2]);
+      for (let i = 0; i < 3; i++) brain.death(at(48, 0), S);
+      (brain as any).groups.main.sent.add(1);
+      return ways(brain, 2 * S, [1, 2, 3]);
+    };
+    expect(run(true)).toEqual([0, 0, 0]);
+    ENTRANCE_SWITCHES.flanker = false;
+    expect(run(false)).toEqual([0, 0, 0]);
+    ENTRANCE_SWITCHES.flanker = true;
+    expect(run(false)[2]).not.toBe(0);
   });
 });
 

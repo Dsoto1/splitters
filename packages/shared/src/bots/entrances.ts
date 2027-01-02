@@ -2,8 +2,8 @@ import type { Vec3 } from '../math.ts';
 import { TICK_RATE } from '../sim/constants.ts';
 import type { Corridor } from '../nav/corridors.ts';
 
-/** For comparing (docs/bots/2027-01-02-entrances): the planner's memory of entrances, and fighting bots heeding it. */
-export const ENTRANCE_SWITCHES = { memory: true, cover: true };
+/** For comparing (docs/bots/2027-01-02-entrances): the planner's memory of entrances, fighting bots heeding it, the flanker. */
+export const ENTRANCE_SWITCHES = { memory: true, cover: true, flanker: true };
 
 /**
  * What a side remembers of the map's entrances (BOT-ENTRANCES; docs/bots/2027-01-02-entrances): each doorway by itself,
@@ -39,6 +39,8 @@ const HEED = 0.3;
 /** What going through costs a cover spot's score (cover.ts: a spot 5 m off costs 4, a good one gains 3), a loss and at most. */
 const RISK = 3;
 const MOST_RISK = 6;
+/** From this danger on (two losses not long ago) the next attacker to set out is sent another way. */
+export const FLANK_FROM = 1;
 
 export class EntranceMemory {
   private readonly value: Float64Array;

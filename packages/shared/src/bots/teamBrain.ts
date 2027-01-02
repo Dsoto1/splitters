@@ -1,5 +1,6 @@
 import { stageHint, type HintSpot } from './hints.ts';
 import type { SideEntrances } from './entrances.ts';
+import { ENTRANCE_SWITCHES, FLANK_FROM } from './entrances.ts';
 import { horizontalDistance, type Vec3 } from '../math.ts';
 import { TICK_RATE } from '../sim/constants.ts';
 import { placeOn, type Corridor, type Trip } from '../nav/corridors.ts';
@@ -234,6 +235,9 @@ export class TeamBrain {
   /** What the side remembers of the map's entrances (entrances.ts); null: every loss counts by its distance alone. */
   entrances: SideEntrances | null = null;
   private readonly lastPos = new Map<number, Vec3>();
+  /** The one attacker sent round a dangerous entrance (-1: none), until it dies or attacks no more; how many there were. */
+  private flanker = -1;
+  flanks = 0;
   private attackTo: Vec3 | null = null;
   private tripsFor: readonly Trip[] | null = null;
 
@@ -433,6 +437,7 @@ export class TeamBrain {
     // those joining after: swapping a group's way mid-push turned bots 20 m from the flag back for the other way).
     for (const slot of this.ways.keys()) if (!living.has(slot)) this.ways.delete(slot);
     for (const slot of this.staging.keys()) if (!living.has(slot)) this.staging.delete(slot);
+    if (!living.has(this.flanker)) this.flanker = -1;
     const to = trip.trip.to;
     // Each group: who is in it alive, where each waits, whether it is ready to go.
     const state: { g: Group; kind: GroupKind; ms: BrainMember[]; ready: boolean }[] = [];
@@ -446,7 +451,15 @@ export class TeamBrain {
         resetGroup(g);
         continue;
       }
-      for (const m of ms) if (!this.ways.has(m.slot)) this.ways.set(m.slot, g.corridor);
+      for (const m of ms) {
+        if (this.ways.has(m.slot)) continue;
+        const other = this.wayRoundDoor(trip.trip, g.corridor, order, risk, tick);
+        if (other >= 0) {
+          this.flanker = m.slot;
+          this.flanks++;
+        }
+        this.ways.set(m.slot, other >= 0 ? other : g.corridor);
+      }
       // Waves (an objective to take from the enemy): those coming up from behind gather at their corridor's staging spot
       // and go on together. The recon pair goes ahead on its own; a group of one just goes.
       const stages = attack.stage && kind !== 'recon' && g.members.length >= 2;
@@ -505,6 +518,21 @@ export class TeamBrain {
     }
     // (A wave's members who took the flag or escort its carrier aren't attackers any more, but not lost either.)
     this.followWaves(tick, attack.pos, new Map(members.map((m) => [m.slot, m])));
+  }
+
+  /**
+   * For an attacker about to set out on `way` while no other is flanking: when that way goes through an entrance that
+   * cost the side dear lately, the best of the others near the shortest that goes through none such. -1: none (no such
+   * entrance, or every way has one: then it goes with its group).
+   */
+  private wayRoundDoor(trip: Trip, way: number, order: readonly number[], risk: (k: number) => number, tick: number): number {
+    const e = this.entrances;
+    if (!e || !ENTRANCE_SWITCHES.flanker || this.flanker >= 0) return -1;
+    const barred = (k: number) => e.through(trip.corridors[k]!).some((i) => e.memory.danger(i, tick) >= FLANK_FROM);
+    if (!barred(way)) return -1;
+    let best = -1;
+    for (const k of order) if (k !== way && !barred(k) && (best < 0 || risk(k) < risk(best))) best = k;
+    return best;
   }
 
   /** A corridor's staging spot (worked out once per corridor: a few sight lines). */
