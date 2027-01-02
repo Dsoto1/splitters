@@ -105,7 +105,8 @@ altered. Nobody here has heard it. By the meter the Nailgun's burst is 3 to 4 dB
 
 ## Checks
 
-Join: 254 test files, 3,724 passed, 3 skipped; types clean in all three packages. After the splash was mended: its 4 tests and the water
-effects' own (9), the page's types and the build; the whole set was not run again. Browser flows, on the mended build, all passed: `flashing`, `flashing11` (marks),
-`flashingSplit7` (marks, two players), `arsenal`, `online`, `splitscreen`, `splitwater`, `tracers`, `tracers2`, `tracers3`.
-No flicker moment holds a shotgun blast into water.
+On the join with the three weapons taken out again: 274 test files that touch it, 4,144 passed, 3 skipped, and 7 red in one file, `hitLookInFlight.test.ts`: its stand-in for the
+water effects lacked the shared splash. Mended, and all 27 client files with a `shot` in them passed again (453 tests). Types clean in all three packages. The whole
+suite (1,349 files) was not finished here; that is the check run's.
+Browser flows, all passed: `arsenal`, `flashing11` (marks) and `splitscreen` on this join; `flashing`, `flashingSplit7` (marks, two players), `online`, `splitwater`, `tracers`,
+`tracers2` and `tracers3` on the join before the three weapons were taken out. No flicker moment holds a shotgun blast into water. Real lag between two machines: not played.
