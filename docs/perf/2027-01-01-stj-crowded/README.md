@@ -23,7 +23,7 @@ depth picture of 128 × 64 points on the page's side, and everything but fighter
 | Six crowded views, whole picture | 310 to 283 draws (9 %) |
 | Finding it, in the game on this machine | 2.9 ms a picture |
 | Finding it, alone in Node | 0.8 ms |
-| Pixels changed | none in four views; 9 and 58 in two (below) |
+| Pixels changed | none in three views; 9, 58 and 154 in three (below) |
 
 At 500 draws that is about 44 draws, 1.1 ms of the owner's picture, less the finding: well under 1 ms gained. Offline the
 same check found 95 draws of 230; 14 of those were fighters, which have a rule of their own, and a batch in the game stays as long as
@@ -35,9 +35,37 @@ any copy, or any of the last eight pictures, shows. What is left unseen (mean of
 
 A finer depth picture doesn't help the first group; only smaller pieces would, and those are more draws wherever they do show.
 
-The 9 and 58 pixels are fittings on doors: leaving out either of two straps 1.8 m apart changes the same pixels, so two
+These are doors and their fittings. Leaving out either of two straps 1.8 m apart changes the same pixels, so there two
 surfaces most likely lie on one another there and the order of drawing decides. Not followed up.
 
 A fault to remember: in our render path Babylon places a mesh only while it walks the meshes picked for a camera. Whatever a
 pick leaves out keeps the place it was last drawn at, so its box must be worked out by whoever leaves it out (the prototype's
 first build lost a walker for good).
+
+## 3. The spikes: what puts 10 ms and more into one picture's shadows or effects
+
+The owner's recording has shadows at 24.5 and 25.9 ms and effects at 26.1 ms in three single pictures. Matched as far as we can: 32 v 32 on
+High, the view carried by real fighters, page time only (the draw calls are counted but not carried out), 4 to 5 minutes a run, one run with the
+browser's own record of its garbage collections. Times are this machine's, not a Mac's.
+
+| | usual picture | 1 in 100 | 1 in 1,000 |
+|---|---|---|---|
+| Render targets (shadows, depth, mirror) | 3.2 ms | 7.9 | 13.6 |
+| Same, garbage collection taken out | 3.2 | 7.3 | 11.6 |
+| Effects | 1.4 | 5.6 | 10.0 |
+| Same, garbage collection taken out | 1.4 | 4.8 | 7.7 |
+
+- **Effects: garbage collection.** Of 8 pictures over 10 ms in 5 minutes, 7 were, and the largest (34.5 ms) was 30.7 ms of it. The other
+  was an explosion laying its marks (10.5 ms). Small collections came twice a second (4.3 ms each), full ones three times in 5 minutes
+  (up to 111 ms in all). A collection falls into whatever runs just then. In another run blood landing took 21 ms once with no collection
+  in it; not seen again.
+- **Shadows: all three squares drawn anew in one picture.** In a second run of 4 minutes, 267 of 7,527 pictures redrew kept
+  shadows. Walking, a door or vehicle moving off and the safety refresh redraw one square nearly every time (usually 45, 105 or 160 draws for the
+  near, middle and far one; two at once in 3 pictures). All three at once (353 to 425 draws in the shadow map, 9 to 14 ms here) came
+  only when the view jumped. In this run that was the probe changing fighters; in a match it is a respawn. At 0.025 ms a draw that is
+  some 10 ms on the owner's Mac.
+- Not proven for the owner's own three pictures: their report would show it (a jump of position, the count of draws and casters, and
+  whether shaders were built).
+
+Draws in this fight: half the pictures under 301, one in twenty over 467, 1.4 % at 500 and more. The owner's had more; the
+window's size and where they stood are the likely reasons, neither checked.
