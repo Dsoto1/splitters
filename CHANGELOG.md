@@ -80,6 +80,7 @@ made only on a commit that passed CI on a check branch.
 - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
 - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
 - Bots no longer stand under a thrown spear or disc stuck too high in a wall to reach, or walk to one they have no use for.
+- Two people who open the same door at the same moment no longer shut it on each other: a press within 0.4 s of somebody else's does nothing.
 - Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
 - Oak double doors on every map: no more light dots along the top of the leaves, where one could see through the joints. St. Jasper's: the great chapel's rear arch has no lit notches between its stones.
 - St. Jasper's Military Academy: the walks beside the health center reach its two side doors.

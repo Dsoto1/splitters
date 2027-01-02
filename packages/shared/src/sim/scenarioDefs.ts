@@ -327,6 +327,12 @@ export const BUTTON = {
 
 /** Players can also press E at doors that don't open by themselves. */
 export const DOOR_USE_REACH = 2.6;
+/**
+ * Two people who walk up to one door both read "Open" and both press: the second press would shut it on them again. So a
+ * press on a door somebody else turned by hand less than this long ago (s) does nothing; one's own second press counts.
+ * (Long enough for a player 300 ms from the host there and back, who sees the door 100 ms late besides.)
+ */
+export const DOOR_SHARED_PRESS_SECONDS = 0.4;
 
 // ---------------------------------------------------------------- destructibles
 
