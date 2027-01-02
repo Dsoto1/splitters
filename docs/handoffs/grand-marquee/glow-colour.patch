@@ -1,0 +1,10 @@
+--- a/packages/client/src/mapMeshes.ts
++++ b/packages/client/src/mapMeshes.ts
+@@ -1345,7 +1345,6 @@
+       mat.emissiveTexture = this.image(def.texture, 'emission');
+       mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
+     } else if (def.emissive) {
+-      mat.emissiveTexture = this.texture(def);
+       mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
+     }
+     return mat;
