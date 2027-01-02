@@ -698,7 +698,7 @@ Everything else keeps its place below these.
 
 ## Features
 
-- **LONG-BUILDING (owner, 00:18 UTC 01-02): claimed by lane B**, docs/coordination/2027-01-02-long-building.md.
+- **LONG-BUILDING (owner, 00:18 UTC 01-02): on main since 06:42 UTC 01-02, 2da13e1a83**, docs/design/2027-01-02-long-building.md. **Left (small):** a building in several sections stays whole and is refused in plain words in the Structure Designer and the library; a mirrored building keeps the limits of one piece; the status bar counts its sections as set pieces; pointing at a wall of a 33-storey tower takes 59 to 79 ms against 13 to 30 (software).
 - **The client build's memory:** 4.1 GB at its peak and growing (Node gets 6 GB now). Find what holds it before it meets the next ceiling.
 - **Effects with nothing to show:** about 6.6 draws a view on St. Jasper's could be left out without touching the picture, about 0.17 ms (docs/perf/2027-01-01-stj-crowded on `wip/stj-crowded`, section 4). For the next visit to `godotVfx.ts`.
 - **PLAYABLE-AREA · L · B, core-feel · draw the playable area in MapMaker** (owner approved 01-01): an outline and closed-off areas with a height, checked while drawing; The Annex's copy first; speed first. Plan: docs/design/2027-01-01-playable-area.md.
@@ -1184,7 +1184,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
-- **2027-01-02** `check/lane-b-long-building-20270102` (green 0529b5d9, run 53256144355 on check/lane-b-long-building-20270102), landed alone by CI (autoland) for splitters22 (lane B).
+- **2027-01-02** `check/lane-b-long-building-20270102` (green 0529b5d9, run 53256144355 on check/lane-b-long-building-20270102), landed alone by CI (autoland) for splitters22 (lane B). In it: one building across level -16 to 16 in MapMaker; the way-out search starts crouched under low ceilings.
 - **2027-01-02** `check/lane-b-cul-de-sac-20270102` (green ebae3da2, run 53244402054 on check/lane-b-cul-de-sac-20270102), landed alone by CI (autoland) for splitters22 (lane B). In it: The Cul-de-sac revision 16 (grass in the yards, a solid trampoline that launches into the circle), two people pressing one door within 0.4 s count as one press, no double shadow redraw on High at a respawn.
 - **2027-01-02** `check/lane-b-playable-area-20270102` (green 31ca2c16, run 53230021920 on check/lane-b-playable-area-20270102), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-02** `check/lane-b-next-13-20270102` (green 8fd94b03, run 53222759905 on check/lane-b-next-13-20270102), landed alone by CI (autoland) for splitters22 (lane B). In it: St. Jasper's stone, tile and wood finish and its lawn past the edge (Medium and High; Low unchanged), 6 GB for the client's build.
