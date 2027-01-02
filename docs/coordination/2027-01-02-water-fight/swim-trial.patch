@@ -1,0 +1,34 @@
+diff --git a/packages/shared/src/sim/movement.ts b/packages/shared/src/sim/movement.ts
+index ca447741d4..e49a067438 100644
+--- a/packages/shared/src/sim/movement.ts
++++ b/packages/shared/src/sim/movement.ts
+@@ -546,9 +546,17 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
+     }
+   } else if (chest) {
+     // Swimming: you sink slowly, water drags, jump swims up; near the surface it hops you out.
+-    velY -= PLAYER.gravity * g * 0.15 * dt;
+-    velY *= Math.pow(0.9, dt * 60);
+-    if (jump) velY = state.pos.y + SWIM_DEPTH + 0.35 > chest.max.y ? Math.max(velY, 4.6) : Math.min(velY + 14 * dt, 3.2);
++    const depth = chest.max.y - (state.pos.y + SWIM_DEPTH);
++    const ahead = jump && input.forward > 0.3 && physics.raycastHit({ x: state.pos.x, y: chest.max.y - 0.25, z: state.pos.z }, { x: Math.sin(input.yaw), y: 0, z: Math.cos(input.yaw) }, radius + 0.5) !== null;
++    const hop = jump && (!state.jumpHeld || ahead);
++    if (hop && depth < 0.35) velY = Math.max(velY, 4.6);
++    else if (input.buttons & BUTTON_CROUCH) velY = Math.max(velY - 14 * dt, -2);
++    else if (jump && depth > 0.35) velY = Math.min(velY + 14 * dt, 3.2);
++    else if (depth < 1 && velY < 2) velY += (Math.max(-1, Math.min(1, (depth - 0.08) * 3)) - velY) * Math.min(1, 10 * dt);
++    else {
++      velY -= PLAYER.gravity * g * 0.15 * dt;
++      velY *= Math.pow(0.9, dt * 60);
++    }
+     // Off the bottom: a move starts 1 cm up (physics.ts START_LIFT), so a first push of less than that a tick counts as
+     // going down, and the controller snaps the body back to the floor: it never left it.
+     if (jump && state.grounded) velY = Math.max(velY, SWIM_PUSH_OFF);
+@@ -742,7 +750,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
+   if (winded) out.winded = winded;
+   if (ladder && !jump) out.climb = true;
+   if (env.airJumps && !grounded && (state.airJumps ?? 0) + airJumped) out.airJumps = (state.airJumps ?? 0) + airJumped;
+-  if (env.airJumps && jump) out.jumpHeld = true;
++  if ((env.airJumps || env.liquids?.length) && jump) out.jumpHeld = true;
+   if (chute && !grounded) out.chute = chute;
+   if (drop && !grounded) out.drop = drop;
+   if (slide) out.slide = slide;
