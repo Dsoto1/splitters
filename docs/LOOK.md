@@ -933,6 +933,26 @@ as decoration, so Low draws the nearest 4 loops, Medium 10, High 16), one per pr
 was); nothing per frame beyond moving it. Pictures: docs/pictures/binbun-fx-b-4-areas-before.jpg,
 docs/pictures/binbun-fx-b-4-areas-after.jpg, docs/pictures/binbun-fx-b-4-areas-mapmaker.jpg.
 
+## Bullet marks (game/bulletMarks.ts, game/impactVisuals.ts; content/impact-marks.json)
+
+GPT's artwork (the owner, 2 January 2027): eight rows of marks, each with three straight hits, two grazes and three blast
+marks (a burst, a rocket, a fire). `content/impact-marks.json` says which surface type takes which row; glazed tiles are
+told by their library material, since to a round they are stone.
+
+- **Known surfaces only.** A level face takes marks by its library material, a prop by the surface its model names. A surface
+  guessed from a name, and every type with no row (stone, grass, bark, snow ...), keeps the plain hole with its tint.
+  Surfaces that keep no hole take no mark; panes that crack keep their cracks.
+- **Which mark.** A round within 25 degrees of the face leaves a graze whose tail points the way it went on. Oak's marks lie along the
+  boards as the material draws them (`upright` in the manifest: up a wall, along z on a floor); a graze only where the
+  round goes their way. Any other straight hit is turned at random. No ray is cast for any of it.
+- **One picture, no more draws.** All marks and the plain hole are cells of `public/marks/bullets.webp` (half the size on Low);
+  each mark carries its cell's number beside its place and tint, so a wall's, a block's or a prop's marks stay one draw and
+  the level's are sent once a picture, as before. `tone` in the manifest dims a row that reads louder than a fighter in front of it.
+- **Blasts** use the scorch splat (below) with a picture of the surface's own, `public/marks/blast_<row>_<kind>.webp`, on the
+  program the drawn scorch has. They stay a picture each because a splat spreads in by being sampled past its edge.
+- `?perfoff=surfacemarks` and `?perfoff=blastart` bring back the old hole and scorch.
+- Making them again: `node tools/content/impact-marks.mjs <the folder with GPT's sheet>`.
+
 ## Blasts leave their mark (game/blastMarks.ts)
 
 Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on

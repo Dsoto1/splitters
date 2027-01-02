@@ -166,6 +166,7 @@ const RULES = [
   // CI's own tests and the perf tool (the perf job reads PERF changes itself).
   [/^tools\/ci\/test\//, NONE, ['tools']],
   [/^tools\/content\/test\/character-art\.test\.mjs$/, NONE, ['content']],
+  [/^tools\/content\/test\/impact-marks\.test\.mjs$/, NONE, ['content']],
   // The landing tools (trains, their merges, the lock): run by hand, nothing builds or plays with them.
   [/^tools\/ci\/(train|docMerge|e2eMerge|landingLock)\.mjs$/, NONE, ['tools']],
   [/^tools\/perf\//, NONE, []],
@@ -209,6 +210,8 @@ const RULES = [
   [/^content\/optics\.json$/, ['arsenal', 'offline', 'weaponsets', 'characters3', ...FLASHING_FLOWS], ['client', 'content']],
   // Effects: the flows that play them, and the flicker check (Reduce flashing: no new effect may flash).
   [/^content\/vfx(\.lock)?\.json$/, ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', ...FLASHING_FLOWS], ['client']],
+  // The marks rounds and blasts leave by surface (tools/content/impact-marks.mjs): the pictures, the table, who takes which.
+  [/^content\/impact-marks(\.lock)?\.json$|^packages\/client\/public\/marks\/|^tools\/content\/impact-marks\.mjs$/, ['physicsfx', 'ownholes', 'warmvariants', 'warmvariants2', ...FLASHING_FLOWS], ['client', 'content']],
   [/^content\/skies(\.lock)?\.json$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'canyon', 'visual'], ['shared']],
   [/^content\/city(\.lock)?\.json$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces'], ['client', 'shared']],
   [/^content\/sounds\.json$/, ['offline'], ['client']],
@@ -342,7 +345,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/scoreBoard\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'teamsetup', 'ctf', 'zombies', 'classes', 'hostcontrols', 'hostfriend', 'party', 'profiles'], ['client']],
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): cards, emblems, your career on Profile.
   [/^packages\/client\/src\/(careerStats|profile|game\/(playerCard|profileCard|emblemSvg|careerTally|progressScreen)|frontend\/lockBadge)\.ts$/, ['profiles', 'fireteams', 'progression', 'unlocks'], ['client']],
-  [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|blockHoles|propHoles|reflections|skyEffects|sideCopies|wetGround)\.ts$/, ['physicsfx', 'setpieces', 'testrange', 'ownholes', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2', 'splitwater'], ['client']],
+  [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|bulletMarks|impactMarks\.generated|blockHoles|propHoles|reflections|skyEffects|sideCopies|wetGround)\.ts$/, ['physicsfx', 'setpieces', 'testrange', 'ownholes', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2', 'splitwater'], ['client']],
   // What was still loading as the graphics context went (the check is arsenal's; a plain start must stay as it was).
   [/^packages\/client\/src\/loadingAtLoss\.ts$/, ['arsenal', 'offline', 'coverage', 'canyon', 'warmvariants', 'sceneretention', 'webgpu', 'editorshell'], ['client']],
   // Walls that break, and the merged shadow casters they and the props stand in.
