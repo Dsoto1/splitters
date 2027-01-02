@@ -1,0 +1,4731 @@
+[
+ {
+  "op": "move",
+  "id": "block_169",
+  "what": "Home A: 1, 2: stair trim, wall side: past the treads, into the ground and into the landing beam",
+  "to": [
+   -14.903,
+   1.608,
+   -24.825
+  ],
+  "fields": {
+   "Width": 5.296,
+   "Thickness": 0.3,
+   "Depth": 0.1
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_168",
+  "what": "Home A: 1, 2: stair trim, open side: past the treads, into the ground and into the landing beam",
+  "to": [
+   -16.041,
+   1.661,
+   -26.824
+  ],
+  "fields": {
+   "Width": 5.333,
+   "Thickness": 0.385,
+   "Depth": 0.1
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -17.933,
+  "z": -25.73,
+  "pos": [
+   -17.933,
+   0,
+   -25.73
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.37,
+   "Thickness": 0.4,
+   "Depth": 0.098
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 1: the trim's foot: down to the ground behind the bottom post"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -17.933,
+    -25.73
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -16.782,
+  "z": -23.739,
+  "pos": [
+   -16.782,
+   0,
+   -23.739
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.37,
+   "Thickness": 0.4,
+   "Depth": 0.098
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 1: the trim's foot: down to the ground behind the bottom post"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -16.782,
+    -23.739
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -17.379,
+  "z": -24.722,
+  "pos": [
+   -17.379,
+   -0.05,
+   -24.722
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.76,
+   "Thickness": 0.09,
+   "Depth": 2.4
+  },
+  "rowSelects": {
+   "Material": "core.pbr_concrete"
+  },
+  "what": "Home A: 1: a pad under the first tread, the trim and the bottom post"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -13.529,
+  "z": -26.852,
+  "pos": [
+   -13.529,
+   3.06,
+   -26.852
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.22,
+   "Thickness": 0.29,
+   "Depth": 2.36
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 2: a beam under the landing's edge the trim runs into"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -13.529,
+    -26.852
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -14.143,
+  "z": -27.895,
+  "pos": [
+   -14.143,
+   3.06,
+   -27.895
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.22,
+   "Thickness": 0.51,
+   "Depth": 0.12
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 2: the trim's upper end, capped at the landing's edge"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -14.143,
+    -27.895
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -16.033,
+  "z": -24.119,
+  "pos": [
+   -16.033,
+   3.29,
+   -24.119
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 6.852,
+   "Thickness": 0.32,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 7: the white band carried round the back, up to the landing"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -16.033,
+    -24.119
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "move",
+  "id": "block_300",
+  "what": "Home B: 1, 2: stair trim, wall side: past the treads, into the ground and into the landing beam",
+  "to": [
+   -14.903,
+   1.608,
+   24.821
+  ],
+  "fields": {
+   "Width": 5.296,
+   "Thickness": 0.3,
+   "Depth": 0.1
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_299",
+  "what": "Home B: 1, 2: stair trim, open side: past the treads, into the ground and into the landing beam",
+  "to": [
+   -16.038,
+   1.661,
+   26.821
+  ],
+  "fields": {
+   "Width": 5.333,
+   "Thickness": 0.385,
+   "Depth": 0.1
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -17.931,
+  "z": 25.731,
+  "pos": [
+   -17.931,
+   0,
+   25.731
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.37,
+   "Thickness": 0.4,
+   "Depth": 0.098
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 1: the trim's foot: down to the ground behind the bottom post"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -17.931,
+    25.731
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -16.783,
+  "z": 23.738,
+  "pos": [
+   -16.783,
+   0,
+   23.738
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.37,
+   "Thickness": 0.4,
+   "Depth": 0.098
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 1: the trim's foot: down to the ground behind the bottom post"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -16.783,
+    23.738
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -17.379,
+  "z": 24.722,
+  "pos": [
+   -17.379,
+   -0.05,
+   24.722
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.76,
+   "Thickness": 0.09,
+   "Depth": 2.4
+  },
+  "rowSelects": {
+   "Material": "core.pbr_concrete"
+  },
+  "what": "Home B: 1: a pad under the first tread, the trim and the bottom post"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -13.53,
+  "z": 26.854,
+  "pos": [
+   -13.53,
+   3.06,
+   26.854
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.22,
+   "Thickness": 0.29,
+   "Depth": 2.36
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 2: a beam under the landing's edge the trim runs into"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -13.53,
+    26.854
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -14.143,
+  "z": 27.898,
+  "pos": [
+   -14.143,
+   3.06,
+   27.898
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.22,
+   "Thickness": 0.51,
+   "Depth": 0.12
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 2: the trim's upper end, capped at the landing's edge"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -14.143,
+    27.898
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -16.033,
+  "z": 24.122,
+  "pos": [
+   -16.033,
+   3.29,
+   24.122
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 6.844,
+   "Thickness": 0.32,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 7: the white band carried round the back, up to the landing"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -16.033,
+    24.122
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -6.509,
+  "z": -21.735,
+  "pos": [
+   -6.509,
+   7.455,
+   -21.735
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -6.509,
+    -21.735
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -8.837,
+  "z": -25.759,
+  "pos": [
+   -8.837,
+   7.455,
+   -25.759
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -8.837,
+    -25.759
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -15.565,
+  "z": -16.502,
+  "pos": [
+   -15.565,
+   7.455,
+   -16.502
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -15.565,
+    -16.502
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -17.889,
+  "z": -20.528,
+  "pos": [
+   -17.889,
+   7.455,
+   -20.528
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -17.889,
+    -20.528
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -7.674,
+  "z": -23.747,
+  "pos": [
+   -7.674,
+   6.39,
+   -23.747
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -7.674,
+    -23.747
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -9.936,
+  "z": -17.213,
+  "pos": [
+   -9.936,
+   6.39,
+   -17.213
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -9.936,
+    -17.213
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -16.726,
+  "z": -18.515,
+  "pos": [
+   -16.726,
+   6.39,
+   -18.515
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -16.726,
+    -18.515
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -14.464,
+  "z": -25.049,
+  "pos": [
+   -14.464,
+   6.39,
+   -25.049
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -14.464,
+    -25.049
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -15.572,
+  "z": 16.507,
+  "pos": [
+   -15.572,
+   7.455,
+   16.507
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -15.572,
+    16.507
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -17.89,
+  "z": 20.536,
+  "pos": [
+   -17.89,
+   7.455,
+   20.536
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -17.89,
+    20.536
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -6.508,
+  "z": 21.727,
+  "pos": [
+   -6.508,
+   7.455,
+   21.727
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -6.508,
+    21.727
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -8.83,
+  "z": 25.754,
+  "pos": [
+   -8.83,
+   7.455,
+   25.754
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -8.83,
+    25.754
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -16.73,
+  "z": 18.522,
+  "pos": [
+   -16.73,
+   6.39,
+   18.522
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -16.73,
+    18.522
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -9.941,
+  "z": 17.21,
+  "pos": [
+   -9.941,
+   6.39,
+   17.21
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -9.941,
+    17.21
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -7.67,
+  "z": 23.74,
+  "pos": [
+   -7.67,
+   6.39,
+   23.74
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -7.67,
+    23.74
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -14.459,
+  "z": 25.052,
+  "pos": [
+   -14.459,
+   6.39,
+   25.052
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -14.459,
+    25.052
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -22.082,
+  "z": -5.233,
+  "pos": [
+   -22.082,
+   7.455,
+   -5.233
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -22.082,
+    -5.233
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -26.731,
+  "z": -5.225,
+  "pos": [
+   -26.731,
+   7.455,
+   -5.225
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -26.731,
+    -5.225
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -22.069,
+  "z": 5.227,
+  "pos": [
+   -22.069,
+   7.455,
+   5.227
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -22.069,
+    5.227
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -26.718,
+  "z": 5.23,
+  "pos": [
+   -26.718,
+   7.455,
+   5.23
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -26.718,
+    5.23
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.406,
+  "z": -5.227,
+  "pos": [
+   -24.406,
+   6.39,
+   -5.227
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.406,
+    -5.227
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -19.875,
+  "z": -0.005,
+  "pos": [
+   -19.875,
+   6.39,
+   -0.005
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -19.875,
+    -0.005
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.394,
+  "z": 5.227,
+  "pos": [
+   -24.394,
+   6.39,
+   5.227
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.394,
+    5.227
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -28.925,
+  "z": 0.005,
+  "pos": [
+   -28.925,
+   6.39,
+   0.005
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -28.925,
+    0.005
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 22.08,
+  "z": 5.232,
+  "pos": [
+   22.08,
+   7.455,
+   5.232
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    22.08,
+    5.232
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 26.728,
+  "z": 5.226,
+  "pos": [
+   26.728,
+   7.455,
+   5.226
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    26.728,
+    5.226
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 22.072,
+  "z": -5.228,
+  "pos": [
+   22.072,
+   7.455,
+   -5.228
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    22.072,
+    -5.228
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 26.72,
+  "z": -5.229,
+  "pos": [
+   26.72,
+   7.455,
+   -5.229
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    26.72,
+    -5.229
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 24.404,
+  "z": 5.227,
+  "pos": [
+   24.404,
+   6.39,
+   5.227
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    24.404,
+    5.227
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 19.875,
+  "z": 0.004,
+  "pos": [
+   19.875,
+   6.39,
+   0.004
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    19.875,
+    0.004
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 24.396,
+  "z": -5.227,
+  "pos": [
+   24.396,
+   6.39,
+   -5.227
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    24.396,
+    -5.227
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 28.925,
+  "z": -0.004,
+  "pos": [
+   28.925,
+   6.39,
+   -0.004
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    28.925,
+    -0.004
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 15.57,
+  "z": -16.505,
+  "pos": [
+   15.57,
+   4.355,
+   -16.505
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    15.57,
+    -16.505
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 17.89,
+  "z": -20.534,
+  "pos": [
+   17.89,
+   4.355,
+   -20.534
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    17.89,
+    -20.534
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 6.508,
+  "z": -21.73,
+  "pos": [
+   6.508,
+   4.355,
+   -21.73
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    6.508,
+    -21.73
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 8.832,
+  "z": -25.756,
+  "pos": [
+   8.832,
+   4.355,
+   -25.756
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    8.832,
+    -25.756
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 16.729,
+  "z": -18.52,
+  "pos": [
+   16.729,
+   3.29,
+   -18.52
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    16.729,
+    -18.52
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 9.94,
+  "z": -17.211,
+  "pos": [
+   9.94,
+   3.29,
+   -17.211
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    9.94,
+    -17.211
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 7.671,
+  "z": -23.742,
+  "pos": [
+   7.671,
+   3.29,
+   -23.742
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    7.671,
+    -23.742
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 14.46,
+  "z": -25.051,
+  "pos": [
+   14.46,
+   3.29,
+   -25.051
+  ],
+  "facing": -29.966,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home E: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    14.46,
+    -25.051
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 6.509,
+  "z": 21.739,
+  "pos": [
+   6.509,
+   4.355,
+   21.739
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    6.509,
+    21.739
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 8.84,
+  "z": 25.761,
+  "pos": [
+   8.84,
+   4.355,
+   25.761
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    8.84,
+    25.761
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 15.563,
+  "z": 16.5,
+  "pos": [
+   15.563,
+   4.355,
+   16.5
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": -26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    15.563,
+    16.5
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 17.889,
+  "z": 20.524,
+  "pos": [
+   17.889,
+   4.355,
+   20.524
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 0.055,
+   "Thickness": 0.28,
+   "Depth": 5.38,
+   "Pitch": 26
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    17.889,
+    20.524
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 7.675,
+  "z": 23.749,
+  "pos": [
+   7.675,
+   3.29,
+   23.749
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    7.675,
+    23.749
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 9.934,
+  "z": 17.214,
+  "pos": [
+   9.934,
+   3.29,
+   17.214
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    9.934,
+    17.214
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 16.725,
+  "z": 18.513,
+  "pos": [
+   16.725,
+   3.29,
+   18.513
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 0.051,
+   "Thickness": 0.32,
+   "Depth": 9.0
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    16.725,
+    18.513
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 14.466,
+  "z": 25.048,
+  "pos": [
+   14.466,
+   3.29,
+   25.048
+  ],
+  "facing": -149.943,
+  "fields": {
+   "Width": 10.44,
+   "Thickness": 0.21,
+   "Depth": 0.05
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home F: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    14.466,
+    25.048
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -1.537,
+  "z": -21.371,
+  "pos": [
+   -1.537,
+   3.51,
+   -21.371
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -1.537,
+    -21.371
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -1.543,
+  "z": -27.826,
+  "pos": [
+   -1.543,
+   3.51,
+   -27.826
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -1.543,
+    -27.826
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -3.025,
+  "z": -24.597,
+  "pos": [
+   -3.025,
+   2.94,
+   -24.597
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.175,
+   "Depth": 6.4
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -3.025,
+    -24.597
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 1.543,
+  "z": -21.372,
+  "pos": [
+   1.543,
+   3.51,
+   -21.372
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    1.543,
+    -21.372
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 1.537,
+  "z": -27.832,
+  "pos": [
+   1.537,
+   3.51,
+   -27.832
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    1.537,
+    -27.832
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 3.025,
+  "z": -24.603,
+  "pos": [
+   3.025,
+   2.94,
+   -24.603
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.175,
+   "Depth": 6.4
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    3.025,
+    -24.603
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 0.003,
+  "z": -21.375,
+  "pos": [
+   0.003,
+   2.94,
+   -21.375
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 6.1,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    0.003,
+    -21.375
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -0.003,
+  "z": -27.825,
+  "pos": [
+   -0.003,
+   2.94,
+   -27.825
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 6.1,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -0.003,
+    -27.825
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 2.913,
+  "z": -21.493,
+  "pos": [
+   2.913,
+   0,
+   -21.493
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    2.913,
+    -21.493
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 2.907,
+  "z": -27.713,
+  "pos": [
+   2.907,
+   0,
+   -27.713
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    2.907,
+    -27.713
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -2.907,
+  "z": -21.487,
+  "pos": [
+   -2.907,
+   0,
+   -21.487
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -2.907,
+    -21.487
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -2.913,
+  "z": -27.707,
+  "pos": [
+   -2.913,
+   0,
+   -27.707
+  ],
+  "facing": 0.057,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, -25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -2.913,
+    -27.707
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -1.542,
+  "z": 21.371,
+  "pos": [
+   -1.542,
+   3.51,
+   21.371
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -1.542,
+    21.371
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -1.538,
+  "z": 27.831,
+  "pos": [
+   -1.538,
+   3.51,
+   27.831
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -1.538,
+    27.831
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -3.025,
+  "z": 24.602,
+  "pos": [
+   -3.025,
+   2.94,
+   24.602
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.175,
+   "Depth": 6.4
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -3.025,
+    24.602
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 1.538,
+  "z": 21.372,
+  "pos": [
+   1.538,
+   3.51,
+   21.372
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    1.538,
+    21.372
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 1.542,
+  "z": 27.827,
+  "pos": [
+   1.542,
+   3.51,
+   27.827
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 3.517,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    1.542,
+    27.827
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 3.025,
+  "z": 24.598,
+  "pos": [
+   3.025,
+   2.94,
+   24.598
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.175,
+   "Depth": 6.4
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    3.025,
+    24.598
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -0.002,
+  "z": 21.375,
+  "pos": [
+   -0.002,
+   2.94,
+   21.375
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 6.1,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -0.002,
+    21.375
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 0.002,
+  "z": 27.825,
+  "pos": [
+   0.002,
+   2.94,
+   27.825
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 6.1,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    0.002,
+    27.825
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -2.912,
+  "z": 21.492,
+  "pos": [
+   -2.912,
+   0,
+   21.492
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -2.912,
+    21.492
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -2.908,
+  "z": 27.712,
+  "pos": [
+   -2.908,
+   0,
+   27.712
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -2.908,
+    27.712
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 2.908,
+  "z": 21.488,
+  "pos": [
+   2.908,
+   0,
+   21.488
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    2.908,
+    21.488
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 2.912,
+  "z": 27.708,
+  "pos": [
+   2.912,
+   0,
+   27.708
+  ],
+  "facing": -179.966,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 0, 25: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    2.912,
+    27.708
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -20.283,
+  "z": 13.288,
+  "pos": [
+   -20.283,
+   3.447,
+   13.288
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -20.283,
+    13.288
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -25.525,
+  "z": 16.319,
+  "pos": [
+   -25.525,
+   3.447,
+   16.319
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -25.525,
+    16.319
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -22.236,
+  "z": 15.959,
+  "pos": [
+   -22.236,
+   2.94,
+   15.959
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.176,
+   "Depth": 6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -22.236,
+    15.959
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -21.673,
+  "z": 10.88,
+  "pos": [
+   -21.673,
+   3.447,
+   10.88
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -21.673,
+    10.88
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -26.919,
+  "z": 13.913,
+  "pos": [
+   -26.919,
+   3.447,
+   13.913
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -26.919,
+    13.913
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.964,
+  "z": 11.241,
+  "pos": [
+   -24.964,
+   2.94,
+   11.241
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.176,
+   "Depth": 6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.964,
+    11.241
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -20.981,
+  "z": 12.086,
+  "pos": [
+   -20.981,
+   2.94,
+   12.086
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 5.5,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -20.981,
+    12.086
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -26.219,
+  "z": 15.114,
+  "pos": [
+   -26.219,
+   2.94,
+   15.114
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 5.5,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -26.219,
+    15.114
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -22.387,
+  "z": 9.884,
+  "pos": [
+   -22.387,
+   0,
+   9.884
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -22.387,
+    9.884
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -27.426,
+  "z": 12.797,
+  "pos": [
+   -27.426,
+   0,
+   12.797
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -27.426,
+    12.797
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -19.774,
+  "z": 14.403,
+  "pos": [
+   -19.774,
+   0,
+   14.403
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -19.774,
+    14.403
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.813,
+  "z": 17.316,
+  "pos": [
+   -24.813,
+   0,
+   17.316
+  ],
+  "facing": 120.035,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, 14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.813,
+    17.316
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -20.281,
+  "z": -13.291,
+  "pos": [
+   -20.281,
+   3.447,
+   -13.291
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -20.281,
+    -13.291
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -25.531,
+  "z": -16.317,
+  "pos": [
+   -25.531,
+   3.447,
+   -16.317
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -25.531,
+    -16.317
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -22.239,
+  "z": -15.961,
+  "pos": [
+   -22.239,
+   2.94,
+   -15.961
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.176,
+   "Depth": 6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -22.239,
+    -15.961
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -21.671,
+  "z": -10.884,
+  "pos": [
+   -21.671,
+   3.447,
+   -10.884
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -21.671,
+    -10.884
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -26.917,
+  "z": -13.907,
+  "pos": [
+   -26.917,
+   3.447,
+   -13.907
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 3.191,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -26.917,
+    -13.907
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.961,
+  "z": -11.239,
+  "pos": [
+   -24.961,
+   2.94,
+   -11.239
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.176,
+   "Depth": 6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.961,
+    -11.239
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -20.979,
+  "z": -12.089,
+  "pos": [
+   -20.979,
+   2.94,
+   -12.089
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 5.5,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -20.979,
+    -12.089
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -26.221,
+  "z": -15.111,
+  "pos": [
+   -26.221,
+   2.94,
+   -15.111
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 5.5,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -26.221,
+    -15.111
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -19.776,
+  "z": -14.408,
+  "pos": [
+   -19.776,
+   0,
+   -14.408
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -19.776,
+    -14.408
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.818,
+  "z": -17.314,
+  "pos": [
+   -24.818,
+   0,
+   -17.314
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.818,
+    -17.314
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -22.382,
+  "z": -9.886,
+  "pos": [
+   -22.382,
+   0,
+   -9.886
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -22.382,
+    -9.886
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -27.424,
+  "z": -12.792,
+  "pos": [
+   -27.424,
+   0,
+   -12.792
+  ],
+  "facing": 60.046,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage -24, -14: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -27.424,
+    -12.792
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 32.372,
+  "z": -1.188,
+  "pos": [
+   32.372,
+   3.362,
+   -1.188
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 2.757,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    32.372,
+    -1.188
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 36.027,
+  "z": -1.191,
+  "pos": [
+   36.027,
+   3.362,
+   -1.191
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 2.757,
+   "Thickness": 0.27,
+   "Depth": 0.055,
+   "Roll": 23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    36.027,
+    -1.191
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 34.198,
+  "z": -2.325,
+  "pos": [
+   34.198,
+   2.94,
+   -2.325
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.175,
+   "Depth": 3.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    34.198,
+    -2.325
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 32.371,
+  "z": 1.191,
+  "pos": [
+   32.371,
+   3.362,
+   1.191
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 2.757,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    32.371,
+    1.191
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 36.031,
+  "z": 1.188,
+  "pos": [
+   36.031,
+   3.362,
+   1.188
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 2.757,
+   "Thickness": 0.27,
+   "Depth": 0.06,
+   "Roll": -23
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 3: a sloped board along the eave"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    36.031,
+    1.188
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 34.202,
+  "z": 2.325,
+  "pos": [
+   34.202,
+   2.94,
+   2.325
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.175,
+   "Depth": 3.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 4: a board over the ceiling slab's edge, eave side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    34.202,
+    2.325
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 32.375,
+  "z": 0.001,
+  "pos": [
+   32.375,
+   2.94,
+   0.001
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 4.7,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    32.375,
+    0.001
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 36.025,
+  "z": -0.001,
+  "pos": [
+   36.025,
+   2.94,
+   -0.001
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 4.7,
+   "Thickness": 0.25,
+   "Depth": 0.051
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 4: a board over the ceiling slab's edge, gable side"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    36.025,
+    -0.001
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 32.492,
+  "z": 2.211,
+  "pos": [
+   32.492,
+   0,
+   2.211
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    32.492,
+    2.211
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 35.912,
+  "z": 2.209,
+  "pos": [
+   35.912,
+   0,
+   2.209
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    35.912,
+    2.209
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 32.488,
+  "z": -2.209,
+  "pos": [
+   32.488,
+   0,
+   -2.209
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    32.488,
+    -2.209
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 35.908,
+  "z": -2.211,
+  "pos": [
+   35.908,
+   0,
+   -2.211
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 2.94,
+   "Depth": 0.2
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Garage 34, 0: 10: a corner board, as the homes have"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    35.908,
+    -2.211
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "move",
+  "id": "block_179",
+  "what": "Home A: 6: a corner board down to the ground",
+  "to": [
+   -18.953,
+   0,
+   -22.428
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_180",
+  "what": "Home A: 6: a corner board down to the ground",
+  "to": [
+   -14.453,
+   0,
+   -14.634
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_181",
+  "what": "Home A: 6: a corner board down to the ground",
+  "to": [
+   -9.947,
+   0,
+   -27.628
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_182",
+  "what": "Home A: 6: a corner board down to the ground",
+  "to": [
+   -5.447,
+   0,
+   -19.834
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_310",
+  "what": "Home B: 6: a corner board down to the ground",
+  "to": [
+   -18.953,
+   0,
+   22.428
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_311",
+  "what": "Home B: 6: a corner board down to the ground",
+  "to": [
+   -14.453,
+   0,
+   14.634
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_312",
+  "what": "Home B: 6: a corner board down to the ground",
+  "to": [
+   -9.947,
+   0,
+   27.628
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_313",
+  "what": "Home B: 6: a corner board down to the ground",
+  "to": [
+   -5.447,
+   0,
+   19.834
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_380",
+  "what": "Home C: 6: a corner board down to the ground",
+  "to": [
+   -28.9,
+   0,
+   5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_381",
+  "what": "Home C: 6: a corner board down to the ground",
+  "to": [
+   -19.9,
+   0,
+   5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_382",
+  "what": "Home C: 6: a corner board down to the ground",
+  "to": [
+   -28.9,
+   0,
+   -5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_383",
+  "what": "Home C: 6: a corner board down to the ground",
+  "to": [
+   -19.9,
+   0,
+   -5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_476",
+  "what": "Home D: 6: a corner board down to the ground",
+  "to": [
+   28.9,
+   0,
+   -5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_477",
+  "what": "Home D: 6: a corner board down to the ground",
+  "to": [
+   19.9,
+   0,
+   -5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_478",
+  "what": "Home D: 6: a corner board down to the ground",
+  "to": [
+   28.9,
+   0,
+   5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "move",
+  "id": "block_479",
+  "what": "Home D: 6: a corner board down to the ground",
+  "to": [
+   19.9,
+   0,
+   5.2
+  ],
+  "fields": {
+   "Thickness": 6.45
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -10.55,
+  "z": -21.623,
+  "pos": [
+   -10.55,
+   2.62,
+   -21.623
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -10.55,
+    -21.623
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -10.714,
+  "z": -21.527,
+  "pos": [
+   -10.714,
+   2.62,
+   -21.527
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home A: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -10.714,
+    -21.527
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -9.253,
+  "z": -20.709,
+  "pos": [
+   -9.253,
+   0.15,
+   -20.709
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 1.36,
+   "Thickness": 0.11,
+   "Depth": 0.08
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  },
+  "what": "Home A: 9: a threshold along the tiles"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -10.632,
+  "z": -21.575,
+  "pos": [
+   -10.632,
+   0.15,
+   -21.575
+  ],
+  "facing": 30.023,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 0.11,
+   "Depth": 2.4
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  },
+  "what": "Home A: 9: a threshold in the opening"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -10.714,
+  "z": 21.528,
+  "pos": [
+   -10.714,
+   2.62,
+   21.528
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -10.714,
+    21.528
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -10.55,
+  "z": 21.622,
+  "pos": [
+   -10.55,
+   2.62,
+   21.622
+  ],
+  "facing": 150.058,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home B: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -10.55,
+    21.622
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.0,
+  "z": -1.675,
+  "pos": [
+   -24.0,
+   2.62,
+   -1.675
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.0,
+    -1.675
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -24.0,
+  "z": -1.485,
+  "pos": [
+   -24.0,
+   2.62,
+   -1.485
+  ],
+  "facing": 90.069,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home C: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -24.0,
+    -1.485
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 24.0,
+  "z": 1.675,
+  "pos": [
+   24.0,
+   2.62,
+   1.675
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    24.0,
+    1.675
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 24.0,
+  "z": 1.485,
+  "pos": [
+   24.0,
+   2.62,
+   1.485
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.05,
+   "Thickness": 0.16,
+   "Depth": 2.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  },
+  "what": "Home D: 11: a board over the opening"
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    24.0,
+    1.485
+   ],
+   "r": 0.02
+  },
+  "material": "core.paint_matte",
+  "tint": "#f7f4ec"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 22.562,
+  "z": 2.341,
+  "pos": [
+   22.562,
+   0.15,
+   2.341
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 1.36,
+   "Thickness": 0.11,
+   "Depth": 0.08
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  },
+  "what": "Home D: 9: a threshold along the tiles"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 24.0,
+  "z": 1.58,
+  "pos": [
+   24.0,
+   0.15,
+   1.58
+  ],
+  "facing": -89.954,
+  "fields": {
+   "Width": 0.2,
+   "Thickness": 0.11,
+   "Depth": 2.4
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  },
+  "what": "Home D: 9: a threshold in the opening"
+ },
+ {
+  "op": "paint",
+  "id": "block_666",
+  "material": "core.pbr_jungle_rock",
+  "tint": "#c4b4a4",
+  "what": "5: the tree house's trunk block in bark"
+ }
+]
