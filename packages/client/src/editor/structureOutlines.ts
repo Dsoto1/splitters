@@ -2,7 +2,7 @@ import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import { bayRects, copiesThatDiffer, isBuilding, placePoint, structureDatum, type BuildingData, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
+import { onlyBuilding, bayRects, copiesThatDiffer, isBuilding, placePoint, structureDatum, type BuildingData, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
 import { reduceFlashing } from '../game/reduceFlashing.ts';
 import { DIFFERS } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
@@ -51,7 +51,7 @@ export class StructureOutlines {
   /** The copy to show the copies of: the one selected (alone), else the one under the pointer. */
   private focus(): SetPiecePlacement | null {
     const sel = this.app.selection.setPieces ?? [];
-    const id = sel.length === 1 && !this.app.selection.tiles.length && !this.app.selection.entities.length ? sel[0]! : this.app.hover.hoveredPiece;
+    const id = (!this.app.selection.tiles.length && !this.app.selection.entities.length && onlyBuilding(this.app.doc, sel, this.app.placeLib)) || this.app.hover.hoveredPiece;
     const p = id ? this.app.placementOf(id) : undefined;
     return p && isBuilding(this.app.pieceDef(p.piece)) ? p : null;
   }
@@ -109,7 +109,8 @@ export class StructureOutlines {
 
   /** Once a frame: the outlines and tags of the focused structure's copies, and a changed copy's easing glow. */
   frame(): void {
-    const doc = this.app.doc;
+    // (A building in sections is outlined whole.)
+    const doc = this.app.oneDoc;
     // An edit to a structure (its definition changed, the same id): its copies light up and ease out.
     const now = performance.now() / 1000;
     const changed: SetPiecePlacement[] = [];

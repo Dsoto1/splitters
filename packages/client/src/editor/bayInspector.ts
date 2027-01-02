@@ -39,7 +39,7 @@ const SIDE_NAMES = { N: 'North', E: 'East', S: 'South', W: 'West' } as const;
  * bays would be a neighbour's, or the ground's beside it.
  */
 export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, b: BuildingData, pick: BayPick | null, setPick: (p: BayPick) => void, redraw: () => void): void {
-  const p = app.doc.setPieces?.find((x) => x.id === id);
+  const p = app.placementOf(id);
   const storeys = b.storeys.filter((s) => s.bays.length).sort((s, t) => s.z - t.z);
   if (!p || !storeys.length) return;
   if (p.mirror) {

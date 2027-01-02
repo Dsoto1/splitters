@@ -13,6 +13,7 @@ it('a pickup under the ground as shown is in the list, and its line selects it',
   const selected: unknown[] = [];
   const app = {
     doc,
+    oneDoc: doc,
     viewDoc: doc,
     shownGround: { ...terrain, heights: terrain.heights.map(() => 50) },
     mapBoxes: () => [],

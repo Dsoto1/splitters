@@ -1,3 +1,4 @@
+import { withSections } from './parting.ts';
 import { z } from 'zod';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { coreThemes } from '../map/materials.ts';
@@ -59,7 +60,7 @@ export const clipboardCount = (c: Pick<MapClipboard, 'tiles' | 'entities' | 'set
 export function copySelection(doc: MapDocument, sel: Selection, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): MapClipboard | { error: string } {
   const t = new Set(sel.tiles);
   const e = new Set(sel.entities);
-  const p = new Set(sel.setPieces ?? []);
+  const p = new Set(withSections(doc, sel, library).setPieces ?? []);
   const tiles = doc.classicStructure.tiles.filter((x) => t.has(x.id));
   const entities = doc.entities.filter((x) => e.has(x.id));
   const setPieces = (doc.setPieces ?? []).filter((x) => p.has(x.id));

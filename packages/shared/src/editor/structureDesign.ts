@@ -8,6 +8,7 @@
  * The designer edits the scratch map with the same shared commands as a map (editor/buildTool.ts); everything built on
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
+import { isOne, parted } from './parting.ts';
 import { BAY, bayKey, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf, shiftBuilding, thingNumbers } from './building.ts';
 import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, madeAnew, mergeCommand, onGroundOutside, mapThingsRaised, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
@@ -470,6 +471,7 @@ export function saveStructureCommand(
  * from `looks` (your library's) where the map hasn't got them.
  */
 export function updateStructureCommand(map: MapDocument, from: Built, looks: Iterable<SetPieceLookDef> = []): EditCommand | { error: string } {
+  if (!isOne(map)) return parted(map, builtInSetPieces(), (one) => updateStructureCommand(one, from, looks));
   const defsBefore = map.setPieceDefs ?? null;
   const was = defsBefore?.find((d) => d.id === from.id);
   if (!was) return { error: `${from.displayName} is not in this map` };

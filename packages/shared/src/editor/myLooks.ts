@@ -14,6 +14,7 @@ import { buildingPostLook, derivationOf } from './building.ts';
 import { dressBuildingCommand, POST_LOOK_LABELS, setPostsCommand, structureCopies } from './buildTool.ts';
 import { buildingStyles, mapLooksCommand } from './mapLooks.ts';
 import { dressCopyCommand } from './ownCopy.ts';
+import { asOne, buildingId, isOne, parted } from './parting.ts';
 
 /** Your own looks' ids start with this (shipped role packs never do). */
 export const MY_LOOK_PREFIX = 'my_';
@@ -78,6 +79,7 @@ function placementsAndLooks(doc: MapDocument, before: SetPiecePlacement[], after
  * above the look). `only`: on a linked copy of a building, that copy alone (ownCopy.ts). One undo step.
  */
 export function applyLookCommand(doc: MapDocument, ids: readonly string[], pack: string, opts: { look?: SetPieceLookDef; library: SetPieceLibrary; only?: boolean }): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, opts.library, (one) => applyLookCommand(one, [...new Set(ids.map((id) => buildingId(doc, id, opts.library)))], pack, opts));
   const set = new Set(ids);
   const before = (doc.setPieces ?? []).filter((p) => set.has(p.id));
   if (!before.length) return { error: 'select one or more set pieces first' };
@@ -113,6 +115,7 @@ export function applyLookCommand(doc: MapDocument, ids: readonly string[], pack:
  * own goes into the map with it (`look`), and looks nothing wears any more leave. Paint stays on top. One undo step.
  */
 export function applyStoreyStyleCommand(doc: MapDocument, id: string, storey: number, style: string, opts: { look?: SetPieceLookDef; library: SetPieceLibrary }): EditCommand | { error: string } {
+  if (!isOne(doc)) return parted(doc, opts.library, (one) => applyStoreyStyleCommand(one, buildingId(doc, id, opts.library), storey, style, opts));
   if (isMyLook(style) && !opts.look && !doc.lookDefs?.some((l) => l.id === style)) return { error: `the style ${style} is not in your library or this map` };
   if (style && !isMyLook(style) && !opts.library.packs.has(style)) return { error: `unknown style ${style}` };
   const r = dressBuildingCommand(doc, id, { storeys: { [storey]: style || null } }, opts.library);
@@ -137,6 +140,7 @@ export function saveLookCommand(
   lookId: string,
   library: SetPieceLibrary,
 ): { look: SetPieceLookDef; command: EditCommand } | { error: string } {
+  if (!isOne(doc)) return parted(doc, library, (one) => saveLookCommand(one, buildingId(doc, id, library), name, lookId, library));
   const p = (doc.setPieces ?? []).find((x) => x.id === id);
   if (!p) return { error: `no set piece ${id}` };
   const def = piecesFor(doc, library).get(p.piece);
@@ -194,8 +198,9 @@ export function saveLookCommand(
  * that), or once a look holds them.
  */
 export function lookLossNote(doc: MapDocument, id: string, saved: { look: SetPieceLookDef; command: EditCommand }, library: SetPieceLibrary): string | null {
-  const shows = (d: MapDocument) => {
-    const p = d.setPieces!.find((x) => x.id === id)!;
+  const shows = (map: MapDocument) => {
+    const d = asOne(map, library);
+    const p = d.setPieces!.find((x) => x.id === buildingId(map, id, library))!;
     const def = piecesFor(d, library).get(p.piece)!;
     const b = def.building;
     if (!b) return null;

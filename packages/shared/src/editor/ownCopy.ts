@@ -17,6 +17,7 @@ import { buildingAt, cloneBuilding, cornerToFrame, dressBuildingCommand, edgeBet
 import { SIDE_DIRS } from '../map/catalog.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { edgesApart, holding, isAddress, ownBuilding, ownEdgesLost, pieceWith, placesChanged, putEdge, withoutSame, type OwnEdges } from './ownChanges.ts';
+import { buildingId, isOne, parted } from './parting.ts';
 
 /** "all 4 copies"; of two, "both copies". */
 export const allCopies = (n: number): string => (n === 2 ? 'both copies' : `all ${n} copies`);
@@ -97,6 +98,7 @@ function takeSeen(doc: MapDocument, p: SetPiecePlacement, building: BuildingData
  * anything a copy can't have of its own. On the only copy of a structure it is the plain edit.
  */
 export function onlyThisCopy(doc: MapDocument, id: string, edit: (map: MapDocument) => { command: EditCommand } | { error: string }, library: SetPieceLibrary = builtInSetPieces(), at?: LevelEdges): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => onlyThisCopy(one, buildingId(doc, id, library), edit, library, at));
   const c = copyOf(doc, id, library);
   if ('error' in c) return c;
   const { p, def, pieces, copies } = c;
@@ -150,6 +152,7 @@ export function onlyThisCopy(doc: MapDocument, id: string, edit: (map: MapDocume
  * it is the plain Erase.
  */
 export function eraseOnCopy(doc: MapDocument, id: string, target: EraseTarget, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => eraseOnCopy(one, buildingId(doc, id, library), target, level, library));
   if (target.kind === 'edge') return onlyThisCopy(doc, id, (map) => eraseCommand(map, target, level, library), library, { edges: [target.edge], level });
   const c = copyOf(doc, id, library);
   if ('error' in c) return c;
@@ -255,6 +258,7 @@ export function leftStanding(was: MapDocument, doc: MapDocument, sides: readonly
  * null is the map theme's. On the only copy of a structure it is the plain command.
  */
 export function dressCopyCommand(doc: MapDocument, id: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (!isOne(doc)) return parted(doc, library, (one) => dressCopyCommand(one, buildingId(doc, id, library), change, library));
   const c = copyOf(doc, id, library);
   if ('error' in c) return c;
   const { p, def, pieces, copies } = c;

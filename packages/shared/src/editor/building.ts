@@ -42,6 +42,11 @@ export const COPING = { height: 0.1, proud: 0.05 } as const;
 const POST_RISE = 0.14;
 /** At most this many parts of posts in a building (a look of many pieces falls back to square posts past it). */
 const POST_BUDGET = 320;
+/** (LONG-BUILDING) The buildings of a map's sections in one piece (parting.ts): their posts come with the sections, no piece's budget on them. */
+const inSections = new WeakSet<BuildingData>();
+export const ofSections = (b: BuildingData): BuildingData => (inSections.add(b), b);
+/** An edit's building, of sections where the one it was made from is. */
+export const ofSectionsAs = (b: BuildingData, was: BuildingData): BuildingData => (inSections.has(was) ? ofSections(b) : b);
 
 /** A wall end's run, as the joint and cap rules read it (a wall run or a parapet run). */
 interface Band {
@@ -708,6 +713,8 @@ export interface DerivedBuilding {
    * floor or ceiling slab answers to one address a bay it covers (painting it paints each); the first is its own.
    */
   addresses: string[][];
+  /** (LONG-BUILDING) For one section of a building in several: which of the parts are its own; the others stand in the sections beside it. */
+  mine?: boolean[];
 }
 
 /** The rules a building's parts come from (MapMaker 2b's "Why this shape?"): each derived part names one. */
@@ -792,7 +799,12 @@ function numberAlone(there: readonly BlockPart[], q: BlockPart, i: number): numb
  * opening is the block's doorway in that style), doors in doorways, the roof slab over every bay with no storey above
  * and its parapet, the stairs' treads (or a ladder). `age`: by the rules of then (deriveStored).
  */
-export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>, age: RulesAge = 0): DerivedBuilding {
+export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>, age: RulesAge = 0, part?: BuildingPart): DerivedBuilding {
+  // (LONG-BUILDING) One section of a building in several: only its storeys are worked out, and under a floor of its
+  // that hangs the slabs below it, which its supports stand on.
+  const ownZs = part && new Set([...part.own].map((k) => Number(k.slice(0, k.indexOf('|')))));
+  const mine: boolean[] = [];
+  const storeyBays = new Map(b.storeys.map((s) => [s.z, new Set(s.bays)] as const));
   const parts: SetPiecePart[] = [];
   const rules: PartRule[] = [];
   const addresses: string[][] = [];
@@ -815,6 +827,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const n = alone && q.kind === 'block' && BESIDE.has(rule) ? numberAlone(alone.get(first!) ?? [], q, i) : i;
       const at = n ? `${first}#${n}` : first!;
       if (hidden.has(at)) continue;
+      const its = !part || partOwns(part.own, storeyBays, first!, q);
       const paint = paintAt[at];
       if (paint && q.kind === 'block' && !q.glass) {
         q.material = paint.material;
@@ -831,6 +844,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         parts.push(piece);
         rules.push(rule);
         addresses.push(n ? [at] : [at, ...more]);
+        if (part) mine.push(its);
       }
     }
   };
@@ -841,7 +855,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     for (const k of bays) {
       const at = `${z}:${what}:${k}`;
       if (hidden.has(at)) continue;
-      const g = paintAt[at] ? JSON.stringify(paintAt[at]) : '';
+      // (A slab ends at a cut between two sections: each lays its own.)
+      const g = (paintAt[at] ? JSON.stringify(paintAt[at]) : '') + (part && !part.own.has(`${z}|${k}`) ? '|' : '');
       groups.set(g, [...(groups.get(g) ?? []), k]);
     }
     const out: [number, number, number, number, string[]][] = [];
@@ -871,9 +886,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const plinth = b.plinth ?? 0;
   const stepCells = new Map<string, [number, number]>();
 
+  const hangs = part && ruleOn(b, 'supports') ? Math.max(-Infinity, ...[...ownZs!].filter((z) => hangingBays(b, z).some((k) => part.own.has(`${z}|${k}`)))) : -Infinity;
   for (const st of [...b.storeys].sort((p, q) => p.z - q.z)) {
     const bays = new Set(st.bays);
     if (!bays.size) continue;
+    const other = !!ownZs && !ownZs.has(st.z);
+    if (other && st.z >= hangs) continue;
     const left = leave?.get(st.z);
     const y0 = st.z * STOREY;
     const above = baysOf(st.z + 1);
@@ -918,6 +936,14 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // (v65) Ceilings off: only the ones put there by hand.
     const covered = ceilingBays(st, bays, b.roof !== 'none' && ruleOn(b, 'ceilings'));
     const slabOver = (k: string) => (aboveFloored(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) || !!hatches.get(st.z + 1)?.has(k) : covered.has(k));
+    if (other) {
+      for (const [x0, yy0, x1, yy1, sites] of slabGroups(st.z, 'ceiling', [...bays].filter((k) => !aboveFloored(k) && covered.has(k)))) {
+        const [w, d] = [(x1 - x0 + 1) * BAY, (yy1 - yy0 + 1) * BAY];
+        add('ceiling', sites, block((x0 - 1) * BAY + w / 2, y0 + STOREY - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
+      }
+      for (const d of deckParts(b, st, bays, y0)) if (d.rule === 'floor') add(d.rule, d.site, d.part);
+      continue;
+    }
     // Every grid edge round or between this storey's bays, once.
     const edges = new Map<string, GridEdge>();
     for (const k of bays) {
@@ -1002,7 +1028,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
           }
           for (const g of span) {
             const [inBay0] = gridEdgeBays(g).filter(([x, y]) => bays.has(bayKey(x, y)));
-            if (!inBay0) continue;
+            if (!inBay0 || (part && !part.own.has(`${st.z}|${bayKey(inBay0[0], inBay0[1])}`))) continue;
             // (With steps the way out is at their foot: the bay beyond the edge, whose cell joins the footprint.)
             const out = gridEdgeBays(g).find(([x, y]) => !bays.has(bayKey(x, y)));
             const inBay = steps && out ? ([out[0], out[1], inBay0[2]] as typeof inBay0) : inBay0;
@@ -1069,7 +1095,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       postList.push({ z: st.z, key: k, look: v, auto: false, joint: false });
       specs.push(postSpec({ key: k, X, Y, arms: [], auto: false, inOpening: false, inside: quads.filter((q) => bays.has(q)) }, v, y0, (q) => bays.has(q) && slabOver(q), has, topY, age > 2));
     }
-    const built = buildPosts(specs, Math.min(POST_BUDGET - postPieces.length, MAX_PARTS - parts.length - (b.things?.length ?? 0) - 64));
+    const built = buildPosts(specs, part || inSections.has(b) ? Infinity : Math.min(POST_BUDGET - postPieces.length, MAX_PARTS - parts.length - (b.things?.length ?? 0) - 64));
     // The walls a post meets stop at it (its faces and theirs never on one plane).
     built.forEach((q, i) => {
       for (const a of joints.get(specs[i]!.key)?.arms ?? []) {
@@ -1222,7 +1248,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   postPieces.forEach((q, i) => add('corner', postSites[i]!, q));
   // (MapMaker 2b) Supports under the storeys standing in the air, down to the floors and ceilings as they are laid here.
   const slabs = parts.filter((q, i): q is BlockPart => q.kind === 'block' && (rules[i] === 'floor' || rules[i] === 'ceiling'));
-  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 4) : { parts: [], posts: [], low: Infinity };
+  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 4, part?.own) : { parts: [], posts: [], low: Infinity };
   add('support', '0:support:0', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them. (v80) Each at an
@@ -1254,7 +1280,30 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     supports: props.posts,
     rules,
     addresses,
+    ...(part ? { mine } : {}),
   };
+}
+
+/** (LONG-BUILDING) What one section of a building in several has of it: its bays, as `<storey>|<bay>`. */
+export interface BuildingPart {
+  own: ReadonlySet<string>;
+}
+/** Whether a section has the part made at `site`: the one with its bay, its side's first bay, its corner's first bay, or the bay under its middle. */
+function partOwns(own: ReadonlySet<string>, storeys: ReadonlyMap<number, ReadonlySet<string>>, site: string, q: SetPiecePart): boolean {
+  const [, zs, what, side, where] = /^(-?\d+):([a-z]+):([hv]?)(.+)$/.exec(site)!;
+  // (Its own things and supports are all a section is given: supportParts makes no other.)
+  if (what === 'thing' || what === 'support') return true;
+  const z = Number(zs);
+  const has = (x: number, y: number) => own.has(`${z}|${bayKey(x, y)}`);
+  if (!where!.includes(',')) {
+    const [x, , d] = (q as BlockPart).position;
+    return has(Math.floor(x / BAY) + 1, Math.floor(d / BAY) + 1);
+  }
+  const [x, y] = parseBay(where!);
+  if (!side && what !== 'post') return has(x, y);
+  const bays = storeys.get(z);
+  const first = (side ? gridEdgeBays({ o: side as 'h' | 'v', x, y }).map(([bx, by]) => bayKey(bx, by)) : cornerBays(x, y)).find((k) => bays?.has(k));
+  return !!first && own.has(`${z}|${first}`);
 }
 
 /**
@@ -1353,6 +1402,22 @@ interface Derivation {
   age: RulesAge;
   d: DerivedBuilding;
   bare: DerivedBuilding | null;
+  /** (LONG-BUILDING) For a section of a building in several: the whole round it, and its parts with no paint. */
+  section?: SectionDerivation;
+}
+/** What a section's parts were made from: the building round it (its storeys counted from the building's ground), all that was made there, and which of its parts is which there. */
+export interface SectionDerivation {
+  whole: BuildingData;
+  d: DerivedBuilding;
+  /** Each part's index in `d`, and `up`: how far the section's datum is over the building's ground. */
+  index: readonly number[];
+  up: number;
+  /** How far the section's frame lies from the whole's (bays). */
+  dx: number;
+  dy: number;
+  /** The building's lowest storey. */
+  low: number;
+  bare: () => DerivedBuilding;
 }
 /**
  * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-31, its
@@ -1435,6 +1500,14 @@ export function definitionWith<D extends SetPieceDefinition>(def: D, building: B
   return { ...def, parts: d.parts, ...(building === def.building ? {} : { building, ports: d.ports }) };
 }
 
+/** (LONG-BUILDING) A section of a building in several with these parts, made from the whole (buildingSections.ts), and the definition that holds them. */
+export function definitionInWhole<D extends SetPieceDefinition>(def: D, building: BuildingData, d: DerivedBuilding, section: SectionDerivation, left?: ReadonlyMap<number, ReadonlySet<string>>): D {
+  derivations.set(d.parts, { of: building, left, age: 0, d, bare: null, section });
+  return { ...def, parts: d.parts, ports: d.ports, ...(building === def.building ? {} : { building }) };
+}
+/** The whole a section's parts were made from; null for a building in one piece. */
+export const sectionOf = (def: Numbered): SectionDerivation | null => derivation(def)?.section ?? null;
+
 export const derivationOf = (def: Numbered): DerivedBuilding | null => derivation(def)?.d ?? null;
 /** By how old rules a building's stored parts were made, so what its parts' numbers mean (0: today's; and what is no building). */
 export const rulesAgeOf = (def: Numbered): RulesAge => derivation(def)?.age ?? 0;
@@ -1458,7 +1531,7 @@ export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'build
     if (!c.bare) {
       const { paint: _p, ...rest } = b;
       void _p;
-      c.bare = deriveBuilding(rest, c.left, c.age);
+      c.bare = c.section ? c.section.bare() : deriveBuilding(rest, c.left, c.age);
     }
     under = c.bare.parts[c.bare.addresses.findIndex((a) => a.includes(addresses[0]!))];
   }
@@ -1862,7 +1935,7 @@ export function hangingBays(b: BuildingData, z: number): string[] {
  * brace a post had then and hasn't now leaves its number free (null), and one it has only now comes after all the others.
  * `older`: the posts as then.
  */
-function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boolean): { parts: (BlockPart | null)[]; posts: SupportPost[]; low: number } {
+function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boolean, own?: ReadonlySet<string>): { parts: (BlockPart | null)[]; posts: SupportPost[]; low: number } {
   const out: (BlockPart | null)[] = [];
   const late: BlockPart[] = [];
   const posts: SupportPost[] = [];
@@ -1882,6 +1955,9 @@ function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boole
     const bare = new Set(st.noSupports ?? []);
     const hanging = new Set(st.bays.filter((k) => !bare.has(k) && !below.has(k) && flooredOn(st, wells.get(st.z), k)));
     if (!hanging.size) continue;
+    // (LONG-BUILDING) One section's: the posts and beams of its own bays, along the outline of all that hangs.
+    const its = (k: string | undefined) => !own || (k !== undefined && own.has(`${st.z}|${k}`));
+    if (own && ![...hanging].some(its)) continue;
     const under = st.z * STOREY - BUILD_SLAB;
     const corners = new Map<string, [number, number]>();
     for (const k of hanging) {
@@ -1892,7 +1968,7 @@ function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boole
     for (const [X, Y] of [...corners.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0])) {
       const quad = cornerBays(X, Y);
       const n = quad.filter((q) => hanging.has(q)).length;
-      if (n === 4 || quad.some((q) => below.has(q))) continue;
+      if (n === 4 || quad.some((q) => below.has(q)) || !its(quad.find((q) => hanging.has(q)))) continue;
       // Inside the hanging bays round the corner: flush with the outline.
       const east = hang(X, Y - 1) || hang(X, Y);
       const west = hang(X - 1, Y - 1) || hang(X - 1, Y);
@@ -1947,6 +2023,7 @@ function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boole
       for (const side of SIDES) {
         if (hang(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1])) continue;
         const e = gridEdgeOf(x, y, side);
+        if (!its(k)) continue;
         const key = `${e.o}|${e.o === 'h' ? e.y : e.x}|${side}`;
         (runs.get(key) ?? runs.set(key, []).get(key)!).push(e.o === 'h' ? e.x : e.y);
       }

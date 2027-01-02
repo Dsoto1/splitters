@@ -92,15 +92,18 @@ class Walker {
     const env = { jump: this.s.jump, scale: this.s.size, stamina: 1 } as Parameters<typeof stepMovement>[6];
     // (Amid open floor there is nothing to jump onto or over: a few ways on are enough.)
     const amid = this.amid(a);
+    // (A place found crouched, with no room to stand: set off from it crouched, or the body starts inside what is over it and walks through.)
+    const stands = this.physics.headroom({ x: a.x, y: a.y + 0.02, z: a.z }, 1.8 * this.s.size, 0.4 * this.s.size);
     for (let d = 0; d < this.s.ways; d++) {
       if (amid && (d + index) % 3) continue;
       const yaw = ((d + (index % 2) / 2) * 2 * Math.PI) / this.s.ways;
       for (const how of ['run', 'jump', 'slide'] as const) {
         // (Every other direction for the two that find less.)
-        if (amid ? how !== 'run' : how !== 'jump' && (d + index) % 2) continue;
-        let b: MoveState = { pos: { x: a.x, y: a.y + 0.02, z: a.z }, velY: 0, grounded: true };
+        if (stands && (amid ? how !== 'run' : how !== 'jump' && (d + index) % 2)) continue;
+        if (!stands && how !== 'slide') continue;
+        let b: MoveState = { pos: { x: a.x, y: a.y + 0.02, z: a.z }, velY: 0, grounded: true, ...(stands ? {} : { stance: 1 as const }) };
         for (let i = 0; i < TRY; i++) {
-          const buttons = how === 'run' ? BUTTON_SPRINT : how === 'jump' ? BUTTON_SPRINT | (i % 14 > 3 ? BUTTON_JUMP : 0) : i < 14 ? BUTTON_SPRINT : i < 26 ? BUTTON_CROUCH : i % 20 < 12 ? BUTTON_JUMP | BUTTON_CROUCH : BUTTON_CROUCH;
+          const buttons = how === 'run' ? BUTTON_SPRINT : how === 'jump' ? BUTTON_SPRINT | (i % 14 > 3 ? BUTTON_JUMP : 0) : i < 14 && stands ? BUTTON_SPRINT : i < 26 ? BUTTON_CROUCH : i % 20 < 12 ? BUTTON_JUMP | BUTTON_CROUCH : BUTTON_CROUCH;
           b = stepMovement(this.physics, this.body, b, { seq: i, forward: 1, right: 0, yaw, pitch: 0, buttons }, 1, 1 / TICK_RATE, 1, env);
           if (b.pos.y < this.low) break;
           if (!b.grounded) continue;

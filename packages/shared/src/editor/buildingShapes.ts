@@ -46,6 +46,8 @@ export const block = (x: number, y: number, z: number, w: number, h: number, d: 
 
 /** The most a map's block may measure along and across (m; map/schema.ts BlockEntity `size`). */
 export const BLOCK_LENGTH = 64;
+/** And up (m): a post under what hangs high on a long building goes past it. */
+export const BLOCK_HEIGHT = 32;
 /**
  * A block as a map can hold it: one longer or wider than BLOCK_LENGTH (the floor, parapet or roof of a building more
  * than 16 bays long) is several equal ones, end to end. They lie in the plane the one would, turned and tilted with it,
@@ -53,6 +55,12 @@ export const BLOCK_LENGTH = 64;
  */
 export function blockLengths(q: BlockPart): BlockPart[] {
   const [w, h, d] = q.size;
+  if (h > BLOCK_HEIGHT && !q.pitch && !q.roll) {
+    // (Equal ones, one on the other, in whole centimetres as its foot and top are.)
+    const n = Math.ceil(h / BLOCK_HEIGHT);
+    const at = (i: number) => (i === n ? h : Math.round((h * i * 100) / n) / 100);
+    return Array.from({ length: n }, (_, i) => blockLengths({ ...q, position: [q.position[0], r3(q.position[1] + at(i)), q.position[2]], size: [w, r3(at(i + 1) - at(i)), d] })).flat();
+  }
   if (w <= BLOCK_LENGTH && d <= BLOCK_LENGTH) return [q];
   const spans = (len: number): [number, number][] => {
     const n = Math.ceil(len / BLOCK_LENGTH);

@@ -1,3 +1,4 @@
+import { sectionsWith } from './parting.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import type { MapDocument } from '../map/schema.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
@@ -59,7 +60,7 @@ function anchorOf(doc: MapDocument, id: string): { grid: boolean; at: Move3; fac
 function around(doc: MapDocument, sel: Selection, id: string): Selection {
   if (selectionIds(sel).includes(id)) return sel;
   if (doc.classicStructure.tiles.some((t) => t.id === id)) return { tiles: [id], entities: [] };
-  if ((doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: [id] };
+  if ((doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: sectionsWith(doc, id) };
   return { tiles: [], entities: [id] };
 }
 

@@ -1,4 +1,5 @@
 import {
+  onlyBuilding,
   blockBoxes,
   deckPartLevels,
   EDGE_STYLE_LABELS,
@@ -742,9 +743,9 @@ export class TileViewPanel {
     const sel = this.app.selection;
     if (!f?.id || this.childId || this.edge || this.part) return false;
     if (f.kind === 'tile') return sel.tiles.length === 1 && sel.tiles[0] === f.id && !sel.entities.length;
-    if (f.kind === 'setpiece') return (sel.setPieces ?? []).length === 1 && sel.setPieces![0] === f.id && !sel.tiles.length && !sel.entities.length;
+    if (f.kind === 'setpiece') return onlyBuilding(this.app.doc, sel.setPieces, this.app.placeLib) === f.id && !sel.tiles.length && !sel.entities.length;
     const want = this.parentSelection();
-    const n = (x: Selection) => x.tiles.length + x.entities.length + (x.setPieces?.length ?? 0);
+    const n = (x: Selection) => x.tiles.length + x.entities.length + new Set((x.setPieces ?? []).map((id) => this.app.placementOf(id)?.id ?? id)).size;
     return n(want) > 0 && n(want) === n(sel);
   }
 
