@@ -125,7 +125,7 @@ a dip in the terrain.
 
 | Liquid | Effect |
 |---|---|
-| Water | Wading slows you a little; deeper than 1 m you swim: you sink slowly, hold jump to rise (from the bottom too: it pushes you off at 1 m/s, `SWIM_PUSH_OFF`), and near the surface jump hops you out. More than 15 s with your head under and you start drowning (10 a second). The view goes blue and hazy under the surface. |
+| Water | Wading slows you a little; deeper than 1 m you swim: near the surface you float still with your eyes out, crouch held dives, and each jump press hops you out once (held, only at a bank right ahead). Deeper than that you sink slowly; hold jump to rise (from the bottom too: it pushes you off at 1 m/s, `SWIM_PUSH_OFF`). Bots swim the older way: a held jump bobs, let go they sink. More than 15 s with your head under and you start drowning (10 a second). The view goes blue and hazy under the surface. |
 | Swamp | Like water, but much slower. |
 | Acid | Hurts 15 a second while you stand in it. |
 | Lava | Hurts 45 a second; glows. |

@@ -378,6 +378,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: drawing a playable area, only a click on the first point itself closes the line, so the last corner can stand close to it with the whole map in view; the point grows when a click would close it. Touch keeps the wider reach.
 - Shooting in water: your bullets are drawn only as far as the water lets them go, instead of flying on to the bottom or the far wall.
 - The red edge when you are hurt no longer points at explosions too far away to have touched you, and in split screen it now shows every player where a bolt or arrow came from.
+- Swimming: let go and you float still with your head out; hold crouch to dive (phones: hold the middle of the movement pad); each jump press is one hop, and jump held takes you up a bank. Rising from deep water is as before.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

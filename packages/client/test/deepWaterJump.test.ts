@@ -54,8 +54,9 @@ it('in open water, far from any ladder, a held jump alone brings a player up fro
   expect(up, seen).toBeGreaterThan(60);
   expect(up, seen).toBeLessThan(300);
   expect(climbed, seen).toBe(false);
-  // Let go, it sinks again.
-  expect(me.move.pos.y, seen).toBeLessThan(sea.max.y - 2);
+  // Let go at the surface, it lies there (people float since 2027-01-02, the owner's word; before, it sank again).
+  expect(me.move.pos.y + 1.6, seen).toBeGreaterThan(sea.max.y);
+  expect(Math.abs(me.move.velY), seen).toBeLessThan(0.05);
   expect(local.corrections, seen).toBe(0);
   match.destroy();
 });

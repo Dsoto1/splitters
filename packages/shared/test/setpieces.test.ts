@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_JUMP, DEFAULT_DEATHMATCH_RULES, JET, MAP_BUDGETS, PLAYER, TICK_RATE, buildMapGeometry, initPhysics, validateMap, type MapDocument, type MapEntity, type PlayerInput } from '../src/index.ts';
+import { BUTTON_CROUCH,
+  BUTTON_JUMP, DEFAULT_DEATHMATCH_RULES, JET, MAP_BUDGETS, PLAYER, TICK_RATE, buildMapGeometry, initPhysics, validateMap, type MapDocument, type MapEntity, type PlayerInput } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -105,19 +106,30 @@ describe('sky blocks and platforms that give way', () => {
 describe('water, lava and swimming', () => {
   const pool = (liquid: 'water' | 'lava' | 'swamp'): MapEntity => ({ id: `pool_${liquid}`, kind: 'water', position: [16, 0, 12], size: [12, 3, 12], liquid });
 
-  it('in deep water you sink slowly and holding jump swims you up and out', () => {
+  // (People float near the surface since 2027-01-02, the owner's word; before, whoever let go sank, and a held jump bobbed.)
+  it('in the water you lie still at the surface, crouch dives, deep down you sink slowly and a held jump swims you up', () => {
     const match = new Match(yard([pool('water')]), rules);
     const d = new Driver(match);
     const a = match.addHuman('a')!;
     d.run(2);
-    place(a, 16, 1.2, 12);
-    d.run(20, () => d.input(a, {}));
+    place(a, 16, 1.6, 12);
+    d.run(60, () => d.input(a, {}));
     expect(a.move.swim).toBe(true);
-    // Sinking is gentle (falling in air would have dropped you to the floor by now).
-    expect(a.move.pos.y).toBeGreaterThan(0.5);
+    // Still, the eyes out.
+    const lies = a.move.pos.y;
+    expect(lies + 1.6).toBeGreaterThan(3.2);
+    d.run(120, () => d.input(a, {}));
+    expect(Math.abs(a.move.pos.y - lies)).toBeLessThan(0.01);
+    d.run(50, () => d.input(a, { buttons: BUTTON_CROUCH }));
+    const deep = a.move.pos.y;
+    expect(deep).toBeLessThan(lies - 1);
+    // Let go that deep: on down, gently (falling in air would have dropped you to the floor by now).
+    d.run(20, () => d.input(a, {}));
+    expect(a.move.pos.y).toBeLessThan(deep);
+    expect(a.move.pos.y).toBeGreaterThan(deep - 0.6);
     const before = a.move.pos.y;
     d.run(40, () => d.input(a, { buttons: BUTTON_JUMP }));
-    expect(a.move.pos.y).toBeGreaterThan(before + 0.8);
+    expect(a.move.pos.y).toBeGreaterThan(before + 0.7);
   });
 
   it('lava hurts while you stand in it; swamp slows you down', () => {

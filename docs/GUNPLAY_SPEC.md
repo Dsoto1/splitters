@@ -2053,6 +2053,16 @@ lifted you 1.8 m and cost a quarter of a second). On the rungs nothing changed: 
 or away, backing off climbs down, jump lets go; from the top you walk off and take the rungs down. Bots face the ladder
 on it and at its ends (docs/BOTS.md, "Ladders"). Tests: `coreFeelMove.test.ts` (M5), `botLadders.test.ts`.
 
+**Swimming at the surface (2027-01-02, the owner's word):** people, not bots (`MoveEnv.floats`, water only; swamp, acid and lava
+are as they were). Within 1 m of the surface and nothing held, you come to lie still, chest 8 cm under. Crouch held dives at
+2 m/s, the body stretched out until it stands on the bed, held whatever Options says (B held on a controller, no prone there; the pad's middle held on a phone, and the finger
+steers as it slides off). Jump is one hop a press; still held it hops again only with something to stand on within 0.6 m
+ahead and no more than 1.5 m over the water, or while the feet are still wet on a bank's side, never once ashore. Deeper than
+1 m nothing changed: you sink, and a held jump rises tick for tick as it did. Bobbing with jump held was a fifth faster
+than swimming (4.6 against 3.6 m/s, sprinting 6.4 against 5.4); that is gone, held or pressed again
+and again: a hop keeps the swim's pace until you have footing (`MoveState.wh`), and opens no parachute. With land, a wall or a
+hull within 2.5 m ahead it goes at a jump's pace, so climbing out is as quick as it was. Tests: `swimSurface.test.ts`, `padInput.test.ts`, `touchCancel.test.ts`.
+
 **In deep water (2026-12-21):** a ladder can be climbed straight from the water, by the same rule as from the ground: go into
 it, facing it. Floating by it, past it or away from it you swim as if it weren't there; on its rungs in the water, heading
 away or down lets go. Tests: `movement.test.ts`, `ladderWaterPrediction.test.ts`, `botPoolLadder.test.ts`.

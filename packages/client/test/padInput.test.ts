@@ -114,6 +114,26 @@ describe('controller: d-pad lean while aiming, B for crouch and prone', () => {
     input.dispose();
   });
 
+  it('swimming, B held is a dive for as long as it is down: no prone, and no crouch once let go', async () => {
+    const input = await make();
+    // Crouched by the toggle on the way in: in the water that is off.
+    step(input, 16, B);
+    step(input, 16);
+    input.swimming = true;
+    expect(step(input, 16) & BUTTON_CROUCH).toBe(0);
+    step(input, 16, B);
+    for (let i = 0; i < 60; i++) expect(step(input, 16, B) & (BUTTON_CROUCH | BUTTON_PRONE)).toBe(BUTTON_CROUCH);
+    // Let go in the water, or ashore.
+    expect(step(input, 16) & (BUTTON_CROUCH | BUTTON_PRONE)).toBe(0);
+    step(input, 16, B);
+    step(input, 16, B);
+    input.swimming = false;
+    step(input, 16, B);
+    step(input, 16);
+    expect(step(input, 16) & (BUTTON_CROUCH | BUTTON_PRONE)).toBe(0);
+    input.dispose();
+  });
+
   it('B while LT aims is Dodge, at once and once: it never crouches or goes prone', async () => {
     const input = await make();
     step(input, 16, LT);

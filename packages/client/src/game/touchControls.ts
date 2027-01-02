@@ -43,7 +43,7 @@ const DEADZONE = 0.12;
  * mouse look, so touch goes through the same input path as keyboard, mouse and
  * controller.
  *
- *   left        the movement pad; its middle jumps (tap) or crouches (hold);
+ *   left        the movement pad; its middle jumps (tap) or crouches (hold; swimming, it dives until you let go);
  *               pushed past its rim forward, you sprint
  *   elsewhere   drag to look (all the screen the pad and buttons leave free)
  *   Fire        hold to fire; drag it to aim while firing
@@ -325,6 +325,8 @@ export class TouchControls {
 
     // The pad: an analog stick drawn as a d-pad; its middle is jump (tap) and crouch (hold).
     let centre: { id: number; at: number; timer: number; long: boolean } | null = null;
+    // Swimming, the hold is a dive until the finger lifts, and the finger steers it as it slides off the middle.
+    let diver = -1;
     let sprinting = false;
     const vec = (e: PointerEvent) => {
       const r = pad.getBoundingClientRect();
@@ -368,7 +370,8 @@ export class TouchControls {
                 if (centre !== c) return;
                 c.long = true;
                 this.input.virtualAction('crouch', true);
-                this.input.virtualAction('crouch', false);
+                if (this.input.swimming) diver = c.id;
+                else this.input.virtualAction('crouch', false);
                 navigator.vibrate?.(15);
               });
             }, LONG_PRESS_MS),
@@ -386,12 +389,18 @@ export class TouchControls {
         setMove(v.x, v.y);
       },
       up: (e, cancelled) => {
+        const dived = diver === e.pointerId;
+        if (dived) {
+          diver = -1;
+          this.input.virtualAction('crouch', false);
+        }
         if (centre?.id === e.pointerId && cancelled) endCentre();
         if (centre?.id === e.pointerId) {
           // Tap or hold, by when the finger really went down and came up (event times): on a slow frame the
           // lift can be handled after the hold timer ran, so a tap that crouched by mistake stands back up.
           const tap = e.timeStamp - centre.at < LONG_PRESS_MS;
-          if (tap && centre.long) {
+          // (A dive ended with the finger: there's no crouch to take back.)
+          if (tap && centre.long && !dived) {
             this.input.virtualAction('crouch', true);
             this.input.virtualAction('crouch', false);
           }
