@@ -107,6 +107,10 @@ export { textureBytes };
  * A device with a GPU budget (iPads, iPhones, small-memory browsers) keeps High's render targets within
  * RENDER_TARGET_SHARE of it: no ambient occlusion (its pre-pass), and fewer samples if even the pipeline is past it.
  * A device without multiple draw buffers gets no ambient occlusion either. Desktops are as before.
+ *
+ * A phone or tablet of any memory (`touch`) gets none either, for its edges: the pre-pass holds one sample a pixel, so with
+ * the occlusion on the pipeline's samples never reach the scene, and at a phone's render scale every edge is a staircase
+ * (the owner's Galaxy on High, 2027-01-02: 8 GB, so a desktop to `deviceKind`). Its textures and the rest stay as they were.
  */
 export const RENDER_TARGET_SHARE = 0.25;
 
@@ -138,9 +142,9 @@ export function highTargetsMB(pixels: number, samples: number, ssao: boolean): n
  * supported count is chosen, the largest within the budget, else 1 (FXAA smooths the edges instead). Without the list
  * (WebGPU, tests), every count up to the card's most counts as supported, as before.
  */
-export function highEffects(b: DeviceBudget, gl: { pixels: number; maxSamples: number; drawBuffers: boolean; webgl2: boolean; webgpu: boolean; supported?: readonly number[] }): HighEffects {
+export function highEffects(b: DeviceBudget, gl: { pixels: number; maxSamples: number; drawBuffers: boolean; webgl2: boolean; webgpu: boolean; supported?: readonly number[]; touch?: boolean }): HighEffects {
   const most = gl.webgpu ? 4 : gl.webgl2 ? Math.max(1, Math.min(4, gl.maxSamples || 4)) : 1;
-  let ssao = !gl.webgpu && gl.drawBuffers;
+  let ssao = !gl.webgpu && gl.drawBuffers && !gl.touch;
   const room = b.gpuBudgetMB !== null ? b.gpuBudgetMB * RENDER_TARGET_SHARE : Infinity;
   if (b.gpuBudgetMB !== null) ssao = false;
   const counts = gl.supported ? [...gl.supported].filter((n) => n > 1 && n <= most) : [...new Set([most, 2])].filter((n) => n > 1 && n <= most);

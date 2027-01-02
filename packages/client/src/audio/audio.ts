@@ -365,6 +365,18 @@ interface EarWay {
 /** Sounds that aren't out in the world: the interface's, messages, and your own breath and blood under water. */
 const inside = (id: string): boolean => /^(ui|dive|cue|message|objective|announce)(\.|$)/.test(id);
 
+/** What the browser says of its sound's delay (AudioSystem.delay). */
+export interface SoundDelay {
+  base: number | null;
+  output: number | null;
+  rate: number;
+  state: string;
+  /** Its clock (ms): falls behind the page's when the mix doesn't keep up. */
+  clock: number;
+  /** Sounds playing. */
+  voices: number;
+}
+
 /**
  * Game audio on the Web Audio API. Sound buffers are loaded once and shared by
  * every match. World sounds are positioned with HRTF panners relative to the
@@ -436,6 +448,17 @@ export class AudioSystem {
   private readonly musicListeners: (() => void)[] = [];
   /** Counters for tests and the stats overlay (`voice`: the announcer lines loaded). */
   readonly stats = { loaded: 0, failed: 0, played: 0, culled: 0, dropped: 0, voice: 0, voiceFailed: 0, spoken: 0 };
+
+  /**
+   * How late the browser and the device play what is started now (ms; a recording's, perfRecorder.ts): `base` inside the
+   * browser, `output` to the speaker or headphones where it says so (Bluetooth counts), null where it doesn't.
+   */
+  delay(): SoundDelay | null {
+    const c = this.ctx;
+    if (!c) return null;
+    const ms = (s: number | undefined) => (typeof s === 'number' && Number.isFinite(s) ? Math.round(s * 1000) : null);
+    return { base: ms(c.baseLatency), output: ms(c.outputLatency), rate: c.sampleRate, state: c.state, clock: Math.round(c.currentTime * 1000), voices: this.voices.length };
+  }
 
   /** Create the context and start loading. Call from a user gesture so the context can start. */
   unlock(): void {
