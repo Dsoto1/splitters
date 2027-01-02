@@ -11,7 +11,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { SURFACE_TYPES, materialSurfaceOf, type WorldBox } from '@tiletrigger/shared';
-import { GRAZE, blockMark, markGrain, markPivot, markRow, pickMark } from '../src/game/bulletMarks.ts';
+import { GRAZE, MARK_SIZE, blockMark, markGrain, markPivot, markRow, pickMark } from '../src/game/bulletMarks.ts';
 import { impactStyle, marksOfFace, surfaceMap } from '../src/game/fxMap.ts';
 import { MARK_MATERIALS, MARK_SURFACES, MARK_TONES, MARKS_PER_ROW, PLAIN_CELL } from '../src/game/impactMarks.generated.ts';
 import { ImpactVisuals } from '../src/game/impactVisuals.ts';
@@ -70,12 +70,13 @@ describe('which marks a surface takes', () => {
     const map = surfaceMap({ entities: [{ id: 'p', kind: 'prop', model: 'nobody/steel_crate.glb' }], classicStructure: { tiles: [], theme: 'core' }, terrain: null } as never);
     const box = (o: object) => ({ min: [0, 0, 0], max: [1, 1, 1], kind: 'wall', sourceId: 'b', ...o }) as WorldBox;
     const at = { normal: WALL, point: { x: 0, y: 0, z: 0 } };
-    expect(marksOfFace({ ...at, box: box({ surface: { material: 'core.red_brick', tint: null } }) }, map)).toBe(BRICK);
-    expect(marksOfFace({ ...at, box: box({ surface: { material: 'core.hex_tiles', tint: null } }) }, map)).toBe(MARK_MATERIALS['core.hex_tiles']);
-    expect(marksOfFace({ ...at, box: box({ kind: 'prop', sourceId: 'p' }) }, map)).toBeNull();
-    expect(marksOfFace({ ...at, box: box({ kind: 'prop', sourceId: 'nobody' }) }, map)).toBeNull();
-    expect(marksOfFace({ ...at, surface: 'bark' }, map)).toBeNull();
-    expect(marksOfFace({ ...at }, map)).toBe(MARK_SURFACES.dirt);
+    const marks = (w: object) => marksOfFace({ ...at, ...w } as never, WALL, map)?.row ?? null;
+    expect(marks({ box: box({ surface: { material: 'core.red_brick', tint: null } }) })).toBe(BRICK);
+    expect(marks({ box: box({ surface: { material: 'core.hex_tiles', tint: null } }) })).toBe(MARK_MATERIALS['core.hex_tiles']);
+    expect(marks({ box: box({ kind: 'prop', sourceId: 'p' }) })).toBeNull();
+    expect(marks({ box: box({ kind: 'prop', sourceId: 'nobody' }) })).toBeNull();
+    expect(marks({ surface: 'bark' })).toBeNull();
+    expect(marks({})).toBe(MARK_SURFACES.dirt);
     expect(blockMark('core.red_brick', WALL)).toEqual({ row: BRICK, dir: WALL });
     expect(blockMark(null, WALL)).toBeNull();
   });
@@ -126,6 +127,15 @@ describe('which of its marks a hit leaves', () => {
     expect(Math.abs(g.z)).toBeCloseTo(1, 5);
     expect(markGrain({ min: [0, 0, 0], max: [1, 1, 1] }, WALL)).toBeUndefined();
   });
+
+  it('by the material: boards drawn upright are upright on a wall however wide it is, and run along z on a floor', () => {
+    const wide = { min: [0, 0, 0], max: [0.2, 3, 12] };
+    expect(markGrain(wide, WALL, 'core.oak_planks')).toEqual(UP);
+    expect(markGrain(wide, WALL, 'core.pbr_planks')).toBeUndefined();
+    expect(markGrain(wide, UP, 'core.oak_planks')!.z).toBeCloseTo(1, 5);
+    expect(markGrain(wide, UP, 'core.pbr_planks')!.x).toBeCloseTo(1, 5);
+    expect(blockMark('core.crate_wood', WALL)!.along).toEqual(UP);
+  });
 });
 
 describe('the marks as drawn', () => {
@@ -172,8 +182,8 @@ describe('the marks as drawn', () => {
     const ref = v.holeOnProp(node, { x: 0.5, y: 0.5, z: 0 }, { x: 1, y: 0, z: 0 }, 1, 'brick', { row: BRICK, dir: { x: 1, y: 0, z: 0.1 } });
     const right = Vector3.TransformNormal(new Vector3(ref.buf[0]!, ref.buf[1]!, ref.buf[2]!), node.getWorldMatrix());
     expect(right.x / right.length()).toBeCloseTo(1, 4);
-    expect(right.length()).toBeGreaterThan(1.1);
-    expect(right.length()).toBeLessThan(1.9);
+    expect(right.length()).toBeGreaterThan(0.79 * MARK_SIZE);
+    expect(right.length()).toBeLessThan(1.21 * MARK_SIZE);
     expect(ref.mesh.material).toBe(holesOf(v).holes.material);
     v.dispose();
   });

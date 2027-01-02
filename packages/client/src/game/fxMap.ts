@@ -1,6 +1,6 @@
 import { SURFACE_TYPES, faceSlot, groundAt, guessSurface, materialSurface, materialSurfaceOf, propSurface, propSurfaceOf, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type LiquidBox, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
 import type { RoomLook } from '../audio/roomEcho.ts';
-import { markRow } from './bulletMarks.ts';
+import { markGrain, markRow, type MarkHit } from './bulletMarks.ts';
 import { FX_MAP } from './fxMap.generated.ts';
 
 /**
@@ -143,11 +143,13 @@ function materialOfFace(box: WorldBox, normal: Vec3, map: SurfaceMap | null): st
  * The marks a round leaves on the face it met (bulletMarks.ts), by what the face is known to be made of: null, the plain
  * hole, where that is only a guess from a name.
  */
-export function marksOfFace(wall: { box?: WorldBox; surface?: Surface; normal: Vec3; point: Vec3 }, map: SurfaceMap | null): number | null {
-  if (wall.surface) return markRow(wall.surface);
-  if (!wall.box) return markRow(surfaceOfFace(null, wall.normal, wall.point, map));
-  const material = materialOfFace(wall.box, wall.normal, map);
-  return material ? markRow(materialSurfaceOf(material), material) : markRow(map?.known.get(wall.box.sourceId));
+export function marksOfFace(wall: { box?: WorldBox; surface?: Surface; normal: Vec3; point: Vec3 }, dir: Vec3, map: SurfaceMap | null): MarkHit | null {
+  const material = wall.box && !wall.surface ? materialOfFace(wall.box, wall.normal, map) : null;
+  const surface = wall.surface ?? (material ? materialSurfaceOf(material) : wall.box ? map?.known.get(wall.box.sourceId) : surfaceOfFace(null, wall.normal, wall.point, map));
+  const row = markRow(surface, material);
+  if (row === null) return null;
+  const along = wall.box ? markGrain(wall.box, wall.normal, material) : undefined;
+  return { row, dir, ...(along ? { along } : {}) };
 }
 
 /** What a map's rooms are made of, for their echo (audio/roomEcho.ts): what a level ray struck, and the water in it. */

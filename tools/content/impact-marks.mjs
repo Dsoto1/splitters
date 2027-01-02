@@ -137,6 +137,7 @@ export function markProblems(manifest, lock, surfaceTypes, materials) {
     if (!materials.some((m) => m.id === id)) out.push(`content/impact-marks.json: no library material "${id}"`);
     if (!rows.has(row)) out.push(`content/impact-marks.json: ${id}: no row "${row}"`);
   }
+  for (const id of manifest.upright) if (manifest.surfaces[materials.find((m) => m.id === id)?.surface] !== 'wood') out.push(`content/impact-marks.json: upright: "${id}" is no wooden library material`);
   for (const r of manifest.rows) if (!(r.tone > 0 && r.tone <= 1)) out.push(`content/impact-marks.json: ${r.id}: its tone is over 0 and at most 1`);
   for (const name of ['bullets.webp', 'bullets.low.webp']) {
     const f = lock.files.find((g) => g.file === `marks/${name}`);
@@ -168,6 +169,8 @@ ${table(manifest.surfaces)}
 export const MARK_MATERIALS: Readonly<Record<string, number>> = {
 ${table(manifest.materials)}
 };
+/** Wooden materials whose boards run up a wall, and along a floor's z; the others' run across it. */
+export const UPRIGHT_BOARDS: ReadonlySet<string> = new Set([${manifest.upright.map((id) => `'${id}'`).join(', ')}]);
 `;
 }
 

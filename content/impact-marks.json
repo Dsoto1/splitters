@@ -1,5 +1,5 @@
 {
-  "$comment": "What a round leaves on a surface, by what the surface is made of (docs/LOOK.md, \"Bullet marks\"): GPT's sheet of impact marks made into the game's by tools/content/impact-marks.mjs. `rows`: the sheet's rows that are used, in its order, each with a tone its picture is multiplied by (1: as painted). `surfaces`: which row a surface type (content/surface-types.json) takes; one not named here, or not known for certain, keeps the plain hole drawn before. `materials`: library materials whose look is another row than their surface type's (glazed tiles are stone to a round).",
+  "$comment": "What a round leaves on a surface, by what the surface is made of (docs/LOOK.md, \"Bullet marks\"): GPT's sheet of impact marks made into the game's by tools/content/impact-marks.mjs. `rows`: the sheet's rows that are used, in its order, each with a tone its picture is multiplied by (1: as painted). `surfaces`: which row a surface type (content/surface-types.json) takes; one not named here, or not known for certain, keeps the plain hole drawn before. `materials`: library materials whose look is another row than their surface type's (glazed tiles are stone to a round). `upright`: wooden materials whose boards run up a wall (and along a floor's z); the others' run across it. Splinters lie along the boards.",
   "pack": {
     "id": "gpt-impact-marks",
     "title": "Tile Trigger surface impacts",
@@ -42,5 +42,6 @@
     "core.white_tiles": "glazed_tile",
     "core.hex_tiles": "glazed_tile",
     "core.pbr_pool_tiles": "glazed_tile"
-  }
+  },
+  "upright": ["core.oak_planks", "core.crate_wood", "core.oak_beam", "core.cedar", "core.mossy_planks", "core.pier_decking", "core.pbr_floorboards", "core.pbr_weathered_siding"]
 }

@@ -35,3 +35,5 @@ export const MARK_MATERIALS: Readonly<Record<string, number>> = {
   'core.hex_tiles': 5,
   'core.pbr_pool_tiles': 5,
 };
+/** Wooden materials whose boards run up a wall, and along a floor's z; the others' run across it. */
+export const UPRIGHT_BOARDS: ReadonlySet<string> = new Set(['core.oak_planks', 'core.crate_wood', 'core.oak_beam', 'core.cedar', 'core.mossy_planks', 'core.pier_decking', 'core.pbr_floorboards', 'core.pbr_weathered_siding']);

@@ -5,7 +5,7 @@ import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
 import { materialSurfaceOf, type SurfaceTypeId, type Vec3 } from '@tiletrigger/shared';
-import { GRAZE_PIVOT, MARK_COLUMNS, MARK_LINES, MARK_MATERIALS, MARK_SURFACES, MARKS_PER_ROW, PLAIN_CELL } from './impactMarks.generated.ts';
+import { GRAZE_PIVOT, MARK_COLUMNS, MARK_LINES, MARK_MATERIALS, MARK_SURFACES, MARKS_PER_ROW, PLAIN_CELL, UPRIGHT_BOARDS } from './impactMarks.generated.ts';
 
 /**
  * Bullet marks by what a surface is made of (docs/LOOK.md, "Bullet marks"; GPT's artwork, the owner 2027-01-02): plaster
@@ -27,8 +27,8 @@ export interface MarkHit {
 
 /** Oak's row: its marks lie along the grain. */
 const WOOD = MARK_SURFACES.wood!;
-/** A cell's half width against the plain hole's (0.05 m): as painted, a mark's hole is then as wide as the plain one's. */
-export const MARK_SIZE = 1.5;
+/** A cell's half width against the plain hole's (0.05 m): a mark is then as wide as the plain hole, so it still reads across a room. */
+export const MARK_SIZE = 2.1;
 /** A round flying closer to the face than this (sine of 25°) leaves a graze. */
 export const GRAZE = 0.42;
 /** On wood a graze lies along the grain too, or is none: the round within 30° of it. */
@@ -44,18 +44,29 @@ export function markRow(surface: SurfaceTypeId | null | undefined, material?: st
 /** The mark on a block the scenario drives, by its library material; null: the plain hole. */
 export function blockMark(material: string | null | undefined, dir: Vec3): MarkHit | null {
   const row = markRow(materialSurfaceOf(material), material);
-  return row === null ? null : { row, dir };
+  return row === null ? null : { row, dir, ...(material && UPRIGHT_BOARDS.has(material) ? { along: UP } : {}) };
 }
 
-/** Which way the boards of a box's face run, in the world: along its longer side, where one is clearly longer. */
-export function markGrain(box: { min: readonly number[]; max: readonly number[]; yaw?: number }, normal: Vec3): Vec3 | undefined {
-  const size = [0, 1, 2].map((k) => box.max[k]! - box.min[k]!);
+const UP: Vec3 = { x: 0, y: 1, z: 0 };
+
+/**
+ * Which way the boards of a box's face run, in the world: as its material's picture lies on it (mapMeshes.ts lays one level
+ * along the box and up it, on a floor along the box's x and z); with no material, along the face's longer side, where one is
+ * clearly longer.
+ */
+export function markGrain(box: { min: readonly number[]; max: readonly number[]; yaw?: number }, normal: Vec3, material?: string | null): Vec3 | undefined {
   const yaw = box.yaw ?? 0;
   const axes: Vec3[] = [
     { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) },
-    { x: 0, y: 1, z: 0 },
+    UP,
     { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) },
   ];
+  if (material) {
+    const upright = UPRIGHT_BOARDS.has(material);
+    if (Math.abs(normal.y) > 0.7) return axes[upright ? 2 : 0];
+    return upright ? UP : undefined;
+  }
+  const size = [0, 1, 2].map((k) => box.max[k]! - box.min[k]!);
   const on = [0, 1, 2].filter((k) => Math.abs(axes[k]!.x * normal.x + axes[k]!.y * normal.y + axes[k]!.z * normal.z) < 0.5).sort((a, b) => size[b]! - size[a]!);
   return on.length === 2 && size[on[0]!]! > size[on[1]!]! * 1.3 ? axes[on[0]!] : undefined;
 }

@@ -204,7 +204,7 @@ import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from '.
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, marksOfFace, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
-import { blockMark, markGrain, markRow } from './bulletMarks.ts';
+import { blockMark, markRow } from './bulletMarks.ts';
 import { buildPathMeshes, mergePathMeshes, pathLightLimit } from '../pathMeshes.ts';
 import { pathLifts } from '../pathLift.ts';
 
@@ -3852,9 +3852,7 @@ export class GameView {
       // The surface type it hit (content/surface-types.json, the same one the server's ballistic class comes from;
       // drawn as content/vfx.json map.impacts says): metal sparks, bark and wood splinters, foliage leaves.
       const style = impactStyle(wall.surface ?? surfaceOfFace(wall.box, wall.normal, wall.point, this.surfaces));
-      const row = marksOfFace(wall, this.surfaces);
-      const mark = row === null ? null : { row, dir, ...(wall.box ? { along: markGrain(wall.box, wall.normal) } : {}) };
-      const hole = this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm }, mark);
+      const hole = this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm }, marksOfFace(wall, dir, this.surfaces));
       if (!calm || style.sparks === 0) this.accent(style.accent, wall.point, wall.normal);
       return hole;
     }
