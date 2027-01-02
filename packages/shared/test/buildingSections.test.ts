@@ -1,5 +1,6 @@
 // (LONG-BUILDING) A building of more levels or parts than a piece of the map format holds, in sections: together they
 // are the building in one piece, each within the format's limits, and an edit makes only what it touches again.
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyCommand,
@@ -35,6 +36,7 @@ import {
   inWhole,
   loadMap,
   makeUniqueCommand,
+  RESOURCE_BUDGETS,
   mirrorSetPieceCommand,
   moveCommand,
   newMapDocument,
@@ -66,6 +68,7 @@ import {
   type MoveState,
   type StructurePlace,
 } from '../src/index.ts';
+import { wholesOf } from '../src/editor/buildingSections.ts';
 import { NavWorld, initNavigation } from '../src/match.ts';
 
 const lib = builtInSetPieces();
@@ -139,7 +142,7 @@ const sections = (doc: MapDocument) => (doc.setPieces ?? []).length;
 function whole(doc: MapDocument): void {
   const [a, b] = [asPlayed(doc), asPlayed(asOne(doc))];
   alike(a, b);
-  expect([...a.slabs.values()].every((n) => n === 1)).toBe(true);
+  expect([...a.slabs].filter(([, n]) => n !== 1)).toEqual([]);
   for (const d of doc.setPieceDefs ?? []) for (const l of BUILDING_LIMITS) expect(l.count(d), l.refused).toBeLessThanOrEqual(l.most);
   const back = loadMap(serializeMap(doc));
   expect(back.ok).toBe(true);
@@ -425,5 +428,123 @@ describe('a building in sections', () => {
     const over = posts.filter((e) => e.position[0] === Math.max(...posts.map((q) => q.position[0])) && e.position[2] === posts[0]!.position[2]).sort((a, b) => a.position[1] - b.position[1]);
     expect(Math.max(...posts.map((e) => e.size[1]))).toBeLessThanOrEqual(32);
     for (const [i, e] of over.slice(1).entries()) expect(e.position[1]).toBeCloseTo(over[i]!.position[1] + over[i]!.size[1], 3);
+  });
+
+  const storeys = (d: MapDocument) => buildingsOn(d).map((b) => b.def.building.storeys.length).sort((a, b) => a - b);
+  const bays = (d: MapDocument) => d.setPieces!.reduce((n, p) => n + d.setPieceDefs!.find((q) => q.id === p.piece)!.building!.storeys.reduce((m, st) => m + st.bays.length, 0), 0);
+
+  it('copies side by side, turned, mirrored or pasted are buildings of their own', () => {
+    const doc = climbed();
+    // (The same copy put down by hand against each side of it, in either order of its sections in the file.)
+    for (const [x, y] of [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1]] as const)
+      for (const turn of [false, true]) {
+        const copy = doc.setPieces!.map((p) => ({ ...p, id: `c_${p.id}`, x: p.x + x, y: p.y + y }));
+        const two = { ...doc, setPieces: [...doc.setPieces!, ...(turn ? copy.reverse() : copy)] };
+        expect(storeys(two), `${x}, ${y}`).toEqual([20, 20]);
+        whole(two);
+        edited(two, (d) => openingCommand(d, { bay: [1, 0], side: 'S' }, 9, 'window', false));
+      }
+    // (A row of copies cut sideways: a section touches the next copy's as it does its own.)
+    PARTS.most = 24;
+    const long = made([room(0, 0, 12, 4, 0)]);
+    const n = sections(long);
+    expect(n).toBeGreaterThan(1);
+    const row = { ...long, setPieces: [1, 0, 2].flatMap((i) => (i === 2 ? [...long.setPieces!].reverse() : long.setPieces!).map((p) => ({ ...p, id: `r${i}_${p.id}`, x: p.x + 6 * i }))) };
+    expect(buildingsOn(row)).toHaveLength(3);
+    whole(row);
+    expect(buildingsOn(edited(row, (d) => openingCommand(d, { bay: [1, 0], side: 'S' }, 0, 'window', false)))).toHaveLength(3);
+    PARTS.most = 1024;
+    const sel = { tiles: [], entities: [], setPieces: [doc.setPieces![0]!.id] };
+    const clip = copySelection(doc, sel);
+    if ('error' in clip) throw new Error(clip.error);
+    let many = edited(doc, (d) => pasteCommand(d, clip, [8, 0], -10));
+    many = edited(many, (d) => duplicateCommand(d, sel));
+    const last = many.setPieces!.at(-1)!.id;
+    many = edited(many, (d) => { const r = mirrorSetPieceCommand(d, last); return 'error' in r ? r : { command: r }; });
+    expect(storeys(many)).toEqual([20, 20, 20]);
+    expect(storeys(edited(many, (d) => makeUniqueCommand(d, last)))).toEqual([20, 20, 20]);
+  });
+
+  it('sections that no longer fit together are buildings of their own, with nothing lost', () => {
+    const doc = climbed();
+    const [ground, ...others] = doc.setPieces!;
+    const top = others.find((p) => p.z > 0)!;
+    const as = (setPieces: MapDocument['setPieces'], setPieceDefs = doc.setPieceDefs): MapDocument => ({ ...doc, setPieces, setPieceDefs });
+    const plain = (id: string) => doc.setPieceDefs!.map((d) => (d.id === id ? { ...d, family: 'building' } : d));
+    const broken: [string, MapDocument, number][] = [
+      ['the one between taken out', as(others), 2],
+      ['one taken out', as(doc.setPieces!.filter((p) => p !== top)), 1],
+      ['one moved off', as(doc.setPieces!.map((p) => (p === top ? { ...p, x: p.x + 5 } : p))), 2],
+      ['one moved half off', as(doc.setPieces!.map((p) => (p === top ? { ...p, x: p.x + 1 } : p))), 1],
+      ['one moved up', as(doc.setPieces!.map((p) => (p === top ? { ...p, z: p.z + 2 } : p))), 2],
+      ['one turned', as(doc.setPieces!.map((p) => (p === top ? { ...p, rotation: 1 as const } : p))), 2],
+      // (A version from before sections writes the one it edits as an ordinary building.)
+      ['one written by an older version', as(doc.setPieces, plain(top.piece)), 2],
+      ['the first written by an older version', as(doc.setPieces, plain(ground!.piece)), 3],
+    ];
+    for (const [what, d, n] of broken) {
+      expect(buildingsOn(d), what).toHaveLength(n);
+      expect(bays(asOne(d)), what).toBe(bays(d));
+      const played = expandSetPieces({ ...d, terrain: newTerrain(64, 2) }, lib);
+      expect(played.issues.filter((q) => q.severity === 'error'), what).toEqual([]);
+      expect(loadMap(serializeMap(d)).ok, what).toBe(true);
+      expect(MapDocument.parse(JSON.parse(serializeMap(d))).setPieces, what).toEqual(d.setPieces);
+      // (And each is built on as any other.)
+      const next = made([(q) => roomCommand(q, { x0: 20, y0: 20, x1: 21, y1: 21 }, 0)], d);
+      expect(bays(next), what).toBe(bays(d) + 4);
+      for (const p of d.setPieces!) expect(next.setPieces, what).toContainEqual(p);
+    }
+  });
+
+  it('a full tower takes little of a map, and a map with no room left says so and stays as it is', () => {
+    const doc = made([...tower(0, 0, 4, 0, 16), ...tower(0, 0, 4, -1, -16), ...Array.from({ length: 32 }, (_, i): Step => (d) => stairCommand(d, i % 2 ? 1 : 3, 1, i - 16, 'straight', 'N'))]);
+    const bytes = new TextEncoder().encode(serializeMap(doc)).length;
+    const blocks = expandSetPieces(doc, lib).map.entities.filter((e) => e.kind === 'block').length;
+    expect(blocks).toBeLessThan(1500);
+    expect(sections(doc)).toBe(4);
+    expect(bytes).toBeLessThan(RESOURCE_BUDGETS.mapBytes / 2);
+    // (A tower that needs one section more, on a map with as many set pieces of its own, or placed, as a map holds.)
+    const low = made(tower(0, 0, 4, 0, 6));
+    const own = low.setPieceDefs![0]!;
+    const defs = Array.from({ length: 63 }, (_, i) => ({ ...own, id: `local.other_${i}` }));
+    const placed = Array.from({ length: 1023 }, (_, i) => ({ ...low.setPieces![0]!, id: `o_${i}`, piece: 'local.other_0', x: 100 + 3 * (i % 32), y: 100 + 3 * Math.floor(i / 32) }));
+    const full = (more: Partial<MapDocument>): MapDocument => ({ ...low, ...more });
+    for (const [at, said] of [[full({ setPieceDefs: [own, ...defs] }), 'set pieces of its own'], [full({ setPieceDefs: [own, defs[0]!], setPieces: [...low.setPieces!, ...placed] }), '1,024 set pieces']] as const) {
+      const was = serializeMap(at);
+      let d: MapDocument = at;
+      let error = '';
+      for (let z = 7; z <= 9 && !error; z++) {
+        const r = roomCommand(d, { x0: 0, y0: 0, x1: 3, y1: 3 }, z);
+        if ('error' in r) error = r.error;
+        else d = applyCommand(d, r.command);
+      }
+      expect(error).toContain(said);
+      expect(serializeMap(at)).toBe(was);
+    }
+  });
+
+  it('a building that fits in one piece is stored as ever: no tag, the piece the edit itself made', () => {
+    let doc = blank();
+    for (const step of furnished) {
+      const direct = asOne(doc);
+      const r = step(doc);
+      const plain = step(direct);
+      if ('error' in r || 'error' in plain) throw new Error('refused');
+      const [a, b] = [applyCommand(doc, r.command), applyCommand(direct, plain.command)];
+      expect(a.setPieceDefs).toEqual(b.setPieceDefs);
+      expect(a.setPieceDefs!.map((d) => d.family)).toEqual(['building']);
+      doc = a;
+    }
+  });
+
+  it('no map of ours holds a section: their buildings are expanded, trimmed and edited as before', () => {
+    const maps = new URL('../../../maps/', import.meta.url);
+    const files = readdirSync(maps).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBeGreaterThan(50);
+    for (const f of files) {
+      const map = JSON.parse(readFileSync(new URL(f, maps), 'utf8')) as Pick<MapDocument, 'setPieces' | 'setPieceDefs'>;
+      const pieces = new Map((map.setPieceDefs ?? []).map((d) => [d.id, d]));
+      expect(wholesOf(map.setPieces ?? [], pieces), f).toEqual([]);
+    }
   });
 });

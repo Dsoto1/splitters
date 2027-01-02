@@ -66,6 +66,18 @@ or saved to the library.
 - **The ground as played stops 50 m down**, the lowest the format has (`LOWEST_GROUND`, `map/settle.ts`). It followed the
   floors of the deepest basements further, and the match refused the map. Their rooms are cut out of the ground all the same.
 
+- **Linked copies have their sections in one order**, whatever order the map lists them in, and in a row of copies the
+  sections that belong together are those lying the same way off in every copy (`shiftsShared`). An edit used to go to the
+  other copies by the order in the list.
+
+## What a full tower takes of a map
+
+A tower of 4 by 4 bays from level -16 to 16 with a stair on every storey: 4 set pieces of 1,024, 4 of the map's own 64,
+about 710 KB of its 3 MiB, 1,422 blocks as played. It reaches 16 without meeting a limit of the map. Where a map has no
+room for one more section the edit is refused ("This building needs more sections than the map has room for: ...") and
+nothing changes. Linked copies share their pieces. Sections that no longer fit together (one deleted, moved, or written
+by an older version) are buildings of their own; nothing is lost.
+
 ## What it costs (software drawing, this container, main before and this branch after)
 
 | | main | this branch |
