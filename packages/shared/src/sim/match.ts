@@ -126,7 +126,9 @@ import { KothMode, onHill } from './modes/koth.ts';
 import { LastManMode } from './modes/lastMan.ts';
 import { TurnedMode, type TurnedHost } from './modes/turned.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
-import { findCorridors, type Trip } from '../nav/corridors.ts';
+import { findCorridors, type Corridor, type Trip } from '../nav/corridors.ts';
+import { crosses, type Entrance } from '../bots/entrances.ts';
+import { entrancesOf } from './entranceSpots.ts';
 import { Squares } from './squares.ts';
 import { Scenario, teamAllows } from './scenario.ts';
 import { blockOBox, oboxAabb } from './scenarioDefs.ts';
@@ -4005,6 +4007,20 @@ export class Match {
   /** The bots' common trips with their corridors (botTrips); null until asked for, and again once the navmesh changes. */
   private trips: (BotTripSpec & { trip: Trip })[] | null = null;
 
+  /** The doorways a corridor really goes through (bots/entrances.ts), worked out the first time it is priced. */
+  private readonly corridorEntrances = new WeakMap<Corridor, number[]>();
+  private entrancesOn(c: Corridor): readonly number[] {
+    let on = this.corridorEntrances.get(c);
+    if (!on) {
+      const spots = this.entranceSpots;
+      const way = this.nav.pathAlong(c.line[0]!, c.polys, c.line[c.line.length - 1]!) ?? c.line;
+      on = spots.flatMap((e, i) => (way.some((p, k) => k > 0 && crosses(e, way[k - 1]!, p)) ? [i] : []));
+      this.corridorEntrances.set(c, on);
+    }
+    return on;
+  }
+  private entranceSpots: readonly Entrance[] = [];
+
   /** A side's team brain (bots/teamBrain.ts: its groups, pushes and prices), for measuring and tests; null before the first bot. */
   teamBrain(side: string): TeamBrain | null {
     return this.director?.brainFor(side) ?? null;
@@ -4054,7 +4070,7 @@ export class Match {
     // (The main area's places: regions, lanes and vantage spots a route gets to, not roofs and pits.)
     const places = this.nav.mainPlaces();
     // (With the map's bot hints, MapMaker's: extra candidates on top of the computed spots; bots/hints.ts.)
-    this.director ??= new BotDirector(this.seed, regionLayout(places, this.groundAt), places, (a, b) => this.physics.lineOfSight(a, b), mapBotHints(this.map));
+    this.director ??= new BotDirector(this.seed, regionLayout(places, this.groundAt), places, (a, b) => this.physics.lineOfSight(a, b), mapBotHints(this.map), { spots: (this.entranceSpots = this.entranceSpots.length ? this.entranceSpots : entrancesOf(this.map)), through: (c) => this.entrancesOn(c) });
     const roles = assignRoles(
       bots.map((c) => ({ slot: c.slot, profile: c.bot!.profile, side: c.faction })),
       this.rules.botStyle ?? 'mixed',
@@ -9488,6 +9504,8 @@ export class Match {
         this.pendingEvents.push({ e: 'hurt', a: 'armor', s: victim.slot, p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.2 * victim.size), round2(victim.move.pos.z)] });
       }
     }
+    // (The side's memory of entrances: what its own members took there.)
+    if (this.teams && victim.faction && credit !== victim) this.director?.noteHit(victim.faction, victim.move.pos, hit, this.tick);
     // A heavy hit (content/match-play.json heavyHit): the big-hit effect on them, the screen edge if it's you.
     if (credit && credit !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: credit.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
     const armoured = dmg < hit || modeArmour < 1;

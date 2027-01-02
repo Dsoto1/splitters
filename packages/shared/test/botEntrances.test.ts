@@ -1,9 +1,11 @@
 // BOT-ENTRANCES (docs/bots/2027-01-02-entrances): a side remembers which doorway cost it, each doorway by itself, and
 // the team planner prices only the ways that go through that one.
 import { describe, expect, it } from 'vitest';
-import { TICK_RATE, type Vec3 } from '../src/index.ts';
-import { TeamBrain, resample, type Corridor, type Trip } from '../src/match.ts';
-import { EntranceMemory, type Entrance } from '../src/bots/entrances.ts';
+import { readFileSync } from 'node:fs';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
+import { Match, TeamBrain, initNavigation, resample, type Corridor, type Trip } from '../src/match.ts';
+import { ENTRANCE_SWITCHES, EntranceMemory, type Entrance } from '../src/bots/entrances.ts';
+import { entrancesOf } from '../src/sim/entranceSpots.ts';
 
 const at = (x: number, z: number, y = 0): Vec3 => ({ x, y, z });
 const S = TICK_RATE;
@@ -85,4 +87,46 @@ describe('the team planner with it', () => {
       expect(brain.trips[0]!.deaths).toEqual(on ? [1, 1] : [2, 2]);
     }
   });
+});
+
+describe('in a match', () => {
+  const load = (id: string) => {
+    const r = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error(id);
+    return r.map;
+  };
+
+  it("finds St. Jasper's doorways, its windows not among them", () => {
+    const spots = entrancesOf(load('st_johns'));
+    const near = (x: number, y: number, z: number) => spots.filter((e) => Math.hypot(e.pos.x - x, e.pos.y - y, e.pos.z - z) < 1);
+    expect(near(49.2, 0, -2.9)).toHaveLength(1);
+    expect(near(11.8, 0, 56)).toHaveLength(1);
+    expect(near(11.8, 0.9, 62)).toHaveLength(0);
+  });
+
+  it('until a side has something to remember, a match plays the same tick for tick with it and without', async () => {
+    await Promise.all([initPhysics(), initNavigation()]);
+    const map = load('concrete_annex');
+    const play = (on: boolean) => {
+      ENTRANCE_SWITCHES.memory = ENTRANCE_SWITCHES.cover = on;
+      const m = new Match(map, rulesForMode(map, 'core.tdm'), 3);
+      for (let i = 0; i < 12; i++) m.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
+      return m;
+    };
+    const a = play(true);
+    const b = play(false);
+    ENTRANCE_SWITCHES.memory = ENTRANCE_SWITCHES.cover = true;
+    const places = (m: Match) => JSON.stringify([...m.combatants()].map((c) => [c.move.pos, c.yaw, c.health]));
+    const knows = (m: Match) => ['embers', 'tide'].some((t) => m.teamBrain(t)?.entrances?.memory.any());
+    let same = 0;
+    for (; same < 60 * S && !knows(a); same++) {
+      a.step();
+      b.step();
+      if (!knows(a)) expect(places(a), `tick ${same}`).toBe(places(b));
+    }
+    expect(same).toBeGreaterThan(5 * S);
+    expect(knows(a)).toBe(true);
+    a.destroy();
+    b.destroy();
+  }, 120_000);
 });

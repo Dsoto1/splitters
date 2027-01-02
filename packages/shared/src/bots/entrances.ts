@@ -2,6 +2,9 @@ import type { Vec3 } from '../math.ts';
 import { TICK_RATE } from '../sim/constants.ts';
 import type { Corridor } from '../nav/corridors.ts';
 
+/** For comparing (docs/bots/2027-01-02-entrances): the planner's memory of entrances, and fighting bots heeding it. */
+export const ENTRANCE_SWITCHES = { memory: true, cover: true };
+
 /**
  * What a side remembers of the map's entrances (BOT-ENTRANCES; docs/bots/2027-01-02-entrances): each doorway by itself,
  * what it cost the side lately. A loss at a door used to count against every route within 12 m of it, the one beside the
@@ -27,10 +30,19 @@ const HALF_LIFE = TICK_RATE * 20;
 const HIT_SHARE = 0.5;
 /** What is left of it when a teammate gets through. */
 const EASED = 0.6;
+/** Below this an entrance is forgotten. */
+const FORGOTTEN = 0.05;
+/** From this danger on a fighting bot would rather not go through (one loss in the last half minute, or a few hits). */
+const HEED = 0.3;
+/** What going through costs a cover spot's score (cover.ts: a spot 5 m off costs 4, a good one gains 3), a loss and at most. */
+const RISK = 3;
+const MOST_RISK = 6;
 
 export class EntranceMemory {
   private readonly value: Float64Array;
   private readonly since: Float64Array;
+  /** The entrances it remembers something of (a few). */
+  private readonly known: number[] = [];
 
   constructor(readonly entrances: readonly Entrance[]) {
     this.value = new Float64Array(entrances.length);
@@ -53,15 +65,46 @@ export class EntranceMemory {
   /** A member lost `damage` points here. */
   hit(pos: Vec3, damage: number, tick: number): void {
     const i = this.near(pos);
-    if (i >= 0) this.set(i, this.danger(i, tick) + (damage / 100) * HIT_SHARE, tick);
+    if (i >= 0) this.set(i, this.danger(i, tick) + (Math.min(damage, 100) / 100) * HIT_SHARE, tick);
   }
 
   /** A living member went from `a` to `b`: through a dangerous entrance, it eases. */
   moved(a: Vec3, b: Vec3, tick: number): void {
-    for (let i = 0; i < this.value.length; i++) if (this.value[i]! > 0 && crosses(this.entrances[i]!, a, b)) this.set(i, this.danger(i, tick) * EASED, tick);
+    for (const i of this.known) if (crosses(this.entrances[i]!, a, b)) this.set(i, this.danger(i, tick) * EASED, tick);
+  }
+
+  /** Forgets what has faded (once a second: the planner's update), so that asking looks at the few that count. */
+  fade(tick: number): void {
+    for (let k = this.known.length - 1; k >= 0; k--) {
+      const i = this.known[k]!;
+      if (this.danger(i, tick) >= FORGOTTEN) continue;
+      this.value[i] = 0;
+      this.known.splice(k, 1);
+    }
+  }
+
+  /** The dearest dangerous entrance straight from `a` to `b`, as a cost for a spot's score (0: none). */
+  risk(a: Vec3, b: Vec3, tick: number): number {
+    let most = 0;
+    for (const i of this.known) {
+      const d = this.danger(i, tick);
+      if (d >= HEED && d > most && crosses(this.entrances[i]!, a, b)) most = d;
+    }
+    return Math.min(MOST_RISK, most * RISK);
+  }
+
+  /** Whether it remembers anything (tests, measuring). */
+  any(): boolean {
+    return this.known.length > 0;
+  }
+
+  /** Whether any entrance is dangerous enough to heed now. */
+  wary(tick: number): boolean {
+    return this.known.some((i) => this.danger(i, tick) >= HEED);
   }
 
   private set(i: number, v: number, tick: number): void {
+    if (!(this.value[i]! > 0)) this.known.push(i);
     this.value[i] = v;
     this.since[i] = tick;
   }
@@ -94,6 +137,15 @@ export function crosses(e: Entrance, a: Vec3, b: Vec3): boolean {
   const x = a.x + (b.x - a.x) * f - e.pos.x;
   const z = a.z + (b.z - a.z) * f - e.pos.z;
   return Math.abs(x * e.nz - z * e.nx) <= e.half;
+}
+
+/**
+ * What a fighting bot's cover search adds (CoverQuery.risk): the cost of a spot past an entrance its side remembers.
+ * Undefined with none to heed, for a bot under orders and for one running an objective home: then all is as without.
+ */
+export function entranceRisk(m: EntranceMemory | undefined, from: Vec3, tick: number, bound: boolean): ((p: Vec3) => number) | undefined {
+  if (!m || bound || !ENTRANCE_SWITCHES.cover || !m.wary(tick)) return undefined;
+  return (p) => m.risk(from, p, tick);
 }
 
 /** A side's memory with the entrances each corridor really goes through (TeamBrain.entrances). */

@@ -169,6 +169,8 @@ const STAGE_PATIENCE = 25;
 /** Deaths and sightings count against a corridor this close to its route (m), for this long (s). */
 const NEAR_ROUTE = 12;
 const DEATH_SECONDS = 60;
+/** Further than this from where it was a second ago (m), a member came back at its spawn, or rides. */
+const STRIDE = 12;
 const SEEN_SECONDS = 20;
 /** At most this many deaths and sightings kept per side. */
 const MEMORY = 64;
@@ -231,6 +233,7 @@ export class TeamBrain {
   private readonly waves: Wave[] = [];
   /** What the side remembers of the map's entrances (entrances.ts); null: every loss counts by its distance alone. */
   entrances: SideEntrances | null = null;
+  private readonly lastPos = new Map<number, Vec3>();
   private attackTo: Vec3 | null = null;
   private tripsFor: readonly Trip[] | null = null;
 
@@ -283,6 +286,16 @@ export class TeamBrain {
         this.lastAlive.delete(slot);
         this.groupOf.delete(slot);
       }
+    }
+    // (Teammates who got through a dangerous entrance since the last update ease it: entrances.ts.)
+    if (this.entrances) {
+      const { memory } = this.entrances;
+      for (const m of members) {
+        const was = this.lastPos.get(m.slot);
+        if (was && horizontalDistance(was, m.pos) < STRIDE) memory.moved(was, m.pos, tick);
+        this.lastPos.set(m.slot, { ...m.pos });
+      }
+      memory.fade(tick);
     }
     this.price(tick, members, trips);
 

@@ -1,3 +1,4 @@
+import { ENTRANCE_SWITCHES, EntranceMemory, type Entrance } from './entrances.ts';
 import { createRng, horizontalDistance, type Vec3 } from '../math.ts';
 import { TICK_RATE } from '../sim/constants.ts';
 import type { Corridor, Trip } from '../nav/corridors.ts';
@@ -55,6 +56,8 @@ export interface BotPlan {
   job: TeamJob | null;
   /** The side's common trips, each corridor priced (crowd, deaths, sightings): a loose bot takes the cheapest. */
   trips: readonly PricedTrip[];
+  /** What its side remembers of the map's entrances (entrances.ts). */
+  entrances?: EntranceMemory;
   /** Its side (a faction id; set by the side's update), the side's callouts (memory.ts) and the map's bot hints for it. */
   side?: string;
   callouts?: CalloutBoard | null;
@@ -227,6 +230,8 @@ export class BotDirector {
     private readonly sees: ((a: Vec3, b: Vec3) => boolean) | null = null,
     /** The map's bot hints (map/botHints.ts; MapMaker's Bot hints tool): extra candidates on top of the computed spots. */
     readonly hints: readonly BotHint[] = [],
+    /** The map's doorways and which of them a corridor goes through (entrances.ts). */
+    private readonly entrances: { spots: readonly Entrance[]; through: (c: Corridor) => readonly number[] } | null = null,
   ) {
     this.rng = createRng((seed * 2246822519 + 3266489917) >>> 0);
   }
@@ -241,7 +246,11 @@ export class BotDirector {
   /** A side's team brain (made on first use). */
   brainFor(side: string): TeamBrain {
     let b = this.brains.get(side);
-    if (!b) this.brains.set(side, (b = new TeamBrain(undefined, this.sees, this.hintsFor(side).staging)));
+    if (!b) {
+      this.brains.set(side, (b = new TeamBrain(undefined, this.sees, this.hintsFor(side).staging)));
+      const e = this.entrances;
+      if (e && ENTRANCE_SWITCHES.memory) b.entrances = { memory: new EntranceMemory(e.spots), through: e.through };
+    }
     return b;
   }
 
@@ -272,6 +281,11 @@ export class BotDirector {
   /** Someone on `side` died here: the team brain prices the corridors near it up for a minute. */
   noteDeath(side: string, pos: Vec3, tick: number): void {
     this.brainFor(side).death(pos, tick);
+  }
+
+  /** A member of a side lost `damage` points here (entrances.ts). */
+  noteHit(side: string, pos: Vec3, damage: number, tick: number): void {
+    this.brainFor(side).entrances?.memory.hit(pos, damage, tick);
   }
 
   /** A side's group pushes so far (measuring: bot-report). */
@@ -326,6 +340,7 @@ export class BotDirector {
       plan.vantage = this.vantage;
       plan.job = (m.unit !== undefined ? jobs.get(m.unit) : undefined) ?? jobs.get(m.slot) ?? null;
       plan.trips = brain.trips;
+      plan.entrances = brain.entrances?.memory;
       plan.side = side;
       plan.callouts = this.calloutsFor(side);
       plan.claims = this.claimsFor(side);
