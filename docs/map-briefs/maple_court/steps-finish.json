@@ -4368,65 +4368,31 @@
  {
   "op": "place",
   "pick": "scenario:block:solid",
-  "x": -10.55,
-  "z": -21.623,
+  "x": -10.632,
+  "z": -21.575,
   "pos": [
-   -10.55,
+   -10.632,
    2.62,
-   -21.623
+   -21.575
   ],
   "facing": 30.023,
   "fields": {
-   "Width": 0.05,
+   "Width": 0.24,
    "Thickness": 0.16,
    "Depth": 2.6
   },
   "rowSelects": {
    "Material": "core.paint_matte"
   },
-  "what": "Home A: 11: a board over the opening"
+  "what": "Home A: 11: one board around the head of the opening"
  },
  {
   "op": "paint",
   "find": {
    "kind": "block",
    "near": [
-    -10.55,
-    -21.623
-   ],
-   "r": 0.02
-  },
-  "material": "core.paint_matte",
-  "tint": "#f7f4ec"
- },
- {
-  "op": "place",
-  "pick": "scenario:block:solid",
-  "x": -10.714,
-  "z": -21.527,
-  "pos": [
-   -10.714,
-   2.62,
-   -21.527
-  ],
-  "facing": 30.023,
-  "fields": {
-   "Width": 0.05,
-   "Thickness": 0.16,
-   "Depth": 2.6
-  },
-  "rowSelects": {
-   "Material": "core.paint_matte"
-  },
-  "what": "Home A: 11: a board over the opening"
- },
- {
-  "op": "paint",
-  "find": {
-   "kind": "block",
-   "near": [
-    -10.714,
-    -21.527
+    -10.632,
+    -21.575
    ],
    "r": 0.02
   },
@@ -4478,65 +4444,31 @@
  {
   "op": "place",
   "pick": "scenario:block:solid",
-  "x": -10.714,
-  "z": 21.528,
+  "x": -10.632,
+  "z": 21.575,
   "pos": [
-   -10.714,
+   -10.632,
    2.62,
-   21.528
+   21.575
   ],
   "facing": 150.058,
   "fields": {
-   "Width": 0.05,
+   "Width": 0.24,
    "Thickness": 0.16,
    "Depth": 2.6
   },
   "rowSelects": {
    "Material": "core.paint_matte"
   },
-  "what": "Home B: 11: a board over the opening"
+  "what": "Home B: 11: one board around the head of the opening"
  },
  {
   "op": "paint",
   "find": {
    "kind": "block",
    "near": [
-    -10.714,
-    21.528
-   ],
-   "r": 0.02
-  },
-  "material": "core.paint_matte",
-  "tint": "#f7f4ec"
- },
- {
-  "op": "place",
-  "pick": "scenario:block:solid",
-  "x": -10.55,
-  "z": 21.622,
-  "pos": [
-   -10.55,
-   2.62,
-   21.622
-  ],
-  "facing": 150.058,
-  "fields": {
-   "Width": 0.05,
-   "Thickness": 0.16,
-   "Depth": 2.6
-  },
-  "rowSelects": {
-   "Material": "core.paint_matte"
-  },
-  "what": "Home B: 11: a board over the opening"
- },
- {
-  "op": "paint",
-  "find": {
-   "kind": "block",
-   "near": [
-    -10.55,
-    21.622
+    -10.632,
+    21.575
    ],
    "r": 0.02
   },
@@ -4547,22 +4479,22 @@
   "op": "place",
   "pick": "scenario:block:solid",
   "x": -24.0,
-  "z": -1.675,
+  "z": -1.58,
   "pos": [
    -24.0,
    2.62,
-   -1.675
+   -1.58
   ],
   "facing": 90.069,
   "fields": {
-   "Width": 0.05,
+   "Width": 0.24,
    "Thickness": 0.16,
    "Depth": 2.6
   },
   "rowSelects": {
    "Material": "core.paint_matte"
   },
-  "what": "Home C: 11: a board over the opening"
+  "what": "Home C: 11: one board around the head of the opening"
  },
  {
   "op": "paint",
@@ -4570,41 +4502,7 @@
    "kind": "block",
    "near": [
     -24.0,
-    -1.675
-   ],
-   "r": 0.02
-  },
-  "material": "core.paint_matte",
-  "tint": "#f7f4ec"
- },
- {
-  "op": "place",
-  "pick": "scenario:block:solid",
-  "x": -24.0,
-  "z": -1.485,
-  "pos": [
-   -24.0,
-   2.62,
-   -1.485
-  ],
-  "facing": 90.069,
-  "fields": {
-   "Width": 0.05,
-   "Thickness": 0.16,
-   "Depth": 2.6
-  },
-  "rowSelects": {
-   "Material": "core.paint_matte"
-  },
-  "what": "Home C: 11: a board over the opening"
- },
- {
-  "op": "paint",
-  "find": {
-   "kind": "block",
-   "near": [
-    -24.0,
-    -1.485
+    -1.58
    ],
    "r": 0.02
   },
@@ -4615,22 +4513,22 @@
   "op": "place",
   "pick": "scenario:block:solid",
   "x": 24.0,
-  "z": 1.675,
+  "z": 1.58,
   "pos": [
    24.0,
    2.62,
-   1.675
+   1.58
   ],
   "facing": -89.954,
   "fields": {
-   "Width": 0.05,
+   "Width": 0.24,
    "Thickness": 0.16,
    "Depth": 2.6
   },
   "rowSelects": {
    "Material": "core.paint_matte"
   },
-  "what": "Home D: 11: a board over the opening"
+  "what": "Home D: 11: one board around the head of the opening"
  },
  {
   "op": "paint",
@@ -4638,41 +4536,7 @@
    "kind": "block",
    "near": [
     24.0,
-    1.675
-   ],
-   "r": 0.02
-  },
-  "material": "core.paint_matte",
-  "tint": "#f7f4ec"
- },
- {
-  "op": "place",
-  "pick": "scenario:block:solid",
-  "x": 24.0,
-  "z": 1.485,
-  "pos": [
-   24.0,
-   2.62,
-   1.485
-  ],
-  "facing": -89.954,
-  "fields": {
-   "Width": 0.05,
-   "Thickness": 0.16,
-   "Depth": 2.6
-  },
-  "rowSelects": {
-   "Material": "core.paint_matte"
-  },
-  "what": "Home D: 11: a board over the opening"
- },
- {
-  "op": "paint",
-  "find": {
-   "kind": "block",
-   "near": [
-    24.0,
-    1.485
+    1.58
    ],
    "r": 0.02
   },
