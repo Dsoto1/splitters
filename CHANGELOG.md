@@ -370,6 +370,7 @@ made only on a commit that passed CI on a check branch.
 - Hosted matches: when the host's browser closes or crashes without a goodbye, the match goes on with the next player as host after about 20 to 30 seconds. Before, it always ended.
 - The Annex: players could jump over the red doors beside the pump room and get out of the building, on both sides. The gaps are walled up.
 - The Annex: its corners, stairs and hangar supports are finished properly, and standing on the control room's blue panels no longer sends you back.
+- The Annex: the side of both hangar stairs is closed and finished, where a green board stood loose in front of the steps, and two ammo boxes no longer stand in the galleries' walking line.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
