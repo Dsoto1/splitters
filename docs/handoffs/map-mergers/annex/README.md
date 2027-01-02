@@ -2,6 +2,8 @@
 
 Work on [the-annex.json](../the-annex.json) (Concrete Annex and Pump Tower). Only files in this folder change; nothing in `maps/`.
 
+**Newest step:** [revision 7, the hangar stairs' side](stairs/README.md), a patch on revision 6, not landed.
+
 **To play it:** [play/README.md](play/README.md), with the exact clicks.
 
 ## As it is now (30 December)
