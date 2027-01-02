@@ -6,6 +6,9 @@ import type { MapWeather } from '../map/weather.ts';
 import type { CombatRules } from '../sim/combatRules.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
 
+/** A map's boundary and, when one is drawn, its playable area. */
+export type PlayLimits = Pick<MapDocument, 'bounds' | 'playArea'>;
+
 /**
  * Editor mutations as invertible commands (v1 spec §8.9). Commands carry the
  * full before/after items, so inverting never needs to look at the document,
@@ -26,6 +29,8 @@ export type EditCommand =
   /** Terrain is replaced whole: one brush stroke = one undo step. */
   | { kind: 'setTerrain'; before: TerrainData | null; after: TerrainData | null }
   | { kind: 'setBounds'; before: MapBounds | null; after: MapBounds | null }
+  /** The drawn playable area and the rectangle round it, together. */
+  | { kind: 'setPlayArea'; before: PlayLimits; after: PlayLimits }
   | { kind: 'setTeamSetup'; before: TeamSetup | null; after: TeamSetup | null }
   | { kind: 'setMapBots'; before: MapBotSet | null; after: MapBotSet | null }
   /** Which looks random bots wear (MapDocument.botCast); null or empty: every look (the document then has no `botCast` key). */
@@ -129,6 +134,10 @@ export function applyCommand(doc: MapDocument, cmd: EditCommand): MapDocument {
       return { ...doc, terrain: cmd.after };
     case 'setBounds':
       return { ...doc, bounds: cmd.after };
+    case 'setPlayArea': {
+      const { playArea: _was, ...rest } = doc;
+      return { ...rest, bounds: cmd.after.bounds, ...(cmd.after.playArea ? { playArea: cmd.after.playArea } : {}) };
+    }
     case 'setTeamSetup':
       return { ...doc, teamSetup: cmd.after };
     case 'setBackdrop':
@@ -250,6 +259,8 @@ export function invertCommand(cmd: EditCommand): EditCommand {
       return { kind: 'setTerrain', before: cmd.after, after: cmd.before };
     case 'setBounds':
       return { kind: 'setBounds', before: cmd.after, after: cmd.before };
+    case 'setPlayArea':
+      return { kind: 'setPlayArea', before: cmd.after, after: cmd.before };
     case 'setTeamSetup':
       return { kind: 'setTeamSetup', before: cmd.after, after: cmd.before };
     case 'setBackdrop':
@@ -328,6 +339,7 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
     case 'setLogic':
     case 'setFactions':
     case 'setBounds':
+    case 'setPlayArea':
     case 'setTeamSetup':
     case 'setBackdrop':
     case 'setBlood':
