@@ -1189,6 +1189,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2027-01-02** `check/cul-de-sac-finish-20270102` (green bbd510a3, run 53331980723 on check/cul-de-sac-finish-20270102), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-02** `check/phone-edges-20270102` (green 6fcc7f1a, run 53313935353 on check/phone-edges-20270102), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-02** `check/lane-b-next-17` (green f90d5e08, run 53302877808 on check/lane-b-next-17), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-02** `check/lane-b-long-building-20270102` (green 0529b5d9, run 53256144355 on check/lane-b-long-building-20270102), landed alone by CI (autoland) for splitters22 (lane B). In it: one building across level -16 to 16 in MapMaker; the way-out search starts crouched under low ceilings.
