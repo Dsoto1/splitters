@@ -61,7 +61,7 @@ The host's own sum isn't touched: no damage, range or message changes.
 
 ---
 
-# Part 2: mended (12:20 UTC 01-02)
+# Part 2: mended (12:01 UTC 01-02)
 
 `wip/water-fight` 2ee64fb3b730dbe867bb2954731a69dd9479db3f, one commit on main 7ce500d1a6. No server, infra, map, format or message change; damage, range and movement untouched.
 
@@ -80,7 +80,7 @@ Tests: `waterRounds.test.ts` (7, of which 6 failed before; the seventh is the dr
 | A miss under water | ends 1.9 m from the muzzle (2.85 m from the eye), no mark on a wall, one muffled stop a round | the same on both pages, for your own and the other's rounds |
 | A hit | host's damage, marker, arrow at the shooter | the same, both ways |
 | From above into the water | one splash a round | one splash a round on both pages |
-| Up out of the water | not played | one splash a round on the host's page |
+| Up out of the water | not played | one splash a round on both pages |
 | Drowning, a blast 60 m off | no arrow, "AIR 0" | not played |
 
 `2027-01-02-water-fight/split.jpg`: Player 1 above, Player 2 below, both 4.5 m under Iron Tide's sea at (90, 0) unless said. Top left a miss, top right a hit, bottom left from above the surface, bottom right drowning.
@@ -111,9 +111,9 @@ Open water, jump and forward as the match takes them, so the same for keyboard, 
 **The smallest change I would make** (`sim/movement.ts`, the swimming branch, about ten lines; `swim-trial.patch` beside this page):
 
 1. Within a metre of the surface you float, eyes out.
-2. Crouch dives.
+2. Crouch dives. **Crouch is a toggle unless the player chose Hold**, so as tried one press would dive until the next one; it would have to count only while the key or button is down.
 3. Jump hops out of the water once a press. Held, it hops again only with something solid right ahead: without that exception nobody who holds jump gets onto a bank any more (tried: never, at any height).
 
-Deeper than a metre you sink slowly as today. Open before building: crouch as a toggle (it would go on diving until pressed again), how bots take it, currents, swamp, acid and lava, and the quicker rise (3.2 against 2.3 m/s), which came with the trial and can go back.
+Deeper than a metre you sink slowly as today. Open before building: how the held crouch reaches the match for toggle players, how bots take it, currents, swamp, acid and lava, and the quicker rise (3.2 against about 2.3 m/s), which came with the trial and can go back.
 
 **This changes how the game moves: the owner's decision.**
