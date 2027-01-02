@@ -8107,8 +8107,7 @@ async function editorpostsFlow(browser) {
 }
 
 /**
- * The playable area's outline in MapMaker (docs/design/2027-01-01-playable-area.md, step 2), a trial behind `?playarea=1`:
- * not offered without it; drawn in Plan view with the mouse (a point dragged, one put in, one taken out, steps back);
+ * The playable area's outline in MapMaker (docs/design/2027-01-01-playable-area.md, steps 2 and 3): drawn in Plan view with the mouse (a point dragged, one put in, one taken out, steps back);
  * crossed sides and starts left out said; an area closed off; the map itself untouched; nothing left drawn after.
  */
 async function editorareaFlow(browser) {
@@ -8117,16 +8116,11 @@ async function editorareaFlow(browser) {
   livePages.add(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-  const open = async (more) => {
-    await page.goto(`${CLIENT}/?mode=editor&test=1${more}`);
-    await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
-    await openInMapMaker(page, 'The Annex');
-    await page.click('text=Map card…');
-    await page.waitForSelector('#ed-bounds-style', { state: 'attached', timeout: T(20000) });
-  };
-  await open('');
-  check((await page.locator('#ed-play-area').count()) === 0, 'the outline is offered only with ?playarea=1');
-  await open('&playarea=1');
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  await openInMapMaker(page, 'The Annex');
+  await page.click('text=Map card…');
+  await page.waitForSelector('#ed-area-draw', { state: 'attached', timeout: T(20000) });
   await page.evaluate(() => {
     for (const d of document.querySelectorAll('details.ed-mc-sec')) d.open = d.dataset.sec === 'rules';
   });
@@ -8191,9 +8185,26 @@ async function editorareaFlow(browser) {
   await page.evaluate(() => window.__editor.plan.toggle());
   await frames(page, 3);
   check((await drawn()).includes('playAreaWalls'), 'the walls show in 3D');
+  check((await page.evaluate(() => JSON.stringify(window.__editor.doc))) === before, 'the map itself is as it was');
+  // Put into the map: one step of its undo, and a match's walls come from it.
+  const saved = () => page.evaluate(() => window.__editor.doc.playArea ?? null);
+  await page.selectOption('#ed-area-edge-0', 'soft');
+  check(await page.isEnabled('#ed-area-save'), 'the area can be put into the map');
+  await page.click('#ed-area-save');
+  const kept = await saved();
+  check(kept?.outline.length === fit.length - 1 && kept.closed.length === 1 && kept.closed[0].edge === 'soft', `the map has the area: ${JSON.stringify(kept)}`);
+  check(!(await page.isEnabled('#ed-area-save')), 'and nothing is left to put in');
+  const soft = await page.evaluate(() => window.__editor.viewDoc.playArea && document.getElementById('ed-play-area').textContent);
+  check(/In the map/.test(soft), `the panel says so: "${soft}"`);
   await page.click('#ed-area-draw');
   check((await drawn()).length === 0, `done drawing, nothing is left: ${await drawn()}`);
-  check((await page.evaluate(() => JSON.stringify(window.__editor.doc))) === before, 'the map itself is as it was');
+  check((await page.locator('#ed-bounds-fit').count()) === 0, "the rectangle's own fields are away while an area is drawn");
+  await page.keyboard.press('Control+z');
+  check((await page.evaluate(() => JSON.stringify(window.__editor.doc))) === before, 'one Ctrl+Z takes it out of the map again');
+  await page.keyboard.press('Control+y');
+  check(JSON.stringify(await saved()) === JSON.stringify(kept), 'and Ctrl+Y puts it back');
+  await page.click('#ed-area-clear');
+  check((await saved()) === null && (await page.evaluate(() => !!window.__editor.doc.bounds)), 'back to the rectangle');
   check(errors.length === 0, `page errors: ${errors.join('; ')}`);
   await context.close();
 }

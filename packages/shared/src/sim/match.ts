@@ -134,6 +134,7 @@ import { wishOf } from './barrels.ts';
 import { inTheAir, liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
+import { PlayAreaIndex } from '../map/playArea.ts';
 import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
@@ -11144,11 +11145,14 @@ export class Match {
       : null);
   }
 
-  /** Inside the map's boundary rectangle (when it has one), with a little give for a body against its wall. */
+  private playArea: PlayAreaIndex | null = null;
+
+  /** Inside the map's boundary rectangle (when it has one) or its drawn playable area, with a little give for a body against its wall. */
   private insideBounds(p: Vec3): boolean {
     const b = this.map.bounds;
     if (!b) return true;
     const give = PLAYER.radius + 0.25;
+    if (this.map.playArea) return (this.playArea ??= new PlayAreaIndex(this.map.playArea)).inside(p.x, p.y, p.z, give);
     return p.x >= b.min[0] - give && p.x <= b.max[0] + give && p.z >= b.min[1] - give && p.z <= b.max[1] + give;
   }
 

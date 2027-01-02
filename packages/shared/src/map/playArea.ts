@@ -4,18 +4,45 @@ import type { WorldBox } from './geometry.ts';
  * (PLAYABLE-AREA, owner 2027-01-01; docs/design/2027-01-01-playable-area.md) The arithmetic of a drawn playable area: an
  * outline of straight sides round the ground in play, and closed-off areas inside it. Three things are made from them,
  * once, when the map is loaded or the line is edited: the unseen walls along the sides, the lids of closed areas, and a
- * grid that answers "is this place inside?" without going through the sides. Nothing here is stored in a map yet.
+ * grid that answers "is this place inside?" without going through the sides. A map stores it as `playArea` (format 84).
  */
 
 /** A closed line's corners, world X and Z, in either direction; the last joins the first. */
 export type PlayRing = readonly (readonly [number, number])[];
+
+/**
+ * What a line does to somebody walking up to it. `hard`: an unseen wall stops players, bots and vehicles. `soft`: nothing
+ * does; whoever stands past it is told, then put back (the match's out-of-play watch), and bots plan their ways round it.
+ */
+export const PLAY_EDGES = ['hard', 'soft'] as const;
+export type PlayEdge = (typeof PLAY_EDGES)[number];
 
 /** An area inside the outline that is out of play from `from` up to `to` (world heights); the floors under and over it stay open. */
 export interface ClosedArea {
   points: PlayRing;
   from: number;
   to: number;
+  /** What the author calls it, for MapMaker's list. */
+  name?: string;
+  /** Absent: hard. */
+  edge?: PlayEdge;
+  /** `stop`: a hard edge stops shots, thrown things and sight too. Absent: they pass, as through the empty air it looks like. */
+  shots?: 'stop';
 }
+
+/** A map's drawn playable area. Its `bounds` stay the outline's enclosing rectangle, which stops everything, as on any map. */
+export interface PlayArea {
+  outline: PlayRing;
+  edge?: PlayEdge;
+  shots?: 'stop';
+  closed?: readonly ClosedArea[];
+}
+
+/** The least height of a closed area: a body's (m). */
+export const PLAY_CLOSED_MIN = 2;
+export const PLAY_CLOSED_MAX = 16;
+/** How far past a soft outline the walls that stop everything stand (m). */
+export const PLAY_SOFT_ROOM = 12;
 
 export const PLAY_RING_POINTS = { min: 3, max: 64 } as const;
 /** How thick an unseen wall is where there is room for it, as round a map's rectangle (m). */
@@ -221,10 +248,52 @@ export function ringLid(ring: PlayRing, y0: number, y1: number, sourceId: string
   return boxes;
 }
 
-/** A closed area with hard sides: its walls, its lid, and its floor, all inside it. */
+/** How far a lid or floor keeps behind the line: flush with the walls' faces, its edge is a step a falling body catches. */
+const LID_BACK = 0.2;
+
+/** The ring with every side moved `back` metres inwards, or less far where it is too narrow for that. */
+function movedIn(ring: PlayRing, back: number): PlayRing {
+  const pts = turned(ring);
+  const n = pts.length;
+  const way = (i: number): [number, number] => {
+    const [a, b] = [pts[(i + n) % n]!, pts[(i + 1) % n]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  };
+  for (let d = back; d > back / 8; d /= 2) {
+    const out = pts.map(([x, z], i): [number, number] => {
+      const [[px, pz], [qx, qz]] = [way(i - 1), way(i)];
+      // (Where the two moved sides meet; at a sharp tip, not further off than four times as far.)
+      const k = d / Math.max(0.25, 1 + px * qx + pz * qz);
+      return [x - (pz + qz) * k, z + (px + qx) * k];
+    });
+    const fits = out.every(([x, z], i) => {
+      const [nx, nz] = out[(i + 1) % n]!;
+      const [wx, wz] = way(i);
+      return ringHolds(pts, x, z) && (nx - x) * wx + (nz - z) * wz > 0;
+    });
+    if (fits) return out;
+  }
+  return pts;
+}
+
+/** A closed area with hard sides: its walls, and a little behind their faces its lid and its floor. */
 export function closedAreaBoxes(area: ClosedArea, sourceId: string): WorldBox[] {
   const lid = Math.min(LID, (area.to - area.from) / 2);
-  return [...ringWalls(area.points, 'in', area.from, area.to, sourceId), ...ringLid(area.points, area.to - lid, area.to, sourceId), ...ringLid(area.points, area.from, area.from + lid, sourceId)];
+  const behind = movedIn(area.points, LID_BACK);
+  return [...ringWalls(area.points, 'in', area.from, area.to, sourceId), ...ringLid(behind, area.to - lid, area.to, sourceId), ...ringLid(behind, area.from, area.from + lid, sourceId)];
+}
+
+/** The unseen boxes of an area's own lines: walls for bodies, or with soft edges only for the bots' ways. */
+export function playAreaWalls(area: PlayArea, y0: number, y1: number, sourceId: string): WorldBox[] {
+  const as = (boxes: WorldBox[], edge: PlayEdge | undefined, shots: 'stop' | undefined): WorldBox[] => {
+    for (const b of boxes) {
+      if (edge === 'soft') b.routesOnly = true;
+      else if (!shots) b.bodyOnly = true;
+    }
+    return boxes;
+  };
+  return [...as(ringWalls(area.outline, 'out', y0, y1, sourceId), area.edge, area.shots), ...(area.closed ?? []).flatMap((c) => as(closedAreaBoxes(c, sourceId), c.edge, c.shots))];
 }
 
 /** How far past a side a place may still be asked as inside it (RingGrid.inside's `give`). */
@@ -336,9 +405,9 @@ export class PlayAreaIndex {
   private readonly out: RingGrid;
   private readonly closed: { from: number; to: number; grid: RingGrid }[];
 
-  constructor(outline: PlayRing, closed: readonly ClosedArea[] = []) {
-    this.out = new RingGrid(outline);
-    this.closed = closed.map((c) => ({ from: c.from, to: c.to, grid: new RingGrid(c.points) }));
+  constructor(area: PlayArea) {
+    this.out = new RingGrid(area.outline);
+    this.closed = (area.closed ?? []).map((c) => ({ from: c.from, to: c.to, grid: new RingGrid(c.points) }));
   }
 
   /** Whether feet at (x, y, z) are in play; `give`: how far past a line a body against it still is. */

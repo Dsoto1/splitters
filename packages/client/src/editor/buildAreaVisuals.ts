@@ -13,7 +13,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
-import { BAY, BUILD_LEVELS, LEVEL_GRID_FADE, bayFrame, buildLimitRect, groundRegion, playableRect, rowLetters, terrainHeightAt, type AreaRect, type BayFrame, type EditRect, type MapDocument, type TerrainData, type Vec3 } from '@tiletrigger/shared';
+import { BAY, BUILD_LEVELS, LEVEL_GRID_FADE, bayFrame, buildLimitRect, groundRegion, playableRect, rowLetters, terrainHeightAt, type AreaRect, type BayFrame, type EditRect, type MapDocument, type PlayRing, type TerrainData, type Vec3 } from '@tiletrigger/shared';
 
 /**
  * The grid of the level being edited in green (owner, 2026-11-16: the working level reads at a glance; the level
@@ -156,7 +156,7 @@ export class BuildAreaVisuals {
     const at = [cellSize, levelHeight, level, grid];
     const names = Math.max(6, cellSize);
     this.part('limit', JSON.stringify([at, this.limit]), moved, this.limit, names, () => this.buildLimitOutline(y));
-    this.part('boundary', play ? JSON.stringify([at, play]) : '', moved, play, 0, () => play && this.boundaryOutline(play, y));
+    this.part('boundary', play ? JSON.stringify([at, play, doc.playArea?.outline]) : '', moved, play, 0, () => play && this.boundaryOutline(play, y, doc.playArea?.outline));
     const bays: Rect = { min: [(frame.west - 1) * BAY, (frame.north - frame.rows) * BAY], max: [(frame.west - 1 + frame.cols) * BAY, frame.north * BAY] };
     this.part('bays', JSON.stringify([at, frame]), moved, bays, 0, () => this.bayLabels(frame, y));
   }
@@ -590,12 +590,12 @@ export class BuildAreaVisuals {
     this.sideLabels('BUILD LIMIT', 'limit', { min: [x0 + size, z0 + size], max: [x1 - size, z1 - size] }, y, size, '#eef3f8');
   }
 
-  /** The playable boundary: orange at the level and 6 m up with corner posts, and the scenery band outside it. */
-  private boundaryOutline(r: Rect, y: number): void {
+  /** The playable boundary (`drawn`: its outline, else the rectangle): orange at the level and 6 m up with corner posts, and the scenery band outside it. */
+  private boundaryOutline(r: Rect, y: number, drawn?: PlayRing): void {
     const [x0, z0] = r.min;
     const [x1, z1] = r.max;
-    const corners: [number, number][] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-    const loop = (up: number) => corners.map(([ax, az], i) => this.drape(ax, az, corners[(i + 1) % 4]![0], corners[(i + 1) % 4]![1], y, up));
+    const corners: PlayRing = drawn ?? [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+    const loop = (up: number) => corners.map(([ax, az], i) => this.drape(ax, az, ...corners[(i + 1) % corners.length]!, y, up));
     const posts = corners.map(([x, z]) => [new Vector3(x, this.lift(x, z, y) + 0.05, z), new Vector3(x, this.lift(x, z, y) + 6, z)]);
     this.outline('bounds', loop(0.12), BOUNDARY, 0.45);
     this.outline('boundsTop', [...loop(6), ...posts], BOUNDARY, 0);
