@@ -85,6 +85,27 @@ describe('swimming', () => {
     }
   });
 
+  it('nor does pressing jump again and again gain any (owner, 2027-01-02: hopping was faster than swimming)', () => {
+    for (const sprint of [0, BUTTON_SPRINT]) {
+      const pace = (jump: (t: number) => boolean) => {
+        const way = swim([3, TOP - 1.08, 0], 1, 6, (t) => ({ forward: 1, buttons: sprint | (jump(t) ? BUTTON_JUMP : 0) }));
+        return (way.at(-1)!.x - way[59]!.x) / 5;
+      };
+      const free = pace(() => false);
+      for (const every of [36, 18, 6]) expect(Math.abs(pace((t) => t % every < every / 2) / free - 1)).toBeLessThan(0.02);
+    }
+  });
+
+  it('a hop at a quay close ahead goes at a jump\'s pace, one out in open water at the swim\'s', () => {
+    // (Lying still first, then half a second forward with jump pressed: its fastest tick, m/s.)
+    const pace = (x: number) => {
+      const way = swim([x, TOP - 1.08, 0], 1, 1, (t) => (t < 30 ? {} : { forward: 1, yaw: -Math.PI / 2, buttons: BUTTON_JUMP }));
+      return Math.max(...way.slice(1).map((w, i) => (way[i]!.x - w.x) * 60));
+    };
+    expect(pace(2)).toBeGreaterThan(4.5);
+    expect(pace(12)).toBeLessThan(3.75);
+  });
+
   it('a dive goes straight down from the surface, stretched out, and ends crouched on the bed', () => {
     const way = swim([20, TOP - 1.08, 0], 1, 8, (t) => ({ buttons: t >= 30 ? BUTTON_CROUCH : 0 })).slice(30);
     // (Crouching tucks the legs up, as a jump over a sill wants it: at the surface that threw the feet up 0.6 m, out of the water.)

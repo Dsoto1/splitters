@@ -86,6 +86,8 @@ export interface MoveState {
   jb?: number;
   coy?: number;
   mh?: boolean;
+  /** Hopped out of the water (people) and not on your feet since: no faster through the air than you swim. Not in the snapshot. */
+  wh?: boolean;
   /** Leaning (peek): steps, -LEAN.steps (full left) .. LEAN.steps (full right); absent upright (sim/moves.ts). */
   lean?: number;
 }
@@ -235,6 +237,9 @@ const SWIM_FLOAT = 1;
 const SWIM_LIE = 0.08;
 const SWIM_BANK = 1.5;
 const SWIM_DIVE = 2;
+/** A hop's speed up (m/s), and how near land or a hull ahead (m) makes it one to climb out with, at a jump's full pace. */
+const SWIM_HOP_SPEED = 4.6;
+const SWIM_ASHORE = 2.5;
 
 /** The ladders of a map (shared by the server and client prediction). */
 export function mapLadders(entities: readonly { kind: string; position: [number, number, number]; yaw?: number; height?: number; width?: number }[]): Ladder[] {
@@ -440,7 +445,9 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     wz /= wl;
   }
   const feet = chest ?? (env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + 0.1, z: state.pos.z }) : null);
-  const wet = chest ? LIQUID_SPECS[chest.liquid].swim : feet ? LIQUID_SPECS[feet.liquid].wade : 1;
+  // (A hop out of the water keeps the swim's pace until there is footing: hopping along was faster than swimming.)
+  const overWater = !!state.wh && !state.grounded && !chest && !ladder && !state.chute && Math.abs(state.velY) <= SWIM_HOP_SPEED + 0.5;
+  const wet = overWater ? LIQUID_SPECS.water.swim : chest ? LIQUID_SPECS[chest.liquid].swim : feet ? LIQUID_SPECS[feet.liquid].wade : 1;
   // The way the legs go (a unit vector at full input) for a move's hand-over (carriedPush).
   const ux = wx;
   const uz = wz;
@@ -522,6 +529,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let mantled = false;
   // Jump still held from the water (people): no second hop there, and none where it gets ashore...
   let swumHeld = false;
+  let waterHop = overWater;
   // ...but up a bank's steep side it hops on while the feet are wet (else they crawl up it).
   const wadesOut = !!env.floats && feet?.liquid === 'water' && input.forward > 0.3;
   let hopped = false;
@@ -532,7 +540,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     chute = undefined;
     drop = false;
   } else if (chute && input.buttons & BUTTON_CROUCH && !env.autoChute) chute = undefined;
-  else if (!chute && wantsChute(physics, state.pos, velY, jump && !env.jet && !env.jetpack && !canAirJump && coyote <= 0, drop || !!env.autoChute)) chute = env.glider ? CHUTE_GLIDER : CHUTE_PARACHUTE;
+  else if (!chute && !overWater && wantsChute(physics, state.pos, velY, jump && !env.jet && !env.jetpack && !canAirJump && coyote <= 0, drop || !!env.autoChute)) chute = env.glider ? CHUTE_GLIDER : CHUTE_PARACHUTE;
   if (chute) drop = false;
   if (float) {
     // Lifted by a Gravity Inverter: up, a hover, then down (floatVelY); walking still steers.
@@ -581,7 +589,10 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
         hop = d !== null && d > 0;
       }
       swumHeld = jumpDown;
-      if (hop) velY = Math.max(velY, 4.6);
+      // (Not with land, a wall or a hull close ahead: that hop climbs out, as quick as ever.)
+      if (hop && velY <= SWIM_HOP_SPEED) waterHop = physics.raycastWorld({ x: state.pos.x, y: chest.max.y - 0.1, z: state.pos.z }, { x: sin, y: 0, z: cos }, SWIM_ASHORE) === null;
+      else waterHop = !!state.wh && was > 0;
+      if (hop) velY = Math.max(velY, SWIM_HOP_SPEED);
       else if (input.buttons & BUTTON_CROUCH) {
         if (velY > -SWIM_DIVE) velY = Math.max(velY - 14 * dt, -SWIM_DIVE);
       } else if (jump && !nearTop) velY = Math.min(velY + 14 * dt, 3.2);
@@ -769,6 +780,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     jb: undefined,
     coy: undefined,
     mh: undefined,
+    wh: undefined,
     lean: undefined,
   };
   if (vx || vz) {
@@ -798,6 +810,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   if (jb) out.jb = jb;
   if (coy) out.coy = coy;
   if (mantled || mantleHeld || swumHeld) out.mh = true;
+  if (waterHop && !grounded && !mantled && !jet && !chute && !float) out.wh = true;
   if (lean) out.lean = lean;
   return out;
 }
@@ -807,7 +820,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
  * client prediction keeps its own, as it stood after each input, and puts it back on the state a snapshot gives it
  * before replaying the inputs the host hasn't seen (withLocalMove). So they need nothing on the wire.
  */
-export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh', 'swim'] as const;
+export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh', 'wh', 'swim'] as const;
 export type LocalMove = Pick<MoveState, (typeof LOCAL_MOVE_FIELDS)[number]>;
 
 /** A state's local fields (LOCAL_MOVE_FIELDS), or undefined when it has none set. */
