@@ -804,7 +804,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
  * client prediction keeps its own, as it stood after each input, and puts it back on the state a snapshot gives it
  * before replaying the inputs the host hasn't seen (withLocalMove). So they need nothing on the wire.
  */
-export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh'] as const;
+export const LOCAL_MOVE_FIELDS = ['up', 'climb', 'jd', 'jb', 'coy', 'mh', 'swim'] as const;
 export type LocalMove = Pick<MoveState, (typeof LOCAL_MOVE_FIELDS)[number]>;
 
 /** A state's local fields (LOCAL_MOVE_FIELDS), or undefined when it has none set. */
