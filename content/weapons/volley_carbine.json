@@ -29,6 +29,7 @@
     "pellets": 28,
     "spread": 0.13
   },
+  "waterEnergy": 340,
   "botDesirability": 0.62,
   "botRange": [0, 10],
   "view": {

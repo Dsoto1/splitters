@@ -412,6 +412,7 @@
      "pellets": 16,
      "spread": 0.11
     },
+    "waterEnergy": 340,
     "botDesirability": 0.65,
     "botRange": [
      0,
@@ -1417,6 +1418,7 @@
     "pickupAmmo": 3,
     "reloadTicks": 85,
     "raiseTicks": 25,
+    "waterEnergy": 450,
     "botDesirability": 0.9,
     "botRange": [
      2,
@@ -2162,6 +2164,7 @@
     "pickupAmmo": 10,
     "reloadTicks": 70,
     "raiseTicks": 14,
+    "waterEnergy": 340,
     "botDesirability": 0.62,
     "botRange": [
      0,
@@ -2283,6 +2286,7 @@
     "pickupAmmo": 16,
     "reloadTicks": 100,
     "raiseTicks": 22,
+    "waterEnergy": 340,
     "botDesirability": 0.64,
     "botRange": [
      0,
@@ -3857,6 +3861,7 @@
     "pickupAmmo": 0,
     "reloadTicks": 0,
     "raiseTicks": 0,
+    "waterEnergy": 1500,
     "botDesirability": 0,
     "botRange": [
      0,
@@ -4166,6 +4171,7 @@
     "pickupAmmo": 0,
     "reloadTicks": 0,
     "raiseTicks": 0,
+    "waterEnergy": 400,
     "botDesirability": 0,
     "botRange": [
      0,
@@ -6450,6 +6456,7 @@
       -0.006
      ]
     },
+    "waterEnergy": 340,
     "botDesirability": 0.62,
     "botRange": [
      0,
@@ -10311,6 +10318,7 @@
      "maxBloom": 0,
      "recover": 0
     },
+    "waterEnergy": 340,
     "botDesirability": 0.6,
     "botRange": [
      0,
@@ -10438,6 +10446,7 @@
      "min": 0.35,
      "curve": "smooth"
     },
+    "waterEnergy": 450,
     "botDesirability": 0.62,
     "botRange": [
      0,
@@ -11131,6 +11140,7 @@
      "pellets": 28,
      "spread": 0.13
     },
+    "waterEnergy": 340,
     "botDesirability": 0.62,
     "botRange": [
      0,

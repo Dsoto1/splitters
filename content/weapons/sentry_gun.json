@@ -13,6 +13,7 @@
   "pickupAmmo": 0,
   "reloadTicks": 0,
   "raiseTicks": 0,
+  "waterEnergy": 400,
   "botDesirability": 0,
   "botRange": [0, 30],
   "view": {
