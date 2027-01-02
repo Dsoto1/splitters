@@ -89,10 +89,12 @@ export function wholesOf(placements: readonly SetPiecePlacement[], pieces: Reado
   });
   const order = new Map(placements.map((p, i) => [p, i] as const));
   const wholes: Whole[] = [];
+  // (Linked copies have their sections in one order, the first one's, whatever order the map lists each copy's in: an
+  // edit to one goes to the others section by section, in one frame.)
+  const ranks = new Map<string, Map<string, number>>();
   for (const group of groups.values()) {
     const left = [...group];
-    // (Linked copies of a building stand alike: how its sections lay in the copies before tells which are this one's.)
-    const known = new Map<string, string>();
+    const known = shiftsShared(group);
     while (left.length) {
       const got = [left.shift()!];
       for (let grew = true; grew; ) {
@@ -112,11 +114,12 @@ export function wholesOf(placements: readonly SetPiecePlacement[], pieces: Reado
           break;
         }
       }
-      got.sort((a, b) => order.get(a.p)! - order.get(b.p)!);
+      const rank = ranks.get(got[0]!.tag) ?? ranks.set(got[0]!.tag, new Map()).get(got[0]!.tag)!;
+      for (const g of got.sort((a, b) => order.get(a.p)! - order.get(b.p)!)) if (!rank.has(g.def.id)) rank.set(g.def.id, rank.size);
+      got.sort((a, b) => rank.get(a.def.id)! - rank.get(b.def.id)!);
       const first = got[0]!;
       const sections = got.map(({ p, def, b, up }) => {
         const [dx, dy] = frameShift(first, { p, def });
-        known.set(`${first.def.id} ${def.id}`, `${dx},${dy}`);
         return { p, def, b, up, dx, dy };
       });
       wholes.push({ tag: first.tag, sections });
@@ -125,6 +128,26 @@ export function wholesOf(placements: readonly SetPiecePlacement[], pieces: Reado
   wholes.sort((a, b) => order.get(a.sections[0]!.p)! - order.get(b.sections[0]!.p)!);
   wholesOn.set(placements, { defs, wholes });
   return wholes;
+}
+/**
+ * Linked copies of a building stand alike: how far each section lies from each other one in all of them, by the two
+ * pieces. In a row of copies a section touches the next copy's too, but only its own copy's lies the same way off in
+ * every copy. Empty where there is one copy.
+ */
+function shiftsShared(group: readonly Tagged[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const byDef = new Map<string, Tagged[]>();
+  for (const s of group) (byDef.get(s.def.id) ?? byDef.set(s.def.id, []).get(s.def.id)!).push(s);
+  if (byDef.size < 2 || byDef.size === group.length) return out;
+  for (const [a, as] of byDef)
+    for (const [b, bs] of byDef) {
+      if (a === b) continue;
+      const count = new Map<string, number>();
+      for (const p of as) for (const q of bs) count.set(frameShift(p, q).join(), (count.get(frameShift(p, q).join()) ?? 0) + 1);
+      const [first, second] = [...count].sort((p, q) => q[1] - p[1]);
+      if (first && first[1] > (second?.[1] ?? 0)) out.set(`${a} ${b}`, first[0]);
+    }
+  return out;
 }
 const overlaps = (a: Tagged, b: Tagged, [dx, dy]: readonly [number, number]): boolean =>
   b.b.storeys.some((s) => s.bays.some((k) => {
