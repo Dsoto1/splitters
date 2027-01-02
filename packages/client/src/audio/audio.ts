@@ -371,6 +371,10 @@ export interface SoundDelay {
   output: number | null;
   rate: number;
   state: string;
+  /** Its clock (ms): falls behind the page's when the mix doesn't keep up. */
+  clock: number;
+  /** Sounds playing. */
+  voices: number;
 }
 
 /**
@@ -453,7 +457,7 @@ export class AudioSystem {
     const c = this.ctx;
     if (!c) return null;
     const ms = (s: number | undefined) => (typeof s === 'number' && Number.isFinite(s) ? Math.round(s * 1000) : null);
-    return { base: ms(c.baseLatency), output: ms(c.outputLatency), rate: c.sampleRate, state: c.state };
+    return { base: ms(c.baseLatency), output: ms(c.outputLatency), rate: c.sampleRate, state: c.state, clock: Math.round(c.currentTime * 1000), voices: this.voices.length };
   }
 
   /** Create the context and start loading. Call from a user gesture so the context can start. */

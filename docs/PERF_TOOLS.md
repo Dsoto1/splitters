@@ -178,7 +178,9 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
 - From 2026-12-15 also `match.seats`; `view`: the canvas's drawing size and the engine's scaling at the start and the
   end (`renderSize`, `scaling`, `…AtEnd`: render scale `auto` changes them) and whether the browser offers GPU timer
   queries (`gpuTimer`); `sound`: how late the browser says it plays (`base` ms
-  inside it, `output` ms to the speaker or headphones, null where it doesn't say), at the start and the end; `poseReports`: the pose check's reports written while recording (poseCheck.ts), each with
+  inside it, `output` ms to the speaker or headphones, null where it doesn't say), at the start and the end, and
+  `perSecond` [output ms, ms the sound's clock fell behind the page's, sounds playing]: a large output is the phone's, a
+  growing second number a mix that can't keep up; `poseReports`: the pose check's reports written while recording (poseCheck.ts), each with
   why, for how long, and the body's state.
 - From late 2026-12-15 (T01b, T04, N11; docs/perf/2026-12-15-gpt-m1-review.md), appended to each second's row:
   `humans` and `bots` (the match's own count from the host's stats, not avatars + 1: the header's `players` missed

@@ -267,6 +267,9 @@ export class PerfRecorder {
   private second: { f: FrameSample; c: DrawCounts }[] = [];
   private secondAt = performance.now();
   private readonly seconds: number[][] = [];
+  /** The sound, second by second (`sound.perSecond`), and where the page's clock stood against the sound's at the first. */
+  private readonly sounds: (number | null)[][] = [];
+  private soundFrom = NaN;
   private readonly hitches: unknown[] = [];
   private hitchCount = 0;
   private readonly hist = new Map<string, number[]>();
@@ -431,6 +434,11 @@ export class PerfRecorder {
     if (!rows.length) return;
     const x = this.ctx();
     if (!this.header) this.header = x;
+    if (x.sound) {
+      const ahead = now - x.sound.clock;
+      if (Number.isNaN(this.soundFrom)) this.soundFrom = ahead;
+      this.sounds.push([x.sound.output, Math.round(ahead - this.soundFrom), x.sound.voices]);
+    }
     if (this.shaders0 < 0) this.shaders0 = this.shadersAt = x.shaders;
     const shadersNew = x.shaders - this.shadersAt;
     this.shadersAt = x.shaders;
@@ -559,7 +567,8 @@ export class PerfRecorder {
       // (`players`: avatars drawn + 1, as before; `roster`: the match's own humans and bots, at the start and the end.)
       match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null, roster: x.roster ?? null, rosterAtEnd: last.roster ?? null, teamSizes: x.teamSizes ?? null, weaponSet: x.weaponSet ?? null },
       // The sound's own delay in the browser and out to the speaker or headphones, at the start and the end.
-      sound: { start: x.sound ?? null, end: last.sound ?? null },
+      // `perSecond`: [output delay ms, how far the sound's clock fell behind the page's since the first second ms, sounds playing].
+      sound: { start: x.sound ?? null, end: last.sound ?? null, perSecond: this.sounds },
       // What was drawn to (the canvas's size and the render scale as the engine applied it, at the start and the end:
       // `auto` changes it) and whether the browser could time the GPU.
       view: {

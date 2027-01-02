@@ -17,7 +17,7 @@ afterEach(() => {
   perfProbe.reset();
 });
 
-async function record(ubo: boolean | undefined, sound?: SoundDelay): Promise<{ settings: { renderer: string; uniformBuffers: boolean | null }; sound: { start: SoundDelay | null; end: SoundDelay | null } }> {
+async function record(ubo: boolean | undefined, sound?: SoundDelay | (() => SoundDelay), tick?: () => void, frames = 2): Promise<{ settings: { renderer: string; uniformBuffers: boolean | null }; sound: { start: SoundDelay | null; end: SoundDelay | null; perSecond: (number | null)[][] } }> {
   const target = { addEventListener: () => undefined, removeEventListener: () => undefined };
   vi.stubGlobal('document', { ...target, hidden: false, getElementsByTagName: () => [] });
   vi.stubGlobal('window', target);
@@ -28,8 +28,9 @@ async function record(ubo: boolean | undefined, sound?: SoundDelay): Promise<{ s
   vi.stubGlobal('__APP_VERSION__', '0.0.0');
   vi.stubGlobal('__ASSET_VERSION__', 'test');
   const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
-  const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 2, match: 'local', renderer: 'Apple M1 Pro', pos: null, server: null, shaders: 0, outsideMs: 0, ...(sound ? { sound } : {}), ...(ubo === undefined ? {} : { ubo }) }));
-  for (let i = 0; i < 2; i++) {
+  const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 2, match: 'local', renderer: 'Apple M1 Pro', pos: null, server: null, shaders: 0, outsideMs: 0, ...(sound ? { sound: typeof sound === 'function' ? sound() : sound } : {}), ...(ubo === undefined ? {} : { ubo }) }));
+  for (let i = 0; i < frames; i++) {
+    tick?.();
     perfProbe.last = frame(20);
     rec.noteFrame({ draws: 10, meshes: 10, casters: 1, characters: 1, effects: 0 });
   }
@@ -53,17 +54,32 @@ describe('a recording names its uniform path', () => {
 
 describe("a recording says how late the browser plays sound (the owner's phone, 2 Jan 2027: sound reported late)", () => {
   it('at its start and its end, and null where no sound has started', { timeout: 60_000 }, async () => {
-    const sound: SoundDelay = { base: 10, output: 180, rate: 48000, state: 'running' };
-    expect((await record(true, sound)).sound).toEqual({ start: sound, end: sound });
-    expect((await record(true)).sound).toEqual({ start: null, end: null });
+    const sound: SoundDelay = { base: 10, output: 180, rate: 48000, state: 'running', clock: 5000, voices: 3 };
+    expect((await record(true, sound)).sound).toMatchObject({ start: sound, end: sound });
+    expect((await record(true)).sound).toEqual({ start: null, end: null, perSecond: [] });
+  });
+
+  it('second by second: the output delay, how far the mix fell behind the page, and how many sounds play', { timeout: 60_000 }, async () => {
+    const at = vi.spyOn(performance, 'now');
+    try {
+      let now = 10_000;
+      at.mockImplementation(() => now);
+      // The page's clock runs on a second at a time; the sound's loses 40 ms in the second one.
+      const clocks = [5000, 5000, 5960, 6960];
+      const sound = () => ({ base: 10, output: 180, rate: 48000, state: 'running', clock: clocks[Math.min(3, Math.round((now - 10_000) / 1000))]!, voices: 3 });
+      const got = (await record(true, sound, () => (now += 1000), 3)).sound.perSecond;
+      expect(got.slice(0, 3)).toEqual([[180, 0, 3], [180, 40, 3], [180, 40, 3]]);
+    } finally {
+      at.mockRestore();
+    }
   });
 
   it('read from the audio context in ms; null where the browser does not say', () => {
     const audio = new AudioSystem();
     expect(audio.delay()).toBeNull();
-    (audio as unknown as { ctx: unknown }).ctx = { baseLatency: 0.0053, outputLatency: 0.1804, sampleRate: 48000, state: 'running' };
-    expect(audio.delay()).toEqual({ base: 5, output: 180, rate: 48000, state: 'running' });
-    (audio as unknown as { ctx: unknown }).ctx = { baseLatency: 0.0053, sampleRate: 44100, state: 'suspended' };
-    expect(audio.delay()).toEqual({ base: 5, output: null, rate: 44100, state: 'suspended' });
+    (audio as unknown as { ctx: unknown }).ctx = { baseLatency: 0.0053, outputLatency: 0.1804, sampleRate: 48000, state: 'running', currentTime: 2.5 };
+    expect(audio.delay()).toEqual({ base: 5, output: 180, rate: 48000, state: 'running', clock: 2500, voices: 0 });
+    (audio as unknown as { ctx: unknown }).ctx = { baseLatency: 0.0053, sampleRate: 44100, state: 'suspended', currentTime: 0 };
+    expect(audio.delay()).toEqual({ base: 5, output: null, rate: 44100, state: 'suspended', clock: 0, voices: 0 });
   });
 });
