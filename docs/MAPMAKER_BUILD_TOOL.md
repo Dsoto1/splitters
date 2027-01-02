@@ -547,7 +547,7 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   (`{"id":"setpiece_…","part":11,"surface":"walls"}`). It refuses what the tool refuses: a ground on a wall, glass, a prop.
 - `place` with `pick: "scenario:light:<kind>"`, `"scenario:block:<kind>"` or `"scenario:mover:<kind>"` puts down that palette card (its
   `data-tool`), at `x`, `z` (to the half metre) on the level being edited; `pos` [x, height, z], `facing`, `fields` and
-  `selects` follow as in its inspector. A mover (Steam Train, Mine Cart…) is laid out along its `facing`. The other cards (doors, traps…) have rules of their own and are refused.
+  `selects` follow as in its inspector. A mover (Steam Train, Mine Cart…) is laid out along its `facing`. `pick: "scenario:pad"` puts down a Jump Pad, with `Launch up (m/s)` and `Push forward (m/s)` as its `fields`. The other cards (doors, traps…) have rules of their own and are refused.
 - `set` types into a thing's inspector rows without moving it: `fields` for a block's `Width (X)`, `Thickness`,
   `Depth (Z)`, `Pitch`, `Roll`, a light's `Brightness`, `Reach (m)`, `Area radius (m)`, `Blinks per s`, `Colour`, a
   prop's `Scale` (a label may be shortened to its start); `selects` for a block's `Material` (an id or name, `""` the

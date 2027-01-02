@@ -549,7 +549,7 @@ export class MapActions {
   }
 
   /**
-   * A light's, block's or mover's palette card (`light:bulb`, `block:solid`, `mover:train`…) clicked looking straight down
+   * A light's, block's, mover's, door's or jump pad's palette card (`light:bulb`, `block:solid`, `mover:train`, `pad`…) clicked looking straight down
    * on (x, z): on the floor of the level being edited, snapped to half a metre, a mover with its parts laid out along
    * `yaw`; returns its id (the last one, of a card that puts down several). The other cards have rules of their own (a door
    * cuts its doorway): not here yet.
@@ -557,7 +557,7 @@ export class MapActions {
   placeObject(key: string, x: number, z: number, yaw = 0): string {
     const card = SCENARIO_PALETTE.find((c) => c.key === key);
     if (!card) throw new Error(`unknown object ${key}`);
-    if (!/^(light|block|mover):|^door$/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks, movers and doors only)`);
+    if (!/^(light|block|mover):|^(door|pad)$/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks, movers, doors and jump pads only)`);
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error(`${card.label}: no place ${x}, ${z}`);
     const y = this.level * this.doc.classicStructure.levelHeight;
     const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], yaw, this.doc);
@@ -1532,7 +1532,7 @@ export class MapActions {
 
   /**
    * An entity's inspector rows a step names: `fields` (a prop's Scale; a block's Width, Thickness, Depth, Pitch, Roll; a
-   * light's Brightness, Reach, Area radius, Blinks, Colour) and `rowSelects` / `selects` (a prop's Variant, a block's
+   * light's Brightness, Reach, Area radius, Blinks, Colour; a jump pad's Launch up, Push forward) and `rowSelects` / `selects` (a prop's Variant, a block's
    * Material, a light's Fixture and Area).
    */
   private fields(id: string, s: MapStep): void {

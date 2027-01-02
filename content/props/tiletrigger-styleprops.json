@@ -483,7 +483,12 @@
       "name": "Trampoline",
       "category": "Suburban Chaos",
       "height": 0.86,
-      "collide": "none"
+      "collide": "boxes",
+      "boxes": [
+        [-0.72, 0.7, -1.7, 0.72, 0.81, 1.7],
+        [-1.22, 0.7, -1.22, 1.22, 0.81, 1.22],
+        [-1.7, 0.7, -0.72, 1.7, 0.81, 0.72]
+      ]
     },
     {
       "id": "sb_basketball_hoop",

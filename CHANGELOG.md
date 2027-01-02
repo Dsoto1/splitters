@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: draw the area people may play in (Map card → Rules): an outline of up to 64 points that follows your map instead of a rectangle, and areas closed off inside it, with a floor and a ceiling so that what lies over or under stays open. Each edge stops people, stops shots too, or warns whoever steps out and puts them back after six seconds. Maps saved with one need this version or a newer one.
+- High: a shorter hitch in the moment you respawn or a spectator changes fighter.
 - MapMaker: each edit on a large map takes about a fifth less time.
 - The Riot Shield you plant as cover keeps its true shape: no more stretched frame, bolts and light lines, and clear windows in place of milky ones. Its cover is the same size.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
@@ -37,6 +38,7 @@ made only on a commit that passed CI on a check branch.
 - Pump Tower is now The Annex: the same idea, built anew at full size, with a red pump floor, a blue control gallery, two stair climbs and two hangars. Your favourites and saved setups lead there.
 - Concrete Annex and The Annex are one entry in the map lists now: The Annex. Favourites, recent maps, saved setups, Play again, rotations and a Host Service set to Concrete Annex play The Annex; searching for Pump Tower or Concrete Annex finds it.
 - Maple Court is now The Cul-de-sac: one circle of asphalt with a delivery truck in the middle and six homes round it, built anew. The same modes and player limits; your favourites and saved setups lead there.
+- The Cul-de-sac: grass grows in the yards, and the trampoline works: step onto its mat and it throws you into the street circle.
 - Throwing: a clearer guide while you hold a grenade. A thin line shows its flight, dashed after the first bounce, with a diamond at each bounce; a small target marks where it ends, with the distance in metres. A tinted area shows what it reaches: amber for a blast, cyan dashes for smoke, mint dots for where a mine triggers.
 - Split screen: every player sees a guide for their own throw, in their own view only. Before, only the first player had one.
 - Bots fall into the void less often where they jump a gap: they no longer run off the edge in mid-hop, walk at the far side from beside the jump, or fight a jump pad's throw.
@@ -81,6 +83,7 @@ made only on a commit that passed CI on a check branch.
 - Bots call in an airstrike they have earned when an enemy is in reach, instead of holding it until they fall, and stay clear of its bombs.
 - Classes: a cloaked Shade with an airstrike in hand can uncloak with G again; the next press calls the airstrike. An airstrike that arrives just as you press G for your ability is no longer thrown by that press.
 - Bots no longer stand under a thrown spear or disc stuck too high in a wall to reach, or walk to one they have no use for.
+- Two people who open the same door at the same moment no longer shut it on each other: a press within 0.4 s of somebody else's does nothing.
 - Classes: a Mechanic, Medic or Shade leaves grenades and mines for teammates (G is their ability, so they could never throw them), and an airstrike from a kill streak can now be called in with G before the ability is back.
 - Oak double doors on every map: no more light dots along the top of the leaves, where one could see through the joints. St. Jasper's: the great chapel's rear arch has no lit notches between its stones.
 - St. Jasper's Military Academy: the walks beside the health center reach its two side doors.

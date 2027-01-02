@@ -1,5 +1,5 @@
 /**
- * Inspector rows of free blocks and lights as data: a row's label, its step and what a typed value makes, held to the
+ * Inspector rows of free blocks, lights and jump pads as data: a row's label, its step and what a typed value makes, held to the
  * row's range. MapMaker's inspector draws them (client editor/entityInspector.ts) and a step list types into them by
  * their label (mapActions.ts), so both make the same thing.
  */
@@ -43,12 +43,17 @@ const LIGHT_ROWS: readonly NumberRow<Of<'light'>>[] = [
   { label: 'Blinks per s (0 steady)', step: 0.5, value: (e) => e.blink ?? 0, typed: (_, v) => ({ blink: v <= 0 ? undefined : clamp(v, 0.2, 10) }) },
 ];
 
+const PAD_ROWS: readonly NumberRow<Of<'pad'>>[] = [
+  { label: 'Launch up (m/s)', step: 1, value: (e) => e.power, typed: (_, v) => ({ power: clamp(v, 2, 40) }) },
+  { label: 'Push forward (m/s)', step: 1, value: (e) => e.push, typed: (_, v) => ({ push: clamp(v, 0, 40) }) },
+];
+
 /** The number rows of a kind of thing that has them here. */
-export const ENTITY_ROWS: { block: readonly NumberRow<Of<'block'>>[]; light: readonly NumberRow<Of<'light'>>[] } = { block: BLOCK_ROWS, light: LIGHT_ROWS };
+export const ENTITY_ROWS: { block: readonly NumberRow<Of<'block'>>[]; light: readonly NumberRow<Of<'light'>>[]; pad: readonly NumberRow<Of<'pad'>>[] } = { block: BLOCK_ROWS, light: LIGHT_ROWS, pad: PAD_ROWS };
 
 /** The row of `e` named `label` (its whole label, or its start: "Width", "Reach"), or null when it has none, or none now. */
 export function entityRow(e: MapEntity, label: string): NumberRow<MapEntity> | null {
-  const rows = (e.kind === 'block' || e.kind === 'light' ? ENTITY_ROWS[e.kind] : []) as unknown as readonly NumberRow<MapEntity>[];
+  const rows = (e.kind === 'block' || e.kind === 'light' || e.kind === 'pad' ? ENTITY_ROWS[e.kind] : []) as unknown as readonly NumberRow<MapEntity>[];
   const want = label.trim().toLowerCase();
   const row = want ? (rows.find((r) => r.label.toLowerCase() === want) ?? rows.find((r) => r.label.toLowerCase().startsWith(want))) : undefined;
   return row && (row.shown?.(e) ?? true) ? row : null;

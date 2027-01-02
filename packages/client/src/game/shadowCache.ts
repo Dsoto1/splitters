@@ -48,6 +48,43 @@ export const BOX_SLACK = 6;
  */
 export const SPREAD_MAX_DEGREES = 3;
 
+/**
+ * The view has cut to another place (a respawn, a spectator's change of fighter) when the camera is this far (m) from where it was a
+ * picture ago: no walk, fall or vehicle goes so far, even through a long picture. Every square is then in the wrong
+ * place at once: 350 to 420 draws in one picture at St. Jasper's (docs/perf/2027-01-01-stj-crowded).
+ */
+export const CUT_METRES = 25;
+
+/**
+ * After a cut this many squares, the nearest, are drawn in its first picture. The middle one may not wait: without its shadows the sun lit the
+ * far wall of a room for a picture, a flash (docs/perf/2027-01-01-stj-crowded).
+ */
+export const CUT_AT_ONCE = 2;
+
+/**
+ * After a cut of the view its further squares are drawn in the pictures after, one in each (`?perfoff=cutspread`: all at once). `need`: which must be
+ * drawn anew; `waiting`: which have waited since a cut, kept here from picture to picture; `free`: whether one that waits may
+ * be drawn in this picture (not when another view has just drawn one of its own). Takes those that wait on out of `need`.
+ * True: a square that waited is drawn now.
+ */
+export function spreadCut(need: boolean[], waiting: boolean[], cut: boolean, free: boolean): boolean {
+  if (cut) {
+    for (let i = CUT_AT_ONCE; i < need.length; i++) {
+      // (One that waits still holds nothing, however well its square stands.)
+      waiting[i] ||= need[i]!;
+      need[i] = false;
+    }
+    return false;
+  }
+  const next = free ? waiting.indexOf(true) : -1;
+  for (let i = 0; i < need.length; i++) if (waiting[i]) need[i] = i === next;
+  if (next >= 0) waiting[next] = false;
+  return next >= 0;
+}
+
+/** Each scene's last picture in which a view drew a square that had waited: the views take turns. */
+const cutDrawn = new WeakMap<object, number>();
+
 /** Degrees between two unit directions (as their chord says: exact for unit vectors, cheap). */
 export function turnDegrees(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): number {
   const chord = Math.min(2, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z));
@@ -359,6 +396,13 @@ export class ShadowCache {
   /** Per layer: things came to rest there and nothing else changed: this frame its kept depth takes them in, them alone (`shadowadd`). */
   private readonly adds: boolean[];
   private readonly adding = perfOn('shadowadd');
+  private readonly spreads = perfOn('cutspread');
+  /**
+   * Per layer: the view has cut to another place and this square's still casters aren't drawn there yet (spreadCut). It stands in its
+   * new place and starts empty: only what moves casts into it, never a shadow of the place before.
+   */
+  private readonly waiting: boolean[];
+  private readonly eye = new Vector3(NaN, NaN, NaN);
   private readonly states: (CascadeState | null)[];
   private frame = 0;
   private dirtyAll = true;
@@ -386,6 +430,7 @@ export class ShadowCache {
     this.redraw = new Array<boolean>(layers).fill(true);
     this.copied = new Array<boolean>(layers).fill(false);
     this.adds = new Array<boolean>(layers).fill(false);
+    this.waiting = new Array<boolean>(layers).fill(false);
     this.states = new Array<CascadeState | null>(layers).fill(null);
     this.still = new StillCasters(layers, (layer, ball) => this.reaches(layer, ball), neverStill);
     this.install();
@@ -507,8 +552,8 @@ export class ShadowCache {
       const L = this.layer;
       this.stats.renders++;
       this.copied[L] = false;
-      if (!this.redraw[L]) this.depth.copy(L, false);
-      else this.stats.redraws++;
+      if (this.redraw[L]) this.stats.redraws++;
+      else if (!this.waiting[L]) this.depth.copy(L, false);
     });
     // A static caster not ready to draw (its shadow shader still compiling, or an alpha-tested leaf whose map is being
     // transcoded again after a lost context) is skipped by Babylon, and the cache would keep the hole until something
@@ -639,10 +684,26 @@ export class ShadowCache {
       // The light turned (the day cycle's shadow step): spread over frames (spreadRedraws).
       turned[i] = st && Vector3.DistanceSquared(st.light, csm._lightDirection) >= 1e-10 ? turnDegrees(st.light, csm._lightDirection) : 0;
     }
-    const redraw = spreadRedraws(need, turned, this.still.leaving, this.adding ? [] : this.still.coming);
+    const eye = csm._getCamera()?.globalPosition;
+    const cut = this.spreads && !!eye && Vector3.DistanceSquared(eye, this.eye) > CUT_METRES * CUT_METRES;
+    if (eye) this.eye.copyFrom(eye);
+    if (all) this.waiting.fill(false);
+    else if (cut || this.waiting.includes(true)) {
+      const picture = this.scene.getFrameId();
+      if (spreadCut(need, this.waiting, cut, cutDrawn.get(this.scene) !== picture)) cutDrawn.set(this.scene, picture);
+    }
+    const waits = this.waiting.includes(true);
+    // (While any waits, nothing that could wait as well is drawn beside them.)
+    const redraw = waits ? need.slice() : spreadRedraws(need, turned, this.still.leaving, this.adding ? [] : this.still.coming);
     for (let i = 0; i < this.layers; i++) {
       const st = this.states[i];
       this.redraw[i] = redraw[i]!;
+      if (this.waiting[i]) {
+        // Its new place, nothing still in it yet.
+        this.adds[i] = false;
+        this.states[i] = this.snapshot(i, { x: fresh[i]!.x, y: fresh[i]!.y, z: fresh[i]!.z, r: csm._cascadeMaxExtents[i]!.x }, st ?? null);
+        continue;
+      }
       this.adds[i] = !redraw[i] && !!st && !this.still.leaving[i] && this.still.coming[i]!;
       if (redraw[i] && !need[i]) this.stats[turned[i]! > 1e-6 ? 'turns' : 'movers']++;
       if (!redraw[i] && st) this.restore(i, st);
