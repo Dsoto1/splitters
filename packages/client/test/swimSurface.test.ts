@@ -31,12 +31,12 @@ function swim(pos: [number, number, number], size: number, seconds: number, keys
   for (let i = 0; i < 5; i++) match.step();
   me.size = size;
   me.move = { pos: { x: pos[0], y: pos[1], z: pos[2] }, velY: 0, grounded: false };
-  const way: { x: number; y: number; v: number; grounded: boolean }[] = [];
+  const way: { x: number; y: number; v: number; grounded: boolean; stance: number }[] = [];
   for (let t = 0; t < seconds * 60; t++) {
     const k = keys(t);
     match.queueInputs(me.slot, [{ seq: me.lastSeq + 1, forward: k.forward ?? 0, right: 0, yaw: k.yaw ?? Math.PI / 2, pitch: 0, buttons: k.buttons ?? 0 }]);
     match.step();
-    way.push({ x: me.move.pos.x, y: me.move.pos.y, v: me.move.velY, grounded: me.move.grounded });
+    way.push({ x: me.move.pos.x, y: me.move.pos.y, v: me.move.velY, grounded: me.move.grounded, stance: me.move.stance ?? 0 });
   }
   match.destroy();
   return way;
@@ -71,6 +71,16 @@ describe('swimming', () => {
     };
     expect(tops((t) => ({ buttons: t >= 60 ? BUTTON_JUMP : 0 }))).toBe(1);
     expect(tops((t) => ({ buttons: t >= 60 && t % 120 < 20 ? BUTTON_JUMP : 0 }))).toBe(2);
+  });
+
+  it('a dive goes straight down from the surface, stretched out, and ends crouched on the bed', () => {
+    const way = swim([20, TOP - 1.08, 0], 1, 8, (t) => ({ buttons: t >= 30 ? BUTTON_CROUCH : 0 })).slice(30);
+    // (Crouching tucks the legs up, as a jump over a sill wants it: at the surface that threw the feet up 0.6 m, out of the water.)
+    for (let i = 1; i < 120; i++) {
+      expect(way[i]!.y).toBeLessThan(way[i - 1]!.y);
+      expect(way[i]!.stance).toBe(0);
+    }
+    expect(way.at(-1)).toMatchObject({ grounded: true, stance: 1 });
   });
 
   it('crouch held, a fast fall in or a throw up out of the water keeps the drag it had', () => {

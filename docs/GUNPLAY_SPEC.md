@@ -2051,7 +2051,7 @@ on it and at its ends (docs/BOTS.md, "Ladders"). Tests: `coreFeelMove.test.ts` (
 
 **Swimming at the surface (2027-01-02, the owner's word):** people, not bots (`MoveEnv.floats`, water only; swamp, acid and lava
 are as they were). Within 1 m of the surface and nothing held, you come to lie still, chest 8 cm under. Crouch held dives at
-2 m/s, held whatever Options says (B held on a controller, no prone there; the pad's middle held on a phone, and the finger
+2 m/s, the body stretched out until it stands on the bed, held whatever Options says (B held on a controller, no prone there; the pad's middle held on a phone, and the finger
 steers as it slides off). Jump is one hop a press; still held it hops again only with something to stand on within 0.6 m
 ahead and no more than 1.5 m over the water, or while the feet are still wet on a bank's side, never once ashore. Deeper than
 1 m nothing changed: you sink, and a held jump rises tick for tick as it did. Bobbing with jump held was a fifth faster

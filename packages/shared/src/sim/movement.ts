@@ -333,6 +333,9 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     jumpPressed = false;
   }
   if (want === 2 && !state.grounded) want = was === 2 ? 2 : stanceFor(loco, 1);
+  // People in water, off its bed, stay stretched out: crouch is the dive there (MoveEnv.floats), and legs tucked up would
+  // lift the chest out of the water at the surface.
+  if (want && !state.grounded && env.floats && env.liquids?.length && liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z })?.liquid === 'water') want = 0;
   let stance: Stance = was;
   if (want > was) {
     stance = want;
