@@ -1262,9 +1262,9 @@ export class LocalPlayer {
       // round went through the wall: the Heavy Revolver's two holes for one shot).
       const dir = shotSpreadDir(along, spread, shotRoll(seq, i, trigger));
       if (phys) {
-        // A bullet: it flies (and drops) until it meets the level.
+        // A bullet: it flies (and drops) until it meets the level, or water stops it (as the match has it).
         // Shot rays: bulletproof glass stops them where sight goes on.
-        const t = traceBullet(eye, dir, phys, def.range, (o, d, len) => this.physics.raycastHit(o, d, len)?.dist ?? null);
+        const t = traceBullet(eye, dir, phys, def.range, (o, d, len) => this.physics.raycastHit(o, d, len)?.dist ?? null, { liquids: this.liquids, energy: bal!.energy });
         ends.push(t.end);
         times.push(t.time);
         continue;

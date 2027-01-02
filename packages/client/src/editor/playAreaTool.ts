@@ -63,6 +63,12 @@ const GRAB_PX = 16;
 const GRAB_M = 1;
 /** How large a point shows (px), from any distance; never under half a metre. */
 const BALL_PX = 13;
+/**
+ * How near the first point a click closes the line: on the ball itself (a hair past its edge), so a last corner can
+ * stand close to the first with the whole map in view. A finger hides what it presses: the wider reach.
+ */
+const CLOSE_PX = BALL_PX / 2 + 1.5;
+const CLOSE_M = 0.3;
 /** The walls shown along the outline (m). */
 const WALL_SHOWN = 8;
 /** The shade outside is whole this far past the outline (m), and gone at the end of it. */
@@ -140,6 +146,8 @@ export class PlayAreaTool {
   private selected = -1;
   /** Points clicked out so far of a new ring, for the outline (-1) or a new closed area. */
   private clicking: { closed: boolean; points: [number, number][] } | null = null;
+  /** The pointer is on the first point: a click closes the line. */
+  private closing = false;
   private drag: { index: number; ring: PlayRing } | null = null;
   private at: Vec3 | null = null;
   private hovered: { index: number; side: number } | null = null;
@@ -241,17 +249,24 @@ export class PlayAreaTool {
     return Math.max(this.host.floorY(), (g && terrainHeightAt(g, x, z)) ?? -Infinity);
   }
 
-  private near(ring: PlayRing | [number, number][], p: Vec3): number {
+  private near(ring: PlayRing | [number, number][], p: Vec3, reach = GRAB_PX, metres = GRAB_M): number {
     const ptr = this.host.pointer();
     let best = -1;
     let least = Infinity;
     ring.forEach(([x, z], i) => {
       const at = ptr && this.host.screen({ x, y: this.heightAt(x, z), z });
       const px = at && ptr ? Math.hypot(at.x - ptr.x, at.y - ptr.y) : Infinity;
-      const d = Math.min(px, (Math.hypot(x - p.x, z - p.z) / GRAB_M) * GRAB_PX);
-      if (d < GRAB_PX && d < least) [least, best] = [d, i];
+      const d = Math.min(px, (Math.hypot(x - p.x, z - p.z) / metres) * reach);
+      if (d < reach && d < least) [least, best] = [d, i];
     });
     return best;
+  }
+
+  /** Whether a click here closes the line being clicked out. */
+  private closes(p: Vec3, touch = false): boolean {
+    const c = this.clicking;
+    if (!c || c.points.length < PLAY_RING_POINTS.min) return false;
+    return this.near([c.points[0]!], p, touch ? GRAB_PX : CLOSE_PX, touch ? GRAB_M : CLOSE_M) === 0;
   }
 
   /** The point or the side under the pointer. */
@@ -271,17 +286,18 @@ export class PlayAreaTool {
     if (!this.active) return;
     if (this.drag) return this.pointerMove(p);
     const next = p && !this.clicking ? this.under(p) : null;
+    this.closing = !!p && this.closes(p);
     if (!this.clicking && next?.index === this.hovered?.index && next?.side === this.hovered?.side) return;
     this.hovered = next;
     this.draw();
   }
 
-  pointerDown(p: Vec3 | null): void {
+  pointerDown(p: Vec3 | null, touch = false): void {
     if (!p) return;
     const draft = this.ensure();
     if (this.clicking) {
       const c = this.clicking;
-      if (c.points.length >= PLAY_RING_POINTS.min && this.near([c.points[0]!], p) === 0) return this.finishClicking();
+      if (this.closes(p, touch)) return this.finishClicking();
       if (c.points.length >= PLAY_RING_POINTS.max) return this.host.toast(`An outline has at most ${PLAY_RING_POINTS.max} points: click the first one to close it`, true);
       c.points.push(this.spot(p));
       return this.changed();
@@ -405,6 +421,7 @@ export class PlayAreaTool {
 
   /** The line under the pointer's readout. */
   get note(): string {
+    if (this.clicking && this.closing) return 'Click to close the line';
     if (this.clicking) return this.clicking.points.length >= PLAY_RING_POINTS.min ? 'Click the first point to close it · right-click takes the last one back' : 'Click the corners one after another · Esc drops it';
     const wrong = this.issues[0];
     if (this.drag) return wrong ? this.says(wrong) : 'Moving the point · Alt: no snap';
@@ -514,6 +531,7 @@ export class PlayAreaTool {
 
   private startClicking(closed: boolean): void {
     this.clicking = { closed, points: [] };
+    this.closing = false;
     this.selected = -1;
     this.changed();
   }
@@ -652,7 +670,7 @@ export class PlayAreaTool {
       if (b.material !== mat) b.material = mat;
       b.setEnabled(true);
     };
-    if (this.clicking) this.clicking.points.forEach(([x, z], i) => ball(x, this.heightAt(x, z) + 0.3, z, 1, i ? m.point : m.hover));
+    if (this.clicking) this.clicking.points.forEach(([x, z], i) => ball(x, this.heightAt(x, z) + 0.3, z, !i && this.closing ? 1.5 : 1, i ? m.point : m.hover));
     else
       [outline, ...closed.map((c) => c.points)].forEach((ring, r) => {
         const mine = r - 1 === this.target;
