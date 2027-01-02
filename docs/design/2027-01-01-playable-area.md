@@ -45,7 +45,7 @@ A hard closed area has a lid: somebody who gets on top of it stands there in mid
 
 1. Without the format, so nothing waits: `map/playArea.ts` (shape, grid, sides to boxes, checks) with its tests, and a tool that looks for ways out of any map,
    from the campus session's finder for The Annex (a body with the game's own movement sets off from every start, sprinting, jumping and sliding).
-2. The editor's drawing on a copy in memory, behind `?playarea=1`.
+2. The editor's drawing on a copy in memory, behind `?playarea=1`. Open to everyone since the round of 2 January that brought format 84.
 3. The format, the match and the validator. The number only in landing order (below).
 4. A copy of The Annex: closed by a height-limited area at the opening over the red doors, compared with the built repair; lower doors and galleries in both directions, jumps, drops,
    bots, starts, objectives.

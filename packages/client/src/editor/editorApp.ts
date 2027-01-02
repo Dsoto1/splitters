@@ -298,7 +298,7 @@ export class EditorApp {
   readonly paths: PathTool;
   /** Mover and plane routes, drawn on the map with the Paths tool's hands. */
   readonly routes: RouteTool;
-  /** The playable area's outline, a trial behind `?playarea=1`. */
+  /** The playable area's outline and its closed-off areas. */
   readonly playArea: PlayAreaTool;
   /** The live budget bar and its counters (MapMaker overhaul Phase 1 item 2). */
   private readonly budgets: BudgetTracker;

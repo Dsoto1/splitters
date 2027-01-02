@@ -8107,8 +8107,7 @@ async function editorpostsFlow(browser) {
 }
 
 /**
- * The playable area's outline in MapMaker (docs/design/2027-01-01-playable-area.md, step 2), a trial behind `?playarea=1`:
- * not offered without it; drawn in Plan view with the mouse (a point dragged, one put in, one taken out, steps back);
+ * The playable area's outline in MapMaker (docs/design/2027-01-01-playable-area.md, steps 2 and 3): drawn in Plan view with the mouse (a point dragged, one put in, one taken out, steps back);
  * crossed sides and starts left out said; an area closed off; the map itself untouched; nothing left drawn after.
  */
 async function editorareaFlow(browser) {
@@ -8117,16 +8116,11 @@ async function editorareaFlow(browser) {
   livePages.add(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-  const open = async (more) => {
-    await page.goto(`${CLIENT}/?mode=editor&test=1${more}`);
-    await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
-    await openInMapMaker(page, 'The Annex');
-    await page.click('text=Map card…');
-    await page.waitForSelector('#ed-bounds-style', { state: 'attached', timeout: T(20000) });
-  };
-  await open('');
-  check((await page.locator('#ed-play-area').count()) === 0, 'the outline is offered only with ?playarea=1');
-  await open('&playarea=1');
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  await openInMapMaker(page, 'The Annex');
+  await page.click('text=Map card…');
+  await page.waitForSelector('#ed-area-draw', { state: 'attached', timeout: T(20000) });
   await page.evaluate(() => {
     for (const d of document.querySelectorAll('details.ed-mc-sec')) d.open = d.dataset.sec === 'rules';
   });

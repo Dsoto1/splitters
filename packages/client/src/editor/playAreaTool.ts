@@ -37,9 +37,6 @@ import {
 } from '@tiletrigger/shared';
 import { button, numberInput, row, small } from './editorDom.ts';
 
-/** The playable area's drawing tool is asked for in the address (`?playarea=1`): a trial. A map that has an area plays by it everywhere. */
-export const playAreaAsked = (): boolean => new URLSearchParams(location.search).get('playarea') === '1';
-
 /** What the tool needs from MapMaker. */
 export interface PlayAreaHost {
   /** The map as drawn (set pieces expanded). */
@@ -438,7 +435,7 @@ export class PlayAreaTool {
     return s;
   }
 
-  /** In the Boundary panel (Map properties → Rules), with `?playarea=1`. */
+  /** In the Boundary panel (Map properties → Rules). */
   renderPane(el: HTMLElement): void {
     this.pane = el;
     el.replaceChildren();
@@ -451,7 +448,7 @@ export class PlayAreaTool {
     act('ed-area-draw', this.active ? 'Done drawing' : 'Draw the playable area', () => this.host.use(!this.active));
     const doc = this.host.doc();
     if (doc.playArea) act('ed-area-clear', 'Back to the rectangle', () => this.put({ bounds: doc.bounds }, 'Playable area off'));
-    if (!this.active) return void el.append(small(doc.playArea ? 'Matches on this map use the area you drew.' : 'A trial: draw a playable area that follows the map instead of the rectangle, and close areas off inside it.'));
+    if (!this.active) return void el.append(small(doc.playArea ? 'Matches on this map use the area you drew.' : 'Draw a playable area that follows the map instead of the rectangle, and close areas off inside it.'));
     const draft = this.ensure();
     if (this.clicking) {
       act('ed-area-close', 'Close the line', () => this.finishClicking());

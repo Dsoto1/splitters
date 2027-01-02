@@ -74,7 +74,6 @@ import {
   type SceneryId,
   type SkyId
 } from '@tiletrigger/shared';
-import { playAreaAsked } from './playAreaTool.ts';
 import { botManager } from '../frontend/botManager.ts';
 import { botTypePicker, choice, ruleSwitch, stepper, type ChoiceOption } from '../frontend/setupControls.ts';
 
@@ -463,12 +462,10 @@ export class MapProperties {
       if (doc.playArea) el.append(small('This map has a drawn playable area: the orange outline.'));
       else el.append(fitBtn, small('Nothing gets past the boundary: players, bots, shots or grenades. The orange outline shows it in MapMaker.'));
     } else el.append(small('Fence the map in: pick a style and the boundary fits round everything you have built.'));
-    if (playAreaAsked()) {
-      const pane = document.createElement('div');
-      pane.id = 'ed-play-area';
-      el.append(pane);
-      this.app.playArea.renderPane(pane);
-    }
+    const pane = document.createElement('div');
+    pane.id = 'ed-play-area';
+    el.append(pane);
+    this.app.playArea.renderPane(pane);
   }
 
   /** Environment → Sky: the backdrop's one home, kept in step with the map. */
