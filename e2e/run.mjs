@@ -27,6 +27,7 @@ import { luminance, FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneCha
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 import { smokeHides } from './smokeHides.mjs';
+import { openInMapMaker } from '../tools/perf/openMap.mjs';
 
 /**
  * A port for one of the run's servers: the E2E_*_PORT variable's when set; on CI the fixed one as ever; on a desk a
@@ -8102,6 +8103,98 @@ async function editorpostsFlow(browser) {
   check(back.look === null && back.posts === house.posts, `From its style: its posts back as they were (${JSON.stringify(back)})`);
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
+ * The playable area's outline in MapMaker (docs/design/2027-01-01-playable-area.md, step 2), a trial behind `?playarea=1`:
+ * not offered without it; drawn in Plan view with the mouse (a point dragged, one put in, one taken out, steps back);
+ * crossed sides and starts left out said; an area closed off; the map itself untouched; nothing left drawn after.
+ */
+async function editorareaFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const open = async (more) => {
+    await page.goto(`${CLIENT}/?mode=editor&test=1${more}`);
+    await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+    await openInMapMaker(page, 'The Annex');
+    await page.click('text=Map card…');
+    await page.waitForSelector('#ed-bounds-style', { state: 'attached', timeout: T(20000) });
+  };
+  await open('');
+  check((await page.locator('#ed-play-area').count()) === 0, 'the outline is offered only with ?playarea=1');
+  await open('&playarea=1');
+  await page.evaluate(() => {
+    for (const d of document.querySelectorAll('details.ed-mc-sec')) d.open = d.dataset.sec === 'rules';
+  });
+  const before = await page.evaluate(() => JSON.stringify(window.__editor.doc));
+  await page.click('#ed-area-draw');
+  await page.evaluate(() => window.__editor.plan.toggle());
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.move(776, 450);
+    await page.mouse.wheel(0, 200);
+    await frames(page, 2);
+  }
+  const at = (x, z) => page.evaluate(([x, z]) => window.__editor.view.projectInView({ x, y: 0, z }), [x, z]);
+  const to = async ([x, z]) => {
+    const p = await at(x, z);
+    await page.mouse.move(p.x, p.y);
+  };
+  const area = () => page.evaluate(() => window.__editor.playArea.area);
+  const says = () => page.evaluate(() => document.getElementById('ed-area-issues')?.textContent ?? '');
+  const drag = async (from, until) => {
+    await to(from);
+    await page.mouse.down();
+    await to([(from[0] + until[0]) / 2, (from[1] + until[1]) / 2]);
+    await to(until);
+  };
+  const rect = (await area()).outline;
+  check(rect.length === 4 && /Nothing of the match is left out/.test(await says()), `starts from the map's rectangle, whole: ${JSON.stringify(rect)} "${await says()}"`);
+  // A corner goes along, to the half metre.
+  await drag(rect[1], [30, -24.2]);
+  await page.mouse.up();
+  const moved = (await area()).outline[1];
+  check(Math.abs(moved[0] - 30) <= 1 && Math.abs(moved[1] + 24) <= 1 && moved.every((v) => Number.isInteger(v * 2)), `a corner dragged lands on the half metre: ${moved}`);
+  // A side pressed: a new point in hand; what it leaves out is said before it is let go.
+  await drag([0, rect[3][1]], [3, 8]);
+  check((await area()).outline.length === 4 && /starts? out of play/.test(await says()), `starts left out are said while dragging: "${await says()}"`);
+  await page.mouse.up();
+  check((await area()).outline.length === 5, 'a side pressed puts a point in');
+  await page.keyboard.press('Control+z');
+  check((await area()).outline.length === 4, 'Ctrl+Z takes the last step back');
+  await drag(rect[2], [-60, 0]);
+  check(/crosses itself/.test(await says()), `crossed sides are said: "${await says()}"`);
+  await page.mouse.up();
+  await page.keyboard.press('Control+z');
+  // Fitted round what is built, and an area closed off in it.
+  await page.click('#ed-area-fit');
+  const fit = (await area()).outline;
+  check(fit.length > 4 && /Nothing of the match is left out/.test(await says()), `fitted round the buildings: ${fit.length} points "${await says()}"`);
+  await page.click('#ed-area-closed');
+  for (const q of [[-26, -26], [26, -26], [26, -13], [-26, -13], [-26, -26]]) {
+    await to(q);
+    await page.mouse.down();
+    await page.mouse.up();
+  }
+  const closed = (await area()).closed;
+  check(closed.length === 1 && closed[0].points.length === 4 && closed[0].to - closed[0].from === 4, `an area clicked out is closed off: ${JSON.stringify(closed)}`);
+  // Right-click takes a point of the outline out (taken in hand with a click first).
+  const p = await at(...fit[0]);
+  await page.mouse.click(p.x, p.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  check((await area()).outline.length === fit.length - 1, 'right-click takes a point out');
+  const drawn = () => page.evaluate(() => window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('playArea') && m.isEnabled()).map((m) => m.name));
+  check(!(await drawn()).includes('playAreaWalls'), 'no walls in Plan view');
+  await page.evaluate(() => window.__editor.plan.toggle());
+  await frames(page, 3);
+  check((await drawn()).includes('playAreaWalls'), 'the walls show in 3D');
+  await page.click('#ed-area-draw');
+  check((await drawn()).length === 0, `done drawing, nothing is left: ${await drawn()}`);
+  check((await page.evaluate(() => JSON.stringify(window.__editor.doc))) === before, 'the map itself is as it was');
+  check(errors.length === 0, `page errors: ${errors.join('; ')}`);
   await context.close();
 }
 
@@ -39670,7 +39763,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpanels: editorpanelsFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorground: editorgroundFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, vehiclekinds: vehiclekindsFlow, passengers: passengersFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, couchheld: couchheldFlow, couchheldmore: couchheldmoreFlow, couchhuds: couchhudsFlow, couchhudsmore: couchhudsmoreFlow, air: airFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, armorypage: armorypageFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpanels: editorpanelsFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorground: editorgroundFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorarea: editorareaFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, vehiclekinds: vehiclekindsFlow, passengers: passengersFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, couchheld: couchheldFlow, couchheldmore: couchheldmoreFlow, couchhuds: couchhudsFlow, couchhudsmore: couchhudsmoreFlow, air: airFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, armorypage: armorypageFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

@@ -130,6 +130,7 @@ import { WallHangs } from './wallHangs.ts';
 import { type BoxHit } from './raycast.ts';
 import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
+import { PlayAreaTool } from './playAreaTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
 import { PropGroupTools } from './propGroupTools.ts';
 import { BreakWallTool } from './breakWallTool.ts';
@@ -297,6 +298,8 @@ export class EditorApp {
   readonly paths: PathTool;
   /** Mover and plane routes, drawn on the map with the Paths tool's hands. */
   readonly routes: RouteTool;
+  /** The playable area's outline, a trial behind `?playarea=1`. */
+  readonly playArea: PlayAreaTool;
   /** The live budget bar and its counters (MapMaker overhaul Phase 1 item 2). */
   private readonly budgets: BudgetTracker;
   private readonly budgetBar: BudgetBar;
@@ -485,6 +488,19 @@ export class EditorApp {
       setBlend: (v) => (this.groundBlend = v),
     });
     this.routes = new RouteTool({ doc: () => this.doc, run: (label, cmd) => this.run(label, cmd), toast: (t, bad) => this.toast(t, bad), scene: this.view.scene });
+    this.playArea = new PlayAreaTool({
+      doc: () => this.viewDoc,
+      scene: this.view.scene,
+      ground: () => this.view.ground,
+      boxes: () => this.visibleBoxes,
+      floorY: () => this.level * this.doc.classicStructure.levelHeight,
+      plan: () => this.plan.on,
+      screen: (p) => this.view.projectInView(p),
+      pointer: () => this.pointerAt,
+      free: () => FREE_PATH_KEYS.some((k) => this.keys.has(k)),
+      toast: (t, bad) => this.toast(t, bad),
+      use: (on) => this.setTool({ kind: on ? 'playarea' : 'select' }),
+    });
     this.measure = new MeasureTool({ scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor'), world: () => ({ boxes: this.placing.surfaceBoxes(), ground: this.shownGround }) });
     this.mapTest = new MapTestPanel({ doc: () => this.doc, played: () => {
         const r = loadMap(this.doc);
@@ -580,6 +596,7 @@ export class EditorApp {
       setShowAll: (on) => this.setShowAll(on, true),
       toast: (t, bad) => this.toast(t, bad),
       changed: (on) => {
+        this.playArea.refresh();
         this.viewMenu.planChanged(on);
         // (MapMaker 2b, the 2a leftover) The pointer's tag and the status bar's bay from where the pointer is in the
         // new view, not the last one's, before the mouse moves.
@@ -848,7 +865,7 @@ export class EditorApp {
       this.renderedShowAll = this.showAll;
       this.renderedFlags = this.outliner.flagsRev;
       // (After an edit it follows below, once the selection is put right: a walk over all the map's things.)
-      if (!docChanged) this.updateSelectionVisuals();
+      if (!docChanged) this.updateSelectionVisuals(undefined, false, true);
       this.topBar.updateCounts();
       this.renderLevels();
       this.statusBar.update();
@@ -859,7 +876,7 @@ export class EditorApp {
       if (this.adoptSelection(pruneSelection(this.doc, this.selection))) this.outliner.draw(true);
       this.pieces.renderMyPieces();
       this.propGroups.render();
-      this.updateSelectionVisuals();
+      this.updateSelectionVisuals(undefined, false, true);
       this.topBar.syncToolbar();
       this.checks.validate();
       this.budgetBar.update(this.budgets.counts);
@@ -874,6 +891,7 @@ export class EditorApp {
       this.terrain.syncTerrainUi();
       this.paths.refresh();
       this.routes.refresh();
+      this.playArea.refresh();
       this.paths.renderPane($('ed-paths'));
       this.env.refresh();
       this.env.updateStatus();
@@ -929,11 +947,13 @@ export class EditorApp {
   }
 
   undo(): void {
+    if (this.tool.kind === 'playarea') return this.toast(this.playArea.step(true));
     const label = this.undoStep();
     this.toast(label ? [`Undo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to undo');
   }
 
   redo(): void {
+    if (this.tool.kind === 'playarea') return this.toast(this.playArea.step(false));
     this.setPartPick(null);
     const label = this.history.redo();
     this.toast(label ? [`Redo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to redo');
@@ -963,6 +983,7 @@ export class EditorApp {
     if (tool.kind !== 'build') this.build.drag = null;
     this.paths.setActive(tool.kind === 'path');
     this.routes.setActive(tool.kind === 'route');
+    this.playArea.setActive(tool.kind === 'playarea');
     this.measure.setActive(tool.kind === 'measure');
     this.dress.setActive(tool.kind === 'dressroom');
     this.breakWalls.setActive(tool.kind === 'breakwalls');
@@ -1030,6 +1051,7 @@ export class EditorApp {
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
       path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it · an end by another path joins it (Alt: no snap)'],
       route: ['Route', 'Click adds a point after the selected one · right-click or Del removes one · drag a point to move it · Shift+click a stretch inserts one · Esc when done'],
+      playarea: ['Playable area', 'Drag a point, or press a side to put one in · right-click or Del takes one out · snaps to corners, edges and the half metre (Alt: no snap) · a trial: not saved with the map yet · Esc when done'],
       note: ['Note pins', 'Click the map to pin a note for its makers (shown in MapMaker only, never in play) · click a pin to edit or delete it · drag a pin to move it · Map properties lists every note'],
       bothint: ['Bot hints', "Click the map to mark a spot for bots (a jump link: its start, then its landing) · it faces the way you look · click a pin to edit it in the inspector · drag a pin to move it · R turns the selected one · Del deletes · What bots know shows bots' own spots"],
       build: ['Build', 'Room and Floor: drag a rectangle of bays · Wall: drag along bay edges · Opening: click a wall (near a bay corner: on the corner) · Stair: click a bay, R turns it · Shift+click or right-click takes it out · PgUp/PgDn storey'],
@@ -1198,11 +1220,12 @@ export class EditorApp {
     return true;
   }
 
-  updateSelectionVisuals(offset?: [number, number, number], bad = false): void {
+  /** `afterMap`: right after the view's setMap, which drew the map's things already (EditorView.setEntities). */
+  updateSelectionVisuals(offset?: [number, number, number], bad = false, afterMap = false): void {
     // (Choosing breakable walls, the wall under the pointer and the orange marks are what one looks at: no glow, arrows or ring over them.)
     const choosing = this.tool.kind === 'breakwalls';
     this.view.setOutlines(this.doc, choosing ? [] : this.selection.tiles, offset, bad, choosing ? [] : this.selectedPieceOutlines());
-    this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities));
+    this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities), afterMap);
     const parts = !!this.partPick || this.boxParts.length > 0;
     this.view.setGizmo(offset || parts || choosing ? null : this.selectionCenter());
     if (offset || parts || choosing) this.view.setRing(null, null);

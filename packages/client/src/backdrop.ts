@@ -1214,23 +1214,28 @@ function lowestHeight(heights: readonly number[]): number {
 
 /** The map's footprint: its terrain, everything built, and its boundary. */
 function playArea(doc: MapDocument, boxes: readonly WorldBox[]): PlayArea {
-  const min: [number, number] = [Infinity, Infinity];
-  const max: [number, number] = [-Infinity, -Infinity];
   let floor = Infinity;
+  // (Plain numbers over the boxes: this runs over every one of them after every MapMaker edit.)
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const b of boxes) {
+    if (b.kind === 'barrier') continue;
+    // (An upright box is its own bounds.)
+    const { min: lo, max: hi } = worldBoxBounds(b);
+    if (lo[0] < x0) x0 = lo[0];
+    if (lo[2] < z0) z0 = lo[2];
+    if (hi[0] > x1) x1 = hi[0];
+    if (hi[2] > z1) z1 = hi[2];
+    const low = hi[1] < 0.5 ? hi[1] : lo[1];
+    if (low < floor) floor = low;
+  }
+  const min: [number, number] = [x0, z0];
+  const max: [number, number] = [x1, z1];
   const grow = (x: number, z: number) => {
     min[0] = Math.min(min[0], x);
     min[1] = Math.min(min[1], z);
     max[0] = Math.max(max[0], x);
     max[1] = Math.max(max[1], z);
   };
-  for (const b of boxes) {
-    if (b.kind === 'barrier') continue;
-    // (An upright box is its own bounds: this runs over every box after every MapMaker edit.)
-    const bb = worldBoxBounds(b);
-    grow(bb.min[0], bb.min[2]);
-    grow(bb.max[0], bb.max[2]);
-    floor = Math.min(floor, bb.max[1] < 0.5 ? bb.max[1] : bb.min[1]);
-  }
   const t = doc.terrain;
   if (t) {
     grow(t.origin[0], t.origin[1]);

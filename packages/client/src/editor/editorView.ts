@@ -672,6 +672,7 @@ export class EditorView {
     this.scenario.ceilings = boxes;
     this.scenario.liquids.lakeGround = this.shownTerrain;
     this.setEntities(doc, level, showAll, this.selectedShown);
+    this.mapDrawnFor = { doc, level, showAll };
     // Glass in glazed windows (after the backdrop, whose sky it reflects).
     // (Only when a tile changed: window glass comes from the tiles alone, and an edit leaves most of them the very same.)
     const tiles = visible.classicStructure.tiles;
@@ -852,13 +853,18 @@ export class EditorView {
    */
   private outlineAbove(all: readonly WorldBox[], levelOf: (b: WorldBox) => number, level: number, levelHeight: number): void {
     const now = new Map<Maker, { n: number; h: number }>();
+    let run: string | null = null;
+    let g: { n: number; h: number } | undefined;
     for (const b of all) {
       if (b.kind === 'barrier') continue;
       const z = levelOf(b);
       if (z <= level) continue;
-      const who = makerOf(b.sourceId);
-      let g = now.get(who);
-      if (!g) now.set(who, (g = { n: 0, h: 0 }));
+      // (A piece's boxes mostly come one after another: looked up once a run.)
+      if (!g || b.sourceId !== run) {
+        const who = makerOf((run = b.sourceId));
+        g = now.get(who);
+        if (!g) now.set(who, (g = { n: 0, h: 0 }));
+      }
       const w = worldBoxBounds(b);
       g.n++;
       g.h = mixed(g.h, z);
@@ -1199,7 +1205,19 @@ export class EditorView {
   /** The selection last drawn (setMap draws the entities again with it). */
   private selectedShown: ReadonlySet<string> = new Set();
 
-  setEntities(doc: MapDocument, level: number, showAll: boolean, selected: ReadonlySet<string>): void {
+  /** What setMap last drew the entities for, until they are drawn again (`setEntities` `afterMap`). */
+  private mapDrawnFor: { doc: MapDocument; level: number; showAll: boolean } | null = null;
+
+  /**
+   * The map's things as markers and models, those `selected` lit. `afterMap`: asked right after setMap, with nothing but
+   * the selection changed since: setMap drew them already, so with the same things selected there is nothing to do (an
+   * edit went through all of a big map's things twice).
+   */
+  setEntities(doc: MapDocument, level: number, showAll: boolean, selected: ReadonlySet<string>, afterMap = false): void {
+    const drawn = this.mapDrawnFor;
+    this.mapDrawnFor = null;
+    const was = this.selectedShown;
+    if (afterMap && drawn && drawn.doc === doc && drawn.level === level && drawn.showAll === showAll && was.size === selected.size && [...selected].every((id) => was.has(id))) return;
     const { levelHeight } = doc.classicStructure;
     this.selectedShown = selected;
     const lifts = this.flushLifts(doc);
@@ -2536,20 +2554,26 @@ function joined(lists: readonly Float32Array[]): Float32Array {
 export function standingKey(boxes: readonly WorldBox[]): string {
   const outline = new Map<Maker, [number, number, number, number, number]>();
   let loose = 0;
+  // (A piece's boxes mostly come one after another: looked up once a run.)
+  let run = '';
+  let o: [number, number, number, number, number] | undefined;
   for (const b of boxes) {
     // (Trim, door frames and arch stones that stand proud of a wall leave it: the outline is to the metre.)
     if (b.kind === 'barrier' || b.kind === 'trim') continue;
-    const who = makerOf(b.sourceId || `#${loose++}`);
-    const bb = worldBoxBounds(b);
-    const o = outline.get(who);
-    if (!o) outline.set(who, [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]]);
-    else {
-      if (bb.min[0] < o[0]) o[0] = bb.min[0];
-      if (bb.max[0] > o[1]) o[1] = bb.max[0];
-      if (bb.min[2] < o[2]) o[2] = bb.min[2];
-      if (bb.max[2] > o[3]) o[3] = bb.max[2];
-      if (bb.min[1] < o[4]) o[4] = bb.min[1];
+    const { min, max } = worldBoxBounds(b);
+    if (!o || !b.sourceId || b.sourceId !== run) {
+      const who = makerOf((run = b.sourceId || `#${loose++}`));
+      o = outline.get(who);
+      if (!o) {
+        outline.set(who, (o = [min[0], max[0], min[2], max[2], min[1]]));
+        continue;
+      }
     }
+    if (min[0] < o[0]) o[0] = min[0];
+    if (max[0] > o[1]) o[1] = max[0];
+    if (min[2] < o[2]) o[2] = min[2];
+    if (max[2] > o[3]) o[3] = max[2];
+    if (min[1] < o[4]) o[4] = min[1];
   }
   let a = 0;
   let c = 0;

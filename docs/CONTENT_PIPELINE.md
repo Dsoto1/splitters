@@ -203,7 +203,10 @@ The pack's models are joined into one mesh and given their `lod`. ARSENAL.md, "T
 plain twins); `frameOf: <out>` with `align: { scale, shift }` builds a second pose of a model in the first one's exact
 frame (Meshy scales each download to its own bounds: the grapple gun without its claw is moved by `align`, in the
 download's units, onto the gun with it, so the two swap in place); a `held` entry with `glow` gives each tier its own
-emissive map.
+emissive map. `rows` (tools/content/rows.mjs says what it takes) makes a Meshy model longer without stretching it: it is
+taken apart across, a row of its own pattern is stood in again as often as asked, its parts move in or out, and painted
+windows become openings with a rim and one pane (the planted Riot Shield); `glassIn` makes what lies inside its boxes the glass,
+in place of `glass`'s colour rule.
 
 **Budget tiers.** `budgets` in `content/props.json` (shared by every prop pack) and `content/guns.json` are
 the default caps (props 6,000 triangles / 400 KB; guns 8,000 / 512 KB);

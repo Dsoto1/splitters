@@ -3273,9 +3273,12 @@ blocks stuff such as bullets and explosives, etc. it goes down eventually breaki
   an offset across and forward; sim/weapons.ts `deployBoxes`), so a later deployable is data: the Riot Shield's middle
   is 0.98 m wide and **1.95 m** tall (a standard body standing behind it is hidden, head included), its two wings 0.63 m
   wide and **1.09 m** tall (crouch cover, like sandbags), 2.2 m across in all, 0.16 m thick. The model
-  (`guns/riot_shield_deployed.glb`, Extended Wings) already has a tall middle and wings about half as tall, so it is
-  stretched to fill the boxes' extent (1.4 × across, 2.05 × up: client coverState.ts `fitToBox`); its middle and wings
-  line up with the boxes.
+  (`guns/riot_shield_deployed.glb`, Extended Wings) is built to that size and drawn unstretched (2027-01-01; until then
+  a 0.95 m build was pulled 1.4 × across and 2.05 × up to fill the boxes, which bent its frame, bolts and lines): one
+  even scale of the owner's download, made taller by one more of its own hexagon rows in the middle and in each wing and
+  by a taller window (only the window's straight sides are drawn longer: 1.43 to 1.83 m, across a standing eye), its
+  wings tucked in behind the middle (`rows` in content/guns.json, tools/content/rows.mjs). Its windows are openings cut through, with a rim and one clear pane each: painted-on windows glazed front and back
+  looked milky from behind. packages/client/test/plantedShield.test.ts holds its size to the boxes'.
 - **What it does: the sandbags' rules, not the worn shield's 90 %.** Chosen for readability (GUNPLAY_DIRECTION
   "Readability > visual spectacle"): a planted wall that lets a tenth of a round through would look like cover and
   not be it, with nothing on screen to say so. It stops every round, pellet and throw that meets it (ballistic

@@ -52,3 +52,22 @@ it('The Annex: without the walls over the red doors the same players do get out'
   expect(out.west).toBeGreaterThan(0);
   expect(out.east).toBeGreaterThan(0);
 }, 60_000);
+
+it('The Annex: somebody on top of a blue panel in the control room is left there, not sent back', () => {
+  const match = new Match(open(), DEFAULT_DEATHMATCH_RULES, 1);
+  const who = match.addHuman('a')!;
+  const wait = (ticks: number) => {
+    for (let i = 0; i < ticks; i++) {
+      match.queueInputs(who.slot, [{ seq: who.lastSeq + 1, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 }]);
+      match.step();
+    }
+  };
+  wait(60);
+  for (const s of [-1, 1]) {
+    who.move = { pos: { x: s * 9.8, y: 23.3, z: -18 }, velY: 0, grounded: false };
+    wait(TICK_RATE * 9);
+    expect(who.move.pos.y).toBeGreaterThan(22.9);
+    expect(who.move.pos.x).toBeCloseTo(s * 9.8, 1);
+  }
+  match.destroy();
+}, 60_000);

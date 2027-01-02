@@ -500,6 +500,33 @@ describe('what a thing is drawn from', () => {
  * is compared with a fresh view, lamps too (`shown`). Without the fix all of these fail but "tells no mesh", which holds
  * the price down, and so do five of the runs above.
  */
+describe("the map's things, asked for right after the map (EditorApp.refresh)", () => {
+  it('are not gone through again with the same selection, and are with another, or when something else asks', async () => {
+    const view = newView();
+    const d = campus();
+    const lamp = { id: 'lamp', kind: 'light', position: [16, 2.4, 22], color: '#fff1d6', intensity: 1, range: 10, fixture: 'bulb' } as unknown as MapEntity;
+    const doc: MapDocument = { ...d, entities: [...d.entities, lamp] };
+    const map = expandSetPieces(doc, lib).map;
+    await draw(view, doc, { level: 0, showAll: false });
+    const hidden = vi.fn(() => false);
+    view.outlinerHidden = hidden;
+    const asked = (selected: readonly string[], afterMap?: boolean): number => {
+      hidden.mockClear();
+      view.setEntities(map, 0, false, new Set(selected), afterMap);
+      return hidden.mock.calls.length;
+    };
+    view.setMap(map, 0, false, buildMapGeometry(map));
+    expect(asked([], true), 'the same selection').toBe(0);
+    expect(asked([], true), 'a second time, no map drawn since').toBeGreaterThan(0);
+    view.setMap(map, 0, false, buildMapGeometry(map));
+    expect(asked(['lamp'], true), 'another selection').toBeGreaterThan(0);
+    view.setMap(map, 0, false, buildMapGeometry(map));
+    expect(asked(['lamp'], true), 'the one the map was drawn with').toBe(0);
+    view.setMap(map, 0, false, buildMapGeometry(map));
+    expect(asked(['lamp']), 'not right after the map').toBeGreaterThan(0);
+  });
+});
+
 describe('a lamp kept for an undo gives no light', () => {
   const light = (e: object) => ({ kind: 'light', yaw: 0, color: '#fff1d6', intensity: 0.8, range: 10, fixture: 'ceiling', ...e });
   const place = (h: EditHistory) =>
