@@ -2,6 +2,7 @@ import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { boxBounds, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { expandSetPieces, piecesFor, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import { PlayAreaIndex } from '../map/playArea.ts';
 import { MapEntity, type MapDocument } from '../map/schema.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import { hangingLadders } from '../map/ladderFeet.ts';
@@ -61,7 +62,9 @@ export function standingPlaces(doc: MapDocument, catalog: TileCatalog = coreCata
       out.push([x, y, z]);
     }
   }
-  return out;
+  // (A drawn playable area leaves out what lies past its outline or in an area closed off.)
+  const area = doc.playArea && new PlayAreaIndex(doc.playArea);
+  return area ? out.filter(([x, y, z]) => area.inside(x, y + 0.05, z)) : out;
 }
 
 /** The `n` places furthest from each other and from `taken` (farthest-point picks; the first from the middle out). */

@@ -58,7 +58,7 @@ class Walker {
     this.low = Math.min(...floors) - 30;
     const a = s.area ? (JSON.parse(readFileSync(s.area, 'utf8')) as { outline?: PlayRing; closed?: ClosedArea[] }) : null;
     const far = 5000;
-    this.area = a && new PlayAreaIndex(a.outline ?? [[-far, -far], [far, -far], [far, far], [-far, far]], a.closed);
+    this.area = a && new PlayAreaIndex({ outline: a.outline ?? [[-far, -far], [far, -far], [far, far], [-far, far]], closed: a.closed });
   }
 
   /** What is odd about a place somebody stands on. */

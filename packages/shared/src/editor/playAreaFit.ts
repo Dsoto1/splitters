@@ -1,16 +1,38 @@
 import { boxBounds, buildMapGeometry } from '../map/geometry.ts';
-import { PLAY_RING_POINTS, ringArea, ringBounds, ringHolds, ringProblems, type ClosedArea, type PlayRing, type RingProblem } from '../map/playArea.ts';
+import { PLAY_CLOSED_MIN, PLAY_RING_POINTS, ringArea, ringBounds, ringHolds, ringProblems, type ClosedArea, type PlayArea, type PlayRing, type RingProblem } from '../map/playArea.ts';
 import type { MapDocument, MapEntity } from '../map/schema.ts';
+import type { PlayLimits } from './commands.ts';
 
 /**
  * (PLAYABLE-AREA; docs/design/2027-01-01-playable-area.md) What MapMaker's outline tool asks of a map: an outline fitted
- * round what is built, and what is wrong with the one being drawn. No drawing here, and nothing stored.
+ * round what is built, what is wrong with the one being drawn, and how it goes into the map.
  */
 
-/** A playable area as drawn: the outline, and the areas closed off inside it. */
-export interface DrawnArea {
-  outline: PlayRing;
-  closed: readonly ClosedArea[];
+/** A playable area as drawn: a map's `playArea`, its list of closed areas always there. */
+export type DrawnArea = PlayArea & { closed: readonly ClosedArea[] };
+
+/** The area a map has, as one to draw on: its own, else its rectangle; null: it has neither. */
+export function areaOf(doc: Pick<MapDocument, 'bounds' | 'playArea'>): DrawnArea | null {
+  if (doc.playArea) return { ...doc.playArea, closed: doc.playArea.closed ?? [] };
+  return doc.bounds ? { outline: rectRing(doc.bounds), closed: [] } : null;
+}
+
+/** A map's boundary and playable area as they are: a setPlayArea command's `before`. */
+export const limitsOf = (doc: Pick<MapDocument, 'bounds' | 'playArea'>): PlayLimits => ({ bounds: doc.bounds, ...(doc.playArea ? { playArea: doc.playArea } : {}) });
+
+/** An area as a map keeps it, with the rectangle round it: what the command puts in (`null` area: back to the plain rectangle). */
+export function savedArea(doc: Pick<MapDocument, 'bounds'>, area: DrawnArea): { bounds: NonNullable<MapDocument['bounds']>; playArea: NonNullable<MapDocument['playArea']> } {
+  const cm = (ring: PlayRing) => ring.map(([x, z]): [number, number] => [Math.round(x * 100) / 100, Math.round(z * 100) / 100]);
+  const outline = cm(area.outline);
+  return {
+    bounds: { style: 'invisible', height: 8, ...doc.bounds, ...ringBounds(outline) },
+    playArea: {
+      outline,
+      ...(area.edge === 'soft' ? { edge: 'soft' } : {}),
+      ...(area.shots ? { shots: area.shots } : {}),
+      ...(area.closed.length ? { closed: area.closed.map((c) => ({ ...(c.name ? { name: c.name } : {}), points: cm(c.points), from: c.from, to: c.to, ...(c.edge === 'soft' ? { edge: 'soft' as const } : {}), ...(c.shots ? { shots: c.shots } : {}) })) } : {}),
+    },
+  };
 }
 
 /** The rectangle a map has today, as an outline to start from. */
@@ -38,7 +60,7 @@ export function fitOutline(doc: MapDocument, margin = FIT_MARGIN): PlayRing | nu
     if (b && (x1 < b.min[0] || x0 > b.max[0] || z1 < b.min[1] || z0 > b.max[1])) return;
     rects.push([x0, z0, x1, z1]);
   };
-  for (const box of buildMapGeometry({ ...doc, bounds: null })) {
+  for (const box of buildMapGeometry({ ...doc, bounds: null, playArea: undefined })) {
     if (box.kind === 'barrier') continue;
     const { min, max } = boxBounds(box);
     add(min[0], min[2], max[0], max[2]);
@@ -179,7 +201,7 @@ export function drawnAreaIssues(doc: Pick<MapDocument, 'entities'>, area: DrawnA
     for (const problem of ringProblems(ring)) out.push({ kind: 'line', area: i - 1, problem });
   });
   area.closed.forEach((c, i) => {
-    if (c.to - c.from < 2) out.push({ kind: 'height', area: i });
+    if (c.to - c.from < PLAY_CLOSED_MIN) out.push({ kind: 'height', area: i });
   });
   if (out.some((o) => o.kind === 'line')) return out;
   // (Side by side: the few hundred things of a match take less than making the index a match asks.)

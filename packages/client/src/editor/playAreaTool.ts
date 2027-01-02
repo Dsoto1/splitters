@@ -10,11 +10,14 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import {
   AreaDraft,
   PLAY_RING_POINTS,
+  areaOf,
   drawnAreaIssues,
   fitOutline,
+  limitsOf,
   nearestRingSide,
   rectRing,
   ringBounds,
+  savedArea,
   snapEdges,
   snapPoint,
   terrainHeightAt,
@@ -23,16 +26,16 @@ import {
   withoutRingPoint,
   type AreaIssue,
   type ClosedArea,
+  type EditCommand,
   type MapDocument,
+  type PlayEdge,
+  type PlayLimits,
   type PlayRing,
   type TerrainData,
   type Vec3,
   type WorldBox,
 } from '@tiletrigger/shared';
 import { button, numberInput, row, small } from './editorDom.ts';
-
-/** The playable area's drawing tool is asked for in the address (`?playarea=1`): a trial, and nothing it draws is in the map yet. */
-export const playAreaAsked = (): boolean => new URLSearchParams(location.search).get('playarea') === '1';
 
 /** What the tool needs from MapMaker. */
 export interface PlayAreaHost {
@@ -53,6 +56,7 @@ export interface PlayAreaHost {
   toast(text: string, bad?: boolean): void;
   /** Take the tool up, or put it down. */
   use(on: boolean): void;
+  run(label: string, cmd: EditCommand): void;
 }
 
 const GRAB_PX = 16;
@@ -112,20 +116,25 @@ const KIND_WORDS: Partial<Record<string, [string, string]>> = {
   spawn: ['start', 'starts'], flag: ['flag', 'flags'], pickup: ['pickup', 'pickups'], mount: ['vehicle', 'vehicles'], hill: ['hill', 'hills'], encounter: ['group of NPCs', 'groups of NPCs'], objective: ['objective', 'objectives'], sector: ['sector', 'sectors'], bombsite: ['bomb site', 'bomb sites'], hostage: ['hostage', 'hostages'], rescue: ['rescue zone', 'rescue zones'], prize: ['prize', 'prizes'],
 };
 
+/** Without the fields that say nothing (a map keeps none). */
+const plain = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
 interface RingDrawn {
   sheet: Mesh;
   mat: ShaderMaterial;
 }
 
 /**
- * (PLAYABLE-AREA, step 2; docs/design/2027-01-01-playable-area.md) MapMaker's outline of the playable area, as a trial:
- * drawn here with its own steps back, seen in play by nobody. Start from the map's rectangle, fit it round what is
+ * (PLAYABLE-AREA; docs/design/2027-01-01-playable-area.md) MapMaker's outline of the playable area, as a trial: drawn
+ * here with its own steps back, and put into the map with a button (one step of the map's own undo). Start from the map's rectangle, fit it round what is
  * built, or click it out; drag a point (it snaps to corners, edges and the half metre; Alt: no snap), press a side to
  * put a point in, right-click or Delete takes one out. Areas closed off inside it have a bottom and a top.
  */
 export class PlayAreaTool {
   private draft: AreaDraft | null = null;
   private draftFor = '';
+  /** The map's area when the drawing was last the same (JSON): a later undo in the map is followed while nothing more is drawn. */
+  private base = '';
   /** The ring in hand: -1 the outline, else a closed area. */
   private target = -1;
   private selected = -1;
@@ -152,7 +161,7 @@ export class PlayAreaTool {
     return !!this.drag;
   }
 
-  /** What is drawn, or null (the tests, and a later save). */
+  /** What is drawn, or null (the tests). */
   get area() {
     return this.draft?.now ?? null;
   }
@@ -173,13 +182,28 @@ export class PlayAreaTool {
   /** A drawing belongs to one map: another one opened starts its own. */
   private ensure(): AreaDraft {
     const doc = this.host.doc();
-    if (!this.draft || this.draftFor !== doc.metadata.id) {
-      const start = doc.bounds ? rectRing(doc.bounds) : fitOutline(doc);
-      this.draft = new AreaDraft({ outline: start ?? [[-20, -20], [20, -20], [20, 20], [-20, 20]], closed: [] });
+    const has = areaOf(doc);
+    const saved = JSON.stringify(has);
+    if (!this.draft || this.draftFor !== doc.metadata.id || (saved !== this.base && JSON.stringify(this.draft.now) === this.base)) {
+      this.draft = new AreaDraft(has ?? { outline: fitOutline(doc) ?? [[-20, -20], [20, -20], [20, 20], [-20, 20]], closed: [] });
       this.draftFor = doc.metadata.id;
       this.target = this.selected = -1;
+      this.base = saved;
     }
     return this.draft;
+  }
+
+  /** Whether the map plays by what is drawn. */
+  private get inMap(): boolean {
+    const doc = this.host.doc();
+    return !!doc.playArea && !!this.draft && JSON.stringify(savedArea(doc, this.draft.now).playArea) === JSON.stringify(doc.playArea);
+  }
+
+  private put(after: PlayLimits, label: string): void {
+    this.host.run(label, { kind: 'setPlayArea', before: limitsOf(this.host.doc()), after });
+    // (The drawing is the map's now, to the centimetre: what the map has is shown from here on.)
+    this.draft = null;
+    this.changed();
   }
 
   private ring(): PlayRing {
@@ -401,7 +425,17 @@ export class PlayAreaTool {
     return `${which(i.area)} ${p.why === 'crossing' ? 'crosses itself (the red sides)' : p.why === 'short' ? 'has two points nearly on one spot' : p.why === 'points' ? `needs ${PLAY_RING_POINTS.min} to ${PLAY_RING_POINTS.max} points` : 'is too small to play in'}`;
   }
 
-  /** In the Boundary panel (Map properties → Rules), with `?playarea=1`. */
+  /** Hard or soft, and for a hard one whether shots pass: the outline's and each closed area's. */
+  private edgeChoice(of: { edge?: PlayEdge; shots?: 'stop' }, id: string, set: (patch: { edge?: PlayEdge; shots?: 'stop' }) => void): HTMLSelectElement {
+    const s = document.createElement('select');
+    s.id = id;
+    for (const [v, label] of [['hard', 'Nobody gets past'], ['stop', 'Nobody, and no shots'], ['soft', 'Warned, then put back']] as const) s.append(new Option(label, v));
+    s.value = of.edge === 'soft' ? 'soft' : of.shots ? 'stop' : 'hard';
+    s.addEventListener('change', () => set(s.value === 'soft' ? { edge: 'soft', shots: undefined } : { edge: undefined, shots: s.value === 'stop' ? 'stop' : undefined }));
+    return s;
+  }
+
+  /** In the Boundary panel (Map properties → Rules). */
   renderPane(el: HTMLElement): void {
     this.pane = el;
     el.replaceChildren();
@@ -412,9 +446,10 @@ export class PlayAreaTool {
       return b;
     };
     act('ed-area-draw', this.active ? 'Done drawing' : 'Draw the playable area', () => this.host.use(!this.active));
-    if (!this.active) return void el.append(small('A trial: the outline you draw is not saved with the map yet, and matches still use the rectangle.'));
-    const draft = this.ensure();
     const doc = this.host.doc();
+    if (doc.playArea) act('ed-area-clear', 'Back to the rectangle', () => this.put({ bounds: doc.bounds }, 'Playable area off'));
+    if (!this.active) return void el.append(small(doc.playArea ? 'Matches on this map use the area you drew.' : 'Draw a playable area that follows the map instead of the rectangle, and close areas off inside it.'));
+    const draft = this.ensure();
     if (this.clicking) {
       act('ed-area-close', 'Close the line', () => this.finishClicking());
       return void el.append(small(this.note));
@@ -435,7 +470,7 @@ export class PlayAreaTool {
     act('ed-area-closed', 'Close off an area', () => this.startClicking(true));
     draft.now.closed.forEach((c, i) => {
       const set = (patch: Partial<ClosedArea>) => {
-        draft.set({ ...draft.now, closed: draft.now.closed.map((q, n) => (n === i ? { ...q, ...patch } : q)) });
+        draft.set({ ...draft.now, closed: draft.now.closed.map((q, n) => (n === i ? plain({ ...q, ...patch }) : q)) });
         this.changed();
       };
       const line = document.createElement('div');
@@ -451,12 +486,19 @@ export class PlayAreaTool {
       from.title = 'Closed from this height (m)';
       to.title = 'Up to this height (m): under and over it stays open';
       line.append(from, document.createTextNode(' to '), to, document.createTextNode(' m '), out);
-      el.append(row(`Closed ${i + 1}`, line));
+      el.append(row(`Closed ${i + 1}`, line), row('At its edge', this.edgeChoice(c, `ed-area-edge-${i}`, set)));
     });
+    el.append(row('At the outline', this.edgeChoice(draft.now, 'ed-area-edge', (patch) => {
+      draft.set(plain({ ...draft.now, ...patch }));
+      this.changed();
+    })));
     const list = document.createElement('div');
     list.id = 'ed-area-issues';
     this.fillIssues(list);
     el.append(list);
+    const save = act('ed-area-save', this.inMap ? 'In the map' : 'Use it in the map', () => this.put(savedArea(this.host.doc(), this.ensure().now), 'Playable area'));
+    save.disabled = this.inMap || this.issues.some((i) => i.kind !== 'outside');
+    if (!this.inMap) el.append(small(doc.playArea ? 'Not in the map yet: matches use the area as it was.' : 'Not in the map yet: matches use the rectangle.'));
   }
 
   private fillIssues(list: HTMLElement): void {

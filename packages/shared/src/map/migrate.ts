@@ -285,6 +285,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // your own gives (`lookDefs[].building`) and a wall mark on a block of a set piece of your own (`wall`). Optional: a v82 map
   // is as it was. The bump is so an older build refuses a map with them, by its number.
   [82, (doc) => ({ ...doc })],
+  // v84 (PLAYABLE-AREA, docs/design/2027-01-01-playable-area.md; the owner's yes, 1 January 2027): the playable area drawn
+  // as an outline, with areas closed off inside it (`playArea`). Optional: a v83 map is as it was, its boundary the
+  // rectangle. The bump is so an older build, which would play it with the rectangle alone, refuses it by its number.
+  [83, (doc) => ({ ...doc })],
 ]);
 
 /**

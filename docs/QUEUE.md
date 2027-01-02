@@ -1183,6 +1183,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2027-01-02** `check/lane-b-playable-area-20270102` (green 31ca2c16, run 53230021920 on check/lane-b-playable-area-20270102), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-02** `check/lane-b-next-13-20270102` (green 8fd94b03, run 53222759905 on check/lane-b-next-13-20270102), landed alone by CI (autoland) for splitters22 (lane B). In it: St. Jasper's stone, tile and wood finish and its lawn past the edge (Medium and High; Low unchanged), 6 GB for the client's build.
 - **2027-01-01** `check/lane-b-next-12-20270101` (green ac4f89c4, run 53207049307 on check/lane-b-next-12-20270101), landed alone by CI (autoland) for splitters22 (lane B).
 - **2027-01-01** `check/renderer-round-20270101` (green 2b248163, run 53176060882 on check/renderer-round-20270101), landed alone by CI (autoland) for splitters lead.
