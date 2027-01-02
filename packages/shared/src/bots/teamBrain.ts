@@ -1,4 +1,5 @@
 import { stageHint, type HintSpot } from './hints.ts';
+import type { SideEntrances } from './entrances.ts';
 import { horizontalDistance, type Vec3 } from '../math.ts';
 import { TICK_RATE } from '../sim/constants.ts';
 import { placeOn, type Corridor, type Trip } from '../nav/corridors.ts';
@@ -228,6 +229,8 @@ export class TeamBrain {
   private readonly deaths: { pos: Vec3; tick: number }[] = [];
   private readonly sightings: { pos: Vec3; tick: number }[] = [];
   private readonly waves: Wave[] = [];
+  /** What the side remembers of the map's entrances (entrances.ts); null: every loss counts by its distance alone. */
+  entrances: SideEntrances | null = null;
   private attackTo: Vec3 | null = null;
   private tripsFor: readonly Trip[] | null = null;
 
@@ -251,6 +254,8 @@ export class TeamBrain {
 
   /** A member of the side died here (the death price of the corridors near it). */
   death(pos: Vec3, tick: number): void {
+    // (At an entrance: against the ways through it, not every way near it.)
+    if (this.entrances && this.entrances.memory.loss(pos, tick) >= 0) return;
     this.deaths.push({ pos: { ...pos }, tick });
     if (this.deaths.length > MEMORY) this.deaths.shift();
   }
@@ -333,6 +338,7 @@ export class TeamBrain {
         for (const m of members) if (m.corridor === c) crowd++;
         let deaths = 0;
         for (const d of this.deaths) if (nearRoute(c, d.pos)) deaths++;
+        if (this.entrances) for (const i of this.entrances.through(c)) deaths += this.entrances.memory.danger(i, tick);
         let seen = 0;
         for (const s of this.sightings) if (nearRoute(c, s.pos)) seen++;
         p.crowd[k] = crowd;

@@ -1,0 +1,88 @@
+// BOT-ENTRANCES (docs/bots/2027-01-02-entrances): a side remembers which doorway cost it, each doorway by itself, and
+// the team planner prices only the ways that go through that one.
+import { describe, expect, it } from 'vitest';
+import { TICK_RATE, type Vec3 } from '../src/index.ts';
+import { TeamBrain, resample, type Corridor, type Trip } from '../src/match.ts';
+import { EntranceMemory, type Entrance } from '../src/bots/entrances.ts';
+
+const at = (x: number, z: number, y = 0): Vec3 => ({ x, y, z });
+const S = TICK_RATE;
+/** A wall along x = 50: a door at z = 0, a window of the same wall 6 m along it, and a door a floor up over the first. */
+const door: Entrance = { pos: at(50, 0), nx: 1, nz: 0, half: 1.5 };
+const side: Entrance = { pos: at(50, 6), nx: 1, nz: 0, half: 1 };
+const above: Entrance = { pos: at(50, 0, 4), nx: 1, nz: 0, half: 1.5 };
+
+describe('the memory of entrances', () => {
+  const made = () => new EntranceMemory([door, side, above]);
+
+  it('a loss counts against the nearest entrance on that floor alone, not the one beside it', () => {
+    const m = made();
+    expect(m.loss(at(48, 1), 0)).toBe(0);
+    expect([m.danger(0, 0), m.danger(1, 0), m.danger(2, 0)]).toEqual([1, 0, 0]);
+    expect(m.loss(at(51, 0.5, 4), 0)).toBe(2);
+    expect(m.loss(at(20, 0), 0)).toBe(-1);
+  });
+
+  it('hits count by their damage, less than a loss', () => {
+    const m = made();
+    for (let i = 0; i < 4; i++) m.hit(at(48, 0), 25, 0);
+    expect(m.danger(0, 0)).toBeGreaterThan(0);
+    expect(m.danger(0, 0)).toBeLessThan(1);
+  });
+
+  it('fades: half after 20 s, next to nothing after a minute and a half', () => {
+    const m = made();
+    m.loss(at(48, 0), 0);
+    expect(m.danger(0, 20 * S)).toBeCloseTo(0.5, 2);
+    expect(m.danger(0, 90 * S)).toBeLessThan(0.05);
+    // (Asking doesn't change it.)
+    expect(m.danger(0, 20 * S)).toBeCloseTo(0.5, 2);
+  });
+
+  it('a teammate getting through eases it; walking past outside does not', () => {
+    const m = made();
+    m.loss(at(48, 0), 0);
+    m.loss(at(48, 0), 0);
+    m.moved(at(49.9, -4), at(49.9, 4), 0);
+    m.moved(at(49.9, 3), at(50.1, 3), 0);
+    expect(m.danger(0, 0)).toBe(2);
+    m.moved(at(49.9, 0), at(50.1, 0), 0);
+    expect(m.danger(0, 0)).toBeCloseTo(1.2, 5);
+    expect(m.danger(2, 0)).toBe(0);
+  });
+});
+
+/** A corridor along a polyline, as the nav makes them. */
+function corridor(pts: Vec3[]): Corridor {
+  const line = resample(pts, 4);
+  const lineAt = line.reduce<number[]>((a, p, i) => (a.push(i ? a[i - 1]! + Math.hypot(p.x - line[i - 1]!.x, p.z - line[i - 1]!.z) : 0), a), []);
+  return { points: line, pointsAt: lineAt, line, lineAt, length: lineAt[lineAt.length - 1]!, shared: 0, via: null, viaApart: 0, vias: [], polys: [] };
+}
+
+describe('the team planner with it', () => {
+  // Two ways side by side, 6 m apart: one through the door, one through the other opening.
+  const byDoor = corridor([at(0, 0), at(200, 0)]);
+  const bySide = corridor([at(0, 6), at(200, 6)]);
+  const trip: Trip = { from: at(0, 0), to: at(200, 0), corridors: [byDoor, bySide] };
+  const through = (c: Corridor) => (c === byDoor ? [0] : [1]);
+
+  it("prices the way through the door for the door's losses, and not the way beside it", () => {
+    const brain = new TeamBrain();
+    brain.entrances = { memory: new EntranceMemory([door, side]), through };
+    for (let i = 0; i < 3; i++) brain.death(at(48, 1), S);
+    brain.update(S, [], null, [trip], [trip]);
+    expect(brain.trips[0]!.deaths).toEqual([3, 0]);
+    expect(brain.trips[0]!.cost[0]).toBeGreaterThan(brain.trips[0]!.cost[1]! * 1.5);
+  });
+
+  it('losses in the open count as before, near a way, and without the memory everything is as it was', () => {
+    for (const on of [true, false]) {
+      const brain = new TeamBrain();
+      if (on) brain.entrances = { memory: new EntranceMemory([door, side]), through };
+      brain.death(at(120, 3), S);
+      if (!on) brain.death(at(48, 1), S);
+      brain.update(S, [], null, [trip], [trip]);
+      expect(brain.trips[0]!.deaths).toEqual(on ? [1, 1] : [2, 2]);
+    }
+  });
+});
