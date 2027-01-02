@@ -137,6 +137,12 @@ export interface MoveEnv {
    * the place of gravity, a canopy, a ladder and swimming until it ends (floatVelY); jump and sprint are masked by the caller.
    */
   float?: { t: number; total: number; height: number } | undefined;
+  /**
+   * Swims the trial's way in water (proto/swim-surface; people, not bots): lies still at the surface, dives while crouch
+   * is held, and jump hops out once a press. Absent: sinks unless jump is held, which bobs at the surface. Swamp, acid
+   * and lava are always the old way.
+   */
+  floats?: boolean | undefined;
 }
 
 /** Share of a float spent rising (the rest hovers, sinking slowly, before gravity takes over again). */
@@ -223,6 +229,8 @@ export const LADDER_FOOT = 0.75;
 const LADDER_LEVEL = 0.2;
 /** How fast a jump pushes you off the bottom of deep water (m/s); from there you swim up at your own pace. */
 const SWIM_PUSH_OFF = 1;
+/** How far over the water (m) a bank may be for a held jump to hop at it again (the trial's swimming). */
+const SWIM_BANK = 1.5;
 
 /** The ladders of a map (shared by the server and client prediction). */
 export function mapLadders(entities: readonly { kind: string; position: [number, number, number]; yaw?: number; height?: number; width?: number }[]): Ladder[] {
@@ -505,6 +513,8 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   const buffer = state.jb ?? 0;
   const mantleHeld = !!state.mh && jumpDown;
   let mantled = false;
+  // Jump held since it was under way in the water (the trial's swimming): no second hop there, and none where it gets ashore.
+  let swumHeld = false;
   let hopped = false;
   let chute: ChuteKind | undefined = state.chute;
   let drop = !!state.drop;
@@ -545,10 +555,39 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       }
     }
   } else if (chest) {
-    // Swimming: you sink slowly, water drags, jump swims up; near the surface it hops you out.
-    velY -= PLAYER.gravity * g * 0.15 * dt;
-    velY *= Math.pow(0.9, dt * 60);
-    if (jump) velY = state.pos.y + SWIM_DEPTH + 0.35 > chest.max.y ? Math.max(velY, 4.6) : Math.min(velY + 14 * dt, 3.2);
+    if (env.floats && chest.liquid === 'water') {
+      // How deep the chest is. Jump hops out at the surface once a press (one begun in the water: falling in with it held
+      // doesn't), and again while held only with something solid right ahead to climb on.
+      const depth = chest.max.y - (state.pos.y + SWIM_DEPTH);
+      const fresh = !!state.swim && !state.mh;
+      // (A hop under way, faster than a swim up, goes on at full speed until the chest is out. Ahead: a bank, a deck or a
+      // step to stand on just before the body, from a little under the surface to SWIM_BANK over it.)
+      const hopping = jump && depth < 0.35 && velY > 4;
+      let ahead = false;
+      if (jump && !fresh && !hopping && depth < 0.35 && input.forward > 0.3) {
+        const reach = radius + 0.3;
+        const d = physics.raycastWorld({ x: state.pos.x + sin * reach, y: chest.max.y + SWIM_BANK, z: state.pos.z + cos * reach }, { x: 0, y: -1, z: 0 }, SWIM_BANK + 0.25);
+        ahead = d !== null && d > 0;
+      }
+      swumHeld = jumpDown;
+      if (jump && depth < 0.35 && (fresh || ahead || hopping)) velY = Math.max(velY, 4.6);
+      else if (input.buttons & BUTTON_CROUCH) velY = Math.max(velY - 14 * dt, -2);
+      else if (jump && depth >= 0.35) velY = Math.min(velY + 14 * dt, 3.2);
+      else if (depth < 1 && velY < 2) {
+        velY += (Math.max(-1, Math.min(1, (depth - 0.08) * 3)) - velY) * Math.min(1, 10 * dt);
+        // Standing on the bed out of its depth: off it (see SWIM_PUSH_OFF below).
+        if (state.grounded && depth > 0.2) velY = Math.max(velY, SWIM_PUSH_OFF);
+      }
+      else {
+        velY -= PLAYER.gravity * g * 0.15 * dt;
+        velY *= Math.pow(0.9, dt * 60);
+      }
+    } else {
+      // Swimming: you sink slowly, water drags, jump swims up; near the surface it hops you out.
+      velY -= PLAYER.gravity * g * 0.15 * dt;
+      velY *= Math.pow(0.9, dt * 60);
+      if (jump) velY = state.pos.y + SWIM_DEPTH + 0.35 > chest.max.y ? Math.max(velY, 4.6) : Math.min(velY + 14 * dt, 3.2);
+    }
     // Off the bottom: a move starts 1 cm up (physics.ts START_LIFT), so a first push of less than that a tick counts as
     // going down, and the controller snaps the body back to the floor: it never left it.
     if (jump && state.grounded) velY = Math.max(velY, SWIM_PUSH_OFF);
@@ -755,7 +794,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   if (jumpDown) out.jd = true;
   if (jb) out.jb = jb;
   if (coy) out.coy = coy;
-  if (mantled || mantleHeld) out.mh = true;
+  if (mantled || mantleHeld || swumHeld) out.mh = true;
   if (lean) out.lean = lean;
   return out;
 }

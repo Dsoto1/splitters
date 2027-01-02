@@ -1181,7 +1181,9 @@ export class Match {
    */
   readonly watchers = new Set<number>();
   /** The movement environment handed to stepMovement, refilled per actor (applyInputs). */
-  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1, locomotion: undefined, float: undefined };
+  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1, locomotion: undefined, float: undefined, floats: undefined };
+  /** The swimming trial (proto/swim-surface): for people, for bots too (measuring only), or for nobody. */
+  swimTrial: 'people' | 'all' | 'off' = 'people';
   /** Where the people (and watchers) are this tick, in big matches only (relaxedMove). */
   private watched: Vec3[] | null = null;
   /** The cuts buried tunnels make in the ground (groundBore.ts): bots in or over one never move coarsely (relaxedMove). */
@@ -5020,6 +5022,7 @@ export class Match {
           // Floaters stay upright, gliders can't crouch (sim/constants.ts stanceFor; client prediction passes the same).
           env.locomotion = locomotionOf(c.look);
           env.float = c.float;
+          env.floats = this.swimTrial === 'all' || (this.swimTrial === 'people' && c.kind === 'human');
           // Bots ride a zipline to its end: a stray E (a door, a vehicle) or a stuck-hop must not drop them off it.
           if (c.bot && c.move.zip !== undefined) input.buttons &= ~(BUTTON_USE | BUTTON_JUMP);
           const sprinted = !!c.move.sprint;

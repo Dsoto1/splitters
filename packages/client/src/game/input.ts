@@ -77,6 +77,8 @@ export class InputState {
   private byCode = new Map<string, string[]>();
   /** Set by the session each frame: seated in a vehicle or turret (its own keys work, the on-foot moves don't). */
   inVehicle = false;
+  /** Set by the session each frame: swimming (the swimming trial). Crouch dives while its key is held, and is no toggle there. */
+  swimming = false;
   /** The scoreboard pinned open by a tap of its key (shared with the wheel) or touch's Scores button. */
   scoreboardPinned = false;
   /** Aim down the sights: held or toggled (Options → Accessibility, combatPrefs.ts). */
@@ -1076,7 +1078,7 @@ export class InputState {
         this.padBAt = now;
         this.padBProne = false;
       }
-      if (down[PAD.b] && this.padBAt && !this.padBProne && now - this.padBAt >= PAD_PRONE_MS) {
+      if (down[PAD.b] && this.padBAt && !this.padBProne && !this.swimming && now - this.padBAt >= PAD_PRONE_MS) {
         this.padBProne = true;
         this.proneOn = !this.proneOn;
         this.crouchOn = false;
@@ -1318,7 +1320,9 @@ export class InputState {
     // Shift sprints, except through a scope, where it holds your breath (and not while a first second trigger is held).
     if ((this.active('sprint') || this.pad.sprint) && !aim && !(this.swapTriggers && buttons & BUTTON_ALT)) buttons |= BUTTON_SPRINT;
     // In a vehicle the down key (C) is held, not a toggle: down in an aircraft, ducking where you stand.
-    if (this.inVehicle ? this.crouchOn || this.active('vehicleDown') : this.crouchOn) buttons |= BUTTON_CROUCH;
+    // Swimming, crouch is held too (a dive), whatever Options says: whoever comes in crouched by the toggle floats.
+    if (this.swimming && !this.inVehicle && !this.crouchHold) this.crouchOn = false;
+    if (this.inVehicle ? this.crouchOn || this.active('vehicleDown') : this.swimming ? this.active('crouch') || this.padBAt > 0 : this.crouchOn) buttons |= BUTTON_CROUCH;
     if (this.proneOn) buttons |= BUTTON_PRONE;
     if (this.useQueued) buttons |= BUTTON_USE;
     if (this.dodgeQueued) buttons |= BUTTON_DODGE;
