@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: draw the area people may play in (Map card → Rules): an outline of up to 64 points that follows your map instead of a rectangle, and areas closed off inside it, with a floor and a ceiling so that what lies over or under stays open. Each edge stops people, stops shots too, or warns whoever steps out and puts them back after six seconds. Maps saved with one need this version or a newer one.
+- High: a shorter hitch in the moment you respawn or a spectator changes fighter.
 - MapMaker: each edit on a large map takes about a fifth less time.
 - The Riot Shield you plant as cover keeps its true shape: no more stretched frame, bolts and light lines, and clear windows in place of milky ones. Its cover is the same size.
 - If your browser loses the graphics for a moment while a match loads, everything comes back: trees, roofs, your gun and distant players could stay missing until the match ended.
