@@ -39,6 +39,7 @@ import {
   saveStructureCommand,
   serializeMap,
   SetPieceDefinition,
+  shiftBuilding,
   setRoofCommand,
   stairCommand,
   structurePaintCommand,
@@ -425,5 +426,57 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
     expect(right.refused).toBeNull();
     // (A map with a room on it: an empty one doesn't open.)
     reopens(applyCommand(newMapDocument('Town'), right.command));
+  });
+});
+
+// LONG-BUILDING (owner, 2027-01-02): one building from level -16 to +16, and sideways. What refuses it, and at what count.
+describe('the cases that stop one building short of the map\'s 128 m', () => {
+  const count = (def: SetPieceDefinition, words: RegExp) => BUILDING_LIMITS.find((l) => words.test(l.refused))!.count(def);
+  /** What the step past the last would have made: the map's buildings and the piece being drawn, as one from the first one's level. */
+  const asOne = (doc: MapDocument, x: number, y: number, w: number, h: number, level: number): SetPieceDefinition => {
+    const base = doc.setPieces![0]!;
+    const [ax, ay] = anchorBays(base);
+    const storeys = new Map<number, { z: number; bays: string[]; edges: NonNullable<BuildingData['storeys'][number]['edges']> }>();
+    for (const { placement: p, def } of buildingsOn(doc)) {
+      const [bx, by] = anchorBays(p);
+      for (const s of shiftBuilding(def.building, bx - ax, by - ay, p.z - base.z).storeys) {
+        const st = storeys.get(s.z) ?? storeys.set(s.z, { z: s.z, bays: [], edges: {} }).get(s.z)!;
+        st.bays.push(...s.bays);
+        Object.assign(st.edges, s.edges);
+      }
+    }
+    const top = storeys.get(level - base.z) ?? storeys.set(level - base.z, { z: level - base.z, bays: [], edges: {} }).get(level - base.z)!;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) top.bays.push(`${x + i - ax},${y + j - ay}`);
+    return buildingDefinition('local.one', 'One', { roof: 'flat', storeys: [...storeys.values()].sort((p, q) => p.z - q.z) });
+  };
+  const tower = (x: number, y: number, n: number, from: number, to: number): Step[] => Array.from({ length: to - from + 1 }, (_, i) => (doc) => roomCommand(doc, { x0: x, y0: y, x1: x + n - 1, y1: y + n - 1 }, from + i));
+  const walled = (x0: number, y0: number, n: number, level: number): Step => (doc) =>
+    wallCommand(doc, Array.from({ length: n * (n - 1) }, (_, i): MapEdge[] => [{ bay: [x0 + (i % (n - 1)), y0 + Math.floor(i / (n - 1))], side: 'E' }, { bay: [x0 + Math.floor(i / (n - 1)), y0 + (i % (n - 1))], side: 'N' }]).flat(), level);
+
+  it('a roofed tower: the storey on level 8 (9 levels up with its roof, 8 held)', () => {
+    const doc = steps(tower(0, 0, 4, 0, 7));
+    expect(count(buildingsOn(doc)[0]!.def, /8 levels/)).toBe(8);
+    expect(roomCommand(doc, { x0: 0, y0: 0, x1: 3, y1: 3 }, 8)).toEqual({ error: expect.stringContaining('Too tall: a building goes at most 8 levels up') });
+    expect(count(asOne(doc, 0, 0, 4, 4, 8), /8 levels/)).toBe(9);
+  });
+
+  it('the same tower down through the ground: the storey on level -9 (9 levels down, 8 held)', () => {
+    const doc = steps([...tower(0, 0, 4, 0, 6), ...tower(0, 0, 4, -8, -1).reverse()]);
+    expect(count(buildingsOn(doc)[0]!.def, /8 levels/)).toBe(8);
+    expect(roomCommand(doc, { x0: 0, y0: 0, x1: 3, y1: 3 }, -9)).toEqual({ error: expect.stringContaining('Too tall: a building goes at most 8 levels up') });
+    expect(count(asOne(doc, 0, 0, 4, 4, -9), /8 levels/)).toBe(9);
+  });
+
+  it('two wings on different storeys and a bridge one bay wide: too tall together (11 levels), or too many parts once furnished', () => {
+    // The first wing started three levels down, the other hangs up to level 7: each stands, one building of both doesn't.
+    const wings = steps([...tower(0, 0, 4, -3, 4), ...tower(6, 0, 4, 2, 7)]);
+    expect(buildingsOn(wings).map((b) => count(b.def, /8 levels/))).toEqual([8, 8]);
+    expect(roomCommand(wings, { x0: 4, y0: 1, x1: 5, y1: 1 }, 3)).toEqual({ error: expect.stringContaining('Too tall: a building goes at most 8 levels up') });
+    expect(count(asOne(wings, 4, 1, 2, 1, 3), /8 levels/)).toBe(11);
+    // Four storeys each of 6 x 6 bays, walled into rooms of a bay, one wing two storeys up.
+    const full = steps([...tower(0, 0, 6, 0, 3), ...[0, 1, 2, 3].map((z) => walled(0, 0, 6, z)), ...tower(8, 0, 6, 2, 5), ...[2, 3, 4, 5].map((z) => walled(8, 0, 6, z))]);
+    expect(buildingsOn(full).map((b) => count(b.def, /parts/))).toEqual([556, 656]);
+    expect(roomCommand(full, { x0: 6, y0: 1, x1: 7, y1: 1 }, 3)).toEqual({ error: expect.stringContaining('Too many parts') });
+    expect(count(asOne(full, 6, 1, 2, 1, 3), /parts/)).toBe(1162);
   });
 });
