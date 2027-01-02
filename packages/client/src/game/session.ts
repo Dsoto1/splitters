@@ -3910,6 +3910,11 @@ export class GameSession {
               continue;
             }
             const flying = new Set(ev.fl ?? []);
+            // Where its rounds went into or out of water: a blast's pellets share a splash (WaterFx.shots).
+            const down = ev.to.filter((_, i) => !flying.has(i)).map((t) => ({ x: t[0], y: t[1], z: t[2] }));
+            if (down.length) this.eventFx.add(() => {
+              for (const wet of this.view.scenario.liquids.fx.shots(eye, down)) this.view.surfaceAccent('water', wet);
+            }, down, true);
             ev.to.forEach((t, i) => {
               const to = { x: t[0], y: t[1], z: t[2] };
               if (flying.has(i)) {
@@ -3931,8 +3936,6 @@ export class GameSession {
                 return;
               }
               this.eventFx.add(() => {
-                const wet = this.view.scenario.liquids.fx.shot(eye, to);
-                if (wet) this.view.surfaceAccent('water', wet);
                 // Weapons whose rounds land with an impact of their own (the railgun's: content/vfx.json map.weaponImpacts).
                 if (def) this.view.hitFx(to, def);
               }, to, true);

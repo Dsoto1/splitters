@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A shotgun fired into water throws up one splash where the blast goes in, not one for every pellet.
 - Water stops shotgun pellets, the mounted machine gun, sentries and the Gilded Pistol as it stops other rounds: weaker with every bit of water, and nothing past their reach (pellets 0.7 m).
 - A bolt, an arrow, a nail or a thrown spear that hits without killing now gives you the hit marker and the hit sound a bullet gives: body, armour or shield.
 - MapMaker: one building can go on from level -16 to 16, and on sideways, past what used to stop it ("Too tall", "Too long", "Too many parts"). It stays one building to build on, select, paint, move and copy, and Dig basement goes on under a basement.
