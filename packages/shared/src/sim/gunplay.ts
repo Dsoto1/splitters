@@ -13,6 +13,7 @@
 import { TICK_DT } from './constants.ts';
 import { CORE_MATERIALS } from '../map/materials.ts';
 import type { MapEntity } from '../map/schema.ts';
+import { waterSpan, type LiquidBox } from './liquids.ts';
 import type { MatchRules } from './rules.ts';
 import type { WeaponDefinition } from './weapons.ts';
 import { hypot } from '../math.ts';
@@ -940,6 +941,8 @@ export function flyBullet(b: BulletState, gravity: number, drag: number, dt: num
  * near range as a ray, then sub-stepped flight until `raycast` hits or
  * `maxDist` / BULLET_LIFETIME runs out. Client tracers and the training
  * range's drop readout use it; the server runs the same steps in Match.
+ * `water`: the map's liquids and the round's energy. Water takes of it as Match.bulletSegment has it: the round slows,
+ * and stops in open water once it is spent (`hit` false: nothing was struck).
  */
 export function traceBullet(
   origin: { x: number; y: number; z: number },
@@ -947,11 +950,27 @@ export function traceBullet(
   phys: { speed: number; gravity: number; drag: number },
   maxDist: number,
   raycast: (o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, len: number) => number | null,
+  water?: { liquids: readonly LiquidBox[]; energy: number },
 ): { end: { x: number; y: number; z: number }; time: number; hit: boolean } {
   const near = Math.min(NEAR_INSTANT_M, maxDist);
+  let energy = water?.energy ?? 0;
+  const b: BulletState = { pos: { ...origin }, vel: { x: dir.x * phys.speed, y: dir.y * phys.speed, z: dir.z * phys.speed } };
+  /** How far along this piece of its way the water stops it, or null: it goes on, slower for what it swam through. */
+  const spent = (from: BulletState['pos'], u: BulletState['pos'], len: number): number | null => {
+    const wet = water?.liquids.length ? waterSpan(water.liquids, from, u, len) : null;
+    if (!wet) return null;
+    const left = penetrate(energy, 'water', wet.length);
+    if (left === null) return wet.enter + Math.max(0, energy - PENETRATION_MIN_ENERGY) / MATERIAL_BALLISTICS.water.resist;
+    const k = Math.sqrt(left / energy);
+    energy = left;
+    b.vel = { x: b.vel.x * k, y: b.vel.y * k, z: b.vel.z * k };
+    return null;
+  };
   const first = raycast(origin, dir, near);
+  const sunk = spent(origin, dir, first ?? near);
+  if (sunk !== null) return { end: { x: origin.x + dir.x * sunk, y: origin.y + dir.y * sunk, z: origin.z + dir.z * sunk }, time: 0, hit: false };
   if (first !== null) return { end: { x: origin.x + dir.x * first, y: origin.y + dir.y * first, z: origin.z + dir.z * first }, time: 0, hit: true };
-  const b: BulletState = { pos: { x: origin.x + dir.x * near, y: origin.y + dir.y * near, z: origin.z + dir.z * near }, vel: { x: dir.x * phys.speed, y: dir.y * phys.speed, z: dir.z * phys.speed } };
+  b.pos = { x: origin.x + dir.x * near, y: origin.y + dir.y * near, z: origin.z + dir.z * near };
   let travelled = near;
   let time = 0;
   const dt = TICK_DT / BULLET_SUBSTEPS;
@@ -963,6 +982,8 @@ export function traceBullet(
     if (len < 1e-9) break;
     const u = { x: d.x / len, y: d.y / len, z: d.z / len };
     const hit = raycast(seg.from, u, len);
+    const stop = spent(seg.from, u, hit ?? len);
+    if (stop !== null) return { end: { x: seg.from.x + u.x * stop, y: seg.from.y + u.y * stop, z: seg.from.z + u.z * stop }, time: time - dt + (stop / len) * dt, hit: false };
     if (hit !== null) return { end: { x: seg.from.x + u.x * hit, y: seg.from.y + u.y * hit, z: seg.from.z + u.z * hit }, time: time - dt + (hit / len) * dt, hit: true };
     travelled += len;
   }

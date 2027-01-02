@@ -8175,6 +8175,29 @@ async function editorareaFlow(browser) {
   }
   const closed = (await area()).closed;
   check(closed.length === 1 && closed[0].points.length === 4 && closed[0].to - closed[0].from === 4, `an area clicked out is closed off: ${JSON.stringify(closed)}`);
+  // A last corner close beside the first one, the whole map in view: it is a corner, and only the ball itself closes.
+  await page.click('#ed-area-closed');
+  const click = async (q, dx = 0) => {
+    const s = await at(...q);
+    await page.mouse.move(s.x + dx, s.y);
+    await frames(page, 2);
+    await page.mouse.down();
+    await page.mouse.up();
+  };
+  const note = () => page.evaluate(() => window.__editor.playArea.note);
+  for (const q of [[-10, 2], [10, 2], [10, 10]]) await click(q);
+  await click([-10, 2], 12);
+  check((await area()).closed.length === 1 && /Click the first point to close it/.test(await note()), `12 pixels beside the first point is another corner: "${await note()}"`);
+  const first = await at(-10, 2);
+  await page.mouse.move(first.x + 4, first.y);
+  await frames(page, 2);
+  check((await note()) === 'Click to close the line', `on the first point it says what a click does: "${await note()}"`);
+  await page.mouse.down();
+  await page.mouse.up();
+  const near = (await area()).closed;
+  check(near.length === 2 && near[1].points.length === 4, `the line closes with its last corner kept: ${JSON.stringify(near[1])}`);
+  await page.keyboard.press('Control+z');
+  check((await area()).closed.length === 1, 'Ctrl+Z takes the closed area back');
   // Right-click takes a point of the outline out (taken in hand with a click first).
   const p = await at(...fit[0]);
   await page.mouse.click(p.x, p.y);

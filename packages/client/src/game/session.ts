@@ -203,6 +203,7 @@ import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.t
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
 import { COMBAT_PREFS_EVENT, combatPrefs, saveCombatPrefs, type AimMode, type ShakeLevel } from './combatPrefs.ts';
+import { blastReached } from './blastCue.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake, rollScale } from './cameraShake.ts';
 import { blastRumble, fireRumble, hitRumble, rumble, vibrationSupported } from './rumble.ts';
 import { ROOM_LIGHTS_EVENT, roomLightsOn, saveRoomLights } from './roomLights.ts';
@@ -3917,10 +3918,13 @@ export class GameSession {
                 if (!own && ev.v && this.local) {
                   const physics = this.local.physics;
                   const v = ev.v;
+                  // (Water takes of it on its way, as of any round: gunplay.ts traceBullet.)
+                  const energy = def && gunplayOf(def).ballistic?.energy;
+                  const water = energy ? { liquids: this.local.liquids, energy } : undefined;
                   this.eventFx.add(() => {
                     const d = { x: to.x - eye.x, y: to.y - eye.y, z: to.z - eye.z };
                     const len = Math.hypot(d.x, d.y, d.z) || 1;
-                    const flight = traceBullet(eye, { x: d.x / len, y: d.y / len, z: d.z / len }, { speed: v, gravity: ev.g ?? 0, drag: this.dragOf(def) }, def?.range ?? 300, (o, dir, l) => physics.raycastHit(o, dir, l)?.dist ?? null);
+                    const flight = traceBullet(eye, { x: d.x / len, y: d.y / len, z: d.z / len }, { speed: v, gravity: ev.g ?? 0, drag: this.dragOf(def) }, def?.range ?? 300, (o, dir, l) => physics.raycastHit(o, dir, l)?.dist ?? null, water);
                     this.view.shotVisual({ eye, muzzle: muzzleNow(), to: flight.end, color, victim: null, zone: 0, strength, def, speed: v, land: false, ...(ev.off ? { off: true } : {}) });
                   }, [eye, to], true);
                 }
@@ -3985,6 +3989,7 @@ export class GameSession {
             const look = drawnZone(ev.hit, zone, this.guarded);
             if (ev.hit === this.slot) {
               this.hurtFrom = { x: from.x, z: from.z, at: performance.now() };
+              if (ev.s >= 0) this.lastHitBy = { slot: ev.s, from, at: performance.now() };
               this.kickMe(def, from);
             }
             if (ev.hit !== null) {
@@ -4089,16 +4094,16 @@ export class GameSession {
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
-            this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            if (this.local && blastReached(at, ev.r, this.local.state.pos)) this.hurtFrom = { x: at.x, z: at.z, at: performance.now() };
             if (this.splashMerge.take(ev.s, ev.w!, at, simMs, reduceFlashing())) {
               const r = ev.r;
               const w = ev.w;
               this.eventFx.add(() => this.view.splash(at, r, w), at, true);
             }
           } else if (ev.e === 'explode') {
-            this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            if (this.local && blastReached(at, ev.r, this.local.state.pos)) this.hurtFrom = { x: at.x, z: at.z, at: performance.now() };
             this.mapSounds?.shot(at, this.earPlaces(this.view.cameraPosition()), performance.now());
             const vehicle = ev.m !== undefined;
             const r = ev.r;
