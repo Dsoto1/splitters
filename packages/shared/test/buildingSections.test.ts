@@ -18,6 +18,7 @@ import {
   ceilingCommand,
   copyDifferences,
   coplanarOverlaps,
+  copySelection,
   deckCommand,
   derivationOf,
   deleteCommand,
@@ -37,12 +38,16 @@ import {
   mirrorSetPieceCommand,
   moveCommand,
   newMapDocument,
+  newTerrain,
   openingCommand,
+  pasteCommand,
+  placeStructureCommand,
   pieceAsItStands,
   piecesFor,
   postCommand,
   roomCommand,
   rotateCommand,
+  seatCommand,
   sectionsWith,
   serializeMap,
   setRoofCommand,
@@ -51,11 +56,13 @@ import {
   structureCopies,
   wallAt,
   wallCommand,
+  withStructuresReseated,
   type EditCommand,
   type MapDocument,
   type MapEdge,
   type MapEntity,
   type MoveState,
+  type StructurePlace,
 } from '../src/index.ts';
 import { NavWorld, initNavigation } from '../src/match.ts';
 
@@ -340,5 +347,39 @@ describe('a building in sections', () => {
       expect(end && Math.hypot(end.x - b[0], end.y - b[1], end.z - b[2])).toBeLessThan(1.5);
     }
     nav.destroy();
+  });
+
+  it('is copied to another map whole, and placed again as a linked copy', () => {
+    const doc = climbed();
+    const clip = copySelection(doc, { tiles: [], entities: [], setPieces: [doc.setPieces![0]!.id] });
+    if ('error' in clip) throw new Error(clip.error);
+    const there = edited(blank(), (d) => pasteCommand(d, clip, [3, 0], -10));
+    expect(buildingsOn(there).map((b) => b.def.building.storeys.length)).toEqual([20]);
+    const one = asOne(doc).setPieceDefs![0]!;
+    const placed = edited(doc, (d) => placeStructureCommand(d, one, { x: 6, y: 0, rotation: 1, seat: { mode: 'free' }, datum: 0, ground: 'none' } as StructurePlace));
+    expect(buildingsOn(placed)).toHaveLength(2);
+    expect(placed.setPieceDefs).toHaveLength(3);
+    expect(structureCopies(asOne(placed), one.id)).toHaveLength(2);
+  });
+
+  it('stands on the ground as one: seated, and seated again when the ground under it is raised', () => {
+    const ground = (up: number) => ({ ...newTerrain(128, 2), baseY: 0, heights: newTerrain(128, 2).heights.map(() => up) });
+    const doc: MapDocument = { ...climbed(), terrain: ground(0) };
+    const last = doc.setPieces!.at(-1)!.id;
+    const seated = edited(doc, (d) => { const r = seatCommand(d, last, { mode: 'snap', at: 'average' }); return 'error' in r ? r : { command: r }; });
+    expect(buildingsOn(seated)).toHaveLength(1);
+    const raised = applyCommand(seated, withStructuresReseated(seated, { kind: 'setTerrain', before: seated.terrain, after: ground(150) }));
+    expect(buildingsOn(raised)).toHaveLength(1);
+    expect(new Set(raised.setPieces!.map((p) => p.lift ?? 0))).toHaveLength(1);
+    expect(raised.setPieces!.map((p) => p.z * 4 + (p.lift ?? 0))).not.toEqual(seated.setPieces!.map((p) => p.z * 4 + (p.lift ?? 0)));
+  });
+
+  it('an edit no section can take changes nothing, and says which limit and where', () => {
+    const doc = climbed();
+    PARTS.most = 20;
+    const was = serializeMap(doc);
+    const r = openingCommand(doc, { bay: [1, 0], side: 'S' }, 9, 'window', false);
+    expect(r).toEqual({ error: expect.stringMatching(/^Too many parts: .*\(.*Level \d/) });
+    expect(serializeMap(doc)).toBe(was);
   });
 });

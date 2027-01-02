@@ -73,6 +73,7 @@ export function structurePlacement(doc: MapDocument, def: SetPieceDefinition, at
 /** Place a linked copy of a structure (its definition already in the map or the library): one undo step. */
 export function placeStructureCommand(doc: MapDocument, def: SetPieceDefinition, at: StructurePlace, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; placement: SetPiecePlacement } | { error: string } {
   if (!isBuilding(def)) return { error: `${def.displayName} is not a structure (a building made of parts)` };
+  if (!isOne(doc)) return parted(doc, library, (one) => placeStructureCommand(one, def, at, library));
   const placement = structurePlacement(doc, def, at);
   const check = checkSetPiecePlacement(doc, [placement], [], coreCatalog, library);
   if (!check.ok) return { error: check.reason };

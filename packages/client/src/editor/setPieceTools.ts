@@ -1,4 +1,6 @@
 import {
+  asOne,
+  buildingRefusal,
   addSetPieceDefCommand,
   bringLooksCommand,
   applyCommand,
@@ -319,7 +321,7 @@ export class SetPieceTools {
     // the map has already stays as it is there, whatever your library holds by now (as a structure does): that version
     // is the one shown, checked and placed, and the copies that stand keep it.
     const own = this.myPieces.get(piece);
-    const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === piece);
+    const inMap = this.app.oneDoc.setPieceDefs?.find((d) => d.id === piece);
     const defCmd = own && !inMap ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
     const r = placeSetPieceCommand(this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
@@ -382,7 +384,7 @@ export class SetPieceTools {
     const r = placeStructureCommand(this.app.doc, def, { x: where.x, y: where.y, bay: where.bay, rotation: where.rotation, seat: this.structSeat, ground: this.structGround, datum: structureDatum(at), ...(where.pack ? { pack: where.pack } : {}) }, this.app.placeLib);
     if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     const own = this.myPieces.get(def.id);
-    const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === def.id);
+    const inMap = this.app.oneDoc.setPieceDefs?.find((d) => d.id === def.id);
     // A structure from your library goes into the map with it (the map plays anywhere); the map's own copy stays as it is (question 4a).
     const defCmd = own && !inMap ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
@@ -586,7 +588,7 @@ export class SetPieceTools {
     const grid = this.structGrid;
     if (!grid) return;
     // (While the designer is open, the map's: the designer's scratch map is not the map.)
-    const map = this.app.designer.mapDoc;
+    const map = asOne(this.app.designer.mapDoc, this.app.placeLib);
     const seen = new Set<string>();
     const defs: SetPieceDefinition[] = [];
     for (const d of [...(map.setPieceDefs ?? []), ...this.myPieces.values(), ...this.app.setPieceLib.pieces.values()]) {
@@ -681,7 +683,7 @@ export class SetPieceTools {
       });
       menu.append(b);
     };
-    item('Edit in designer', () => this.app.designer.open(this.app.designer.mapDoc.setPieceDefs?.find((d) => d.id === def.id) ?? def), !this.app.designer.on);
+    item('Edit in designer', () => this.app.designer.open(def), !this.app.designer.on);
     const up = newerInLibrary(this.app.designer.mapDoc, this.myPieces).get(def.id);
     if (up) item(`Update to rev ${up}`, () => this.updateFromLibrary(def.id), !this.app.designer.on);
     $('editor').append(menu);
@@ -711,7 +713,7 @@ export class SetPieceTools {
     }
     const grid = this.mineGrid;
     if (!grid) return;
-    const here = new Map((this.app.doc.setPieceDefs ?? []).map((d) => [d.id, d]));
+    const here = new Map((this.app.oneDoc.setPieceDefs ?? []).map((d) => [d.id, d]));
     const inMap = [...here.values()].filter((d) => !this.myPieces.has(d.id));
     // A fixed piece of yours that this map has already: the card is this map's version, the one a click places here.
     const mine = [...this.myPieces.values()].filter((d) => !isPropGroup(d)).map((d) => (isBuilding(d) ? d : (here.get(d.id) ?? d)));
@@ -1198,7 +1200,10 @@ export class SetPieceTools {
         return 'error' in r ? r : { definition: { ...r.definition, id: localSlug(displayName) }, pack: null, problems: [] };
       }
       if (!building) return setPieceFromSelection(this.app.doc, sel, anchor, { displayName, library: this.app.placeLib });
-      return { definition: buildingDefinition(localSlug(displayName, 'building'), displayName, building), pack: null, problems: [] };
+      // (LONG-BUILDING) In your library a building is one piece, within its limits: on the map it may be in sections.
+      const definition = buildingDefinition(localSlug(displayName, 'building'), displayName, building);
+      const refused = buildingRefusal(definition);
+      return refused ? { error: `${refused}. Your library keeps a building in one piece; Copy and paste takes this one to another map whole` } : { definition, pack: null, problems: [] };
     };
     const show = () => {
       const r = make();

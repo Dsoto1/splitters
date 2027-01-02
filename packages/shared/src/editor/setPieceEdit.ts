@@ -36,6 +36,7 @@ export function placeSetPieceCommand(
   rotation: Rotation = 0,
   opts: { mirror?: boolean; pack?: string; overrides?: SetPiecePlacement['overrides']; catalog?: TileCatalog; library?: SetPieceLibrary } = {},
 ): { command: EditCommand; placement: SetPiecePlacement } | { error: string } {
+  if (!isOne(doc)) return parted(doc, opts.library ?? builtInSetPieces(), (one) => placeSetPieceCommand(one, piece, x, y, z, rotation, opts));
   const def = piecesFor(doc, opts.library ?? builtInSetPieces()).get(piece);
   if (def?.family === 'groups') return { error: asThings(def) };
   // (A new copy's doors are opened by hand, unless whoever places it says how: owner, 2026-12-30.)
