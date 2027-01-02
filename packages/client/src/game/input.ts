@@ -1083,6 +1083,8 @@ export class InputState {
         this.proneOn = !this.proneOn;
         this.crouchOn = false;
       }
+      // (Held in the water it was a dive: let go ashore, no crouch comes of it.)
+      if (this.swimming && this.padBAt) this.padBProne = true;
       if (!down[PAD.b] && p.prev[PAD.b] && this.padBAt) {
         if (!this.padBProne) {
           this.crouchOn = !this.crouchOn;
