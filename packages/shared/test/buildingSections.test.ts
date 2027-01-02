@@ -54,12 +54,13 @@ import {
   stairCommand,
   stepsCommand,
   structureCopies,
+  terrainUnderFloors,
   updateStructureCommand,
   wallAt,
   wallCommand,
   withStructuresReseated,
   type EditCommand,
-  type MapDocument,
+  MapDocument,
   type MapEdge,
   type MapEntity,
   type MoveState,
@@ -319,8 +320,11 @@ describe('a building in sections', () => {
     expect(buildingsOn(doc)).toHaveLength(1);
     expect(sections(doc)).toBe(4);
     whole(doc);
-    const map = expandSetPieces(doc, lib).map;
-    const physics = new PhysicsWorld(buildMapGeometry(map));
+    // (As a match has it: on ground, kept under the floors and cut out of the basements, and a map the format takes.)
+    const laid = expandSetPieces({ ...doc, terrain: newTerrain(128, 2) }, lib).map;
+    const map: MapDocument = { ...laid, terrain: terrainUnderFloors(laid) };
+    expect(MapDocument.safeParse(map).error?.issues ?? []).toEqual([]);
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
     const middle = (x: number, y: number, z: number): [number, number, number] => [x * 4 - 2, z * 4, y * 4 - 2];
     // (On each storey: the foot's bay, along the flight, and the bay it arrives in.)
     const way: [number, number, number][] = [];
