@@ -699,6 +699,7 @@ Everything else keeps its place below these.
 
 ## Features
 
+- S · (unclaimed, 15:35 UTC 01-02) **GABLE-PIECE:** MapMaker has no loose triangular wall piece in the wall finishes; a small gable has to be built in steps with a sloped board over them (The Cul-de-sac's garages, docs/design/2027-01-02-cul-de-sac-finish.md).
 - **BOT-ALONE · M · B weapons, with the bots' personalities after the twelve characters · bots fight hurt and alone** (12:08 UTC 01-02, docs/bots/2027-01-02-entrances): of bots noticed by an enemy within 5 m of St. Jasper's three worst doors, 21.9 % under 40 health and armour are lost within 2 s against 4.7 % above; 12.1 % alone against 1.3 % with three beside them. A description, no proven cause. To try: falling back towards teammates instead of away from the enemy.
 - **LONG-BUILDING (owner, 00:18 UTC 01-02): on main since 06:42 UTC 01-02, 2da13e1a83**, docs/design/2027-01-02-long-building.md. **Left (small):** a building in several sections stays whole and is refused in plain words in the Structure Designer and the library; a mirrored building keeps the limits of one piece; the status bar counts its sections as set pieces; pointing at a wall of a 33-storey tower takes 59 to 79 ms against 13 to 30 (software).
 - **The client build's memory:** 4.1 GB at its peak and growing (Node gets 6 GB now). Find what holds it before it meets the next ceiling.
