@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BUTTON_JUMP, PhysicsWorld, TICK_RATE, environmentShapes, initPhysics, loadMap, mapLiquids, mapTerrainMesh, type PlayerInput, type PlayerSnapshot, type PrivateState } from '@tiletrigger/shared';
+import { BUTTON_CROUCH, BUTTON_JUMP, PhysicsWorld, TICK_RATE, environmentShapes, initPhysics, loadMap, mapLiquids, mapTerrainMesh, type PlayerInput, type PlayerSnapshot, type PrivateState } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { LocalPlayer } from '../src/game/prediction.ts';
 
@@ -30,10 +30,11 @@ function dive(old = false) {
   local.reconcile(snap(), 0, priv());
   const page = new Map<number, number | null>();
   const host = new Map<number, number>();
+  // (Down again with crouch: let go at the surface, people float since 2027-01-02.)
   let surfaced = 0;
   let again = 0;
   for (let t = 0; t < 11 * TICK_RATE; t++) {
-    const { input } = local.tick({ forward: 0, right: 0, buttons: t < 3 * TICK_RATE || t > 8 * TICK_RATE ? 0 : BUTTON_JUMP }, 0, 0, 0, 0);
+    const { input } = local.tick({ forward: 0, right: 0, buttons: t < 3 * TICK_RATE ? 0 : t > 8 * TICK_RATE ? BUTTON_CROUCH : BUTTON_JUMP }, 0, 0, 0, 0);
     page.set(input.seq, local.breath);
     toServer.push({ at: t + latency, input });
     while (toServer.length && toServer[0]!.at <= t) match.queueInputs(me.slot, [toServer.shift()!.input]);

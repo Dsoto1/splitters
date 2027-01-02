@@ -135,6 +135,33 @@ describe('BR02: a cancelled touch is not a lift', () => {
   });
 });
 
+describe('swimming on a phone', () => {
+  for (const end of ['pointerup', 'pointercancel']) {
+    it(`the pad's middle held dives until the finger goes (${end}), and steers as it slides off`, async () => {
+      const { pad, calls, move, input, tc } = await controls();
+      (input as unknown as { swimming: boolean }).swimming = true;
+      pointer(pad, 'pointerdown', 180, 180, 1000);
+      await new Promise((r) => setTimeout(r, 700));
+      expect(calls).toEqual(['crouch:down']);
+      pointer(pad, 'pointermove', 180, 100, 1800);
+      expect(move().y).toBeGreaterThan(0.5);
+      expect(calls).toEqual(['crouch:down']);
+      pointer(pad, end, 180, 100, 2400);
+      expect(calls).toEqual(['crouch:down', 'crouch:up']);
+      tc.dispose();
+    });
+  }
+
+  it('a tap there is still the jump: one hop', async () => {
+    const { pad, calls, input, tc } = await controls();
+    (input as unknown as { swimming: boolean }).swimming = true;
+    pointer(pad, 'pointerdown', 180, 180, 1000);
+    pointer(pad, 'pointerup', 180, 180, 1080);
+    expect(calls).toEqual(['jump:down', 'jump:up']);
+    tc.dispose();
+  });
+});
+
 describe('a class ability on a phone (Classes): the throw button is its button, as G is', () => {
   const near = { use: false, reload: false };
   it('is there without a grenade, says what it does and how far it is, and a tap is the throw button', async () => {

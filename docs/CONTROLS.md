@@ -15,6 +15,7 @@ from it, and **Options → Controls** rebinds them.
 | | Crouch (toggle, or hold: Options → Accessibility → Crouch) / prone (toggle) | C / Z |
 | | Lean left / right (held) | **Q / E** (were ` and Left Alt) |
 | | **Dodge** (a dodge-step; crouched or sprinting, a combat roll; both on stamina) | **V** (2026-11-25; was the second trigger's alternative) |
+| | In the water: nothing held, you float; dive; a hop out of it, one a press; deep down, swim up | C held; Space; Space held |
 | | Third person | H |
 | | Swap shoulder (the third-person camera; in a match you watch, J joins) | J |
 | | Look (touchpad, keyboard) | arrow keys |
@@ -50,6 +51,7 @@ from it, and **Options → Controls** rebinds them.
 | Jump (stands you up) | A |
 | Crouch (toggle) | Tap B |
 | Prone (toggle) | **Hold B** (0.4 s) |
+| In the water: dive / hop out of it, one a press / deep down, swim up | Hold B (no prone there) / A / hold A |
 | Reload (Riot Shield in hand: plant it) | X |
 | Next weapon / weapon wheel (right stick points) | Tap Y / hold Y |
 | Previous / next weapon | D-pad left / right (not aiming) |
@@ -75,11 +77,11 @@ Lean and weapon switch share the d-pad, told apart by where the press began: pre
 it is held and the aim lasts (letting go of LT stops the lean and never switches a weapon); pressed without the aim it is a
 weapon switch, made when the d-pad is let go, unless the aim began meanwhile (d-pad first, then LT: nothing happens). Keys
 and pad combine (both sides: upright). B is told apart the same way: a tap crouches when let go, a hold of 0.4 s goes prone
-at once; pressed while aiming it is Dodge at once (a dodge-step, or crouched a combat roll; sprinting can't aim, so a
+at once (swimming, B held is the dive instead); pressed while aiming it is Dodge at once (a dodge-step, or crouched a combat roll; sprinting can't aim, so a
 sprint's roll is the keyboard's and touch's). In a vehicle B ducks at once.
 
 **Touch** has a **Dodge** button in the action cluster (`game/touchControls.ts`): a dodge-step the way the pad points;
-crouched or sprinting, a combat roll.
+crouched or sprinting, a combat roll. The movement pad's middle, held while you swim, dives until the finger lifts.
 
 A connected pad whose browser mapping isn't `standard` (some third-party, wired Xbox 360 or Switch Pro pads) is ignored; with no
 standard pad connected, a message says so once per pad (`InputState.checkPadMapping`, also on `gamepadconnected`).
