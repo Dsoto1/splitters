@@ -223,7 +223,7 @@ import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
-import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing, warmLootOutline } from './pickupVisuals.ts';
+import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { setCreatureGlow } from '../content/creatureGlow.ts';
@@ -8073,8 +8073,6 @@ export class GameView {
     const endRing = warmBoomRing(this.scene, stage);
     // The ring under the first weapon a fallen player drops (pickupVisuals.ts).
     const endDrop = warmDropRing(this.scene, stage);
-    // The dark outline round the first glowing pickup you come near.
-    const endOutline = warmLootOutline(this.scene, stage);
     // The first rocket's flame (stretchedWarm.ts).
     const endFlame = warmRocketFlame(this.scene, stage, this.projMat('rocketFlameMat', '#ffb347', 1));
     return () => {
@@ -8082,7 +8080,6 @@ export class GameView {
       endOwnStar();
       endRing();
       endDrop();
-      endOutline();
       endFlame();
       casings.remove(shell);
       this.debrisBatch?.remove(chunk);

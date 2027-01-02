@@ -505,20 +505,6 @@ export function createLootOutline(scene: Scene, inner: number, outer: number, na
   return mesh;
 }
 
-/**
- * The loading gate's warm-up (GameView.warmBatches): one outline at half its darkness, a speck on `stage` until the
- * returned end. A player who starts far from every pickup built its program at the first glow they walked up to (58 ms on
- * the owner's phone).
- */
-export function warmLootOutline(scene: Scene, stage: TransformNode, [inner, outer]: readonly [number, number] = [0.35, 0.55]): () => void {
-  const mesh = createLootOutline(scene, inner, outer, 'prewarm_loot_outline');
-  mesh.parent = stage;
-  mesh.scaling.setAll(0.002);
-  mesh.visibility = LOOT_OUTLINE.alpha / 2;
-  mesh.alwaysSelectAsActiveMesh = true;
-  return () => mesh.dispose(false, false);
-}
-
 /** The ring under a weapon dropped by the fallen. */
 function dropRing(scene: Scene, name: string): Mesh {
   const ring = CreateCylinder(`${name}_ring`, { diameter: 0.6, height: 0.02, tessellation: 20 }, scene);
