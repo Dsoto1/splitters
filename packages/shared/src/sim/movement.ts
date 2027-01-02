@@ -515,6 +515,8 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let mantled = false;
   // Jump held since it was under way in the water (the trial's swimming): no second hop there, and none where it gets ashore.
   let swumHeld = false;
+  // Out of the water up a steep side, jump still held: it hops on while the feet are wet (else it crawls up), not once ashore.
+  const wadesOut = !!env.floats && feet?.liquid === 'water' && input.forward > 0.3;
   let hopped = false;
   let chute: ChuteKind | undefined = state.chute;
   let drop = !!state.drop;
@@ -573,8 +575,9 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       if (jump && depth < 0.35 && (fresh || ahead || hopping)) velY = Math.max(velY, 4.6);
       else if (input.buttons & BUTTON_CROUCH) velY = Math.max(velY - 14 * dt, -2);
       else if (jump && depth >= 0.35) velY = Math.min(velY + 14 * dt, 3.2);
-      else if (depth < 1 && velY < 2) {
-        velY += (Math.max(-1, Math.min(1, (depth - 0.08) * 3)) - velY) * Math.min(1, 10 * dt);
+      else if (depth >= 1 || velY < 2) {
+        // Nothing held: up to the surface from any depth, slowly (a fall is braked as the water always did), and still there.
+        velY += (Math.max(-1, Math.min(1, (depth - 0.08) * 3)) - velY) * Math.min(1, (depth < 1 ? 10 : 6) * dt);
         // Standing on the bed out of its depth: off it (see SWIM_PUSH_OFF below).
         if (state.grounded && depth > 0.2) velY = Math.max(velY, SWIM_PUSH_OFF);
       }
@@ -611,7 +614,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
         vz = quantize(vz + cos * (push - along));
       }
       mantled = true;
-    } else if ((state.grounded || coyote > 0) && ((jump && !mantleHeld) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
+    } else if ((state.grounded || coyote > 0) && ((jump && (!mantleHeld || wadesOut)) || (buffer > 0 && state.grounded && stance === 0 && !state.dodge))) {
       // A jump: from the ground, or within the grace after walking off a ledge; pressed now, or a moment before landing.
       velY = PLAYER.jumpSpeed * (env.jump ?? 1);
       hopped = true;
