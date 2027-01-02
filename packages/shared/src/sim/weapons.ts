@@ -658,6 +658,12 @@ export interface WeaponDefinition {
   heat?: { perShot: number; coolPerTick: number };
   /** Hitscan passes through this many players after the first. */
   pierce?: number;
+  /**
+   * What water has to take from a shot that hits at once (shot, a mounted gun's or a sentry's rounds; both triggers), in
+   * the same units as a round's `ballistic.energy` (400 a metre, spent at 60): a pellet's 340 is 0.7 m, a pistol
+   * round's 450 is 0.98 m. Absent: water takes nothing (beams, lightning, cold), or the gun fires rounds (`ballistic`).
+   */
+  waterEnergy?: number;
   /** Hitscan lightning jumps from the target to `jumps` more enemies within `range`, each hit `falloff` times the last. */
   chain?: { jumps: number; range: number; falloff: number };
   /** Status put on players it hits. */

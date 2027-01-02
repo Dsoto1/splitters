@@ -62,6 +62,7 @@ import {
   rollRaise,
   stepReload,
   traceBullet,
+  waterTakes,
   type AmmoBox,
   type GunState,
   type MatchRules,
@@ -1269,7 +1270,9 @@ export class LocalPlayer {
         times.push(t.time);
         continue;
       }
-      const d = this.physics.raycastHit(eye, dir, reach)?.dist ?? reach;
+      const wall = this.physics.raycastHit(eye, dir, reach)?.dist ?? reach;
+      // (Water stops shot too, as the match has it.)
+      const d = waterTakes(this.liquids, def.waterEnergy, eye, dir, wall).stop ?? wall;
       ends.push({ x: eye.x + dir.x * d, y: eye.y + dir.y * d, z: eye.z + dir.z * d });
     }
     return { def, ends, seq, ...(alt ? { alt } : {}), ...(phys ? { speed: phys.speed, times } : {}) };

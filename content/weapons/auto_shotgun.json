@@ -15,6 +15,7 @@
   "pickupAmmo": 16,
   "reloadTicks": 100,
   "raiseTicks": 22,
+  "waterEnergy": 340,
   "botDesirability": 0.64,
   "botRange": [0, 10],
   "ammo": "shells",

@@ -151,7 +151,7 @@ import { BOT_NAMES, botNameFor } from '../content/botNames.ts';
 import { castAllows, castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, TURNED_SIDES, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
-  BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
+  BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, waterTakes, MAX_RICOCHETS, NEAR_INSTANT_M,
   RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, sprayHold, stepAds, stepReload, storeOff, surfaceMaterial, triggerBuffer,
   type AkimboSpec, type BallisticMaterial, type FalloffSpec, type GunState, type Gunplay, type KickSpec, type ReloadRun,
 } from './gunplay.ts';
@@ -5697,11 +5697,13 @@ export class Match {
       return;
     }
 
+    const soak = getWeapon(def.id).waterEnergy;
     const to: Tuple3[] = [];
     const hits: (number | null)[] = [];
     const zones: number[] = [];
-    const bodies: { handle: number; dist: number; at: Vec3; dir: Vec3 }[] = [];
-    const struck: { slot: number; dir: Vec3; zone: HitZone; dist: number; keep: number }[] = [];
+    const bodies: { handle: number; dist: number; at: Vec3; dir: Vec3; wet: number }[] = [];
+    // (`wet`: what water on the way left of it, 1 on dry land.)
+    const struck: { slot: number; dir: Vec3; zone: HitZone; dist: number; keep: number; wet: number }[] = [];
     for (let p = 0; p < def.pellets; p++) {
       const dir = this.roundDir(shooter, def, aim, spread, p);
       const world = this.physics.raycastHit(eye, dir, def.range);
@@ -5720,11 +5722,11 @@ export class Match {
         const panes = this.scenario.glassAlong(eye, dir, wallAt);
         this.scenario.shootGlass(eye, dir, wallAt, shooter.slot);
         this.shootMines(eye, dir, wallAt);
-        for (const t of along) struck.push({ slot: t.slot, dir, zone: t.zone, dist: t.d, keep: GLASS.passDamage ** panes.filter((d) => d < t.d).length });
+        for (const t of along) struck.push({ slot: t.slot, dir, zone: t.zone, dist: t.d, keep: GLASS.passDamage ** panes.filter((d) => d < t.d).length, wet: 1 });
         to.push(tuple(add(eye, scale(dir, wallAt))));
         hits.push(along[0]?.slot ?? null);
         zones.push(along[0]?.zone ?? 0);
-        if (world) bodies.push({ handle: world.handle, dist: wallAt, at: add(eye, scale(dir, wallAt)), dir });
+        if (world) bodies.push({ handle: world.handle, dist: wallAt, at: add(eye, scale(dir, wallAt)), dir, wet: 1 });
         continue;
       }
       let shot = resolveHitscan(eye, dir, def.range, world?.dist ?? null, targets);
@@ -5736,6 +5738,9 @@ export class Match {
           if (inside.hitSlot !== null) shot = inside;
         }
       }
+      // Water takes of shot as of a round (gunplay.ts waterTakes): weaker for what it went through, or spent in it.
+      const water = waterTakes(this.liquids, soak, eye, dir, shot.distance);
+      if (water.stop !== null) shot = { hitSlot: null, distance: water.stop, end: add(eye, scale(dir, water.stop)), zone: 0 };
       // Shots go through breakable glass, shattering it on the way (sim/glass.ts), and lose a little for each pane.
       const broke = this.scenario.shootGlass(eye, dir, hypot(shot.end.x - eye.x, shot.end.y - eye.y, shot.end.z - eye.z), shooter.slot);
       this.shootMines(eye, dir, hypot(shot.end.x - eye.x, shot.end.y - eye.y, shot.end.z - eye.z));
@@ -5743,24 +5748,24 @@ export class Match {
       hits.push(shot.hitSlot);
       const zone = shot.hitSlot !== null ? shot.zone : 0;
       zones.push(zone);
-      if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke });
-      else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir });
+      if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke * water.keep, wet: water.keep });
+      else if (world && water.stop === null) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir, wet: water.keep });
     }
     this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...(def.charged !== undefined ? { c: Math.round(def.charged * 100) / 100 } : {}), ...this.shotSeq(shooter) });
     // A second trigger can bring its own falloff and head multiple (the Battle Axe's blunderbuss).
     const falloff = def.falloff ?? gp.falloff;
-    for (const { slot, dir, zone, dist, keep } of struck) {
+    for (const { slot, dir, zone, dist, keep, wet } of struck) {
       const victim = this.actor(slot)!;
       const zoneK = zone === 1 && def.alt && def.headshot !== undefined ? headMultiple(def.headshot, this.combat.headshots) : this.zoneScale(gp, zone);
       const shielded = zone === SHIELD_ZONE;
       this.damage(victim, def.damage * zoneK * falloffAt(falloff, dist) * keep, shooter, def.id, zone === 1 && headshotsCount(this.combat), shielded);
       if (def.status) this.applyStatus(victim, def.status, shooter, def.id);
       this.stagger(victim, shooter, this.powerOf(def.id), dir, (falloffAt(falloff, dist) * keep * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.pellets));
-      if (def.knockback && !this.spared(victim, shooter)) this.push(victim, dir, def.knockback);
+      if (def.knockback && !this.spared(victim, shooter)) this.push(victim, dir, def.knockback * wet);
     }
     for (const b of bodies) {
-      this.noteTargetHit(shooter, b.handle, this.boosted(shooter, def.damage) * falloffAt(falloff, b.dist), b.at, gp);
-      if (!this.damageMountBody(b.handle, this.boosted(shooter, def.damage), shooter, 'bullet', def.id)) this.scenario.damageBody(b.handle, this.boosted(shooter, def.damage), shooter.slot, { at: b.at, dir: b.dir });
+      this.noteTargetHit(shooter, b.handle, this.boosted(shooter, def.damage * b.wet) * falloffAt(falloff, b.dist), b.at, gp);
+      if (!this.damageMountBody(b.handle, this.boosted(shooter, def.damage * b.wet), shooter, 'bullet', def.id)) this.scenario.damageBody(b.handle, this.boosted(shooter, def.damage * b.wet), shooter.slot, { at: b.at, dir: b.dir });
     }
     if (def.chain && struck.length) this.chainLightning(shooter, def, struck[0]!.slot, eye);
   }
@@ -9059,12 +9064,14 @@ export class Match {
     const targets = this.actors()
       .filter((c) => c.alive && c.slot !== m.builtBy && (m.faction === null || relation(this.factions, m.faction, c.faction) === 'enemy'))
       .map((c) => this.shotBody(c));
-    const shot = resolveHitscan(muzzle, dir, def.range, world && world.handle !== m.body.handle ? world.dist : null, targets);
+    let shot = resolveHitscan(muzzle, dir, def.range, world && world.handle !== m.body.handle ? world.dist : null, targets);
+    const water = waterTakes(this.liquids, def.waterEnergy, muzzle, dir, shot.distance);
+    if (water.stop !== null) shot = { hitSlot: null, distance: water.stop, end: add(muzzle, scale(dir, water.stop)), zone: 0 };
     this.scenario.shootGlass(muzzle, dir, shot.distance, m.builtBy ?? null);
     this.shootMines(muzzle, dir, shot.distance);
     this.pendingEvents.push({ e: 'shot', s: -1, w: def.id, from: tuple(muzzle), to: [tuple(shot.end)], hit: [shot.hitSlot] });
     // A built sentry's kills are its builder's.
-    if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id, false, shot.zone === SHIELD_ZONE);
+    if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage * water.keep, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id, false, shot.zone === SHIELD_ZONE);
   }
 
   /** Whether an arc sentry may shoot this combatant (alive, not its builder, an enemy of its team if it has one). */
