@@ -73,6 +73,18 @@ describe('swimming', () => {
     expect(tops((t) => ({ buttons: t >= 60 && t % 120 < 20 ? BUTTON_JUMP : 0 }))).toBe(2);
   });
 
+  it('jump held is no faster than let go in open water, swimming or sprinting (owner, 2027-01-02)', () => {
+    for (const sprint of [0, BUTTON_SPRINT]) {
+      // (From a second after setting off, past the one hop: metres a second over the next four.)
+      const [free, held] = [0, BUTTON_JUMP].map((jump) => {
+        const way = swim([3, TOP - 1.08, 0], 1, 5, () => ({ forward: 1, buttons: sprint | jump }));
+        return (way.at(-1)!.x - way[59]!.x) / 4;
+      });
+      expect(free).toBeCloseTo(sprint ? 5.46 : 3.66, 1);
+      expect(held).toBeCloseTo(free!, 2);
+    }
+  });
+
   it('a dive goes straight down from the surface, stretched out, and ends crouched on the bed', () => {
     const way = swim([20, TOP - 1.08, 0], 1, 8, (t) => ({ buttons: t >= 30 ? BUTTON_CROUCH : 0 })).slice(30);
     // (Crouching tucks the legs up, as a jump over a sill wants it: at the surface that threw the feet up 0.6 m, out of the water.)
