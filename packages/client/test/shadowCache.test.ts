@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Observable } from '@babylonjs/core/Misc/observable';
 import { sunAt } from '@tiletrigger/shared';
-import { CASCADE_MARGIN, REFRESH_FRAMES, SPREAD_MAX_DEGREES, cascadeHolds, centredSlice, refreshDue, snapAcrossLight, spreadRedraws, turnDegrees } from '../src/game/shadowCache.ts';
+import { CASCADE_MARGIN, CUT_METRES, REFRESH_FRAMES, SPREAD_MAX_DEGREES, cascadeHolds, centredSlice, refreshDue, ShadowCache, snapAcrossLight, spreadCut, spreadRedraws, turnDegrees } from '../src/game/shadowCache.ts';
 
 /** The 8 corners of a camera's view slice from `near` to `far` m, looking along `yaw` (the game's wide view). */
 function slice(eye: { x: number; y: number; z: number }, yaw: number, near: number, far: number): { x: number; y: number; z: number }[] {
@@ -122,5 +123,98 @@ describe('static shadow cache', () => {
     // Straight down: still a grid (no NaN).
     const down = snapAcrossLight({ x: 1.01, y: 2, z: 3.03 }, { x: 0, y: -1, z: 0 }, step);
     expect(Number.isFinite(down.x) && Number.isFinite(down.z)).toBe(true);
+  });
+});
+
+describe('after a cut of the view (a respawn, a spectator\'s change of fighter)', () => {
+  it('the squares are drawn one a picture, nearest first; another view\'s turn puts them off, never the nearest', () => {
+    const waiting = [false, false, false];
+    const picture = (need: boolean[], cut: boolean, free = true) => [spreadCut(need, waiting, cut, free), need, [...waiting]];
+    expect(picture([true, true, true], true)).toEqual([false, [true, false, false], [false, true, true]]);
+    // (In their new places they say they needn't be drawn; the nearest walks on meanwhile.)
+    expect(picture([true, false, false], false, false)).toEqual([false, [true, false, false], [false, true, true]]);
+    expect(picture([false, false, false], false)).toEqual([true, [false, true, false], [false, false, true]]);
+    expect(picture([false, false, false], false)).toEqual([true, [false, false, true], [false, false, false]]);
+    expect(picture([false, true, false], false)).toEqual([false, [false, true, false], [false, false, false]]);
+    // A square the cut leaves right (the far one may reach) doesn't wait.
+    expect(picture([true, true, false], true)).toEqual([false, [true, false, false], [false, true, false]]);
+  });
+
+  /** High's shadow map as far as ShadowCache looks at it: three squares round an eye. `copies`: what was copied, in order. */
+  function views(n: number) {
+    let picture = 0;
+    const scene = { getFrameId: () => picture, getEngine: () => ({}) };
+    const all = Array.from({ length: n }, () => {
+      const eye = new Vector3(0, 2, 0);
+      const three = <T,>(f: () => T) => [f(), f(), f()];
+      const csm = { numCascades: 3, stabilizeCascades: true, _currentLayer: 0, _lightDirection: new Vector3(0, -1, 0), _getCamera: () => ({ globalPosition: eye }), _frustumCornersWorldSpace: [[], [], []], _frustumCenter: three(() => new Vector3()), _cascadeMinExtents: three(() => new Vector3()), _cascadeMaxExtents: three(() => new Vector3()), _viewMatrices: three(() => Matrix.Identity()), _projectionMatrices: three(() => Matrix.Identity()), _transformMatrices: three(() => Matrix.Identity()), _transformMatricesAsArray: new Float32Array(48), _shadowCameraPos: three(() => new Vector3()), _computeCascadeFrustum: () => {}, _computeMatrices: () => {} };
+      csm._computeMatrices = () => {
+        for (let i = 0; i < 3; i++) {
+          csm._frustumCenter[i]!.copyFrom(eye);
+          csm._cascadeMaxExtents[i]!.setAll([10, 30, 90][i]! * (1 + CASCADE_MARGIN[i]!));
+        }
+      };
+      const map = { onBeforeBindObservable: new Observable<unknown>(), onClearObservable: new Observable<unknown>(), onAfterRenderObservable: new Observable<unknown>() };
+      const gen = { getShadowMap: () => map, getTransformMatrix: () => Matrix.Identity(), isReady: () => true, _renderForShadowMap: () => {} };
+      const copies: string[] = [];
+      const cache = new (ShadowCache as unknown as new (...a: unknown[]) => ShadowCache)(scene, gen, csm, { copy: (L: number, to: boolean) => (copies.push(`${to ? 'keep' : 'from'} ${L}`), true), dispose: () => {} }, 3);
+      const empty = () => ({ data: [], length: 0 });
+      const draw = () => {
+        copies.length = 0;
+        map.onBeforeBindObservable.notifyObservers(null);
+        csm._computeMatrices();
+        for (csm._currentLayer = 0; csm._currentLayer < 3; csm._currentLayer++) {
+          map.onClearObservable.notifyObservers(null);
+          (gen._renderForShadowMap as unknown as (...l: unknown[]) => void)(empty(), empty(), empty(), empty());
+          map.onAfterRenderObservable.notifyObservers(null);
+        }
+        return [...copies];
+      };
+      return { eye, csm, cache, draw };
+    });
+    return { all, next: () => (picture++, all.map((v) => v.draw())) };
+  }
+  const KEPT = ['from 0', 'from 1', 'from 2'];
+
+  it('a square that waits stands in its new place and starts empty: never from the depth kept of the place before', () => {
+    const { all, next } = views(1);
+    const [{ eye, csm }] = all as [(typeof all)[0]];
+    expect(next()).toEqual([['keep 0', 'keep 1', 'keep 2']]);
+    expect(next()).toEqual([KEPT]);
+    eye.x = 200;
+    expect(next()).toEqual([['keep 0']]);
+    expect(csm._frustumCenter.map((c) => c.x)).toEqual([200, 200, 200]);
+    eye.x = 201;
+    expect(next()).toEqual([['from 0', 'keep 1']]);
+    expect(next()).toEqual([['from 0', 'from 1', 'keep 2']]);
+    expect(next()).toEqual([KEPT]);
+  });
+
+  it('walking, however fast, is no cut: a square left behind is drawn at once', () => {
+    const { all, next } = views(1);
+    const [{ eye }] = all as [(typeof all)[0]];
+    next();
+    eye.x = CUT_METRES - 1;
+    expect(next()).toEqual([['keep 0', 'keep 1', 'keep 2']]);
+  });
+
+  it('what changes the still scenery meanwhile draws every square at once, as ever', () => {
+    const { all, next } = views(1);
+    const [{ eye, cache }] = all as [(typeof all)[0]];
+    next();
+    eye.x = 200;
+    next();
+    cache.invalidate();
+    expect(next()).toEqual([['keep 0', 'keep 1', 'keep 2']]);
+    expect(next()).toEqual([KEPT]);
+  });
+
+  it('two views that cut together take turns with their further squares', () => {
+    const { all, next } = views(2);
+    next();
+    for (const v of all) v.eye.x = 200;
+    expect(next()).toEqual([['keep 0'], ['keep 0']]);
+    const late = Array.from({ length: 5 }, () => next().map((c) => c.filter((q) => q.startsWith('keep')).join()));
+    expect(late).toEqual([['keep 1', ''], ['keep 2', ''], ['', 'keep 1'], ['', 'keep 2'], ['', '']]);
   });
 });
