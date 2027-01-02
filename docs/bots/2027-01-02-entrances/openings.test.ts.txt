@@ -1,0 +1,65 @@
+import { it } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+import { shapeOf } from '../src/map/edgeShapes.ts';
+import { blockRun } from '../src/map/blockDoorways.ts';
+import { stepMovement } from '../src/sim/movement.ts';
+import { BUTTON_JUMP, BUTTON_CROUCH } from '../src/sim/inputs.ts';
+import { placeOn } from '../src/nav/corridors.ts';
+const B: any = { jump: BUTTON_JUMP, crouch: BUTTON_CROUCH };
+it('openings', async () => {
+  await Promise.all([initPhysics(), initNavigation()]);
+  const r: any = loadMap(readFileSync(process.env.MAP!, 'utf8'));
+  const doc = r.map ?? r.doc; const m: any = new Match(doc, rulesForMode(doc, 'core.ctf' as any) as any, 1);
+  const ph = m.physics, nav = m.nav; const out: any[] = [];
+  const t = new Map<string, any>();
+  for (const e of m.map.entities as any[]) if (e.kind === 'block' && e.doorways?.length) for (const d of e.doorways) {
+    const sh: any = shapeOf(d.style); const run = blockRun(e);
+    (sh?.openings ?? []).forEach(([u0, u1, y0, y1]: number[], n: number) => {
+      const u = d.at + (u0! + u1!) / 2; const c = Math.cos(e.yaw), s = Math.sin(e.yaw);
+      const turn = (x: number, z: number) => ({ x: x * c + z * s, z: -x * s + z * c });
+      const o = run.along === 'x' ? turn(u, 0) : turn(0, u); const nrm = run.along === 'x' ? turn(0, 1) : turn(1, 0);
+      const base = e.position[1] + (d.y ?? 0);
+      const at = { x: e.position[0] + o.x, y: base + Math.max(0, y0!), z: e.position[2] + o.z };
+      const side = [1, -1].map((k) => {
+        const p = { x: at.x + nrm.x * k * 1.2, y: base + Math.max(y0!, 0) + 0.9, z: at.z + nrm.z * k * 1.2 };
+        const g = ph.raycastWorld(p, { x: 0, y: -1, z: 0 }, 8); const up = ph.raycastWorld(p, { x: 0, y: 1, z: 0 }, 40);
+        const f = g === null ? null : { x: p.x, y: p.y - g, z: p.z };
+        return { k, f, roof: up, poly: f ? nav.nearestPoly(f, { x: 0.9, y: 0.8, z: 0.9 }) : null };
+      });
+      const key = [at.x.toFixed(1), at.y.toFixed(1), at.z.toFixed(1)].join(); if (t.has(key)) return; t.set(key, 1);
+      const row: any = { style: d.style, at, n: nrm, w: u1! - u0!, sill: y0, head: y1, h: e.size[1] - (d.y ?? 0), thick: run.thickness, floors: side.map((x) => x.f?.y ?? null), roof: side.map((x) => x.roof), id: e.id };
+      if (side.every((x) => x.poly)) {
+        const a = side[0]!.poly.point, b = side[1]!.poly.point; const len = (p: any) => p ? p.reduce((n: number, q: any, i: number) => i ? n + Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y, q.z - p[i - 1].z) : Math.hypot(q.x - a.x, q.z - a.z), 0) : null;
+        row.ab = len(nav.findPath(a, b)); const q = nav.findPath(b, a); row.ba = q ? q.reduce((n: number, v: any, i: number) => { const w = i ? q[i - 1] : b; return n + Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z); }, 0) : null;
+      }
+      // Three bodies, each way: walking, jumping, jumping and tucking.
+      row.fit = {};
+      for (const [nm, sc, sp] of [['small', 0.78, 1.06], ['standard', 1, 1], ['large', 1.18, 0.94]] as const) for (const k of [0, 1]) {
+        const from = side[k]!.f, to = side[1 - k]!.f; let best: string | null = null;
+        if (from && to) for (const how of ['walk', 'jump', 'tuck']) for (const d0 of how === 'walk' ? [1.2] : [0.5, 0.8, 1.1, 1.5]) {
+          if (best) break;
+          const col = ph.createPlayerCollider(); const dir = { x: to.x - from.x, z: to.z - from.z }; const L = Math.hypot(dir.x, dir.z); const yaw = Math.atan2(dir.x, dir.z); const ux = dir.x / L, uz = dir.z / L;
+          let st: any = { pos: { x: at.x - ux * 1.8, y: from.y + 0.25, z: at.z - uz * 1.8 }, velY: 0, grounded: false }; const env: any = { scale: sc, gravity: 1, jump: 1, stamina: 1 };
+          for (let i = 0; i < 20 && !st.grounded; i++) st = stepMovement(ph, col, st, { seq: 0, forward: 0, right: 0, yaw, pitch: 0, buttons: 0 } as any, sp, 1 / 60, 1, env);
+          let j = false;
+          for (let i = 0; i < 150; i++) {
+            const along = (st.pos.x - at.x) * ux + (st.pos.z - at.z) * uz; if (along > 0.9 && st.grounded) { best = how; break; }
+            const press = how !== 'walk' && !j && along > -d0 - row.thick / 2; if (press) j = true;
+            st = stepMovement(ph, col, st, { seq: i, forward: 1, right: 0, yaw, pitch: 0, buttons: (press ? B.jump ?? B.JUMP : 0) | (how === 'tuck' && j && !press ? B.crouch ?? B.CROUCH : 0) } as any, sp, 1 / 60, 1, env);
+          }
+          ph.removePlayerCollider(col);
+        }
+        row.fit[nm + (k ? 'B' : 'A')] = best;
+      }
+      out.push(row);
+    });
+  }
+  const trips: any = {};
+  for (const mode of ['core.ctf', 'core.tdm']) { const mm: any = mode === 'core.ctf' ? m : new Match(doc, rulesForMode(doc, mode as any) as any, 1);
+    trips[mode] = mm.botTrips().map((x: any) => ({ team: x.team, kind: x.kind, from: x.trip.from, to: x.trip.to, cs: x.trip.corridors.map((c: any) => ({ length: c.length, line: c.line, points: c.points })) })); }
+  for (const o of out) o.near = trips['core.ctf'].concat(trips['core.tdm']).map((x: any) => x.cs.map((c: any) => +placeOn(c, o.at).off.toFixed(1)));
+  writeFileSync(process.env.OUT!, JSON.stringify({ out, trips, spawns: m.spawnPoints?.length, bounds: doc.bounds }));
+  console.log(Object.keys(B).join(), out.length);
+}, 600000);

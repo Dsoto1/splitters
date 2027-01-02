@@ -1,0 +1,67 @@
+import { it } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES } from '../src/bots/profile.ts';
+import { placeOn } from '../src/nav/corridors.ts';
+// Openings of the campus (open.json): who goes through, who is hit and lost there, tries at outer doors, what each loss prices.
+it('entrances', async () => {
+  await Promise.all([initPhysics(), initNavigation()]);
+  const [mapf, openf, mode, seeds, arm, bots, secs, outf] = process.env.ARGS!.split(' ');
+  const r: any = loadMap(readFileSync(mapf!, 'utf8')); const doc = r.map ?? r.doc;
+  const O: any[] = JSON.parse(readFileSync(openf!, 'utf8')).out;
+  const low = (o: any) => o.floors.every((f: any) => f !== null && o.at.y - f < 2.2);
+  const outer = (o: any) => o.roof.filter((x: any) => x === null).length === 1;
+  const keep = O.map((o, i) => ({ ...o, i, door: o.sill <= 0 })).filter((o) => low(o) && (o.door || outer(o)));
+  const grid = new Map<string, any[]>(); const G = 8;
+  for (const o of keep) { const k = Math.floor(o.at.x / G) + ',' + Math.floor(o.at.z / G); (grid.get(k) ?? grid.set(k, []).get(k)!).push(o); }
+  const near = (p: any, R: number) => { const res: any[] = []; const x = Math.floor(p.x / G), z = Math.floor(p.z / G); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of grid.get(x + i + ',' + (z + j)) ?? []) { const fl = Math.min(...o.floors); const d = Math.hypot(o.at.x - p.x, o.at.z - p.z); if (d < R && p.y > fl - 1 && p.y < fl + 2.5) res.push([d, o]); } return res.sort((a, b) => a[0] - b[0]); };
+  // + on the normal's side 0, - on side 1; out = the side without a roof.
+  const s = (o: any, p: any) => (p.x - o.at.x) * o.n.x + (p.z - o.at.z) * o.n.z;
+  const lat = (o: any, p: any) => Math.abs((p.x - o.at.x) * o.n.z - (p.z - o.at.z) * o.n.x);
+  const isOut = (o: any, v: number) => (v > 0 ? 0 : 1) === o.roof.indexOf(null);
+  const all: any[] = [];
+  for (const seed of seeds!.split(',').map(Number)) {
+    const m: any = new Match(doc, { ...rulesForMode(doc, mode as any), scoreLimit: 0, timeLimitSeconds: 0 } as any, seed);
+    for (let i = 0; i < +bots!; i++) m.addBot('b' + i, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
+    if (seed === 1) { const through: any = {}; for (const side of m.teams) for (const [i, q] of (m.botTrips().filter((x: any) => x.team === side.id)).entries()) q.trip.corridors.forEach((c: any, j: number) => { const P = m.nav.pathAlong(q.trip.from, c.polys, q.trip.to); const l: number[] = []; if (P) for (let n = 1; n < P.length; n++) for (const o of keep) { if (!o.door) continue; const u = P[n - 1], v = P[n], su = s(o, u), sv = s(o, v); if (su * sv > 0 || su === sv) continue; const f = su / (su - sv), x = { x: u.x + (v.x - u.x) * f, y: u.y + (v.y - u.y) * f, z: u.z + (v.z - u.z) * f }; if (lat(o, x) < o.w / 2 + 0.2 && Math.abs(x.y - o.at.y) < 1.5) l.push(o.i); } through[side.id + ' ' + i + '/' + j] = P ? l : 'no path'; }); all.push({ through }); }
+    const T = +secs! * 60; const ms: number[] = []; const cross: any[] = [], loss: any[] = [], hits: any[] = [], tries: any[] = [], flags: any[] = []; let kills = 0; const on = new Map<number, any>(); const hp = new Map<number, number>();
+    const squad = new Map<number, string>(); const pos = new Map<number, any>();
+    for (let t = 0; t < T; t++) {
+      if (t === 60 && arm === 'nudge') m.combatants()[0].move.pos.x += 0.001;
+      const t0 = performance.now(); const ev = m.step(); ms.push(performance.now() - t0);
+      if (t % 60 === 0) { squad.clear(); for (const side of m.teams) for (const q of m.director?.squads(side.id) ?? []) for (const x of [q.leader, ...q.members]) squad.set(x, side.id + ':' + q.leader); }
+      const dead = new Set<number>();
+      for (const e of ev) { if (e.e === 'kill') { kills++; dead.add(e.victim); } if (e.e === 'flag') flags.push([t, e.a, e.team]); }
+      for (const c of m.combatants()) {
+        const p = c.move.pos, was = pos.get(c.slot); const b = c.bot; if (!b) continue;
+        const h = c.health + c.armor, h0 = hp.get(c.slot) ?? h; hp.set(c.slot, h);
+        if (dead.has(c.slot) || (c.alive && h < h0 - 0.5)) {
+          const n = near(p, 5)[0]; const row: any = { t, s: c.slot, team: c.faction, sq: squad.get(c.slot) ?? null, o: n ? n[1].i : -1, d: n ? +n[0].toFixed(1) : null, out: n && outer(n[1]) ? isOut(n[1], s(n[1], p)) : null, ty: on.get(c.slot)?.o ?? null };
+          if (!dead.has(c.slot)) { row.hp = +(h0 - h).toFixed(0); hits.push(row); }
+          else {
+            row.win = near(p, 12).filter((x) => !x[1].door).map((x) => x[1].i); row.doors = near(p, 12).filter((x) => x[1].door && outer(x[1])).map((x) => x[1].i);
+            row.cs = m.teamBrain(c.faction)?.trips.map((tr: any) => tr.trip.corridors.map((k: any) => [+Math.min(placeOn(k, p).off, 99).toFixed(1), n ? +Math.min(placeOn(k, n[1].at).off, 99).toFixed(1) : null])); loss.push(row);
+          }
+        }
+        if (was && c.alive && (was.x !== p.x || was.z !== p.z)) for (const [, o] of near(p, 3)) { const a = s(o, was), z = s(o, p); if (a * z <= 0 && a !== z && Math.abs(a - z) < 2 && lat(o, p) < o.w / 2 + 0.15 && p.y < o.at.y + 1.6) cross.push([t, c.slot, c.faction, o.i, outer(o) ? (isOut(o, z) ? 'out' : 'in') : 'x']); }
+        // A try at an outer door from outside: its route leads through it within 8 m.
+        let y = on.get(c.slot);
+        const leads = (o: any) => { const q = b.path, i0 = b.pathIndex; let a = p; for (let i = i0; i < Math.min(q.length, i0 + 6); i++) { const e = q[i], u = s(o, a), v = s(o, e); if (u * v <= 0 && u !== v) { const f = u / (u - v), c0 = { x: a.x + (e.x - a.x) * f, y: 0, z: a.z + (e.z - a.z) * f }; if (lat(o, c0) < o.w / 2 + 0.3) return true; } a = e; } return false; };
+        if (!y && c.alive && !c.mount && t % 6 === c.slot % 6) { const o = near(p, 8).map((x) => x[1]).find((o) => o.door && outer(o) && isOut(o, s(o, p)) && leads(o)); if (o) { y = { t, s: c.slot, team: c.faction, sq: squad.get(c.slot) ?? null, o: o.i, off: 0, h: 0, still: 0, cor: (() => { const k = b.corridor; let r: any = null; if (k) m.teamBrain(c.faction)?.trips.forEach((q: any, i: number) => q.trip.corridors.forEach((z: any, j: number) => { if (z === k) r = i + '/' + j; })); return k ? r ?? '?' : null; })(), job: b.view?.plan?.job?.group ?? m.director?.planFor(c.slot)?.job?.group ?? null, carry: (m.mode?.flags ?? []).some((f: any) => f.carrier === c.slot), fight: b.target !== null, doing: b.doing }; on.set(c.slot, y); } }
+        if (y) {
+          const o = O[y.o]; let end: string | null = null; o.i = y.o;
+          if (dead.has(c.slot) || !c.alive) end = 'lost'; else if (!isOut(o, s(o, p)) && Math.hypot(o.at.x - p.x, o.at.z - p.z) < 6) end = 'in';
+          else if (t - y.t > 20 * 60) end = 'stall';
+          else if (t % 6 === c.slot % 6) { y.off = leads(o) ? 0 : y.off + 1; if (y.off > 30) end = 'left'; }
+          if (h < h0 - 0.5) y.h++; if (was && Math.hypot(was.x - p.x, was.z - p.z) < 0.01) y.still++;
+          if (end) { y.end = end; y.for = t - y.t; tries.push(y); on.delete(c.slot); }
+        }
+        pos.set(c.slot, c.alive ? { ...p } : null);
+      }
+    }
+    ms.splice(0, 300); ms.sort((a, b) => a - b);
+    all.push({ seed, arm, mode, kills, cross, loss, hits, tries, flags, mean: ms.reduce((a, b) => a + b, 0) / ms.length, p95: ms[Math.floor(ms.length * 0.95)], scores: m.teams.map((x: any) => x.score ?? null) }); m.destroy();
+    writeFileSync(outf!, JSON.stringify(all));
+  }
+}, 7200000);
