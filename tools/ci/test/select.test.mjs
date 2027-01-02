@@ -21,6 +21,17 @@ describe('change-based selection', () => {
     expect(sel('infra/tiletrigger-update.sh', 'infra/toshiro-trigger-multiplayer.yaml', 'deploy/aws-lightsail-setup.sh')).toMatchObject({ full: false, flows: [], unit: [] });
   });
 
+  it('walls that break, the merged shadow casters and what was loading as the graphics went run the flows that show them, not all', () => {
+    for (const f of ['game/breakWallVisuals', 'game/shadowProxy']) {
+      const s = sel(`packages/client/src/${f}.ts`);
+      expect(s).toMatchObject({ full: false, unit: ['client'] });
+      expect(s.flows).toEqual(expect.arrayContaining(['physicsfx', 'blastview', 'coverage']));
+    }
+    const s = sel('packages/client/src/loadingAtLoss.ts');
+    expect(s).toMatchObject({ full: false, unit: ['client'] });
+    expect(s.flows).toContain('arsenal');
+  });
+
   it('anything unmapped runs everything', () => {
     const s = sel('docs/UI.md', 'somewhere/new/file.txt');
     expect(s.full).toBe(true);

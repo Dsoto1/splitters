@@ -343,6 +343,10 @@ const RULES = [
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): cards, emblems, your career on Profile.
   [/^packages\/client\/src\/(careerStats|profile|game\/(playerCard|profileCard|emblemSvg|careerTally|progressScreen)|frontend\/lockBadge)\.ts$/, ['profiles', 'fireteams', 'progression', 'unlocks'], ['client']],
   [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|blockHoles|propHoles|reflections|skyEffects|sideCopies|wetGround)\.ts$/, ['physicsfx', 'setpieces', 'testrange', 'ownholes', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2', 'splitwater'], ['client']],
+  // What was still loading as the graphics context went (the check is arsenal's; a plain start must stay as it was).
+  [/^packages\/client\/src\/loadingAtLoss\.ts$/, ['arsenal', 'offline', 'coverage', 'canyon', 'warmvariants', 'sceneretention', 'webgpu', 'editorshell'], ['client']],
+  // Walls that break, and the merged shadow casters they and the props stand in.
+  [/^packages\/client\/src\/game\/(breakWallVisuals|shadowProxy)\.ts$/, ['physicsfx', 'blastview', 'ownholes', 'coverage', 'setpieces', 'scenery', 'canyon', 'highshading', 'splitposeshadow', 'splitscreen', 'visual'], ['client']],
   // Where the first-person gun sits aiming down its sights (the sight fit).
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
@@ -399,7 +403,7 @@ const RULES = [
   // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
   // and the sea; `canyon` a fence and cliffs). The coast side is one map's alone, toured with it (MAPS_OF_CODE).
   [/^packages\/client\/src\/(borderVisuals|borderCoast)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/(backdrop|foliage|groundGrass|lightSquares|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/(backdrop|bakedShade|bakedShadeWorker|foliage|groundGrass|lightSquares|levelDrawing|looks|mapMeshes|playlists|surfaceLook)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
   // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
   // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
   // a Test, the ranges, the next map of a hosted game.

@@ -866,7 +866,7 @@ export class EditorApp {
       this.renderedShowAll = this.showAll;
       this.renderedFlags = this.outliner.flagsRev;
       // (After an edit it follows below, once the selection is put right: a walk over all the map's things.)
-      if (!docChanged) this.updateSelectionVisuals();
+      if (!docChanged) this.updateSelectionVisuals(undefined, false, true);
       this.topBar.updateCounts();
       this.renderLevels();
       this.statusBar.update();
@@ -877,7 +877,7 @@ export class EditorApp {
       if (this.adoptSelection(pruneSelection(this.doc, this.selection))) this.outliner.draw(true);
       this.pieces.renderMyPieces();
       this.propGroups.render();
-      this.updateSelectionVisuals();
+      this.updateSelectionVisuals(undefined, false, true);
       this.topBar.syncToolbar();
       this.checks.validate();
       this.budgetBar.update(this.budgets.counts);
@@ -1221,11 +1221,12 @@ export class EditorApp {
     return true;
   }
 
-  updateSelectionVisuals(offset?: [number, number, number], bad = false): void {
+  /** `afterMap`: right after the view's setMap, which drew the map's things already (EditorView.setEntities). */
+  updateSelectionVisuals(offset?: [number, number, number], bad = false, afterMap = false): void {
     // (Choosing breakable walls, the wall under the pointer and the orange marks are what one looks at: no glow, arrows or ring over them.)
     const choosing = this.tool.kind === 'breakwalls';
     this.view.setOutlines(this.doc, choosing ? [] : this.selection.tiles, offset, bad, choosing ? [] : this.selectedPieceOutlines());
-    this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities));
+    this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities), afterMap);
     const parts = !!this.partPick || this.boxParts.length > 0;
     this.view.setGizmo(offset || parts || choosing ? null : this.selectionCenter());
     if (offset || parts || choosing) this.view.setRing(null, null);
