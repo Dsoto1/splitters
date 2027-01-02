@@ -93,7 +93,7 @@ describe('the team planner with it', () => {
 describe('fighting bots heed it', () => {
   // An open floor with a wall at x = 50, its door at z = 0, and a low crate to hide behind on each side.
   const memory = () => new EntranceMemory([door]);
-  const from = at(47, 0);
+  const from = at(48.5, 0);
 
   it('a spot past the door costs more while the side remembers losses there, one on this side nothing', () => {
     const m = memory();
