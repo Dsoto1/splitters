@@ -138,3 +138,19 @@ fighters take 5.7 ms in all:
 - Posing, skin and state machine beyond 25 m are 2.2 of the 5.7 ms, by the same share 1.9 of the owner's 4.9 ms in crowded seconds. They are already
   posed at 20, 15, 10 and 5 times a second and slower in a crowd. Halving every one of those rates would bring just under
   1 ms, and it would show. **Not built.**
+
+## 7. Found on the way: fighters going out of view
+
+A profile of two minutes of the same fight (4,077 pictures, names kept): when a fighter goes out of view their clips are put to sleep and taken off the scene's list
+of running animations (`characterAnimator.ts` `park`). Each fighter walks the whole list for that, so a turn that loses twenty of them
+walks it twenty times.
+
+| `setDormant`, page time in one picture on this machine | ms |
+|---|---|
+| Mean | 0.5 |
+| 1 in 20 pictures | 2.6 |
+| 1 in 100 | 6.2 |
+| 1 in 1,000 | 10.8 |
+| Longest (may hold a garbage collection) | 16.1 |
+
+One walk a picture for all of them would do the same: a sleeping clip on the list does nothing until then. Proposed, not built: the file is lane A's.
