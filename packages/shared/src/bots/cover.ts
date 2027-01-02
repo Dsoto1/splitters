@@ -48,6 +48,8 @@ export interface CoverQuery {
    */
   blocked?: (p: Vec3) => boolean;
   rng: () => number;
+  /** What getting to a spot costs beside the way (entrances.ts: past a doorway that cost the side lately); never a ban. */
+  risk?: (p: Vec3) => number;
 }
 
 const CROUCH_EYE = STANCES[1].eye - 0.1;
@@ -133,6 +135,7 @@ export function findCover(q: CoverQuery): CoverSpot | null {
       if (dThreat < toThreat - 1 && toThreat < 12) score -= 4;
       if (q.away) score += (dThreat - toThreat) * 0.5;
       if (q.avoid?.some((o) => horizontalDistance(o, p) < 1.6)) score -= 6;
+      if (q.risk) score -= q.risk(p);
       if (!best || score > best.score) best = { spot: { pos: { x: p.x, y: p.y, z: p.z }, low, peek, threat: { ...threat } }, score };
     }
   }

@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
 import { Match, TeamBrain, initNavigation, resample, type Corridor, type Trip } from '../src/match.ts';
-import { ENTRANCE_SWITCHES, EntranceMemory, type Entrance } from '../src/bots/entrances.ts';
+import { ENTRANCE_SWITCHES, EntranceMemory, entranceRisk, type Entrance } from '../src/bots/entrances.ts';
+import { findCover } from '../src/bots/cover.ts';
 import { entrancesOf } from '../src/sim/entranceSpots.ts';
 
 const at = (x: number, z: number, y = 0): Vec3 => ({ x, y, z });
@@ -86,6 +87,61 @@ describe('the team planner with it', () => {
       brain.update(S, [], null, [trip], [trip]);
       expect(brain.trips[0]!.deaths).toEqual(on ? [1, 1] : [2, 2]);
     }
+  });
+});
+
+describe('fighting bots heed it', () => {
+  // An open floor with a wall at x = 50, its door at z = 0, and a low crate to hide behind on each side.
+  const memory = () => new EntranceMemory([door]);
+  const from = at(47, 0);
+
+  it('a spot past the door costs more while the side remembers losses there, one on this side nothing', () => {
+    const m = memory();
+    expect(entranceRisk(m, from, 0, false)).toBeUndefined();
+    m.loss(at(48, 0), 0);
+    const risk = entranceRisk(m, from, 0, false)!;
+    expect(risk(at(53, 0))).toBeGreaterThan(0);
+    expect(risk(at(44, 0))).toBe(0);
+    // Under orders, or running an objective home: never.
+    expect(entranceRisk(m, from, 0, true)).toBeUndefined();
+    // Forgotten, as if it had never been.
+    expect(entranceRisk(m, from, 90 * S, false)).toBeUndefined();
+    for (let i = 0; i < 20; i++) m.loss(at(48, 0), 0);
+    expect(m.risk(from, at(53, 0), 0)).toBe(6);
+  });
+
+  // The spots as findCover scores them, over a stub of the world: everywhere is walkable, and everything from 2 m away
+  // on hides a bot crouched. `only`: the one spot there is.
+  const search = (risk?: (p: Vec3) => number, only?: Vec3) => {
+    let draws = 0;
+    const spot = findCover({
+      physics: { raycastWorld: () => 1, lineOfSight: () => false } as never,
+      nav: { closestPoint: (p: Vec3) => (only ? { ...only } : p.x > 46 ? { x: p.x, y: 0, z: p.z } : null) } as never,
+      from,
+      threat: { x: 20, y: 1.6, z: 0 },
+      radius: 8,
+      preferred: 30,
+      away: true,
+      rng: () => (draws++, 0.25 / (Math.PI * 2)),
+      ...(risk ? { risk } : {}),
+    });
+    return { spot, draws };
+  };
+
+  it('never a ban: the only spot stays the choice, and with nothing remembered the choice is the same', () => {
+    const m = memory();
+    for (let i = 0; i < 20; i++) m.loss(at(48, 0), 0);
+    const risk = entranceRisk(m, from, 0, false)!;
+    const plain = search();
+    expect(plain.spot).not.toBeNull();
+    expect(search(entranceRisk(memory(), from, 0, false))).toEqual(plain);
+    const past = at(53, 0);
+    expect(risk(past)).toBe(6);
+    expect(search(risk, past).spot?.pos).toEqual(search(undefined, past).spot!.pos);
+    // Without it, it runs through the door; with it, it takes one that doesn't lead there.
+    expect(risk(plain.spot!.pos)).toBe(6);
+    expect(risk(search(risk).spot!.pos)).toBe(0);
+    expect(search(risk).draws).toBe(plain.draws);
   });
 });
 

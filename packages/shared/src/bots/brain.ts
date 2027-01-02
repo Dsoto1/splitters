@@ -31,6 +31,7 @@ import { HULL_TOUCH, hullDetour, hullDiscs, insideHull, type HullPass } from './
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
+import { entranceRisk } from './entrances.ts';
 import { BACKOFF_WEIGHT, FIGHT_WEIGHT, GUN_WEIGHT, HURT_WEIGHT, KEEP_AWAY_WEIGHT, KEPT_WEIGHT, LAUNCHER_WEIGHT, MOUNT_WEIGHT, MARGIN, OPT_AMBUSH, OPT_BACKOFF, OPT_CHASE, OPT_COVER, OPT_FIGHT, OPT_FLANK, OPT_MOUNT, OPT_NOISE, OPT_PICKUP, OPT_POST, OPT_PRESS, OPT_REGROUP, OPT_RETREAT, OPTIONS, PRESS_WEAK, REGROUP_WEIGHT, pressScore, POST_WEIGHT, SCOPE_WEIGHT, bestChoice, scoreChoices, type ChoiceInput, type PressInput } from './choices.ts';
 import { goodShot, relocatePrefer, shotsPerSpot } from './sniper.ts';
 import { NPC_ID_BASE } from '../sim/npc.ts';
@@ -2466,10 +2467,13 @@ export class BotBrain {
     let best: Vec3 | null = null;
     let bestD = Infinity;
     const toT = horizontalDistance(me.pos, target.pos);
+    const risk = entranceRisk(view.plan?.entrances, me.pos, tick, false);
     for (const a of view.allies ?? []) {
       if (a.slot === me.slot || !a.alive) continue;
-      const d = horizontalDistance(a.pos, me.pos);
-      if (d < 8 || d > FIGHT_REFUGE || d >= bestD || horizontalDistance(a.pos, target.pos) < toT) continue;
+      const off = horizontalDistance(a.pos, me.pos);
+      // (One past a doorway that cost the side lately counts as further off.)
+      const d = risk ? off + 3 * risk(a.pos) : off;
+      if (off < 8 || off > FIGHT_REFUGE || d >= bestD || horizontalDistance(a.pos, target.pos) < toT) continue;
       best = a.pos;
       bestD = d;
     }
@@ -3073,6 +3077,7 @@ export class BotBrain {
           eyeScale: me.size ?? 1,
           blocked: this.inHull(view),
           rng: this.rng,
+          risk: entranceRisk(view.plan?.entrances, me.pos, tick, !!goal?.run || !!goal?.order),
         });
         // None near, a fight at range, and a shield that plants: set it down here, facing the threat (plantStep).
         if (!this.cover && dist > PLANT_MIN_RANGE && me.grounded !== false && !me.climbing && view.inventory.some((w) => w.def.deploy)) {
@@ -3323,7 +3328,7 @@ export class BotBrain {
           if (!this.cover && lk && tick >= this.nextCoverSearch) {
             this.nextCoverSearch = tick + Math.round(TICK_RATE * (1.2 + this.rng()));
             const threat = { x: lk.pos.x, y: lk.pos.y + PLAYER.eyeHeight, z: lk.pos.z };
-            this.cover = findCover({ physics: view.physics, nav: view.nav, from: me.pos, threat, radius: 5, preferred: this.preferredRange(view), avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos), away: false, eyeScale: me.size ?? 1, blocked: this.inHull(view), rng: this.rng });
+            this.cover = findCover({ physics: view.physics, nav: view.nav, from: me.pos, threat, radius: 5, preferred: this.preferredRange(view), avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos), away: false, eyeScale: me.size ?? 1, blocked: this.inHull(view), rng: this.rng, risk: entranceRisk(view.plan?.entrances, me.pos, tick, !!view.orderGoal?.run || !!view.orderGoal?.order) });
             if (this.cover) {
               this.peekPhase = 'hide';
               this.peeks = 0;
