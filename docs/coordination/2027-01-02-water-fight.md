@@ -73,7 +73,7 @@ Tests: `waterRounds.test.ts` (7, of which 6 failed before; the seventh is the dr
 
 **Trial merge with `wip/swim-look-20270101` b1e94898f0, not pushed:** no conflict, types clean, 100 tests in the files both touch. The page below was built from that merge.
 
-**Seen on the built page, Iron Tide's open sea, 7.5 m deep, rifle; bots held, both players held in place:**
+**Seen on the built page, Midnight Keel's open sea (file `iron_tide`), 7.5 m deep, rifle; bots held, both players held in place:**
 
 | | Split screen | Online, host and guest |
 |---|---|---|
@@ -83,7 +83,7 @@ Tests: `waterRounds.test.ts` (7, of which 6 failed before; the seventh is the dr
 | Up out of the water | not played | one splash a round on both pages |
 | Drowning, a blast 60 m off | no arrow, "AIR 0" | not played |
 
-`2027-01-02-water-fight/split.jpg`: Player 1 above, Player 2 below, both 4.5 m under Iron Tide's sea at (90, 0) unless said. Top left a miss, top right a hit, bottom left from above the surface, bottom right drowning.
+`2027-01-02-water-fight/split.jpg`: Player 1 above, Player 2 below, both 4.5 m under Midnight Keel's sea at (90, 0) unless said. Top left a miss, top right a hit, bottom left from above the surface, bottom right drowning.
 
 Not played: the pistol, the revolver and the shotgun in the browser (headless only), third person, real lag (both pages on one machine), the flicker flows. No new bright moment: the splashes are lane A's reuse of the small one of today. In the online run from above, the guest's page drew its own rounds up to 3.1 m short of the host's: the script holds the body up in the air while the guest's page lets it fall, so the two fire from different heights. Free bodies agree in the tests.
 
