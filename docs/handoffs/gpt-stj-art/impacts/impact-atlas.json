@@ -1,0 +1,1373 @@
+{
+  "version": 1,
+  "title": "Tile Trigger • Surface impacts",
+  "credit": "Original procedural artwork by GPT for Tile Trigger. No third-party artwork.",
+  "stage": "Artwork candidate. No game integration or hardware measurements.",
+  "referenceMain": "7a5b487d1b818363f319e7286c91146e4cbeec19",
+  "image": "impact-atlas.png",
+  "sha256": "eef6f9c60cd1c47986750ae2b6aee3442d7ea3a07bbb561d80c9777398492535",
+  "width": 1024,
+  "height": 1024,
+  "format": "sRGB RGB, straight alpha (linear coverage)",
+  "rows": 8,
+  "columns": 8,
+  "cellPx": 128,
+  "origin": "top left, x right, y down. Rect = x, y, width, height. UV = minU, minV, maxU, maxV inset by half a texel. Pivot measured from top-left cell edge in pixels.",
+  "sampling": "Clip in local decal space before mapping to the atlas. Generate mips per cell with alpha weighting and gutters. Clamp local samples per mip to an inner half texel. Do not let lower mip levels reach another cell. For an ordinary sheet limit to LOD 3 and fade to baseline marks when smaller. Keep full-color rims free of extra boosts.",
+  "orientation": "Place the pivot at contact. Graze and rocket travel along +X in artwork space. Keep oak along the grain. If travel conflicts with grain use a direct wood variant. No arbitrary spin on directional marks.",
+  "routing": "Candidate rows only. Preserve the existing no-mark rules, breakable pane cracks, current surface reactions, unknown-surface fallback and impact sound. Do not infer a material from audio or penetration. No extra hit probes or per-mark textures. Reuse existing budgets. Blast rows require a known contact material, otherwise retain the baseline scorch.",
+  "materials": [
+    {
+      "id": "plaster",
+      "row": 0,
+      "suggestedSurfaceIds": [
+        "plaster"
+      ]
+    },
+    {
+      "id": "wood",
+      "row": 1,
+      "suggestedSurfaceIds": [
+        "wood",
+        "thin_wood",
+        "planks_as_sheet",
+        "planks_as_concrete"
+      ]
+    },
+    {
+      "id": "painted_metal",
+      "row": 2,
+      "suggestedSurfaceIds": [
+        "metal",
+        "sheet_metal",
+        "cast_iron",
+        "metal_as_concrete",
+        "metal_as_wood",
+        "metal_as_thin_wood",
+        "metal_as_glass"
+      ]
+    },
+    {
+      "id": "concrete",
+      "row": 3,
+      "suggestedSurfaceIds": [
+        "concrete"
+      ]
+    },
+    {
+      "id": "brick",
+      "row": 4,
+      "suggestedSurfaceIds": [
+        "brick"
+      ]
+    },
+    {
+      "id": "glazed_tile",
+      "row": 5,
+      "suggestedSurfaceIds": [],
+      "suggestedMaterialIds": [
+        "core.white_tiles",
+        "core.hex_tiles",
+        "core.pbr_pool_tiles"
+      ]
+    },
+    {
+      "id": "glass",
+      "row": 6,
+      "suggestedSurfaceIds": [
+        "glass"
+      ],
+      "condition": "Non-breakable glazing without a separate fracture effect only"
+    },
+    {
+      "id": "dirt",
+      "row": 7,
+      "suggestedSurfaceIds": [
+        "dirt"
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "id": "plaster_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.00048828125,
+        0.12451171875,
+        0.12451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "plaster_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.00048828125,
+        0.24951171875,
+        0.12451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "plaster_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.00048828125,
+        0.37451171875,
+        0.12451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "plaster_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.00048828125,
+        0.49951171875,
+        0.12451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "plaster_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.00048828125,
+        0.62451171875,
+        0.12451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "plaster_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.00048828125,
+        0.74951171875,
+        0.12451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "plaster_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.00048828125,
+        0.87451171875,
+        0.12451171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "plaster_char",
+      "family": "blast",
+      "rect": [
+        896,
+        0,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.00048828125,
+        0.99951171875,
+        0.12451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "wood_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.12548828125,
+        0.12451171875,
+        0.24951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "wood_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.12548828125,
+        0.24951171875,
+        0.24951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "wood_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.12548828125,
+        0.37451171875,
+        0.24951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "wood_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.12548828125,
+        0.49951171875,
+        0.24951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "wood_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.12548828125,
+        0.62451171875,
+        0.24951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "wood_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.12548828125,
+        0.74951171875,
+        0.24951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "wood_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.12548828125,
+        0.87451171875,
+        0.24951171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "wood_char",
+      "family": "blast",
+      "rect": [
+        896,
+        128,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.12548828125,
+        0.99951171875,
+        0.24951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.25048828125,
+        0.12451171875,
+        0.37451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.25048828125,
+        0.24951171875,
+        0.37451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.25048828125,
+        0.37451171875,
+        0.37451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.25048828125,
+        0.49951171875,
+        0.37451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.25048828125,
+        0.62451171875,
+        0.37451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.25048828125,
+        0.74951171875,
+        0.37451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.25048828125,
+        0.87451171875,
+        0.37451171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "painted_metal_char",
+      "family": "blast",
+      "rect": [
+        896,
+        256,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.25048828125,
+        0.99951171875,
+        0.37451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "concrete_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.37548828125,
+        0.12451171875,
+        0.49951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "concrete_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.37548828125,
+        0.24951171875,
+        0.49951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "concrete_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.37548828125,
+        0.37451171875,
+        0.49951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "concrete_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.37548828125,
+        0.49951171875,
+        0.49951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "concrete_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.37548828125,
+        0.62451171875,
+        0.49951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "concrete_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.37548828125,
+        0.74951171875,
+        0.49951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "concrete_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.37548828125,
+        0.87451171875,
+        0.49951171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "concrete_char",
+      "family": "blast",
+      "rect": [
+        896,
+        384,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.37548828125,
+        0.99951171875,
+        0.49951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "brick_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.50048828125,
+        0.12451171875,
+        0.62451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "brick_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.50048828125,
+        0.24951171875,
+        0.62451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "brick_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.50048828125,
+        0.37451171875,
+        0.62451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "brick_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.50048828125,
+        0.49951171875,
+        0.62451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "brick_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.50048828125,
+        0.62451171875,
+        0.62451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "brick_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.50048828125,
+        0.74951171875,
+        0.62451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "brick_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.50048828125,
+        0.87451171875,
+        0.62451171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "brick_char",
+      "family": "blast",
+      "rect": [
+        896,
+        512,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.50048828125,
+        0.99951171875,
+        0.62451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.62548828125,
+        0.12451171875,
+        0.74951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.62548828125,
+        0.24951171875,
+        0.74951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.62548828125,
+        0.37451171875,
+        0.74951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.62548828125,
+        0.49951171875,
+        0.74951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.62548828125,
+        0.62451171875,
+        0.74951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.62548828125,
+        0.74951171875,
+        0.74951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.62548828125,
+        0.87451171875,
+        0.74951171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "glazed_tile_char",
+      "family": "blast",
+      "rect": [
+        896,
+        640,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.62548828125,
+        0.99951171875,
+        0.74951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glass_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.75048828125,
+        0.12451171875,
+        0.87451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glass_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.75048828125,
+        0.24951171875,
+        0.87451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glass_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.75048828125,
+        0.37451171875,
+        0.87451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glass_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.75048828125,
+        0.49951171875,
+        0.87451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "glass_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.75048828125,
+        0.62451171875,
+        0.87451171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "glass_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.75048828125,
+        0.74951171875,
+        0.87451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "glass_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.75048828125,
+        0.87451171875,
+        0.87451171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "glass_char",
+      "family": "blast",
+      "rect": [
+        896,
+        768,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.75048828125,
+        0.99951171875,
+        0.87451171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "dirt_direct_a",
+      "family": "bullet",
+      "rect": [
+        0,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.00048828125,
+        0.87548828125,
+        0.12451171875,
+        0.99951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "dirt_direct_b",
+      "family": "bullet",
+      "rect": [
+        128,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.12548828125,
+        0.87548828125,
+        0.24951171875,
+        0.99951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "dirt_direct_c",
+      "family": "bullet",
+      "rect": [
+        256,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.25048828125,
+        0.87548828125,
+        0.37451171875,
+        0.99951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "dirt_graze_a",
+      "family": "bullet",
+      "rect": [
+        384,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.37548828125,
+        0.87548828125,
+        0.49951171875,
+        0.99951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "dirt_graze_b",
+      "family": "bullet",
+      "rect": [
+        512,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.50048828125,
+        0.87548828125,
+        0.62451171875,
+        0.99951171875
+      ],
+      "pivot": [
+        51,
+        64
+      ]
+    },
+    {
+      "id": "dirt_fragmentation",
+      "family": "blast",
+      "rect": [
+        640,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.62548828125,
+        0.87548828125,
+        0.74951171875,
+        0.99951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "dirt_rocket",
+      "family": "blast",
+      "rect": [
+        768,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.75048828125,
+        0.87548828125,
+        0.87451171875,
+        0.99951171875
+      ],
+      "pivot": [
+        57,
+        64
+      ]
+    },
+    {
+      "id": "dirt_char",
+      "family": "blast",
+      "rect": [
+        896,
+        896,
+        128,
+        128
+      ],
+      "uv": [
+        0.87548828125,
+        0.87548828125,
+        0.99951171875,
+        0.99951171875
+      ],
+      "pivot": [
+        64,
+        64
+      ]
+    }
+  ],
+  "minimumTransparentGutterPx": 9
+}

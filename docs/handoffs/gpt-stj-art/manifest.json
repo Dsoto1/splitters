@@ -1,0 +1,190 @@
+{
+  "formatVersion": 1,
+  "art": "Original GPT artwork for Tile Trigger",
+  "dateUTC": "2027-01-02",
+  "baseline": "d013d621585138d00d6f43472b39211e9be40fd7",
+  "status": "Lane B handoff. Integration and hardware checks pending.",
+  "vertexFields": [
+    "leftM",
+    "upM",
+    "reliefM",
+    "linearR",
+    "linearG",
+    "linearB"
+  ],
+  "indices": "zero-based triangle list, positive winding in first two axes",
+  "instructions": "README.md",
+  "files": [
+    {
+      "file": "academy-preview.jpg",
+      "bytes": 234413,
+      "sha256": "15eba46f7113acef8605aec313164b93b941ee0b92c861bf75de9b9ecd5fe855",
+      "role": "proof only"
+    },
+    {
+      "file": "impacts/impact-atlas.json",
+      "bytes": 22716,
+      "sha256": "26b0dd787fcce6b88efb1710d2a3182f223734eac5eae0ceed68dbbbfd63519f",
+      "role": "routing and sampling metadata"
+    },
+    {
+      "file": "impacts/impact-atlas.png",
+      "bytes": 1158183,
+      "sha256": "eef6f9c60cd1c47986750ae2b6aee3442d7ea3a07bbb561d80c9777398492535",
+      "role": "impact atlas"
+    },
+    {
+      "file": "interior/arden-mid.json",
+      "bytes": 18970,
+      "sha256": "56ac0cfbef6189b3db0e70d11021bb7342941fc69391d5f434364cbd8c63ee0f",
+      "id": "arden-mid",
+      "title": "Commandant Arden",
+      "src": "kit.school.wall#portrait",
+      "orientation": "wall",
+      "sizeM": [
+        0.65,
+        0.85
+      ],
+      "reliefM": 0.012,
+      "triangles": 291,
+      "role": "build-time panel",
+      "level": 1
+    },
+    {
+      "file": "interior/arden-near.json",
+      "bytes": 45088,
+      "sha256": "6c4b22ebc957087cbbf38c7eecdae0cebfef6ce91ed6eeab1a1e2b7fd68a19ec",
+      "id": "arden-near",
+      "title": "Commandant Arden",
+      "src": "kit.school.wall#portrait",
+      "orientation": "wall",
+      "sizeM": [
+        0.65,
+        0.85
+      ],
+      "reliefM": 0.0209,
+      "triangles": 691,
+      "role": "build-time panel",
+      "level": 0
+    },
+    {
+      "file": "interior/binding-1.json",
+      "bytes": 1557,
+      "sha256": "9f697a1560a64f957343d2d0aee9b1ddc4e522a6359d209e9f29cd30d43fefc2",
+      "id": "binding-1",
+      "title": "Astronomy",
+      "src": "kit.bookcase.wide#walnut",
+      "orientation": "binding",
+      "sizeM": [
+        0.042,
+        0.24
+      ],
+      "reliefM": 0,
+      "triangles": 18,
+      "role": "build-time panel",
+      "level": 0
+    },
+    {
+      "file": "interior/binding-2.json",
+      "bytes": 1541,
+      "sha256": "4eb526b43af6d23bfac00cf6441c142d34936176de3e3608cad70102b6eb99e5",
+      "id": "binding-2",
+      "title": "Navigation",
+      "src": "kit.bookcase.wide#walnut",
+      "orientation": "binding",
+      "sizeM": [
+        0.042,
+        0.24
+      ],
+      "reliefM": 0,
+      "triangles": 16,
+      "role": "build-time panel",
+      "level": 0
+    },
+    {
+      "file": "interior/binding-3.json",
+      "bytes": 2010,
+      "sha256": "bb22730fc992ae12a7f7b547daca534413bff9eeb654d1181e8082dfba6ce943",
+      "id": "binding-3",
+      "title": "Fortifications",
+      "src": "kit.bookcase.wide#walnut",
+      "orientation": "binding",
+      "sizeM": [
+        0.042,
+        0.24
+      ],
+      "reliefM": 0,
+      "triangles": 26,
+      "role": "build-time panel",
+      "level": 0
+    },
+    {
+      "file": "interior/binding-4.json",
+      "bytes": 2478,
+      "sha256": "1a11e28945b5d748b0addb13e0ce45e0fe7ad472366a13fee7d9a13c7ca4acb5",
+      "id": "binding-4",
+      "title": "Botany",
+      "src": "kit.bookcase.wide#walnut",
+      "orientation": "binding",
+      "sizeM": [
+        0.042,
+        0.24
+      ],
+      "reliefM": 0,
+      "triangles": 32,
+      "role": "build-time panel",
+      "level": 0
+    },
+    {
+      "file": "interior/orders.json",
+      "bytes": 21527,
+      "sha256": "f53ca4244688471b385d8336cdf4bb9baa85deb9e14ec8537b3c5787378635fa",
+      "id": "orders",
+      "title": "By Hand",
+      "src": "kit.school.desk_chair#orders",
+      "orientation": "desk",
+      "sizeM": [
+        0.21,
+        0.297
+      ],
+      "reliefM": 0.003,
+      "triangles": 298,
+      "role": "build-time panel",
+      "level": 0
+    },
+    {
+      "file": "interior/wexcombe-mid.json",
+      "bytes": 3298,
+      "sha256": "59c41fab5ac1bdeee2fb4bed38fa4928cf783c87aa25740caba435478f7a3504",
+      "id": "wexcombe-mid",
+      "title": "Wexcombe at Dusk",
+      "src": "kit.wall.fireplace#landscape",
+      "orientation": "wall",
+      "sizeM": [
+        1.32,
+        0.82
+      ],
+      "reliefM": 0.022,
+      "triangles": 47,
+      "role": "build-time panel",
+      "level": 1
+    },
+    {
+      "file": "interior/wexcombe-near.json",
+      "bytes": 7207,
+      "sha256": "2aee02d535f7ec6c4d325fe2dfcfacc3d469ea6f7f2419b5ee3062f9b71f40e4",
+      "id": "wexcombe-near",
+      "title": "Wexcombe at Dusk",
+      "src": "kit.wall.fireplace#landscape",
+      "orientation": "wall",
+      "sizeM": [
+        1.32,
+        0.82
+      ],
+      "reliefM": 0.0216,
+      "triangles": 87,
+      "role": "build-time panel",
+      "level": 0
+    }
+  ]
+}
