@@ -54,6 +54,7 @@ import {
   stairCommand,
   stepsCommand,
   structureCopies,
+  updateStructureCommand,
   wallAt,
   wallCommand,
   withStructuresReseated,
@@ -381,5 +382,20 @@ describe('a building in sections', () => {
     const r = openingCommand(doc, { bay: [1, 0], side: 'S' }, 9, 'window', false);
     expect(r).toEqual({ error: expect.stringMatching(/^Too many parts: .*\(.*Level \d/) });
     expect(serializeMap(doc)).toBe(was);
+  });
+
+  it('a saved structure goes on past one piece too, with its copies, and takes its library version whole', () => {
+    const low = made(tower(0, 0, 4, 0, 6));
+    const saved = { ...low.setPieceDefs![0]!, id: 'local.keep', displayName: 'Keep', building: { ...low.setPieceDefs![0]!.building!, rev: 2 } };
+    const doc: MapDocument = { ...low, setPieceDefs: [saved], setPieces: [{ ...low.setPieces![0]!, piece: saved.id }, { ...low.setPieces![0]!, id: 'second', piece: saved.id, x: 8 }] };
+    const first = doc.setPieces![0]!.id;
+    const on = (z: number): Step => (d) => roomCommand(d, { x0: 0, y0: 0, x1: 3, y1: 3 }, z, 'room', lib, { inPlace: first });
+    const tall = [7, 8, 9].reduce((d, z) => edited(d, on(z)), doc);
+    expect(buildingsOn(tall).map((b) => b.def.building.storeys.length)).toEqual([10, 10]);
+    expect(asOne(tall).setPieceDefs![0]!.building!.rev).toBe(2);
+    const newer = { ...saved, building: { ...saved.building, rev: 3 } } as Parameters<typeof updateStructureCommand>[1];
+    const back = edited(tall, (d) => { const r = updateStructureCommand(d, newer); return 'error' in r ? r : { command: r }; });
+    expect(buildingsOn(back).map((b) => [b.def.building.storeys.length, b.def.building.rev])).toEqual([[7, 3], [7, 3]]);
+    expect(back.setPieces).toHaveLength(2);
   });
 });

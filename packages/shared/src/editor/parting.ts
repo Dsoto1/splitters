@@ -544,10 +544,8 @@ function choicesOf(b: BuildingData, c: Cut, first: boolean, all: ReadonlyMap<num
       ...(st.style ? { style: st.style } : {}),
     };
   });
-  const { storeys: _s, paint, hide, things, plinth, rev: _r, thumb: _t, lastThing, ...rest } = b;
+  const { storeys: _s, paint, hide, things, plinth, rev, thumb, lastThing, ...rest } = b;
   void _s;
-  void _r;
-  void _t;
   const mine = (at: string) => addressIn(c, first, all, place, at, dx, dy);
   const painted = Object.entries(paint ?? {}).flatMap(([at, v]) => {
     const k = mine(at);
@@ -563,6 +561,9 @@ function choicesOf(b: BuildingData, c: Cut, first: boolean, all: ReadonlyMap<num
     ...(hidden.length ? { hide: hidden.sort() } : {}),
     ...(own.length ? { things: own } : {}),
     ...(lastThing && first ? { lastThing } : {}),
+    // (A saved structure's revision and picture are the building's: its first section has them.)
+    ...(rev !== undefined && first ? { rev } : {}),
+    ...(thumb && first ? { thumb } : {}),
     storeys,
   };
 }
@@ -584,8 +585,8 @@ function cut(doc: MapDocument, view: View, def: SetPieceDefinition & { building:
   const before1 = stood.get(main.id);
   const whole = wholeAt(main.id);
   const old = before1 && before.get(before1.piece);
-  // A saved structure's copies follow its revisions, and a mirrored building isn't built on: they stay in one piece.
-  if (!whole && refused && (b.rev !== undefined || main.mirror)) return { error: refused.refused };
+  // A mirrored building isn't built on: it stays in one piece.
+  if (!whole && refused && main.mirror) return { error: refused.refused };
   // (Another building's ground than it had, countFromHill: its storeys count from there.)
   const shift = before1 && old?.building && before1.z !== main.z && !sameStoreys(old.building, b, 0) && sameStoreys(old.building, b, before1.z - main.z) ? before1.z - main.z : 0;
   const was: (Section & { i: number })[] = whole

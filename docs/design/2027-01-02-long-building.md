@@ -54,5 +54,5 @@ one edit is one undo step. Selecting, moving, copying and deleting take all sect
 
 An edit that fits no section changes nothing, and says which limit and where.
 
-Not parted: a structure in the Structure Designer, a saved structure's copies (they follow its revisions) and a mirrored
-building. Their refusals stay as they are.
+Not parted: a structure in the Structure Designer or your library, and a mirrored building. Their refusals stay as they are; a building in sections says so when it is opened in the designer
+or saved to the library.

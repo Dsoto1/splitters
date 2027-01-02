@@ -966,6 +966,23 @@ release built nothing. Such a block is laid as several equal ones now, end to en
 paints it whole, in one step, and leaving it out takes it all. Its texture lies in world metres and runs on over the
 joint, and no face is drawn there. A building up to 16 bays a side is made as before, part for part.
 
+**In sections (LONG-BUILDING, 2027-01-02; design: docs/design/2027-01-02-long-building.md).** The limits below are one
+piece's. Where a building on the map goes past one, the Build tool parts it into sections by itself, each an ordinary
+placement within the limits, so one building can go from level -16 to 16 and on sideways. No limit is raised and the map
+format is the same. The Build tool and the inspector have it as one building: one click selects it, and moving, turning,
+mirroring, copying, paint, style, Materials, Alt-click, linked copies, Make unique, seats and Dig basement (also under a
+basement) take all of it. A door's rule follows the door when a cut puts it in another section. Shared code: `asOne`
+gives the map with each such building in one piece, `parted` takes an edit made there back to the map
+(`editor/parting.ts`); `editor/buildingSections.ts` finds the sections of one building, `editor/buildingJoins.ts` has
+what stands at a cut. An edit makes again only the sections it changes. What fits in no section is refused in the words
+below with the level, and nothing changes.
+
+Still one piece, refused in the same words: a structure in the Structure Designer (a building in sections doesn't open
+there) and one saved to your library. Exploding a building in sections takes all of it apart.
+
+Checks: `packages/shared/test/buildingSections.test.ts` (the sections together are the building in one piece, part for
+part; a body walks from level -16 to 16 and back, and bots find the way; undo, save and reopen after each kind of edit).
+
 **The limits.** Every step that writes a building refuses one a map can't hold, in these words (`BUILDING_LIMITS`,
 `editor/building.ts`); before, most were built and the map could then be neither saved nor opened again. The numbers
 are the format's, counted by hand: a drag asks at every move, and the format's own check takes about 5 ms on a building
