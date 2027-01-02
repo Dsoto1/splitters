@@ -2181,7 +2181,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.175,
-   "Depth": 6.4
+   "Depth": 6.38
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -2285,7 +2285,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.175,
-   "Depth": 6.4
+   "Depth": 6.38
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -2593,7 +2593,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.175,
-   "Depth": 6.4
+   "Depth": 6.38
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -2697,7 +2697,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.175,
-   "Depth": 6.4
+   "Depth": 6.38
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -3005,7 +3005,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.176,
-   "Depth": 6
+   "Depth": 5.98
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -3109,7 +3109,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.176,
-   "Depth": 6
+   "Depth": 5.98
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -3417,7 +3417,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.176,
-   "Depth": 6
+   "Depth": 5.98
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -3521,7 +3521,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.176,
-   "Depth": 6
+   "Depth": 5.98
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -3829,7 +3829,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.175,
-   "Depth": 3.6
+   "Depth": 3.58
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -3933,7 +3933,7 @@
   "fields": {
    "Width": 0.05,
    "Thickness": 0.175,
-   "Depth": 3.6
+   "Depth": 3.58
   },
   "rowSelects": {
    "Material": "core.paint_matte"
